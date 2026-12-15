@@ -196,4 +196,14 @@ Wolves = {
 
 	-- M2: высота в HUD. Считается из Distance, не из Y.
 	Altitude = { StartMeters = 8848, Milestone = 1000 },
+
+	-- M6: награда за стиль. Считает сервер; при Enabled = false игра ведёт себя как раньше.
+	Style = {
+		Enabled = true,
+		CapPerSection = 40,
+		AirTime = { MinTime = 2, Height = 6, StudsPerFlake = 20 },
+		NearMiss = { Distance = 4, MinSpeed = 30, Reward = 2, Cooldown = 2 },
+		CleanRun = { Distance = 1000, Reward = 10 },
+		Drift = { MinTime = 1.5, MinLateral = 8, MinSpeed = 12, Reward = 3, Cooldown = 4 },
+	},
 }
