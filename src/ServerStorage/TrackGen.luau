@@ -243,7 +243,7 @@ function TrackGen.new(seed: number)
 		local Stops = Instance.new("Folder"); Stops.Name = "Stops"; Stops.Parent = folder
 		folder.Parent = o.parent
 
-		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, sinceGift: number, spine: boolean, slope: number? }
+		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, sinceGift: number, spine: boolean, slope: number?, side: {{pos: Vector3, dist: number}}? }
 		local yaw0 = o.yaw or 0
 		local function newCursor(p: Vector3): Cursor
 			return { P = p, yaw = yaw0, planePos = p, planeUp = Vector3.yAxis, dist = o.startDist, sinceCp = 1e9, sinceGift = 0, spine = true,
@@ -272,6 +272,8 @@ function TrackGen.new(seed: number)
 		local checkpoints: {{cf: CFrame, dist: number, tol: number}} = {}
 		local terrainBlocks: {{cf: CFrame, size: Vector3}} = {}
 		local spine: {{pos: Vector3, dist: number}} = {}
+		-- оси веток развилок; основная ось (spine) в развилке идёт посередине между ними
+		local sideRoads: {{{pos: Vector3, dist: number}}} = {}
 
 		local cur = newCursor(o.origin)
 		local startCF = flatCF(o.origin, yaw0) * CFrame.new(0, 1.65, 22)
@@ -284,11 +286,12 @@ function TrackGen.new(seed: number)
 			part({Name = "BackWall", Size = Vector3.new(90, 8, 6), CFrame = flatCF(o.origin, 0) * CFrame.new(0, 2, 113), Color = SNOW, Material = Enum.Material.Snow}, Road)
 		end
 		local function addSpine(c: Cursor)
-			if c.spine then table.insert(spine, {pos = c.P, dist = c.dist}) end
+			if c.side then table.insert(c.side, {pos = c.P, dist = c.dist})
+			elseif c.spine then table.insert(spine, {pos = c.P, dist = c.dist}) end
 		end
 		addSpine(cur)
 
-		type Env = { width: number, ice: boolean, canyon: boolean, density: number, decor: string, giftEvery: number, giftChance: number, side: number?, cpTol: number, bank: boolean? }
+		type Env = { width: number, ice: boolean, canyon: boolean, density: number, decor: string, giftEvery: number, giftChance: number, side: number?, cpTol: number, bank: boolean?, axis: {p: Vector3, right: Vector3}? }
 		-- сложность участка (0..1): больше деревьев и завалов, меньше подарков и стоянок
 		local D = Config.Difficulty
 		local diff = math.clamp(o.difficulty or 0, 0, 1)
@@ -380,8 +383,11 @@ function TrackGen.new(seed: number)
 			if ice then road:SetAttribute("Surface", "Ice") end
 			if not opts.bridge then
 				-- снег по бокам дороги — Terrain: соседние блоки сливаются в ровный склон без ступеней (верх на 2 studs ниже дороги)
-				local tcf = cf * CFrame.new(0, -6, 0)
-				local tsize = Vector3.new(420, 8, len + OVERLAP + 8)
+				-- в развилке снег ветки доходит только до середины между дорогами, иначе он накрыл бы вторую дорогу
+				local inner = 210
+				if env.axis then inner = math.clamp(math.abs((center - env.axis.p):Dot(env.axis.right)), w / 2, 210) end
+				local tcf = cf * CFrame.new((env.side or 1) * (210 - inner) / 2, -7, 0) -- -7: при -6 снег местами выступал поверх дороги
+				local tsize = Vector3.new(210 + inner, 8, len + OVERLAP + 8)
 				workspace.Terrain:FillBlock(tcf, tsize, Enum.Material.Snow)
 				table.insert(terrainBlocks, {cf = tcf, size = tsize})
 			else
@@ -541,11 +547,13 @@ function TrackGen.new(seed: number)
 		end
 
 		---------------------------------------------------------------- развилка
+		-- без знаков и подсказок: что на какой дороге, игрок узнаёт сам
 		local RISKS = {"Ice", "Wolves", "Rocks"}
 		local function fork(c: Cursor)
 			local w = baseEnv.width
 			local slope = rng:NextNumber(biome.slope[1], biome.slope[1] + 1.5)
-			-- знак заранее: столб слева перед развилкой
+			-- после поворота дорога наклонена вбок: выравниваем, чтобы обе ветки начались на одной высоте
+			straight(c, 160, slope, baseEnv, {noObst = true})
 			piece(c, 70, slope, baseEnv, {width = 2 * w, noObst = true, noGift = true})
 			local A = c.P
 			local yaw0 = c.yaw
@@ -557,19 +565,8 @@ function TrackGen.new(seed: number)
 			local risk = risks[rng:NextInteger(1, #risks)]
 			-- острый нос-разделитель: отбрасывает сани в сторону
 			local nose = flatCF(A, yaw0) * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(45), 0)
-			part({Name = "Splitter", Size = Vector3.new(11, 6, 11), CFrame = nose, Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
-			for _, sx in {-1, 1} do
-				local safe = sx == safeSide
-				local pos = A + right0 * (sx * 11) + Vector3.new(0, 14, 0) + fwd0 * 2
-				local board = part({Name = "ForkSign", Size = Vector3.new(20, 8, 0.6), CFrame = CFrame.lookAt(pos, pos - fwd0), CanCollide = false,
-					Color = if safe then Color3.fromRGB(67, 160, 71) else Color3.fromRGB(198, 40, 40)}, Road)
-				tag(board, "ForkSign")
-				local arrow = if sx < 0 then "← " else ""
-				local arrowR = if sx > 0 then " →" else ""
-				local riskText = if risk == "Ice" then "⚠ ICE" elseif risk == "Wolves" then "🐺 WOLVES" else "🪨 ROCKS"
-				signText(board, if safe then arrow .. "🛡 SAFE" .. arrowR else arrow .. riskText .. "\n🎁 MORE LOOT" .. arrowR, Color3.new(1, 1, 1))
-				part({Name = "ForkPost", Size = Vector3.new(0.8, 12, 0.8), CFrame = CFrame.new(A + right0 * (sx * 11) + Vector3.new(0, 6, 0) + fwd0 * 2), Color = DARKWOOD, Material = Enum.Material.Wood, CanCollide = false}, Road)
-			end
+			local splitter = part({Name = "Splitter", Size = Vector3.new(11, 6, 11), CFrame = nose, Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+			if Dress.put("BoulderA", flatCF(A - Vector3.new(0, 0.5, 0), rng:NextNumber(0, 6.28)), Road, 1.3) then splitter.Transparency = 1 end
 
 			-- ветки расходятся заметно (~55 studs в каждую сторону) и сходятся обратно через ~650 studs
 			local theta = 27
@@ -580,10 +577,12 @@ function TrackGen.new(seed: number)
 				local safe = m == safeSide
 				local bc = copy(c)
 				bc.P = A + right0 * (m * w / 2)
-				bc.spine = (m == 1)
+				bc.side = {{pos = bc.P, dist = bc.dist}}
+				table.insert(sideRoads, bc.side :: any)
 				bc.sinceCp = 0
 				local env: Env = table.clone(baseEnv)
 				env.side = m
+				env.axis = {p = A, right = right0}
 				env.cpTol = 55
 				if safe then
 					env.density = 0.1; env.giftEvery = 260; env.giftChance = 0.6
@@ -600,7 +599,8 @@ function TrackGen.new(seed: number)
 				turn(bc, -m * theta, R, slope, env)
 				turn(bc, m * theta, R, slope, env)
 				straight(bc, midLen, slope, env, {
-					stop = if not safe then (if rng:NextNumber() < 0.5 then "Cabin" else "Truck") else nil,
+					-- на спокойной дороге стоянка попадается реже, чтобы по виду нельзя было выучить «правильную»
+					stop = if not safe or rng:NextNumber() < 0.4 then (if rng:NextNumber() < 0.5 then "Cabin" else "Truck") else nil,
 				})
 				if not safe and risk == "Rocks" then
 					straight(bc, 100, slope, env, {barrier = if rng:NextNumber() < 0.5 then "Boulder" else "LogPile"})
@@ -613,11 +613,29 @@ function TrackGen.new(seed: number)
 			end
 			-- слияние
 			local e1, e2 = ends[1], ends[2]
-			c.P = (e1.P + e2.P) / 2
+			local mid = (e1.P + e2.P) / 2
+			-- ветки после поворота наклонены внутрь: слияние начинается не выше их внутреннего края, иначе там порог
+			local function edgeY(e: Cursor): number
+				local d = mid - e.planePos
+				return e.planePos.Y - (e.planeUp.X * d.X + e.planeUp.Z * d.Z) / e.planeUp.Y
+			end
+			c.P = Vector3.new(mid.X, math.min(e1.P.Y, e2.P.Y, edgeY(e1), edgeY(e2)), mid.Z)
 			c.yaw = yaw0
-			c.planePos = (e1.planePos + e2.planePos) / 2
-			c.planeUp = e2.planeUp
-			c.dist = e2.dist
+			c.planePos = c.P
+			c.planeUp = CFrame.Angles(0, yaw0, 0):VectorToWorldSpace(Vector3.new(0, math.cos(math.rad(slope)), -math.sin(math.rad(slope))))
+			local dist0 = c.dist
+			c.dist = (e1.dist + e2.dist) / 2
+			-- основная ось — посередине: метры и лавина одинаковы для обеих веток; между дорогами — лес, чтобы вторую не было видно
+			local n = math.ceil((c.P - A).Magnitude / 40)
+			for k = 1, n do
+				local p = A:Lerp(c.P, k / n)
+				table.insert(spine, {pos = p, dist = dist0 + (c.dist - dist0) * k / n})
+				if k >= 3 and k <= n - 3 then
+					for _, along in {-12, 8} do
+						decorAt(p + fwd0 * along + right0 * rng:NextNumber(-12, 12) - Vector3.new(0, 2, 0), baseEnv)
+					end
+				end
+			end
 			c.sinceCp = 1e9
 			c.sinceGift = 0
 			piece(c, 170, slope, baseEnv, {width = 2 * w, banks = "funnel", noObst = true, noGift = true, noDecor = false})
@@ -745,9 +763,9 @@ function TrackGen.new(seed: number)
 
 		---------------------------------------------------------------- сборка участка
 		local endAt = o.startDist + o.length - 220
-		-- развилок больше нет: одна непрерывная дорога
-		local forksLeft = 0
-		local nextFork = o.startDist + rng:NextInteger(400, 1400)
+		-- не больше одной развилки на участок и не на каждом участке
+		local forksLeft = if not o.final and rng:NextNumber() < Config.Track.ForkChance then 1 else 0
+		local nextFork = o.startDist + rng:NextInteger(600, 1500)
 		local nextStop = o.startDist + rng:NextInteger(300, 700)
 		-- стаи волков: одна в середине, на сложных участках больше
 		local wolfAts: {number} = {o.startDist + o.length * rng:NextNumber(0.4, 0.55)}
@@ -825,10 +843,11 @@ function TrackGen.new(seed: number)
 				local wm = marker("WolfTrigger", flatCF(cur.P + Vector3.new(0, 3, 0), cur.yaw), Markers)
 				tag(wm, "WolfTrigger")
 			end
-			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 900 then
+			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1100 then
 				forksLeft -= 1
 				-- перед развилкой выравниваем курс, чтобы ветки не ушли в сторону
-				if math.abs(cur.yaw) > math.rad(10) then turn(cur, -math.deg(cur.yaw), 450, biome.slope[1], baseEnv) end
+				local off = relYaw(cur)
+				if math.abs(off) > math.rad(10) then turn(cur, -math.deg(off), 450, biome.slope[1], baseEnv) end
 				fork(cur)
 				-- после слияния долго едем по одной дороге, прежде чем снова разделиться
 				nextFork = cur.dist + rng:NextInteger(900, 1300)
@@ -869,7 +888,7 @@ function TrackGen.new(seed: number)
 		table.sort(checkpoints, function(a, b) return a.dist < b.dist end)
 		folder:SetAttribute("Length", cur.dist - o.startDist)
 		return {
-			folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine,
+			folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine, sideRoads = sideRoads,
 			startDist = o.startDist, endDist = cur.dist, endTrigger = endTrigger, parking = parking, final = o.final, terrain = terrainBlocks,
 			endPos = cur.P, endYaw = cur.yaw, campCF = campCF,
 		}

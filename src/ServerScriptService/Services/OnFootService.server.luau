@@ -39,10 +39,7 @@ end
 
 -- Расстояние по горизонтали до оси дороги. Считается до отрезков между точками оси:
 -- на прямых точки стоят до 200 studs друг от друга, и до ближайшей точки было бы далеко.
-local function distanceToSpine(pos: Vector3): number
-	local sec = RunState.section
-	if not sec or not sec.spine then return math.huge end
-	local spine = sec.spine
+local function distanceToLine(spine: {{pos: Vector3, dist: number}}, pos: Vector3): number
 	local px, pz = pos.X, pos.Z
 	local best = math.huge
 	if #spine == 1 then
@@ -58,6 +55,15 @@ local function distanceToSpine(pos: Vector3): number
 		if d < best then best = d end
 	end
 	return math.sqrt(best)
+end
+
+-- ближайшая дорога: основная или ветка развилки
+local function distanceToSpine(pos: Vector3): number
+	local sec = RunState.section
+	if not sec or not sec.spine then return math.huge end
+	local best = distanceToLine(sec.spine, pos)
+	for _, side in sec.sideRoads or {} do best = math.min(best, distanceToLine(side, pos)) end
+	return best
 end
 
 local function roadHalfWidth(): number

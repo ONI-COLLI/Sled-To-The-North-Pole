@@ -197,13 +197,6 @@ local STEPS: {Step} = {
 		local tool = if kind == "LogPile" then "🪓 axe" else "⛏ pickaxe"
 		return ("Blocked road! Stop, grab the %s from the sled and hit it (%s)"):format(tool, keyUse()), target
 	end },
-	{ id = "fork", newbieOnly = false, check = function()
-		if info:GetAttribute("State") ~= "Riding" then return nil end
-		local sign = nearest("ForkSign", nil, 160)
-		if not sign then return nil end
-		if not timedStep("fork", 7) then return nil end
-		return "Fork ahead! 🛡 Green = safe. Red = danger, but more loot", sign
-	end },
 	-- перед стартом: как брать вещи (новые кнопки — всем)
 	{ id = "items", newbieOnly = false, check = function()
 		if info:GetAttribute("State") ~= "Waiting" or seat() then return nil end
