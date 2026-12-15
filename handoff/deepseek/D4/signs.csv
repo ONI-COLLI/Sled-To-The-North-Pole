@@ -1,0 +1,18 @@
+"section","model","part","surface_gui","text","width_studs","thickness_studs","height_studs","face","font","text_color","board_color","board_material","dynamic","note"
+"Camp","CampCabin","CampCabin_SignBoard","no","","","","","","","","#784E2E","WoodPlanks","","Доски обшивки стен и фронтонов, не табличка. SurfaceGui не ставить."
+"Camp","CampSign","CampSign_SignBoard","yes","CAMP
+WARM UP · UPGRADE","24.0","0.6","6.0","Front (-Y)","FredokaOne","#FFFFFF","#784E2E","WoodPlanks","stage number in the first line","24x6, как нынешняя табличка лагеря. Первая строка — CAMP N."
+"Camp","Workbench","Workbench_SignBoard","no","","10.0","0.35","4.0","","","","#784E2E","WoodPlanks","","Щит для инструментов, не табличка. SurfaceGui не ставить."
+"Lobby","Leaderboard","Leaderboard_Board","yes","BEST RUNS
+1 —
+2 —
+3 —","16.0","0.5","10.0","Front (-Y)","FredokaOne","#FFFFFF","#222E3C","SmoothPlastic","top-3 names and distances from DataService","16x10. Строки 1–3 заполняет клиент; заголовок BEST RUNS статичный."
+"Lobby","StartArch","StartArch_Board","yes","START","18.0","0.5","4.6","Front (-Y)","FredokaOne","#FFFFFF","#222E3C","SmoothPlastic","","18x4.6. Арка над дорогой, проезд 26 studs."
+"Lobby","StartSign","StartSign_Board","yes","START
+TO THE NORTH POLE","8.0","0.4","5.0","Front (-Y)","FredokaOne","#FFFFFF","#222E3C","SmoothPlastic","","8x5. Текст на доске под навесом, лицом в -Y."
+"North","NorthPole","NorthPole_SignBoard","yes","NORTH POLE
+8848 m to 0 m","7.0","0.4","2.2","Front (-Y), наклон 0.12 rad","FredokaOne","#FFFFFF","#784E2E","WoodPlanks","","7x2.2. Табличка на столбе, лицом в -Y."
+"North","NorthPoleArch","NorthPoleArch_Board","yes","NORTH POLE","52.0","1.2","10.0","Front (-Y)","FredokaOne","#FFFFFF","#222E3C","SmoothPlastic","","52x10. Арка 104 studs, банки финиша ±49."
+"Obstacles","SnowRamp","SnowRamp_SignBoard","no","","","","","","","","#784E2E","WoodPlanks","","Боковины трамплина (профиль 30x8). Text SurfaceGui не ставить."
+"Stops","LootSign","LootSign_SignYellow","yes","⚙ LOOT →","12.0","0.4","5.0","Front (-Y)","FredokaOne","#1E2A38","#FFC107","WoodPlanks","arrow flips for a stop on the left side","12x5. Для стоянки слева — «⚙ LOOT ←»."
+"Stops","StopHut","StopHut_SignBoard","no","","","","","","","","#784E2E","WoodPlanks","","Стены хижины, в том числе доска над входом 6x2.5. Для надписи нужна отдельная плоскость или Decal, иначе SurfaceGui ляжет на всю стену."
