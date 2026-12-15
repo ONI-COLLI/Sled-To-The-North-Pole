@@ -173,6 +173,7 @@ Wolves = {
 	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. Сейчас в игре работают SpeedMul, SteerMul и MaxHP;
 	-- остальные атрибуты (Set) ждут своих механик.
 	Parts = {
+		Enabled = true,
 		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Model = "PartRunnersSteel", Mul = { SpeedMul = 1.1 } },
 		Skis         = { Slot = "Runners", Title = "Wide skis",     Model = "PartSkis",         Set = { DeepSnowProof = true } },
 		Spikes       = { Slot = "Runners", Title = "Spikes",        Model = "PartSpikes",       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true } },
@@ -193,4 +194,16 @@ Wolves = {
 	},
 	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
+
+	-- M9: где и как искать запчасти. Слоты и эффекты — в Config.Parts (Opus).
+	PartsLoot = {
+		Enabled = true,
+		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove" },
+		SpawnPerSection = 1,
+		SideOffset = 7,
+		TakeRange = 14,
+		InstallRange = 15,
+		CarryOffset = Vector3.new(0, 2.5, 3.5),
+		CrashMinImpact = 45,
+	},
 }

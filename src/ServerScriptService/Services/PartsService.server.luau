@@ -1,0 +1,297 @@
+--!strict
+-- M9: запчасти на дороге. Спавн у обочины, подбор, перенос, установка через
+-- SledLook.install, замена (старая падает рядом) и отлёт при сильной аварии.
+-- Слоты и эффекты — в Config.Parts и SledLook (Opus); этот модуль их не дублирует.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
+
+local PARTS = Config.Parts :: {[string]: any}
+local L = Config.PartsLoot
+if not PARTS.Enabled or not L or not L.Enabled then return end
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local store = ServerStorage:WaitForChild("Models"):WaitForChild("Sled")
+
+local loose: {[Model]: boolean} = {}
+local carried: {[Player]: Model} = {}
+local lastSection: any = nil
+local spawnClock = 0
+
+local function notify(p: Player, text: string, kind: string?)
+	Remotes.Notify:FireClient(p, text, kind or "info")
+end
+
+local function notifyAll(text: string, kind: string?)
+	Remotes.Notify:FireAllClients(text, kind or "good")
+end
+
+local function rootOf(p: Player): BasePart?
+	local c = p.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function partDef(id: string): any
+	return PARTS[id]
+end
+
+local function allParts(m: Model): {BasePart}
+	local list = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then table.insert(list, d) end
+	end
+	return list
+end
+
+local function primaryOf(m: Model): BasePart?
+	local p = m.PrimaryPart
+	if p and p:IsA("BasePart") then return p end
+	local list = allParts(m)
+	if #list > 0 then m.PrimaryPart = list[1]; return list[1] end
+	return nil
+end
+
+local function placeOnGround(m: Model, pos: Vector3, yaw: number)
+	local hit = workspace:Raycast(pos + Vector3.new(0, 30, 0), Vector3.new(0, -80, 0))
+	local y = if hit then hit.Position.Y else pos.Y
+	m:PivotTo(CFrame.new(pos.X, y, pos.Z) * CFrame.Angles(0, yaw, 0))
+	local bbcf, size = m:GetBoundingBox()
+	local bottom = bbcf.Position.Y - size.Y / 2
+	m:PivotTo(m:GetPivot() + Vector3.new(0, y - bottom + 0.15, 0))
+end
+
+local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
+	local primary = primaryOf(m)
+	if not primary then return end
+	local take = primary:FindFirstChild("TakePrompt") :: ProximityPrompt?
+	local install = primary:FindFirstChild("InstallPrompt") :: ProximityPrompt?
+	if take then take.Enabled = canTake end
+	if install then install.Enabled = canInstall end
+end
+
+local spawnLoose: (string, Vector3, Instance, number) -> Model?
+
+local function installPart(p: Player, m: Model)
+	local id = m:GetAttribute("PartId") :: string?
+	if not id then return end
+	local def = partDef(id)
+	if not def then return end
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local root = rootOf(p)
+	local primary = primaryOf(m)
+	if not sled or not base or not root or not primary then return end
+	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
+		notify(p, "Bring it closer to the sled", "warn")
+		return
+	end
+	local oldId = sled:GetAttribute("Slot_" .. def.Slot) :: string?
+	local ok, reason = SledLook.install(sled, id)
+	if not ok then
+		notify(p, reason, "warn")
+		return
+	end
+	if carried[p] == m then
+		carried[p] = nil
+	end
+	loose[m] = nil
+	m:Destroy()
+	if oldId and oldId ~= id then
+		local oldDef = partDef(oldId)
+		local oldPos = base.Position + base.CFrame.RightVector * 8 + Vector3.new(0, 0, 2)
+		spawnLoose(oldId, oldPos, workspace.Track, math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z))
+		if oldDef then notifyAll(("%s swapped %s for %s; %s is on the snow"):format(p.DisplayName, oldDef.Title, def.Title, oldDef.Title), "good") end
+	else
+		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "good")
+	end
+	if def.Slot == "Lights" then
+		task.defer(function()
+			local pm = sled:FindFirstChild("Part_Lights")
+			if not pm then return end
+			for _, d in pm:GetDescendants() do
+				if d:IsA("BasePart") and string.find(d.Name, "Lamp") and not d:FindFirstChild("PartSpot") then
+					local l = Instance.new("SpotLight")
+					l.Name = "PartSpot"; l.Face = Enum.NormalId.Front; l.Range = 60; l.Angle = 70; l.Brightness = 2
+					l.Color = Color3.fromRGB(255, 220, 140); l.Parent = d
+				end
+			end
+		end)
+	end
+end
+
+local function dropCarried(p: Player)
+	local m = carried[p]
+	carried[p] = nil
+	if not m or not m.Parent then return end
+	local root = rootOf(p)
+	local pos = if root then root.Position else Vector3.zero
+	for _, d in allParts(m) do
+		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
+		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
+	end
+	m:SetAttribute("Carrier", nil)
+	m.Parent = workspace.Track
+	local yaw = if root then math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z) else 0
+	placeOnGround(m, pos, yaw)
+	setPrompts(m, true, false)
+end
+
+local function takePart(p: Player, m: Model)
+	local char = p.Character
+	local root = rootOf(p)
+	local primary = primaryOf(m)
+	if not char or not root or not primary then return end
+	if char:GetAttribute("Frozen") or char:GetAttribute("Ragdolled") then return end
+	if m:GetAttribute("Carrier") then return end
+	if (primary.Position - root.Position).Magnitude > L.TakeRange + 4 then return end
+	if carried[p] then dropCarried(p) end
+	m:SetAttribute("Carrier", p.UserId)
+	carried[p] = m
+	setPrompts(m, false, false)
+	local parts = allParts(m)
+	for _, d in parts do
+		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
+	end
+	m:PivotTo(root.CFrame * CFrame.new(L.CarryOffset))
+	for _, d in parts do
+		local w = Instance.new("WeldConstraint")
+		w.Name = "CarryWeld"; w.Part0 = root; w.Part1 = d; w.Parent = d
+	end
+	m.Parent = char
+	notify(p, "Carrying " .. ((partDef(m:GetAttribute("PartId") :: string) or {}).Title or "part") .. " — bring it to the sled", "info")
+end
+
+spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): Model?
+	local def = partDef(id)
+	if not def then return nil end
+	local source = store:FindFirstChild(def.Model)
+	if not source or not source:IsA("Model") then return nil end
+	local m = source:Clone()
+	m.Name = "Loose_" .. id
+	m:SetAttribute("PartId", id)
+	local parts = allParts(m)
+	if #parts == 0 then m:Destroy(); return nil end
+	m.PrimaryPart = parts[1]
+	for _, d in parts do
+		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
+	end
+	placeOnGround(m, pos, yaw)
+	m.Parent = parent
+	local primary = primaryOf(m)
+	if primary then
+		local take = Instance.new("ProximityPrompt")
+		take.Name = "TakePrompt"; take.ActionText = "Take"; take.ObjectText = def.Title
+		take.HoldDuration = 0; take.MaxActivationDistance = L.TakeRange; take.RequiresLineOfSight = false
+		take.Parent = primary
+		take.Triggered:Connect(function(p: Player) takePart(p, m) end)
+
+		local install = Instance.new("ProximityPrompt")
+		install.Name = "InstallPrompt"; install.ActionText = "Install"; install.ObjectText = def.Title
+		install.HoldDuration = 0; install.MaxActivationDistance = L.InstallRange; install.RequiresLineOfSight = false
+		install.Enabled = false
+		install.Parent = primary
+		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
+	end
+	CollectionService:AddTag(m, "SledPartLoose")
+	loose[m] = true
+	m.Destroying:Connect(function()
+		loose[m] = nil
+		for p, cm in carried do if cm == m then carried[p] = nil end end
+	end)
+	return m
+end
+
+local function spawnForSection(sec: any)
+	if not L.Enabled or not sec or not sec.spine or #sec.spine < 2 then return end
+	if RunState.section ~= sec then return end
+	local stage = (RunState.get("Stage") :: number?) or 1
+	local parent = workspace.Track:FindFirstChild("Section_" .. tostring(stage)) or workspace.Track
+	local half = if sec.biome and sec.biome.width then sec.biome.width / 2 else 30
+	for k = 1, L.SpawnPerSection do
+		local id = L.LaunchSet[((stage - 1 + k - 1) % #L.LaunchSet) + 1]
+		local idx = math.clamp(math.floor(#sec.spine * (0.3 + 0.2 * (k - 1))), 1, #sec.spine - 1)
+		local a, b = sec.spine[idx], sec.spine[idx + 1]
+		local dir = Vector3.new(b.pos.X - a.pos.X, 0, b.pos.Z - a.pos.Z)
+		if dir.Magnitude < 0.1 then dir = Vector3.new(0, 0, -1) else dir = dir.Unit end
+		local perp = Vector3.new(-dir.Z, 0, dir.X)
+		local side = if (stage + k) % 2 == 0 then 1 else -1
+		local pos = a.pos + perp * side * (half + L.SideOffset)
+		local yaw = math.atan2(-dir.X, -dir.Z)
+		spawnLoose(id, pos, parent, yaw)
+	end
+end
+
+RunState.SledCrashed.Event:Connect(function(impact: number)
+	if impact < L.CrashMinImpact then return end
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	if not sled or not base then return end
+	local installed = SledLook.installed(sled)
+	local slots: {string} = {}
+	for slot in installed do table.insert(slots, slot) end
+	if #slots == 0 then return end
+	local slot = slots[math.random(1, #slots)]
+	local id = SledLook.remove(sled, slot)
+	if not id then return end
+	local def = partDef(id)
+	local right = base.CFrame.RightVector * (if math.random() < 0.5 then 8 else -8)
+	spawnLoose(id, base.Position + right + base.CFrame.LookVector * 4, workspace.Track, math.random() * 6.28)
+	if def then notifyAll("💥 A part flew off: " .. def.Title .. "! Pick it up", "warn") end
+end)
+
+RunState.RunReset.Event:Connect(function()
+	local carriedList = {}
+	for p, m in carried do table.insert(carriedList, m); carried[p] = nil end
+	for _, m in carriedList do if m.Parent then m:Destroy() end end
+	local looseList = {}
+	for m in loose do table.insert(looseList, m) end
+	for _, m in looseList do if m.Parent then m:Destroy() end end
+	table.clear(carried)
+	table.clear(loose)
+	lastSection = nil
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+	dropCarried(p)
+end)
+
+RunService.Heartbeat:Connect(function(dt)
+	local sec = RunState.section
+	if sec ~= lastSection then
+		lastSection = sec
+		if sec then task.delay(1.5, spawnForSection, sec) end
+	end
+
+	spawnClock += dt
+	if spawnClock >= 0.25 then
+		spawnClock = 0
+		local sled = RunState.sled()
+		local base = sled and sled.PrimaryPart
+		for m in loose do
+			if not m.Parent then
+				loose[m] = nil
+				continue
+			end
+			local carrierId = m:GetAttribute("Carrier") :: number?
+			if carrierId then
+				local cp = Players:GetPlayerByUserId(carrierId)
+				if not cp or not cp.Character or m.Parent ~= cp.Character then
+					for p, cm in carried do if cm == m then dropCarried(p) break end end
+				end
+			end
+			local primary = primaryOf(m)
+			if primary and base then
+				local near = (primary.Position - base.Position).Magnitude <= L.InstallRange
+				setPrompts(m, carrierId == nil, near)
+			elseif primary then
+				setPrompts(m, carrierId == nil, false)
+			end
+		end
+	end
+end)
