@@ -139,6 +139,10 @@ RunService.Heartbeat:Connect(function()
 		waitLabel.Text = ("Waiting for %s"):format(names)
 		waitLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
 		waitLabel.Visible = true
+	elseif player:GetAttribute("InWild") then
+		waitLabel.Text = "Too cold out here — head back to the road"
+		waitLabel.TextColor3 = Color3.fromRGB(150, 215, 255)
+		waitLabel.Visible = true
 	else
 		local nearHut = false
 		if myRoot then

@@ -30,6 +30,7 @@
 - Гудок: клиент создаёт действие `CallSled` (H) в `Inputs.PlayerContext`; сервер рассылает `SledHorn`; всем показывается «HORN! The sled is here» на 1.5 с.
 - Хижина: существующий `Stop_Cabin` с `StopHut` и костром показывается подсказкой «Hunter's Hut — warm up, search the crates» в радиусе 60 studs.
 - `Config.OnFoot`: `ChopHits = {4,6}`, `ChopRange = 9`, `TreeNames = {"Pine"}`.
+- Подсказка глуши: сервер ставит атрибут `InWild`; клиент показывает «Too cold out here — head back to the road».
 
 ## Чего ещё нет
 
