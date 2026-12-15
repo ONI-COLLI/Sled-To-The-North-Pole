@@ -208,5 +208,8 @@ Wolves = {
 		OnFootMul = 1.5,
 		WildMul = 3,
 		TorchBonus = 0.5,
+		ChopHits = { 4, 6 },
+		ChopRange = 9,
+		TreeNames = { "Pine" },
 	},
 }

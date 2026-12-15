@@ -1,6 +1,7 @@
 --!strict
 -- M7: «Waiting for <name>», стрелка к саням и затемнение при возврате.
 -- Только показывает; расстояния считает клиент по своим персонажам.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,8 +14,27 @@ if not S or not S.Enabled then return end
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local returnRemote = Remotes:WaitForChild("OnFootReturn") :: RemoteEvent
+local callRemote = Remotes:WaitForChild("CallSled") :: RemoteEvent
+local hornRemote = Remotes:WaitForChild("SledHorn") :: RemoteEvent
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
+local hornUntil = 0
+
+local inputs = ReplicatedStorage:WaitForChild("Inputs")
+local ctx = inputs:WaitForChild("PlayerContext")
+local callAction = ctx:FindFirstChild("CallSled")
+if not callAction or not callAction:IsA("InputAction") then
+	callAction = Instance.new("InputAction")
+	callAction.Name = "CallSled"
+	callAction.Parent = ctx
+	local kb = Instance.new("InputBinding")
+	kb.Name = "KeyboardBinding"
+	kb.KeyCode = Enum.KeyCode.H
+	kb.Parent = callAction
+end
+;(callAction :: InputAction).Pressed:Connect(function()
+	callRemote:FireServer()
+end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "OnFootHud"
@@ -107,16 +127,38 @@ RunService.Heartbeat:Connect(function()
 			table.insert(waiting, p.DisplayName)
 		end
 	end
-	if #waiting > 0 then
+	local myRoot = rootOf(player)
+	local now = os.clock()
+	if now < hornUntil then
+		waitLabel.Text = "HORN! The sled is here"
+		waitLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
+		waitLabel.Visible = true
+	elseif #waiting > 0 then
 		local names = table.concat(waiting, ", ")
 		if #names > 42 then names = #waiting .. " players" end
 		waitLabel.Text = ("Waiting for %s"):format(names)
+		waitLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
 		waitLabel.Visible = true
 	else
-		waitLabel.Visible = false
+		local nearHut = false
+		if myRoot then
+			for _, stop in CollectionService:GetTagged("LootStop") do
+				if stop:IsA("Model") and stop:GetAttribute("Kind") == "Cabin"
+					and (stop:GetPivot().Position - myRoot.Position).Magnitude <= 60
+				then
+					nearHut = true
+					break
+				end
+			end
+		end
+		if nearHut then
+			waitLabel.Text = "Hunter's Hut — warm up, search the crates"
+			waitLabel.TextColor3 = Color3.fromRGB(160, 230, 150)
+			waitLabel.Visible = true
+		else
+			waitLabel.Visible = false
+		end
 	end
-
-	local myRoot = rootOf(player)
 	if myRoot and not seatedIn(player, sled) then
 		local d = (myRoot.Position - base.Position).Magnitude
 		arrow.Text = ("Sled %d m  %s"):format(math.floor(d + 0.5), arrowFor(myRoot.Position, base.Position))
@@ -129,4 +171,8 @@ end)
 returnRemote.OnClientEvent:Connect(function()
 	fade.BackgroundTransparency = 0
 	TweenService:Create(fade, TweenInfo.new(0.45), {BackgroundTransparency = 1}):Play()
+end)
+
+hornRemote.OnClientEvent:Connect(function()
+	hornUntil = os.clock() + 1.5
 end)
