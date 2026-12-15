@@ -63,7 +63,7 @@ close.Parent = panel
 close.Activated:Connect(function() panel.Visible = false end)
 
 local function refresh()
-	scrapLabel.Text = ("Team scrap: %d  ·  the slot must be empty"):format((info:GetAttribute("Scrap") :: number?) or 0)
+	scrapLabel.Text = ("Team scrap: %d  ·  old part drops next to the sled"):format((info:GetAttribute("Scrap") :: number?) or 0)
 end
 
 type Row = { id: string, button: TextButton }

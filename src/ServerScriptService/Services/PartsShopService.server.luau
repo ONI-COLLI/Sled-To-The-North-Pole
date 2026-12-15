@@ -66,10 +66,7 @@ buyRemote.OnServerInvoke = function(p: Player, id: any): (boolean, string)
 	if not sled or not sled.PrimaryPart then return false, "No sled" end
 	if not store:FindFirstChild(def.Model) then return false, "Part model is missing" end
 	local oldId = sled:GetAttribute("Slot_" .. def.Slot) :: string?
-	if oldId then
-		if oldId == id then return false, "Already installed" end
-		return false, "Slot is occupied: replace it with a found part first"
-	end
+	if oldId == id then return false, "Already installed" end
 	if not RunState.spendScrap(cost) then
 		return false, ("Need %d ⚙ scrap"):format(cost)
 	end
@@ -77,6 +74,13 @@ buyRemote.OnServerInvoke = function(p: Player, id: any): (boolean, string)
 	if not ok then
 		RunState.addScrap(cost) -- вернуть металлолом, если модель не встала
 		return false, reason
+	end
+	if oldId then
+		local api = ServerStorage:FindFirstChild("SledPartsApi") :: BindableFunction?
+		if api then
+			local oldPos = sled.PrimaryPart.Position + sled.PrimaryPart.CFrame.RightVector * 8 + Vector3.new(0, 0, 2)
+			api:Invoke("spawn", oldId, oldPos, workspace.Track, math.atan2(-sled.PrimaryPart.CFrame.LookVector.X, -sled.PrimaryPart.CFrame.LookVector.Z))
+		end
 	end
 	Remotes.Notify:FireAllClients(("%s bought %s for %d ⚙"):format(p.DisplayName, def.Title, cost), "good")
 	return true, "Installed"
