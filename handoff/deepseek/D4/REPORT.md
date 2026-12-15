@@ -11,8 +11,8 @@
 
 | Модель | Деталь | Размер, studs | Текст |
 |---|---|---|---|
-| CampSign | `CampSign_SignBoard` | 24 × 0.6 × 6 | `CAMP` / `WARM UP · UPGRADE` |
-| StartSign | `StartSign_Board` | 8 × 0.4 × 5 | `START` / `TO THE NORTH POLE` |
+| CampSign | `CampSign_SignBoard` | 24 × 0.6 × 6 | `CAMP {stage}` / `{km} km` |
+| StartSign | `StartSign_Board` | 8 × 0.4 × 5 | `SLED TO THE` / `NORTH POLE` |
 | Leaderboard | `Leaderboard_Board` | 16 × 0.5 × 10 | `BEST RUNS` + три строки |
 | StartArch | `StartArch_Board` | 18 × 0.5 × 4.6 | `START` |
 | NorthPoleArch | `NorthPoleArch_Board` | 52 × 1.2 × 10 | `NORTH POLE` |
@@ -29,6 +29,8 @@
 Для каждой строки есть: раздел, модель, деталь, флаг `surface_gui`, текст, ширина/толщина/высота, лицо, шрифт, цвет текста, цвет и материал доски, признак динамического текста и заметка.
 
 Шрифт — `FredokaOne`, как в текущем HUD. Цвет текста: белый на тёмных досках, `#1E2A38` на жёлтом указателе.
+
+16.12 сверено с `main`: `StartSign` в `Dress.lobby` — `SLED TO THE / NORTH POLE`, `CampSign` в `TrackGen` — `CAMP N / X.X km`, `StartArch` — `START` с двух сторон, `NorthPoleArch` — `NORTH POLE` с двух сторон, `LootSign` — `⚙ LOOT` плюс стрелка, у хижины добавляется `🔥 FIRE`.
 
 ## Как проверено
 
