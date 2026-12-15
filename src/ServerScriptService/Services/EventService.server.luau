@@ -67,6 +67,22 @@ local function spineAt(spine: {{pos: Vector3, dist: number}}, d: number): (Vecto
 	return spine[1].pos, Vector3.new(0, 0, -1)
 end
 
+-- ветка развилки, по которой едут сани; nil — сани не в развилке
+local function sledBranch(sec: any): any
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local d = RunState.get("Distance") :: number?
+	if not base or not d then return nil end
+	local best, bestLine = math.huge, nil
+	for _, line in sec.sideRoads or {} do
+		if #line > 1 and d >= line[1].dist and d <= line[#line].dist then
+			local off = ((spineAt(line, d)) - base.Position) * Vector3.new(1, 0, 1)
+			if off.Magnitude < best then best, bestLine = off.Magnitude, line end
+		end
+	end
+	return bestLine
+end
+
 ---------------------------------------------------------------- лавина
 local function clearWave()
 	if waveConn then waveConn:Disconnect(); waveConn = nil end
@@ -141,6 +157,7 @@ local function startAvalanche()
 	local maxSpeed = A.MaxSpeed + D.AvalancheMaxAdd * diff
 	waveHit = false
 	wave = buildWave()
+	local branch = sledBranch(sec) -- выбранная санями ветка: волна идёт по ней, а не по лесу между дорогами
 	local acc = 0
 	waveConn = RunService.Heartbeat:Connect(function(dt)
 		local w = wave
@@ -148,7 +165,9 @@ local function startAvalanche()
 		if not w or not s or RunState.get("State") ~= "Riding" then return end
 		waveSpeed = math.min(maxSpeed, waveSpeed + A.Accel * dt)
 		waveDist += waveSpeed * dt
-		local pos, dir = spineAt(s.spine, waveDist)
+		branch = sledBranch(s) or branch
+		local onBranch = branch ~= nil and waveDist >= branch[1].dist and waveDist <= branch[#branch].dist
+		local pos, dir = spineAt(if onBranch then branch else s.spine, waveDist)
 		local flat = Vector3.new(dir.X, 0, dir.Z)
 		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
 		local cf = CFrame.lookAt(pos, pos + flat) * CFrame.new(0, A.Height / 2 - 6, 0)
