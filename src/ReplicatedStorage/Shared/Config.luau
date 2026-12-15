@@ -193,4 +193,25 @@ Wolves = {
 	},
 	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
+
+	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.
+	Stove = {
+		Enabled = true,
+		RequiresPart = false, -- M9 включит: печка должна стоять в слоте «корма»
+		BurnTime = 60,
+		WarmthPerSec = 4,
+		Radius = 12,
+		PromptDistance = 14,
+	},
+
+	-- M8: толкание саней пешком. Сила растёт с числом толкающих.
+	Push = {
+		Enabled = true,
+		Radius = 14,
+		Behind = 3,
+		MinDot = 0.4,
+		Accel = 28,
+		MaxSpeed = 12,
+		MaxPushers = 4,
+	},
 }
