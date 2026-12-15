@@ -14,7 +14,7 @@
 - Подсказка хижины: `Stop_Cabin` показывает «Hunter's Hut — warm up, search the crates» в радиусе 60 studs.
 - Подсказка глуши: сервер ставит `InWild`; клиент показывает «Too cold out here — head back to the road».
 - `MineService.server.luau`: камни `Rock` и льдины `IceBlockA/B` у обочины; кирка в руках, 4–6 ударов; 70% — металлолом 2–6 ⚙, 30% — кристалл +2 ❄ всем.
-- Лёд пешком: `Config.OnFoot.IceWalkSpeed = 17`; полноценное скольжение с инерцией не сделано, только скорость.
+- Лёд пешком: `IceSlide = true`; сервер ставит `WalkSpeed = 0` и атрибут `OnIce`; `IceSlide.client.luau` разгоняет и тормозит корень по `Humanoid.MoveDirection` с инерцией (`IceAccel = 20`, `IceFriction = 3.5`, `IceWalkSpeed = 17`). При `IceSlide = false` скорость 17 без скольжения.
 
 ## Что не проверено
 
@@ -23,6 +23,8 @@
 - Не проверено, что созданное полено подхватывается `PropService` (тег `Prop`, `ItemId = Firewood`, `PrimaryPart`).
 - Не проверено, что `InputAction`, созданный из клиента, срабатывает по H.
 - Не проверено, что подсказка хижины не конфликтует с `Waiting for` и `HORN`.
+- Не проверено, что `Humanoid.MoveDirection` не нулевой при `WalkSpeed = 0`; если нулевой, игрок на льду не сможет разгоняться клиентским скриптом.
+- Не проверено, что серверный `WalkSpeed = 0` и клиентское управление корнем не спорят с прыжком и посадкой в сани.
 
 ## Файлы
 

@@ -265,7 +265,10 @@ Wolves = {
 		ScrapReward = { 2, 6 },
 		CrystalChance = 0.3,
 		CrystalReward = 2,
+		IceSlide = true,
 		IceWalkSpeed = 17,
+		IceAccel = 20,
+		IceFriction = 3.5,
 	},
 
 	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.

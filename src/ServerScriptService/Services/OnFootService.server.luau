@@ -146,6 +146,7 @@ local function updateOne(p: Player, sled: Model, now: number)
 	if seated then
 		if touched[p] then hum.WalkSpeed = S.WalkSpeed; touched[p] = nil end
 		p:SetAttribute("InWild", nil)
+		p:SetAttribute("OnIce", nil)
 		farSince[p], bestDist[p] = nil, nil
 		return
 	end
@@ -157,7 +158,9 @@ local function updateOne(p: Player, sled: Model, now: number)
 	local want = if onRoad then S.WalkSpeed else S.WalkSpeed * S.ShoulderMul
 	local riding = RunState.get("State") == "Riding"
 	if not riding then want = S.WalkSpeed end
-	if onIce(root) then want = S.IceWalkSpeed end
+	local ice = onIce(root)
+	if ice then want = if S.IceSlide then 0 else S.IceWalkSpeed end
+	p:SetAttribute("OnIce", if riding and ice then true else nil)
 	p:SetAttribute("InWild", if riding and wild else nil)
 	if not char:GetAttribute("Frozen") and not Ragdoll.isRagdolled(char) then
 		if hum.WalkSpeed ~= want then hum.WalkSpeed = want; touched[p] = true end
