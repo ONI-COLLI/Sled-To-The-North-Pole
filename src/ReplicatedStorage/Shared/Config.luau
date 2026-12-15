@@ -256,5 +256,6 @@ Wolves = {
 		InstallRange = 15,
 		CarryOffset = Vector3.new(0, 2.5, 3.5),
 		CrashMinImpact = 45,
+		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35 },
 	},
 }
