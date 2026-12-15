@@ -1,0 +1,1365 @@
+[
+ {
+  "key": "Sled",
+  "title": "Сани и запчасти",
+  "wrap": 9,
+  "models": [
+   {
+    "name": "SleighClassic",
+    "tris": 2800,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Classic: золотая звезда. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "SleighCandy",
+    "tris": 3152,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Candy: леденец и полосатые поручни. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "SleighPine",
+    "tris": 3184,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Pine: венок с красными шарами. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 10
+   },
+   {
+    "name": "SleighIce",
+    "tris": 3068,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Ice: ледяной кристалл и сосульки. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 9
+   },
+   {
+    "name": "SleighGinger",
+    "tris": 4548,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Ginger: мармеладка и точки глазури. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "SleighMidnight",
+    "tris": 2832,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Midnight: неоновая звезда и неоновые полосы. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "SleighGold",
+    "tris": 3284,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Gold: большая звезда с рубином. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "SleighAurora",
+    "tris": 2968,
+    "size": [
+     6.1,
+     26.5,
+     5.5
+    ],
+    "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Aurora: светящийся кристалл в кольце и неоновые полосы. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "SleighBroken",
+    "tris": 2132,
+    "size": [
+     14.3,
+     28.0,
+     5.0
+    ],
+    "note": "Обычные сани при 0 HP: сломан левый полоз, сорван борт, треснули капот и спинка.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "PartPlow",
+    "tris": 1164,
+    "size": [
+     7.2,
+     5.6,
+     3.9
+    ],
+    "note": "Запчасть саней, слот «перёд». Отвал: завалы и сугробы ломаются с меньшим уроном. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "PartWolfGuard",
+    "tris": 1024,
+    "size": [
+     7.3,
+     13.9,
+     2.4
+    ],
+    "note": "Запчасть саней, слот «борта». Решётка с шипами: волки не стаскивают пассажиров и груз. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PartCanopy",
+    "tris": 292,
+    "size": [
+     6.6,
+     14.0,
+     5.7
+    ],
+    "note": "Запчасть саней, слот «верх». Тент: метель морозит медленнее. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "PartLanterns",
+    "tris": 624,
+    "size": [
+     7.8,
+     17.6,
+     3.8
+    ],
+    "note": "Запчасть саней, слот «свет». Фонари: видно дальше ночью и в метель. В каждый _Lamp — SpotLight. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "PartStove",
+    "tris": 688,
+    "size": [
+     3.2,
+     3.2,
+     8.5
+    ],
+    "note": "Запчасть саней, слот «корма». Печка: греет пассажиров в дороге, ест дрова. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "PartTrailer",
+    "tris": 1148,
+    "size": [
+     5.8,
+     12.6,
+     3.6
+    ],
+    "note": "Запчасть саней, слот «сцепка». Прицеп: вдвое больше места под груз. В игре — отдельная сборка на шарнире. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "PartSail",
+    "tris": 192,
+    "size": [
+     5.8,
+     7.2,
+     9.4
+    ],
+    "note": "Запчасть саней, слот «двигатель». Парус: разгон по ветру на открытых участках и льду. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "PartEngine",
+    "tris": 952,
+    "size": [
+     6.0,
+     4.4,
+     6.0
+    ],
+    "note": "Запчасть саней, слот «двигатель». Мотор с винтом: ускорение, пока есть топливо. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "PartTracks",
+    "tris": 1456,
+    "size": [
+     8.8,
+     21.5,
+     2.0
+    ],
+    "note": "Запчасть саней, слот «полозья». Гусеницы: едут по глубокому снегу и бездорожью. Ставятся вместо полозьев (меш <Сани>_…Metal скрыть). Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "PartReindeer",
+    "tris": 708,
+    "size": [
+     5.2,
+     19.8,
+     3.4
+    ],
+    "note": "Запчасть саней, слот «двигатель». Оленья упряжка: тянет в гору и по глубокому снегу. Олени — модель Deer, 2 штуки в хомуты. Крепится к перекладине полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "PartBoiler",
+    "tris": 932,
+    "size": [
+     4.4,
+     8.5,
+     7.9
+    ],
+    "note": "Запчасть саней, слот «двигатель». Паровой котёл: топится дровами, сильная тяга, заодно греет. Дым — ParticleEmitter на трубу. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 6
+   },
+   {
+    "name": "PartEMotor",
+    "tris": 872,
+    "size": [
+     5.0,
+     8.0,
+     4.8
+    ],
+    "note": "Запчасть саней, слот «двигатель». Электромотор: тихий, заряжается на спуске. Полоски _Lamp показывают заряд. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 6
+   },
+   {
+    "name": "PartRockets",
+    "tris": 772,
+    "size": [
+     4.7,
+     5.0,
+     3.0
+    ],
+    "note": "Запчасть саней, слот «двигатель». Три ракеты-фейерверка: один огромный рывок на каждую. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "PartRunnersSteel",
+    "tris": 1372,
+    "size": [
+     6.3,
+     27.0,
+     4.7
+    ],
+    "note": "Запчасть саней, слот «полозья». Стальные полозья: скорость выше. Ставятся вместо штатных (меш …Metal саней скрыть). Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PartSkis",
+    "tris": 668,
+    "size": [
+     7.1,
+     24.5,
+     2.3
+    ],
+    "note": "Запчасть саней, слот «полозья». Широкие лыжи: не вязнут в глубоком снегу. Вместо штатных полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "PartSpikes",
+    "tris": 1708,
+    "size": [
+     6.4,
+     27.4,
+     4.3
+    ],
+    "note": "Запчасть саней, слот «полозья». Шипованные полозья с тормозными когтями: сцепление на льду. Вместо штатных полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "PartHover",
+    "tris": 576,
+    "size": [
+     7.6,
+     24.6,
+     1.5
+    ],
+    "note": "Запчасть саней, слот «полозья». Воздушная подушка: скользит над трещинами и тонким льдом. Вместо штатных полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "SleighKitA",
+    "tris": 7308,
+    "size": [
+     7.3,
+     40.4,
+     11.0
+    ],
+    "note": "Пример сборки (только для просмотра): сани + отвал, решётка от волков, тент, печка, прицеп, парус.",
+    "anim": false,
+    "parts": 13
+   },
+   {
+    "name": "SleighKitB",
+    "tris": 4588,
+    "size": [
+     8.8,
+     23.5,
+     7.9
+    ],
+    "note": "Пример сборки (только для просмотра): сани на гусеницах + мотор с винтом и фонари.",
+    "anim": false,
+    "parts": 10
+   },
+   {
+    "name": "SleighKitC",
+    "tris": 3156,
+    "size": [
+     7.1,
+     28.0,
+     7.8
+    ],
+    "note": "Пример сборки (только для просмотра): сани на широких лыжах с паровым котлом.",
+    "anim": false,
+    "parts": 11
+   },
+   {
+    "name": "SleighKitD",
+    "tris": 2904,
+    "size": [
+     7.6,
+     24.6,
+     5.5
+    ],
+    "note": "Пример сборки (только для просмотра): сани на воздушной подушке с ракетами.",
+    "anim": false,
+    "parts": 10
+   },
+   {
+    "name": "SleighKitE",
+    "tris": 4844,
+    "size": [
+     6.4,
+     42.0,
+     5.5
+    ],
+    "note": "Пример сборки (только для просмотра): сани на шипах с электромотором и оленьей упряжкой (в игре двигатель один).",
+    "anim": false,
+    "parts": 12
+   }
+  ],
+  "animations": []
+ },
+ {
+  "key": "Lobby",
+  "title": "Лобби и старт",
+  "models": [
+   {
+    "name": "StartLodge",
+    "tris": 9208,
+    "size": [
+     27.6,
+     23.0,
+     20
+    ],
+    "note": "Домик у старта. Окна и фонарь — Neon.",
+    "anim": false,
+    "parts": 10
+   },
+   {
+    "name": "Fence",
+    "tris": 1852,
+    "size": [
+     13.0,
+     1.2,
+     5
+    ],
+    "note": "Секция забора 12 studs: ставь цепочкой с шагом 12.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "Bunting",
+    "tris": 1020,
+    "size": [
+     21.0,
+     1,
+     13.1
+    ],
+    "note": "Два столба с гирляндой флажков.",
+    "anim": false,
+    "parts": 7
+   },
+   {
+    "name": "StartSign",
+    "tris": 1064,
+    "size": [
+     9.8,
+     2.2,
+     8.8
+    ],
+    "note": "Деталь StartSign_Board (8x5) — сюда SurfaceGui с текстом, лицом в -Y (Front).",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "Leaderboard",
+    "tris": 1652,
+    "size": [
+     19.4,
+     3,
+     15
+    ],
+    "note": "Деталь Leaderboard_Board (16x10) — SurfaceGui со списком рекордов; Gold — плашка заголовка.",
+    "anim": false,
+    "parts": 7
+   },
+   {
+    "name": "ChristmasTree",
+    "tris": 6992,
+    "size": [
+     19,
+     19,
+     26.6
+    ],
+    "note": "Ёлка ~27 studs: лампочки и звезда — Neon, мишура — Metal.",
+    "anim": false,
+    "parts": 11
+   },
+   {
+    "name": "Snowman",
+    "tris": 2788,
+    "size": [
+     9,
+     5.5,
+     11.5
+    ],
+    "note": "Снеговик ~11 studs.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "SnowdriftA",
+    "tris": 1280,
+    "size": [
+     9,
+     6,
+     2.4
+    ],
+    "note": "Сугроб, низ плоский — ставь чуть утопленным в землю.",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "SnowdriftB",
+    "tris": 1280,
+    "size": [
+     5.5,
+     4.5,
+     2.8
+    ],
+    "note": "Сугроб, низ плоский — ставь чуть утопленным в землю.",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "StartArch",
+    "tris": 4920,
+    "size": [
+     32.5,
+     3.6,
+     18.6
+    ],
+    "note": "Арка над дорогой, проезд 26 studs. StartArch_Board (18x4.6) — SurfaceGui «START».",
+    "anim": false,
+    "parts": 10
+   }
+  ],
+  "animations": []
+ },
+ {
+  "key": "Camp",
+  "title": "Лагерь у дороги",
+  "models": [
+   {
+    "name": "CampCabin",
+    "tris": 3572,
+    "size": [
+     21.0,
+     18.0,
+     17
+    ],
+    "note": "Домик лагеря 18x14 (как нынешний), окна и фонарь — Neon.",
+    "anim": false,
+    "parts": 11
+   },
+   {
+    "name": "CampFire",
+    "tris": 1064,
+    "size": [
+     8,
+     8,
+     2.8
+    ],
+    "note": "Огонь не моделируется: на CampFire_Ember ставим Fire + PointLight (как сейчас).",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "CampBench",
+    "tris": 560,
+    "size": [
+     8.0,
+     1.6,
+     2.6
+    ],
+    "note": "Скамейка 8 studs, сиденье на высоте ~2.4 (можно поставить Seat).",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "Workbench",
+    "tris": 2148,
+    "size": [
+     10.0,
+     5.0,
+     7.7
+    ],
+    "note": "Верстак: столешница CampWorkbench на высоте 3.5 (тег Workbench ставим на деталь Workbench_DarkWood).",
+    "anim": false,
+    "parts": 7
+   },
+   {
+    "name": "CampSign",
+    "tris": 840,
+    "size": [
+     25,
+     2,
+     10.5
+    ],
+    "note": "Доска 24x6 как нынешняя; SurfaceGui с текстом на CampSign_SignBoard, лицом в -Y.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "Tent",
+    "tris": 582,
+    "size": [
+     14.0,
+     8.2,
+     6.2
+    ],
+    "note": "Палатка-домик, вход с торца -X.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "Woodpile",
+    "tris": 1660,
+    "size": [
+     8.8,
+     4.6,
+     6.3
+    ],
+    "note": "Поленница под навесом.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "LampPost",
+    "tris": 588,
+    "size": [
+     3,
+     1.6,
+     10.6
+    ],
+    "note": "Фонарь: на LampPost_Window ставим PointLight.",
+    "anim": false,
+    "parts": 5
+   }
+  ],
+  "animations": []
+ },
+ {
+  "key": "Stops",
+  "title": "Стоянки по пути",
+  "models": [
+   {
+    "name": "StopHut",
+    "tris": 3052,
+    "size": [
+     20.4,
+     17.0,
+     14
+    ],
+    "note": "Хижина 18x15 (как нынешняя), вход 6 studs к дороге (-Y). Фонарь — Neon + PointLight.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "AbandonedTruck",
+    "tris": 4346,
+    "size": [
+     8.4,
+     24,
+     10.3
+    ],
+    "note": "Грузовик 8x24: генератор ставит его боком к дороге и наклоняет. Фары — Glass, кузов — CorrodedMetal.",
+    "anim": false,
+    "parts": 7
+   },
+   {
+    "name": "FireBarrel",
+    "tris": 964,
+    "size": [
+     3.2,
+     3.2,
+     4.4
+    ],
+    "note": "Бочка: Fire + PointLight на FireBarrel_Ember (тег Campfire).",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "LootSign",
+    "tris": 1124,
+    "size": [
+     12.8,
+     1,
+     11
+    ],
+    "note": "Указатель 12x5 (как нынешний); текст «⚙ LOOT →» — SurfaceGui на LootSign_SignYellow.",
+    "anim": false,
+    "parts": 5
+   }
+  ],
+  "animations": []
+ },
+ {
+  "key": "Items",
+  "title": "Предметы в руках",
+  "models": [
+   {
+    "name": "LootCrate",
+    "tris": 1820,
+    "size": [
+     4.6,
+     3.6,
+     3.4
+    ],
+    "note": "Ящик 4x3x2.6, закрытый. ProximityPrompt на LootCrate_LightWood.",
+    "anim": false,
+    "parts": 6
+   },
+   {
+    "name": "LootCrateOpen",
+    "tris": 1976,
+    "size": [
+     4.6,
+     4.0,
+     6.0
+    ],
+    "note": "Открытый ящик (после лута). Gold — Neon-блик лута, можно убрать после взятия.",
+    "anim": false,
+    "parts": 7
+   },
+   {
+    "name": "Gift",
+    "tris": 920,
+    "size": [
+     2.7,
+     2.7,
+     3.2
+    ],
+    "note": "Подарок 2.4 studs — можно нести в руках или на санях.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "Axe",
+    "tris": 384,
+    "size": [
+     2.0,
+     0.5,
+     4.5
+    ],
+    "note": "Топор 4.2 studs. Tool: Handle = Axe_Wood, хват на z≈0.6, лезвие в +X.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "Pickaxe",
+    "tris": 380,
+    "size": [
+     4.4,
+     0.5,
+     4.5
+    ],
+    "note": "Кирка 4.4 studs. Tool: Handle = Pickaxe_Wood, хват на z≈0.6.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "Soup",
+    "tris": 1332,
+    "size": [
+     2.6,
+     2.2,
+     1.3
+    ],
+    "note": "Миска супа. Пар — частицы ParticleEmitter на Soup_Soup.",
+    "anim": false,
+    "parts": 6
+   },
+   {
+    "name": "Scrap",
+    "tris": 396,
+    "size": [
+     2.0,
+     1.6,
+     0.9
+    ],
+    "note": "Металлолом (scrap) — кучка гаек, шестерёнки и обрезков.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "Torch",
+    "tris": 260,
+    "size": [
+     0.6,
+     0.6,
+     3.6
+    ],
+    "note": "Факел: Fire + PointLight на Torch_Ember. Handle = Torch_Wood.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "Thermos",
+    "tris": 1012,
+    "size": [
+     1.2,
+     0.9,
+     2.6
+    ],
+    "note": "Термос: греет. Белая полоса — место под иконку/наклейку.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "RepairKit",
+    "tris": 636,
+    "size": [
+     2.2,
+     1.2,
+     1.6
+    ],
+    "note": "Ремкомплект: чинит сани. Ящичек с ручкой.",
+    "anim": false,
+    "parts": 5
+   }
+  ],
+  "animations": []
+ },
+ {
+  "key": "Obstacles",
+  "title": "Препятствия на дороге",
+  "models": [
+   {
+    "name": "LogBarricade",
+    "tris": 1956,
+    "size": [
+     27,
+     9,
+     6
+    ],
+    "note": "Завал 26 studs поперёк дороги (вдоль X). Рубится топором; столкновение — Box.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "BoulderA",
+    "tris": 700,
+    "size": [
+     10.6,
+     8.8,
+     6.5
+    ],
+    "note": "Валун круглый ~9 studs. Ломается киркой; столкновение — Hull.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "BoulderB",
+    "tris": 560,
+    "size": [
+     12.3,
+     6.3,
+     4.3
+    ],
+    "note": "Валун вытянутый ~10x6.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "BoulderC",
+    "tris": 548,
+    "size": [
+     10.8,
+     9.9,
+     10.9
+    ],
+    "note": "Валун высокий ~11 studs.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "SnowRamp",
+    "tris": 516,
+    "size": [
+     27.0,
+     30.0,
+     14.0
+    ],
+    "note": "Трамплин 24x30, кромка 8 studs, разгон в +Y. Столкновение — Hull/PreciseConvexDecomposition.",
+    "anim": false,
+    "parts": 6
+   },
+   {
+    "name": "Bridge",
+    "tris": 9148,
+    "size": [
+     58.0,
+     82.0,
+     8.6
+    ],
+    "note": "Мост 56x80 (дорога вдоль Y), настил на z=0. Перила 5 studs — CanCollide; настил — Box.",
+    "anim": false,
+    "parts": 5
+   },
+   {
+    "name": "FallenTree",
+    "tris": 3092,
+    "size": [
+     64.0,
+     12,
+     7
+    ],
+    "note": "Ель 58 studs поперёк дороги (вдоль X). Рубится топором; столкновение — Box по стволу.",
+    "anim": false,
+    "parts": 5
+   }
+  ],
+  "animations": []
+ },
+ {
+  "key": "Nature",
+  "title": "Природа по биомам",
+  "models": [
+   {
+    "name": "PineS",
+    "tris": 444,
+    "size": [
+     9.6,
+     9.6,
+     15
+    ],
+    "note": "Ёлка 15 studs. Столкновение — только ствол (цилиндр), крона без CanCollide.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "PineM",
+    "tris": 528,
+    "size": [
+     13.2,
+     13.2,
+     22
+    ],
+    "note": "Ёлка 22 studs. Столкновение — только ствол (цилиндр), крона без CanCollide.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "PineL",
+    "tris": 612,
+    "size": [
+     16.8,
+     16.8,
+     30
+    ],
+    "note": "Ёлка 30 studs. Столкновение — только ствол (цилиндр), крона без CanCollide.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "PineRock",
+    "tris": 752,
+    "size": [
+     10,
+     8,
+     4.5
+    ],
+    "note": "Камень со снежной шапкой (снег повторяет грани).",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "SpruceA",
+    "tris": 876,
+    "size": [
+     18.0,
+     18.0,
+     40
+    ],
+    "note": "Высокая густая ель 40 studs, узкая.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "SpruceB",
+    "tris": 972,
+    "size": [
+     19.6,
+     19.6,
+     46
+    ],
+    "note": "Ель 46 studs, сильно засыпана снегом.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "SpruceC",
+    "tris": 612,
+    "size": [
+     20.0,
+     20.0,
+     34
+    ],
+    "note": "Ель 34 studs, широкая, мало снега.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "IceBlockA",
+    "tris": 120,
+    "size": [
+     10.0,
+     7.7,
+     4.4
+    ],
+    "note": "Ледяная глыба ~9x7x4. Материал Ice, можно Transparency 0.1.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "IceBlockB",
+    "tris": 20,
+    "size": [
+     5.9,
+     5.3,
+     7.6
+    ],
+    "note": "Ледяная глыба стоячая ~6x5x7.",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "PressureRidge",
+    "tris": 4616,
+    "size": [
+     30.0,
+     9,
+     8
+    ],
+    "note": "Торосы: гряда ледяных плит 30 studs. Столкновение — Hull или выключить.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "BareTree",
+    "tris": 740,
+    "size": [
+     14,
+     14,
+     20
+    ],
+    "note": "Голое дерево ~18 studs (берег реки).",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PillarA",
+    "tris": 2544,
+    "size": [
+     15.0,
+     15.0,
+     32
+    ],
+    "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PillarB",
+    "tris": 2880,
+    "size": [
+     18.0,
+     18.0,
+     44
+    ],
+    "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PillarC",
+    "tris": 1328,
+    "size": [
+     21.0,
+     21.0,
+     24
+    ],
+    "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PillarD",
+    "tris": 3708,
+    "size": [
+     12.0,
+     12.0,
+     38
+    ],
+    "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "CanyonWall",
+    "tris": 1680,
+    "size": [
+     80.0,
+     16.0,
+     43.0
+    ],
+    "note": "Кусок стены каньона 80x40, лицо в -Y, ставится цепочкой вдоль дороги. Столкновение — Box.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PassBoulderA",
+    "tris": 700,
+    "size": [
+     18.7,
+     14.4,
+     8.6
+    ],
+    "note": "Крупный валун у дороги ~16 studs (декор, CanCollide off).",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "PassBoulderB",
+    "tris": 632,
+    "size": [
+     10.8,
+     14.0,
+     8.1
+    ],
+    "note": "Крупный валун у дороги ~9 studs (декор, CanCollide off).",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "RockLedge",
+    "tris": 2656,
+    "size": [
+     26,
+     18,
+     12
+    ],
+    "note": "Скальный выступ: три плиты лесенкой, снег на верхних гранях.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "Bush",
+    "tris": 712,
+    "size": [
+     5,
+     4.5,
+     3
+    ],
+    "note": "Куст хвойный, CanCollide off.",
+    "anim": false,
+    "parts": 2
+   },
+   {
+    "name": "Stump",
+    "tris": 408,
+    "size": [
+     5,
+     5,
+     2.4
+    ],
+    "note": "Пень. Столкновение — цилиндр.",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "SnowdriftLong",
+    "tris": 320,
+    "size": [
+     25,
+     8,
+     3.5
+    ],
+    "note": "Длинный сугроб вдоль дороги (25 studs). Короткие сугробы — SnowdriftA/B из лобби.",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "IcicleRow",
+    "tris": 488,
+    "size": [
+     8.0,
+     1.4,
+     3.2
+    ],
+    "note": "Ряд сосулек 8 studs: вешается под крышу, на край скалы или моста. Модель стоит на z=0 (низ самой длинной сосульки ~0.4), полка снега на z=3–3.6.",
+    "anim": false,
+    "parts": 2
+   }
+  ],
+  "animations": []
+ },
+ {
+  "key": "Creatures",
+  "title": "Существа и события",
+  "models": [
+   {
+    "name": "AvalancheWall",
+    "tris": 3928,
+    "size": [
+     64.0,
+     22,
+     19
+    ],
+    "note": "Снежный вал лавины 64 studs, катится в -Y. Без столкновения, урон — по Touched/зоне. Сзади добавить ParticleEmitter.",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "SnowClumpS",
+    "tris": 80,
+    "size": [
+     2.4,
+     2.2,
+     1.9
+    ],
+    "note": "Ком снега лавины ~2 studs (летящие куски, физика).",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "SnowClumpM",
+    "tris": 80,
+    "size": [
+     4.8,
+     4.4,
+     3.8
+    ],
+    "note": "Ком снега лавины ~4 studs (летящие куски, физика).",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "SnowClumpL",
+    "tris": 80,
+    "size": [
+     8.4,
+     7.7,
+     6.6
+    ],
+    "note": "Ком снега лавины ~7 studs (летящие куски, физика).",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "Deer",
+    "tris": 1412,
+    "size": [
+     4,
+     8,
+     10
+    ],
+    "note": "Олень (стоит у дороги, без анимации). CanCollide off.",
+    "anim": false,
+    "parts": 4
+   },
+   {
+    "name": "Hare",
+    "tris": 788,
+    "size": [
+     1.8,
+     2.6,
+     3.2
+    ],
+    "note": "Белый заяц, сидит (без анимации).",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "Bird",
+    "tris": 600,
+    "size": [
+     0.8,
+     1.4,
+     1.0
+    ],
+    "note": "Снегирь ~1 stud (сидит на ветке/заборе).",
+    "anim": false,
+    "parts": 3
+   },
+   {
+    "name": "Wolf",
+    "tris": 2820,
+    "size": [
+     3.0,
+     9.5,
+     5.2
+    ],
+    "note": "Волк ~9.5x5 studs со скелетом и анимацией Run. Импорт: 3D Importer как Rig, анимацию — через Animation Editor (Import FBX).",
+    "anim": true,
+    "parts": 5
+   },
+   {
+    "name": "WolfLeader",
+    "tris": 2820,
+    "size": [
+     4.1,
+     12.8,
+     7.0
+    ],
+    "note": "Вожак стаи: тот же скелет, в 1.35 раза крупнее, тёмный мех.",
+    "anim": true,
+    "parts": 4
+   }
+  ],
+  "animations": [
+   "Run",
+   "Run.001"
+  ]
+ },
+ {
+  "key": "North",
+  "title": "Северный полюс и дорога",
+  "models": [
+   {
+    "name": "NorthPoleArch",
+    "tris": 16868,
+    "size": [
+     112.0,
+     6,
+     42.0
+    ],
+    "note": "Арка 104 studs над дорогой (банки финиша ±49). Текст «NORTH POLE» — SurfaceGui на NorthPoleArch_Board, лицом в -Y.",
+    "anim": false,
+    "parts": 12
+   },
+   {
+    "name": "NorthPole",
+    "tris": 6624,
+    "size": [
+     9,
+     9,
+     28
+    ],
+    "note": "Столб северного полюса 28 studs. Звезда — Neon + PointLight. Текст таблички — SurfaceGui на NorthPole_SignBoard.",
+    "anim": false,
+    "parts": 8
+   },
+   {
+    "name": "SantaHouse",
+    "tris": 13260,
+    "size": [
+     35.0,
+     31.0,
+     25.1
+    ],
+    "note": "Домик Санты 30x22 из брёвен у столба. Окна и лампочки — Neon, дверь — WoodPlanks.",
+    "anim": false,
+    "parts": 20
+   },
+   {
+    "name": "Aurora",
+    "tris": 384,
+    "size": [
+     320.0,
+     80,
+     70.0
+    ],
+    "note": "Занавес сияния 320x70, ставится высоко в небе (Y≈+400) над финишем. Лучше — Beam с T_Aurora_Color (LightEmission=1, чёрное становится прозрачным); меш — запасной вариант: Transparency 0.3, CastShadow off.",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "RoadBank",
+    "tris": 408,
+    "size": [
+     8,
+     40.0,
+     4.6
+    ],
+    "note": "Бортик 40 studs вдоль Y, сечение 8x4; концы одинаковые — ставится цепочкой встык по краю дороги. Столкновение — Hull (или оставить нынешние Banks-блоки невидимыми).",
+    "anim": false,
+    "parts": 1
+   },
+   {
+    "name": "CampFunnel",
+    "tris": 536,
+    "size": [
+     190,
+     64,
+     6
+    ],
+    "note": "Воронка выезда из лагеря: два вала от ширины лагеря (±89) к ширине дороги (±36 при ширине 64). Начало воронки — y=0, конец — y=-60 (по ходу движения). Для другой ширины дороги — масштаб по X.",
+    "anim": false,
+    "parts": 4
+   }
+  ],
+  "animations": []
+ }
+]

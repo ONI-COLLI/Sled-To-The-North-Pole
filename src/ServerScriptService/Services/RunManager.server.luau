@@ -1,0 +1,607 @@
+--!strict
+-- Забег: посадка → участок → лагерь → следующий участок ... бесконечно (на 100 км — Северный полюс).
+-- Участки строит TrackGen во время игры: следующий — пока команда едет по текущему.
+-- Дорога непрерывная: новый участок начинается на выезде из лагеря, пройденный удаляется за спиной.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RunState = require(script.Parent.RunState)
+local DataService = require(script.Parent.DataService)
+local Ragdoll = require(script.Parent.RagdollService)
+local TrackGen = require(ServerStorage:WaitForChild("TrackGen"))
+local R = Config.Run
+local T = Config.Track
+local Remotes = ReplicatedStorage.Remotes
+
+local Track = workspace:WaitForChild("Track")
+local StartArea = Track:WaitForChild("StartArea")
+local template = ServerStorage:WaitForChild("SledTemplate") :: Model
+local sledStart = (StartArea:WaitForChild("SledStart") :: BasePart).CFrame
+local START = Vector3.new(0, 1500, 0)
+-- дорога идёт по огромному кольцу (длина ~75 км) и постоянно спускается: координаты не уходят далеко от центра
+local RING = 12000
+local CENTER = START + Vector3.new(RING, 0, 0)
+-- дорога уходит далеко вниз: Workspace.FallenPartsDestroyHeight в месте выставлен -50000
+
+type Checkpoint = { cf: CFrame, dist: number, tol: number }
+type Section = { folder: Folder, index: number, biome: any, startCF: CFrame, checkpoints: {Checkpoint}, spine: {{pos: Vector3, dist: number}},
+	startDist: number, endDist: number, endTrigger: BasePart, parking: CFrame, final: boolean }
+local sections: {[number]: Section} = {}
+local building: {[number]: boolean} = {}
+local gen: any = nil
+local runRng = Random.new()
+local biomes: {string} = {}
+local generation = 0 -- чтобы участок прошлого забега, достраиваемый после сброса, выбрасывался
+
+local lastCp: Checkpoint? = nil
+local nextCpIdx = 1
+local spineIdx = 1
+local runDist = 0
+local nextMilestone = T.Milestone
+local boardStart: number? = nil
+local brokenSince: number? = nil
+local frozenSince: number? = nil
+local runStart = 0
+local prevTriggerZ: number? = nil
+local ending = false
+local launchAt: number? = nil
+local startStage = 1 -- с какого участка начинается забег (1 или базовый лагерь)
+local lens: {[number]: number} = {}
+local CAMP_MSG = "Camp: warm up, open crates, upgrade the sled at the workbench"
+-- лагерь необязательный: проехал — едешь дальше, остановил сани внутри — включается режим лагеря
+local campZone: CFrame? = nil
+local slowSince: number? = nil
+local function inCamp(pos: Vector3): boolean
+	if not campZone then return false end
+	local lp = campZone:PointToObjectSpace(pos)
+	return math.abs(lp.X) < 92 and lp.Z < 110 and lp.Z > -105 and math.abs(lp.Y) < 30
+end
+
+----------------------------------------------------------------
+local function notifyAll(text: string, kind: string?) Remotes.Notify:FireAllClients(text, kind or "info") end
+local function getSled(): Model? return RunState.sled() end
+local function current(): Section? return sections[RunState.get("Stage") :: number] end
+
+local function seatsOf(sled: Model): {Seat | VehicleSeat}
+	local list = {}
+	for _, d in sled:GetChildren() do
+		if d:IsA("Seat") or d:IsA("VehicleSeat") then table.insert(list, d) end
+	end
+	return list
+end
+local function ejectAll(sled: Model)
+	for _, seat in seatsOf(sled) do
+		local w = seat:FindFirstChild("SeatWeld"); if w then w:Destroy() end
+		if seat.Occupant then seat.Occupant.Sit = false end
+	end
+end
+local function rootOf(p: Player): BasePart?
+	local c = p.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+local function teleportNearSled(p: Player, i: number?)
+	local sled = getSled()
+	local c = p.Character
+	if not sled or not c or not sled.PrimaryPart then return end
+	if Ragdoll.isRagdolled(c) then Ragdoll.disable(c) end
+	local k = i or math.random(1, 4)
+	local side = if k % 2 == 0 then 1 else -1
+	local cf = sled.PrimaryPart.CFrame * CFrame.new(side * 7, 4, (k - 2.5) * 4)
+	c:PivotTo(CFrame.new(cf.Position) * CFrame.Angles(0, select(2, sled.PrimaryPart.CFrame:ToOrientation()), 0))
+end
+local function placeSled(sled: Model, cf: CFrame, anchored: boolean)
+	local base = sled.PrimaryPart :: BasePart
+	base.Anchored = true
+	sled:PivotTo(cf)
+	base.AssemblyLinearVelocity = Vector3.zero
+	base.AssemblyAngularVelocity = Vector3.zero
+	sled:SetAttribute("Teleported", os.clock())
+	if not anchored then
+		sled:SetAttribute("Placing", true)
+		task.delay(0.4, function()
+			if sled.Parent and RunState.get("State") == "Riding" then base.Anchored = false end
+			sled:SetAttribute("Placing", nil)
+		end)
+	end
+end
+local function spawnSled(): Model
+	for _, s in workspace:GetChildren() do
+		if s.Name == "Sled" and s:IsA("Model") then ejectAll(s); s:Destroy() end
+	end
+	local sled = template:Clone()
+	sled.Name = "Sled"
+	sled:SetAttribute("MaxHP", Config.Sled.BaseHP)
+	sled:SetAttribute("HP", Config.Sled.BaseHP)
+	sled:SetAttribute("SpeedMul", 1)
+	sled:SetAttribute("SteerMul", 1)
+	sled:PivotTo(sledStart)
+	;(sled.PrimaryPart :: BasePart).Anchored = true
+	sled.Parent = workspace
+	return sled
+end
+
+---------------------------------------------------------------- участки
+local function biomeFor(i: number): string
+	if biomes[i] then return biomes[i] end
+	if i == 1 then
+		-- первый участок тоже случайный (без каньона с мостами — он сложный для начала)
+		local first = {"Forest", "Taiga", "Frozen", "Rocky"}
+		biomes[i] = first[runRng:NextInteger(1, #first)]
+		return biomes[i]
+	end
+	local prev = biomeFor(i - 1)
+	local pick = prev
+	while pick == prev do pick = TrackGen.ORDER[runRng:NextInteger(1, #TrackGen.ORDER)] end
+	biomes[i] = pick
+	return pick
+end
+
+-- длины участков заранее: чтобы знать, с какого метра начинается базовый лагерь
+local function lenFor(i: number): number
+	if not lens[i] then
+		lens[i] = if i == 1 then T.FirstLength + runRng:NextInteger(-200, 400) else runRng:NextInteger(T.SectionLength[1], T.SectionLength[2])
+	end
+	return lens[i]
+end
+local function estStart(i: number): number
+	local d = 0
+	for k = 1, i - 1 do d += lenFor(k) end
+	return d
+end
+-- базовые лагеря, открытые игроку (1 = старт с 0 км)
+local function startOptions(p: Player?): {number}
+	local best = if p then DataService.bestStage(p) else 0
+	local list = {1}
+	local s = 1 + T.StartEvery
+	while estStart(s) < T.FinishDistance - 6000 do
+		if best >= s - 1 then table.insert(list, s) end
+		s += T.StartEvery
+	end
+	return list
+end
+
+local function buildSection(i: number)
+	if sections[i] or building[i] then return end
+	local prev = sections[i - 1]
+	if i > startStage and not prev then return end
+	building[i] = true
+	local myGen = generation
+	local startDist = if prev then prev.endDist else estStart(i)
+	local len = lenFor(i)
+	-- участок с Северным полюсом (после него дорога продолжается)
+	local final = startDist < T.FinishDistance and startDist + len + 400 >= T.FinishDistance
+	if final then len = math.max(600, T.FinishDistance - startDist - 160) end
+	-- новый участок начинается ровно там, где кончился предыдущий (выезд из лагеря)
+	local origin = if prev then (prev :: any).endPos else START
+	local yaw = if prev then (prev :: any).endYaw else 0
+	local ok, res = pcall(function()
+		return gen.build({ index = i, origin = origin, yaw = yaw, center = CENTER, ring = RING, continued = prev ~= nil,
+			startDist = startDist, length = len, final = final, biome = biomeFor(i), parent = Track, platform = false,
+			nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width,
+			difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
+	end)
+	building[i] = nil
+	if not ok then warn("[RunManager] section build failed: " .. tostring(res)) return end
+	if myGen ~= generation then TrackGen.clearTerrain(res); (res :: any).folder:Destroy() return end
+	sections[i] = res :: any
+end
+
+local function clearSections()
+	for _, sec in sections do TrackGen.clearTerrain(sec) end
+	for _, c in Track:GetChildren() do
+		if c.Name:sub(1, 8) == "Section_" then c:Destroy() end
+	end
+	table.clear(sections)
+	table.clear(building)
+end
+
+----------------------------------------------------------------
+local function reset()
+	ending = false
+	generation += 1
+	RunState.section = nil
+	clearSections()
+	table.clear(biomes)
+	table.clear(lens)
+	runRng = Random.new()
+	gen = TrackGen.new(runRng:NextInteger(1, 2 ^ 30))
+	RunState.resetValues()
+	-- выбранный старт сохраняется между забегами, если кто-то на сервере его открыл
+	local valid = startStage == 1
+	for _, p in Players:GetPlayers() do
+		if table.find(startOptions(p), startStage) then valid = true end
+	end
+	if not valid then startStage = 1 end
+	RunState.set("Stage", startStage)
+	RunState.set("StartStage", startStage)
+	RunState.set("StartDist", estStart(startStage))
+	RunState.set("Distance", 0)
+	RunState.set("Biome", "")
+	spawnSled()
+	lastCp, nextCpIdx, spineIdx, boardStart, brokenSince, frozenSince, prevTriggerZ = nil, 1, 1, nil, nil, nil, nil
+	campZone, slowSince = nil, nil
+	runDist = 0
+	nextMilestone = T.Milestone
+	for i, p in Players:GetPlayers() do task.delay(0.5, teleportNearSled, p, i) end
+	RunState.RunReset:Fire()
+	RunState.set("Message", "Get in the sled!")
+	task.spawn(buildSection, startStage)
+end
+
+-- смена старта (только пока ждём посадку): участок строится заново
+local function setStart(s: number)
+	if RunState.get("State") ~= "Waiting" or launchAt or s == startStage then return end
+	startStage = s
+	generation += 1
+	clearSections()
+	RunState.set("Stage", s)
+	RunState.set("StartStage", s)
+	RunState.set("StartDist", estStart(s))
+	task.spawn(buildSection, s)
+end
+
+local function depart()
+	local sled = getSled()
+	if not sled or not sled.PrimaryPart then return end
+	local stage = RunState.get("Stage") :: number
+	local sec = sections[stage]
+	if not sec then
+		-- участок ещё строится: ждём следующего тика
+		RunState.set("Message", "Building the road ahead...")
+		task.spawn(buildSection, stage)
+		launchAt = os.clock()
+		return
+	end
+	local fromStart = RunState.get("State") == "Waiting"
+	if fromStart then
+		runStart = os.clock()
+		runDist = sec.startDist
+		RunState.set("Distance", math.floor(runDist))
+		nextMilestone = (math.floor(sec.startDist / T.Milestone) + 1) * T.Milestone
+		if stage > 1 then
+			RunState.addScrap((stage - 1) * T.StartScrapPerStage)
+			notifyAll(("Starting from %.0f km! +%d ⚙ scrap for upgrades"):format(sec.startDist / 1000, (stage - 1) * T.StartScrapPerStage), "good")
+		end
+	end
+	boardStart = nil
+	launchAt = nil
+	prevTriggerZ = nil
+	lastCp, nextCpIdx, spineIdx = nil, 1, 1
+	RunState.set("Deadline", 0)
+	-- из лагеря едем дальше по той же дороге: сани никуда не переносятся
+	RunState.section = sec
+	RunState.set("State", "Riding")
+	sled.PrimaryPart.Anchored = false
+	RunState.set("Message", "")
+	RunState.set("Biome", sec.biome.Title)
+	notifyAll(("Section %d: %s"):format(stage, sec.biome.Title), "stage")
+	task.spawn(buildSection, stage + 1)
+end
+
+local function showResults(success: boolean, reason: string?)
+	local stage = RunState.get("Stage") :: number
+	for _, p in Players:GetPlayers() do
+		Remotes.RunResult:FireClient(p, {
+			success = success,
+			reason = reason,
+			stages = if success then stage else stage - 1,
+			distance = math.floor(runDist),
+			totalDistance = T.FinishDistance,
+			earned = RunState.earned[p] or 0,
+			gifts = RunState.get("Gifts") or 0,
+			time = math.floor(os.clock() - runStart),
+			restartIn = if success then R.RestartDelay else 10,
+		})
+		DataService.recordDistance(p, math.floor(runDist))
+		DataService.saveNow(p)
+	end
+end
+
+local function completeStage(stage: number)
+	local sec = sections[stage]
+	local sled = getSled()
+	if sec and sec.final then
+		-- Северный полюс: большая награда, но забег не кончается
+		local fullRun = startStage == 1
+		for _, p in Players:GetPlayers() do
+			RunState.give(p, math.floor(Config.Rewards.Finish * (if fullRun then 1 else T.CampFinishMul)))
+			if fullRun then DataService.recordFinish(p) end
+		end
+		notifyAll("You reached the North Pole! The road goes on...", "stage")
+	end
+	local SR = T.SectionReward
+	local reward = math.min(SR[1] + (stage - 1) * SR[2], SR[3])
+	for _, p in Players:GetPlayers() do
+		RunState.give(p, reward)
+		DataService.recordStage(p, stage)
+		DataService.recordDistance(p, math.floor(runDist))
+	end
+	if sec then runDist = math.max(runDist, sec.endDist); RunState.set("Distance", math.floor(runDist)) end
+	-- сани не останавливаем: просто дальше считаем следующий участок (он начинается на выезде из лагеря)
+	campZone = if sec then (sec :: any).campCF else nil
+	slowSince = nil
+	RunState.set("Stage", stage + 1)
+	notifyAll(("Camp %d! +%d snowflakes. Stop here to warm up and upgrade the sled"):format(stage, reward), "good")
+	RunState.StageCompleted:Fire(stage)
+	local t0 = os.clock()
+	while not sections[stage + 1] and os.clock() - t0 < 20 do
+		task.spawn(buildSection, stage + 1)
+		task.wait(0.5)
+	end
+	local nxt = sections[stage + 1]
+	if not nxt or RunState.get("Stage") ~= stage + 1 then return end
+	lastCp, nextCpIdx, spineIdx, prevTriggerZ = nil, 1, 1, nil
+	RunState.section = nxt
+	RunState.set("Biome", nxt.biome.Title)
+	task.spawn(buildSection, stage + 2)
+end
+
+local function failRun(reason: string)
+	if ending then return end
+	ending = true
+	RunState.set("State", "Failed")
+	RunState.set("Message", reason)
+	notifyAll(reason, "bad")
+	showResults(false, reason)
+	task.delay(10, reset)
+end
+
+local function resetToCheckpoint(sled: Model)
+	local sec = current()
+	local cf = if lastCp then lastCp.cf else (if sec then sec.startCF else sledStart)
+	placeSled(sled, cf + Vector3.new(0, -1.3, 0), false)
+	local hp = math.max(1, (sled:GetAttribute("HP") :: number) - Config.Sled.FallPenalty)
+	sled:SetAttribute("HP", hp)
+	notifyAll(("The sled fell off the track! -%d HP"):format(Config.Sled.FallPenalty), "warn")
+end
+
+-- пройденные метры: проекция саней на осевую линию участка
+local function updateDistance(sec: Section, pos: Vector3)
+	local sp = sec.spine
+	local best, bestK, bestAlong = math.huge, spineIdx, nil :: number?
+	for k = spineIdx, math.min(spineIdx + 10, #sp - 1) do
+		local a, b = sp[k], sp[k + 1]
+		local ab = (b.pos - a.pos) * Vector3.new(1, 0, 1)
+		local ap = (pos - a.pos) * Vector3.new(1, 0, 1)
+		local L2 = ab:Dot(ab)
+		local t = if L2 > 0 then math.clamp(ap:Dot(ab) / L2, 0, 1) else 0
+		local d = (ap - ab * t).Magnitude
+		if d < best then best, bestK, bestAlong = d, k, a.dist + (b.dist - a.dist) * t end
+	end
+	if bestAlong and best < 200 then
+		spineIdx = bestK
+		if bestAlong > runDist then
+			runDist = bestAlong
+			local shown = math.floor(runDist)
+			if shown ~= RunState.get("Distance") then RunState.set("Distance", shown) end
+			if runDist >= nextMilestone then
+				local km = math.floor(nextMilestone / 1000)
+				nextMilestone += T.Milestone
+				for _, p in Players:GetPlayers() do RunState.give(p, T.MilestoneReward) end
+				notifyAll(("%d km! +%d snowflakes"):format(km, T.MilestoneReward), "stage")
+			end
+		end
+	end
+end
+
+----------------------------------------------------------------
+local function tick()
+	local state = RunState.get("State")
+	local sled = getSled()
+	if not sled or not sled.PrimaryPart then return end
+	local base = sled.PrimaryPart :: BasePart
+	local now = os.clock()
+	local players = Players:GetPlayers()
+	local sec = current()
+
+	if state == "Camp" then
+		-- сани поехали или покинули лагерь — снова в пути
+		if base.AssemblyLinearVelocity.Magnitude > 12 or not inCamp(base.Position) then
+			slowSince = nil
+			RunState.set("State", "Riding")
+			RunState.set("Message", "")
+			if sec then notifyAll(("Section %d: %s"):format(RunState.get("Stage"), sec.biome.Title), "stage") end
+		end
+	elseif state == "Waiting" then
+		local seated, total = 0, 0
+		for _, p in players do
+			local c = p.Character
+			local hum = c and c:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				total += 1
+				if hum.SeatPart and hum.SeatPart:IsDescendantOf(sled) then seated += 1 end
+			end
+		end
+		if total > 0 and seated >= total then
+			-- все сели: 5 с, чтобы можно было выйти (случайно сел)
+			if not launchAt then
+				launchAt = now + R.LaunchDelay
+				RunState.set("Deadline", workspace:GetServerTimeNow() + R.LaunchDelay)
+				RunState.set("Message", "Leaving soon! Jump out of the sled to stay")
+			elseif now >= launchAt then
+				launchAt = nil
+				depart()
+			end
+		elseif launchAt then
+			launchAt = nil
+			boardStart = nil
+			RunState.set("Deadline", 0)
+			RunState.set("Message", "Get in the sled!")
+		elseif seated > 0 then
+			if not boardStart then
+				boardStart = now
+				RunState.set("Deadline", workspace:GetServerTimeNow() + R.BoardTimeout)
+			elseif now - boardStart >= R.BoardTimeout then
+				depart()
+			end
+		elseif boardStart then
+			boardStart = nil
+			RunState.set("Deadline", 0)
+		end
+
+	elseif state == "Riding" and sec then
+		local pos = base.Position
+		local stage = RunState.get("Stage") :: number
+		updateDistance(sec, pos)
+		-- остановились в лагере → режим лагеря (костёр, верстак, ящики)
+		if campZone then
+			if inCamp(pos) and base.AssemblyLinearVelocity.Magnitude < 4 and not sled:GetAttribute("Broken") then
+				slowSince = slowSince or now
+				if now - (slowSince :: number) > 1.2 then
+					slowSince = nil
+					RunState.set("State", "Camp")
+					RunState.set("Message", CAMP_MSG)
+					return
+				end
+			else
+				slowSince = nil
+				-- лагерь далеко позади
+				if (campZone :: CFrame):PointToObjectSpace(pos).Z < -400 then campZone = nil end
+			end
+		end
+		-- пройденные участки (с их лагерем) удаляем, когда они далеко позади
+		for k, old in sections do
+			if k < stage and runDist > old.endDist + 700 then
+				sections[k] = nil
+				task.spawn(function()
+					TrackGen.clearTerrain(old)
+					-- снег на стыке перекрывается со следующим участком: возвращаем его начало
+					local nxt = sections[k + 1]
+					if nxt then TrackGen.refillTerrain(nxt, 6) end
+					old.folder:Destroy()
+				end)
+			end
+		end
+		-- лагерь / финиш
+		local trig = sec.endTrigger
+		local lp = trig.CFrame:PointToObjectSpace(pos)
+		if prevTriggerZ and prevTriggerZ > 0 and lp.Z <= 0 and math.abs(lp.X) < 90 and math.abs(lp.Y) < 60 then
+			prevTriggerZ = nil
+			task.spawn(completeStage, stage)
+			return
+		end
+		prevTriggerZ = lp.Z
+		-- контрольные точки (в развилках — по точке на каждой ветке)
+		local cps = sec.checkpoints
+		for k = math.min(nextCpIdx + 5, #cps), nextCpIdx, -1 do
+			local cp = cps[k]
+			local l = cp.cf:PointToObjectSpace(pos)
+			if l.Z <= 0 and l.Z > -250 and math.abs(l.X) < cp.tol and math.abs(l.Y) < 90 then
+				lastCp = cp
+				nextCpIdx = k + 1
+				break
+			end
+		end
+		local nextCp = cps[nextCpIdx]
+		local refY = if nextCp then nextCp.cf.Position.Y else trig.Position.Y
+		if pos.Y < refY - 90 and not sled:GetAttribute("Placing") then resetToCheckpoint(sled) end
+		-- сломанные сани
+		if sled:GetAttribute("Broken") then
+			if not brokenSince then
+				brokenSince = now
+				RunState.set("Deadline", workspace:GetServerTimeNow() + R.RepairTimeout)
+				RunState.set("Message", "Repair the sled! Hold E next to it")
+			elseif now - brokenSince > R.RepairTimeout then
+				failRun("The sled broke down for good")
+				return
+			end
+		elseif brokenSince then
+			brokenSince = nil
+			RunState.set("Deadline", 0)
+			RunState.set("Message", "")
+		end
+		-- все замёрзли
+		local alive, frozen = 0, 0
+		for _, p in players do
+			local c = p.Character
+			if c then
+				alive += 1
+				if c:GetAttribute("Frozen") then frozen += 1 end
+			end
+		end
+		if alive > 0 and frozen >= alive then
+			frozenSince = frozenSince or now
+			if now - (frozenSince :: number) > R.FrozenFailTime then failRun("Everyone froze") return end
+		else
+			frozenSince = nil
+		end
+		if #players == 0 then reset() return end
+	end
+
+	-- отставшие или упавшие игроки возвращаются к саням
+	if state ~= "Finished" and state ~= "Failed" then
+		for i, p in players do
+			local root = rootOf(p)
+			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if root and hum and hum.Health > 0 and not hum.SeatPart then
+				local refY = if lastCp then lastCp.cf.Position.Y else base.Position.Y
+				local limit = if state == "Riding" then R.FarFromSled else 250
+				local far = (root.Position - base.Position).Magnitude > limit
+				local fell = root.Position.Y < math.min(refY, base.Position.Y) - 110
+				if far or fell then teleportNearSled(p, i) end
+			end
+		end
+	end
+end
+
+----------------------------------------------------------------
+local function onPlayer(p: Player)
+	p.CharacterAdded:Connect(function(char)
+		char:WaitForChild("HumanoidRootPart", 5)
+		task.wait(0.1)
+		teleportNearSled(p)
+	end)
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, p in Players:GetPlayers() do onPlayer(p) end
+
+-- табличка «СТАРТ» рядом с санями: E переключает открытые базовые лагеря
+do
+	local sign = Instance.new("Part")
+	sign.Name = "StartPicker"; sign.Anchored = true; sign.Size = Vector3.new(8, 5, 0.6)
+	sign.Color = Color3.fromRGB(30, 42, 56); sign.Material = Enum.Material.SmoothPlastic
+	sign.CFrame = sledStart * CFrame.new(-13, 3.5, -4) * CFrame.Angles(0, math.rad(-60), 0)
+	local post = Instance.new("Part"); post.Name = "Post"; post.Anchored = true; post.Size = Vector3.new(0.6, 4, 0.6)
+	post.Color = Color3.fromRGB(96, 62, 38); post.Material = Enum.Material.Wood
+	post.CFrame = sign.CFrame * CFrame.new(0, -3.5, 0); post.Parent = sign
+	local sg = Instance.new("SurfaceGui"); sg.Face = Enum.NormalId.Front; sg.PixelsPerStud = 40; sg.LightInfluence = 0; sg.Parent = sign
+	local txt = Instance.new("TextLabel"); txt.Size = UDim2.fromScale(1, 1); txt.BackgroundTransparency = 1
+	txt.Font = Enum.Font.FredokaOne; txt.TextScaled = true; txt.TextColor3 = Color3.new(1, 1, 1); txt.Parent = sg
+	local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0.03, 0); pad.PaddingRight = UDim.new(0.03, 0); pad.PaddingTop = UDim.new(0.04, 0); pad.PaddingBottom = UDim.new(0.04, 0); pad.Parent = txt
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Start point"; prompt.ActionText = "Change"; prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 12; prompt.RequiresLineOfSight = false; prompt.Parent = sign
+	sign.Parent = StartArea
+	local function refresh()
+		local s = startStage
+		local km = estStart(s) / 1000
+		txt.Text = if s == 1 then "START\n0 km" else ("START\nCamp %d · %.0f km"):format(s - 1, km)
+		prompt.Enabled = RunState.get("State") == "Waiting"
+	end
+	prompt.Triggered:Connect(function(p)
+		local opts = startOptions(p)
+		if #opts <= 1 then
+			Remotes.Notify:FireClient(p, ("Reach Camp %d to unlock a start from ~10 km"):format(T.StartEvery), "info")
+			return
+		end
+		local idx = table.find(opts, startStage) or 0
+		local nextS = opts[idx % #opts + 1]
+		setStart(nextS)
+		refresh()
+		notifyAll(if nextS == 1 then "Start: 0 km" else ("Start: Camp %d (%.0f km)"):format(nextS - 1, estStart(nextS) / 1000), "info")
+	end)
+	RunState.info:GetAttributeChangedSignal("State"):Connect(refresh)
+	RunState.info:GetAttributeChangedSignal("StartStage"):Connect(refresh)
+	task.defer(refresh)
+end
+
+reset()
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local ok, err = pcall(tick)
+		if not ok then warn("[RunManager] " .. tostring(err)) end
+	end
+end)

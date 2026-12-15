@@ -1,0 +1,101 @@
+--!strict
+-- Звук: ветер и скольжение по скорости саней, удары, костры, награды. Audio API (AudioPlayer + Wire).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local player = Players.LocalPlayer
+
+local SFX = {
+	Wind   = "rbxassetid://5113213873", -- петля ветра
+	Slide  = "rbxassetid://9114866812", -- коньки по льду: шорох полозьев
+	Crash  = "rbxassetid://9119312103", -- удар в снег
+	Fire   = "rbxassetid://84505057446001", -- треск костра
+	Coin   = "rbxassetid://93529351909119", -- награда
+	Stage  = "rbxassetid://1840076509", -- короткий джингл
+	Howl   = "rbxassetid://9120789309", -- вой стаи
+	Bite   = "rbxassetid://133566103090841", -- рык и укус
+}
+
+local folder = Instance.new("Folder"); folder.Name = "SledAudio"; folder.Parent = SoundService
+local output = Instance.new("AudioDeviceOutput"); output.Name = "Output2D"; output.Parent = folder
+
+local function wire(from: Instance, to: Instance, parent: Instance)
+	local w = Instance.new("Wire"); w.SourceInstance = from; w.TargetInstance = to; w.Parent = parent
+end
+
+local function player2D(name: string, asset: string, volume: number, looping: boolean): AudioPlayer
+	local a = Instance.new("AudioPlayer"); a.Name = name; a.Asset = asset; a.Volume = volume; a.Looping = looping
+	a.Parent = folder
+	wire(a, output, a)
+	return a
+end
+
+-- одноразовый звук в точке мира
+local function play3D(asset: string, pos: Vector3, volume: number)
+	local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false
+	p.Transparency = 1; p.Size = Vector3.one; p.Position = pos; p.Parent = workspace
+	local e = Instance.new("AudioEmitter"); e.Parent = p
+	local a = Instance.new("AudioPlayer"); a.Asset = asset; a.Volume = volume; a.Parent = p
+	wire(a, e, p)
+	a:Play()
+	task.delay(5, function() p:Destroy() end)
+end
+
+local wind = player2D("Wind", SFX.Wind, 0, true)
+local slide = player2D("Slide", SFX.Slide, 0, true)
+local coin = player2D("Coin", SFX.Coin, 0.5, false)
+local stage = player2D("Stage", SFX.Stage, 0.7, false)
+wind:Play(); slide:Play()
+
+-- костры: 3D-звук у каждого (подгружаются по мере приближения)
+local function setupFire(ember: Instance)
+	if not ember:IsA("BasePart") or ember:FindFirstChild("FireAudio") then return end
+	local e = Instance.new("AudioEmitter"); e.Name = "FireAudio"; e.Parent = ember
+	local a = Instance.new("AudioPlayer"); a.Asset = SFX.Fire; a.Volume = 0.6; a.Looping = true; a.Parent = e
+	wire(a, e, e)
+	a:Play()
+end
+for _, f in CollectionService:GetTagged("Campfire") do setupFire(f) end
+CollectionService:GetInstanceAddedSignal("Campfire"):Connect(setupFire)
+
+Remotes.CrashHappened.OnClientEvent:Connect(function(pos: Vector3, impact: number)
+	play3D(SFX.Crash, pos, math.clamp(impact / 60, 0.5, 1.5))
+end)
+Remotes.Notify.OnClientEvent:Connect(function(_text: string, kind: string?)
+	if kind == "stage" then stage.TimePosition = 0; stage:Play()
+	elseif kind == "good" then coin.TimePosition = 0; coin:Play() end
+end)
+Remotes.RunResult.OnClientEvent:Connect(function() stage.TimePosition = 0; stage:Play() end)
+local howl = player2D("Howl", SFX.Howl, 0.7, false)
+local lastBite = 0
+Remotes:WaitForChild("WolfAlert").OnClientEvent:Connect(function(kind: string, pos: Vector3)
+	if kind == "howl" then howl.TimePosition = 0; howl:Play()
+	elseif kind == "bite" and os.clock() - lastBite > 0.4 then lastBite = os.clock(); play3D(SFX.Bite, pos, 1)
+	elseif kind == "hit" then play3D(SFX.Crash, pos, 0.45) end
+end)
+
+-- громкость ветра и полозьев по скорости своих саней
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Include
+RunService.Heartbeat:Connect(function(dt)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	local sled = seat and seat:FindFirstAncestorOfClass("Model")
+	local base = sled and sled.PrimaryPart
+	local speed, grounded = 0, false
+	if base and CollectionService:HasTag(sled :: Model, "Sled") then
+		speed = base.AssemblyLinearVelocity.Magnitude
+		local track = workspace:FindFirstChild("Track")
+		rayParams.FilterDescendantsInstances = if track then {track} else {}
+		grounded = workspace:Raycast(base.Position, -base.CFrame.UpVector * 3.4, rayParams) ~= nil
+	end
+	local k = math.clamp(speed / 90, 0, 1)
+	local blend = math.clamp(dt * 4, 0, 1)
+	wind.Volume += ((0.05 + 0.6 * k) - wind.Volume) * blend
+	wind.PlaybackSpeed = 0.85 + 0.35 * k
+	slide.Volume += ((if grounded then 0.8 * math.clamp(speed / 40, 0, 1) else 0) - slide.Volume) * math.clamp(dt * 10, 0, 1)
+	slide.PlaybackSpeed = 0.8 + 0.5 * k
+end)

@@ -1,0 +1,1252 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "SleighClassic": {
+      "tris": 2800,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Classic: золотая звезда. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighClassic_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighClassic_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "SleighClassic_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighClassic_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "SleighClassic_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "SleighClassic_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "SleighClassic_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighClassic_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighCandy": {
+      "tris": 3152,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Candy: леденец и полосатые поручни. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighCandy_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighCandy_CandyMetal": {
+          "color": "#BEC3C8",
+          "material": "Metal"
+        },
+        "SleighCandy_CandyTrim": {
+          "color": "#DC1E28",
+          "material": "SmoothPlastic"
+        },
+        "SleighCandy_CandyFrame": {
+          "color": "#727578",
+          "material": "Metal"
+        },
+        "SleighCandy_CandyBody": {
+          "color": "#F5F5F5",
+          "material": "SmoothPlastic"
+        },
+        "SleighCandy_CandyLamp": {
+          "color": "#FF5A5A",
+          "material": "Neon"
+        },
+        "SleighCandy_CandySeat": {
+          "color": "#DC1E28",
+          "material": "Fabric"
+        },
+        "SleighCandy_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighPine": {
+      "tris": 3184,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Pine: венок с красными шарами. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighPine_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighPine_PineMetal": {
+          "color": "#5A3C28",
+          "material": "Metal"
+        },
+        "SleighPine_PineTrim": {
+          "color": "#F0F0E6",
+          "material": "SmoothPlastic"
+        },
+        "SleighPine_PineFrame": {
+          "color": "#362418",
+          "material": "Metal"
+        },
+        "SleighPine_PineBody": {
+          "color": "#286E3C",
+          "material": "Wood"
+        },
+        "SleighPine_PineLamp": {
+          "color": "#FFDC78",
+          "material": "Neon"
+        },
+        "SleighPine_PineSeat": {
+          "color": "#96643C",
+          "material": "Fabric"
+        },
+        "SleighPine_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "SleighPine_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "SleighPine_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighIce": {
+      "tris": 3068,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Ice: ледяной кристалл и сосульки. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighIce_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighIce_IceMetal": {
+          "color": "#C8E6FF",
+          "material": "Metal"
+        },
+        "SleighIce_IceTrim": {
+          "color": "#EBFAFF",
+          "material": "SmoothPlastic"
+        },
+        "SleighIce_IceFrame": {
+          "color": "#788A99",
+          "material": "Metal"
+        },
+        "SleighIce_IceBody": {
+          "color": "#96D7FF",
+          "material": "Ice"
+        },
+        "SleighIce_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "SleighIce_IceLamp": {
+          "color": "#78E6FF",
+          "material": "Neon"
+        },
+        "SleighIce_IceSeat": {
+          "color": "#5096DC",
+          "material": "Fabric"
+        },
+        "SleighIce_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighGinger": {
+      "tris": 4548,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Ginger: мармеладка и точки глазури. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighGinger_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighGinger_GingerMetal": {
+          "color": "#C82832",
+          "material": "Metal"
+        },
+        "SleighGinger_GingerTrim": {
+          "color": "#FFFAF0",
+          "material": "SmoothPlastic"
+        },
+        "SleighGinger_GingerFrame": {
+          "color": "#78181E",
+          "material": "Metal"
+        },
+        "SleighGinger_GingerBody": {
+          "color": "#A05F2D",
+          "material": "Sand"
+        },
+        "SleighGinger_GingerLamp": {
+          "color": "#FFAA3C",
+          "material": "Neon"
+        },
+        "SleighGinger_GingerSeat": {
+          "color": "#F078A0",
+          "material": "Fabric"
+        },
+        "SleighGinger_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighMidnight": {
+      "tris": 2832,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Midnight: неоновая звезда и неоновые полосы. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighMidnight_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighMidnight_MidnightMetal": {
+          "color": "#3C3C4B",
+          "material": "Metal"
+        },
+        "SleighMidnight_MidnightTrim": {
+          "color": "#AA46FF",
+          "material": "SmoothPlastic"
+        },
+        "SleighMidnight_MidnightFrame": {
+          "color": "#24242D",
+          "material": "Metal"
+        },
+        "SleighMidnight_MidnightBody": {
+          "color": "#191923",
+          "material": "SmoothPlastic"
+        },
+        "SleighMidnight_MidnightLamp": {
+          "color": "#BE6EFF",
+          "material": "Neon"
+        },
+        "SleighMidnight_MidnightSeat": {
+          "color": "#3C1E5A",
+          "material": "Fabric"
+        },
+        "SleighMidnight_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighGold": {
+      "tris": 3284,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Gold: большая звезда с рубином. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighGold_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighGold_GoldMetal": {
+          "color": "#961E28",
+          "material": "Metal"
+        },
+        "SleighGold_GoldTrim": {
+          "color": "#FFFADC",
+          "material": "SmoothPlastic"
+        },
+        "SleighGold_GoldFrame": {
+          "color": "#5A1218",
+          "material": "Metal"
+        },
+        "SleighGold_GoldBody": {
+          "color": "#E6B428",
+          "material": "Foil"
+        },
+        "SleighGold_GoldLamp": {
+          "color": "#FFE678",
+          "material": "Neon"
+        },
+        "SleighGold_GoldSeat": {
+          "color": "#961E28",
+          "material": "Fabric"
+        },
+        "SleighGold_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighAurora": {
+      "tris": 2968,
+      "size_studs": [
+        6.1,
+        26.5,
+        5.5
+      ],
+      "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Aurora: светящийся кристалл в кольце и неоновые полосы. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
+      "parts": {
+        "SleighAurora_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighAurora_AuroraMetal": {
+          "color": "#6E3CC8",
+          "material": "Metal"
+        },
+        "SleighAurora_AuroraTrim": {
+          "color": "#78FFAA",
+          "material": "SmoothPlastic"
+        },
+        "SleighAurora_AuroraFrame": {
+          "color": "#422478",
+          "material": "Metal"
+        },
+        "SleighAurora_AuroraBody": {
+          "color": "#14A096",
+          "material": "Glass"
+        },
+        "SleighAurora_AuroraLamp": {
+          "color": "#96FFDC",
+          "material": "Neon"
+        },
+        "SleighAurora_AuroraSeat": {
+          "color": "#1E3C6E",
+          "material": "Fabric"
+        },
+        "SleighAurora_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "SleighBroken": {
+      "tris": 2132,
+      "size_studs": [
+        14.3,
+        28.0,
+        5.0
+      ],
+      "note": "Обычные сани при 0 HP: сломан левый полоз, сорван борт, треснули капот и спинка.",
+      "parts": {
+        "SleighBroken_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighBroken_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "SleighBroken_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "SleighBroken_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighBroken_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "SleighBroken_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighBroken_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighBroken_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "PartPlow": {
+      "tris": 1164,
+      "size_studs": [
+        7.2,
+        5.6,
+        3.9
+      ],
+      "note": "Запчасть саней, слот «перёд». Отвал: завалы и сугробы ломаются с меньшим уроном. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartPlow_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartPlow_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "PartPlow_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartWolfGuard": {
+      "tris": 1024,
+      "size_studs": [
+        7.3,
+        13.9,
+        2.4
+      ],
+      "note": "Запчасть саней, слот «борта». Решётка с шипами: волки не стаскивают пассажиров и груз. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartWolfGuard_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartWolfGuard_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        }
+      }
+    },
+    "PartCanopy": {
+      "tris": 292,
+      "size_studs": [
+        6.6,
+        14.0,
+        5.7
+      ],
+      "note": "Запчасть саней, слот «верх». Тент: метель морозит медленнее. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartCanopy_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartCanopy_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "PartCanopy_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartLanterns": {
+      "tris": 624,
+      "size_studs": [
+        7.8,
+        17.6,
+        3.8
+      ],
+      "note": "Запчасть саней, слот «свет». Фонари: видно дальше ночью и в метель. В каждый _Lamp — SpotLight. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartLanterns_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartLanterns_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartLanterns_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        }
+      }
+    },
+    "PartStove": {
+      "tris": 688,
+      "size_studs": [
+        3.2,
+        3.2,
+        8.5
+      ],
+      "note": "Запчасть саней, слот «корма». Печка: греет пассажиров в дороге, ест дрова. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartStove_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartStove_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "PartStove_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "PartStove_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartStove_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        }
+      }
+    },
+    "PartTrailer": {
+      "tris": 1148,
+      "size_studs": [
+        5.8,
+        12.6,
+        3.6
+      ],
+      "note": "Запчасть саней, слот «сцепка». Прицеп: вдвое больше места под груз. В игре — отдельная сборка на шарнире. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartTrailer_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "PartTrailer_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "PartTrailer_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartTrailer_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "PartTrailer_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartSail": {
+      "tris": 192,
+      "size_studs": [
+        5.8,
+        7.2,
+        9.4
+      ],
+      "note": "Запчасть саней, слот «двигатель». Парус: разгон по ветру на открытых участках и льду. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartSail_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "PartSail_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "PartSail_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "PartSail_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartSail_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "PartEngine": {
+      "tris": 952,
+      "size_studs": [
+        6.0,
+        4.4,
+        6.0
+      ],
+      "note": "Запчасть саней, слот «двигатель». Мотор с винтом: ускорение, пока есть топливо. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartEngine_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartEngine_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "PartEngine_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartEngine_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "PartEngine_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartTracks": {
+      "tris": 1456,
+      "size_studs": [
+        8.8,
+        21.5,
+        2.0
+      ],
+      "note": "Запчасть саней, слот «полозья». Гусеницы: едут по глубокому снегу и бездорожью. Ставятся вместо полозьев (меш <Сани>_…Metal скрыть). Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartTracks_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "PartTracks_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartTracks_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartTracks_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        }
+      }
+    },
+    "PartReindeer": {
+      "tris": 708,
+      "size_studs": [
+        5.2,
+        19.8,
+        3.4
+      ],
+      "note": "Запчасть саней, слот «двигатель». Оленья упряжка: тянет в гору и по глубокому снегу. Олени — модель Deer, 2 штуки в хомуты. Крепится к перекладине полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartReindeer_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "PartReindeer_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "PartReindeer_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartReindeer_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "PartReindeer_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartBoiler": {
+      "tris": 932,
+      "size_studs": [
+        4.4,
+        8.5,
+        7.9
+      ],
+      "note": "Запчасть саней, слот «двигатель». Паровой котёл: топится дровами, сильная тяга, заодно греет. Дым — ParticleEmitter на трубу. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartBoiler_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartBoiler_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartBoiler_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "PartBoiler_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "PartBoiler_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "PartBoiler_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        }
+      }
+    },
+    "PartEMotor": {
+      "tris": 872,
+      "size_studs": [
+        5.0,
+        8.0,
+        4.8
+      ],
+      "note": "Запчасть саней, слот «двигатель». Электромотор: тихий, заряжается на спуске. Полоски _Lamp показывают заряд. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartEMotor_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "PartEMotor_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "PartEMotor_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartEMotor_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "PartEMotor_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "PartEMotor_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        }
+      }
+    },
+    "PartRockets": {
+      "tris": 772,
+      "size_studs": [
+        4.7,
+        5.0,
+        3.0
+      ],
+      "note": "Запчасть саней, слот «двигатель». Три ракеты-фейерверка: один огромный рывок на каждую. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartRockets_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "PartRockets_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartRockets_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "PartRockets_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "PartRockets_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        }
+      }
+    },
+    "PartRunnersSteel": {
+      "tris": 1372,
+      "size_studs": [
+        6.3,
+        27.0,
+        4.7
+      ],
+      "note": "Запчасть саней, слот «полозья». Стальные полозья: скорость выше. Ставятся вместо штатных (меш …Metal саней скрыть). Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartRunnersSteel_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "PartRunnersSteel_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartSkis": {
+      "tris": 668,
+      "size_studs": [
+        7.1,
+        24.5,
+        2.3
+      ],
+      "note": "Запчасть саней, слот «полозья». Широкие лыжи: не вязнут в глубоком снегу. Вместо штатных полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartSkis_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "PartSkis_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "PartSkis_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartSkis_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartSpikes": {
+      "tris": 1708,
+      "size_studs": [
+        6.4,
+        27.4,
+        4.3
+      ],
+      "note": "Запчасть саней, слот «полозья». Шипованные полозья с тормозными когтями: сцепление на льду. Вместо штатных полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartSpikes_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "PartSpikes_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartSpikes_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        }
+      }
+    },
+    "PartHover": {
+      "tris": 576,
+      "size_studs": [
+        7.6,
+        24.6,
+        1.5
+      ],
+      "note": "Запчасть саней, слот «полозья». Воздушная подушка: скользит над трещинами и тонким льдом. Вместо штатных полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
+      "parts": {
+        "PartHover_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "PartHover_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartHover_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartHover_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        }
+      }
+    },
+    "SleighKitA": {
+      "tris": 7308,
+      "size_studs": [
+        7.3,
+        40.4,
+        11.0
+      ],
+      "note": "Пример сборки (только для просмотра): сани + отвал, решётка от волков, тент, печка, прицеп, парус.",
+      "parts": {
+        "SleighKitA_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighKitA_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "SleighKitA_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitA_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "SleighKitA_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitA_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "SleighKitA_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighKitA_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighKitA_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "SleighKitA_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitA_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "SleighKitA_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SleighKitA_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "SleighKitB": {
+      "tris": 4588,
+      "size_studs": [
+        8.8,
+        23.5,
+        7.9
+      ],
+      "note": "Пример сборки (только для просмотра): сани на гусеницах + мотор с винтом и фонари.",
+      "parts": {
+        "SleighKitB_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighKitB_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitB_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitB_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "SleighKitB_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "SleighKitB_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighKitB_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighKitB_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "SleighKitB_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "SleighKitB_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        }
+      }
+    },
+    "SleighKitC": {
+      "tris": 3156,
+      "size_studs": [
+        7.1,
+        28.0,
+        7.8
+      ],
+      "note": "Пример сборки (только для просмотра): сани на широких лыжах с паровым котлом.",
+      "parts": {
+        "SleighKitC_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighKitC_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitC_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitC_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "SleighKitC_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "SleighKitC_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighKitC_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighKitC_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitC_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "SleighKitC_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "SleighKitC_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        }
+      }
+    },
+    "SleighKitD": {
+      "tris": 2904,
+      "size_studs": [
+        7.6,
+        24.6,
+        5.5
+      ],
+      "note": "Пример сборки (только для просмотра): сани на воздушной подушке с ракетами.",
+      "parts": {
+        "SleighKitD_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighKitD_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitD_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitD_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "SleighKitD_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "SleighKitD_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighKitD_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighKitD_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "SleighKitD_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitD_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "SleighKitE": {
+      "tris": 4844,
+      "size_studs": [
+        6.4,
+        42.0,
+        5.5
+      ],
+      "note": "Пример сборки (только для просмотра): сани на шипах с электромотором и оленьей упряжкой (в игре двигатель один).",
+      "parts": {
+        "SleighKitE_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SleighKitE_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitE_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitE_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "SleighKitE_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "SleighKitE_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighKitE_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighKitE_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "SleighKitE_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitE_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SleighKitE_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "SleighKitE_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}

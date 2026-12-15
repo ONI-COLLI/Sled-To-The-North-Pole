@@ -1,0 +1,197 @@
+--!strict
+-- Сохранение прогресса: Snowflakes, лучший этап, финиши, самый длинный полёт.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Monetization = require(script.Parent.MonetizationService)
+
+local STORE_NAME = "PlayerData_v1"
+local DEFAULT = { Snowflakes = 0, BestStage = 0, BestDistance = 0, Finishes = 0, LongestFlight = 0, Version = 1, EquippedSkin = "Classic", Class = "Rider" }
+-- OwnedSkins: {[skinId] = true}; создаётся для каждого игрока отдельно (не делить одну таблицу)
+
+local function syncSkins(p: Player, data: {[string]: any})
+	local ids = {}
+	for id in data.OwnedSkins do table.insert(ids, id) end
+	p:SetAttribute("OwnedSkins", table.concat(ids, ","))
+	p:SetAttribute("EquippedSkin", data.EquippedSkin)
+	local cls = {}
+	for id in data.OwnedClasses do table.insert(cls, id) end
+	p:SetAttribute("OwnedClasses", table.concat(cls, ","))
+	p:SetAttribute("Class", data.Class)
+end
+
+local DataService = {}
+local profiles: {[Player]: {data: {[string]: any}, loaded: boolean, dirty: boolean}} = {}
+local store: DataStore? = nil
+do
+	local ok, s = pcall(DataStoreService.GetDataStore, DataStoreService, STORE_NAME)
+	if ok then store = s else warn("[DataService] DataStore unavailable: " .. tostring(s)) end
+end
+
+local function key(p: Player): string return "User_" .. p.UserId end
+
+local function makeLeaderstats(p: Player, data: {[string]: any})
+	local ls = Instance.new("Folder"); ls.Name = "leaderstats"
+	local sf = Instance.new("IntValue"); sf.Name = "Snowflakes"; sf.Value = data.Snowflakes; sf.Parent = ls
+	local bs = Instance.new("IntValue"); bs.Name = "Best Stage"; bs.Value = data.BestStage; bs.Parent = ls
+	local bd = Instance.new("IntValue"); bd.Name = "Best m"; bd.Value = data.BestDistance or 0; bd.Parent = ls
+	ls.Parent = p
+end
+
+local function syncLeaderstats(p: Player)
+	local prof = profiles[p]
+	local ls = p:FindFirstChild("leaderstats")
+	if not prof or not ls then return end
+	(ls:FindFirstChild("Snowflakes") :: IntValue).Value = prof.data.Snowflakes;
+	(ls:FindFirstChild("Best Stage") :: IntValue).Value = prof.data.BestStage;
+	(ls:FindFirstChild("Best m") :: IntValue).Value = prof.data.BestDistance or 0
+	p:SetAttribute("Snowflakes", prof.data.Snowflakes)
+end
+
+local function load(p: Player)
+	local data = table.clone(DEFAULT)
+	local loaded = false
+	if store then
+		for attempt = 1, 3 do
+			local ok, res = pcall(function() return (store :: DataStore):GetAsync(key(p)) end)
+			if ok then
+				if type(res) == "table" then for k, v in res do data[k] = v end end
+				loaded = true
+				break
+			end
+			warn(("[DataService] load attempt %d failed for %d: %s"):format(attempt, p.UserId, tostring(res)))
+			task.wait(1.5 * attempt)
+		end
+	end
+	if not p.Parent then return end
+	data.OwnedSkins = if type(data.OwnedSkins) == "table" then table.clone(data.OwnedSkins) else {}
+	data.OwnedSkins.Classic = true
+	if type(data.EquippedSkin) ~= "string" or not data.OwnedSkins[data.EquippedSkin] then data.EquippedSkin = "Classic" end
+	data.OwnedClasses = if type(data.OwnedClasses) == "table" then table.clone(data.OwnedClasses) else {}
+	data.OwnedClasses.Rider = true
+	if type(data.Class) ~= "string" or not data.OwnedClasses[data.Class] then data.Class = "Rider" end
+	profiles[p] = { data = data, loaded = loaded, dirty = false }
+	syncSkins(p, data)
+	makeLeaderstats(p, data)
+	syncLeaderstats(p)
+	p:SetAttribute("DataLoaded", loaded)
+	if not loaded then
+		ReplicatedStorage.Remotes.Notify:FireClient(p, "Progress can't be saved right now", "warn")
+	end
+end
+
+local function save(p: Player)
+	local prof = profiles[p]
+	if not prof or not prof.loaded or not prof.dirty or not store then return end
+	local snapshot = table.clone(prof.data)
+	snapshot.OwnedSkins = table.clone(prof.data.OwnedSkins)
+	snapshot.OwnedClasses = table.clone(prof.data.OwnedClasses)
+	local ok, err = pcall(function()
+		(store :: DataStore):UpdateAsync(key(p), function(old)
+			local merged = if type(old) == "table" then old else {}
+			for k, v in snapshot do merged[k] = v end
+			return merged, {p.UserId}
+		end)
+	end)
+	if ok then prof.dirty = false else warn("[DataService] save failed for " .. p.UserId .. ": " .. tostring(err)) end
+end
+
+function DataService.award(p: Player, amount: number): number
+	local prof = profiles[p]
+	if not prof then return 0 end
+	local final = if Monetization.hasDouble(p) then amount * 2 else amount
+	prof.data.Snowflakes += final
+	prof.dirty = true
+	syncLeaderstats(p)
+	return final
+end
+
+function DataService.recordStage(p: Player, stage: number)
+	local prof = profiles[p]
+	if not prof then return end
+	if stage > prof.data.BestStage then prof.data.BestStage = stage; prof.dirty = true; syncLeaderstats(p) end
+end
+
+function DataService.recordDistance(p: Player, meters: number)
+	local prof = profiles[p]
+	if not prof then return end
+	if meters > (prof.data.BestDistance or 0) then prof.data.BestDistance = meters; prof.dirty = true; syncLeaderstats(p) end
+end
+
+function DataService.bestStage(p: Player): number
+	local prof = profiles[p]
+	return if prof then prof.data.BestStage or 0 else 0
+end
+
+function DataService.recordFinish(p: Player)
+	local prof = profiles[p]
+	if prof then prof.data.Finishes += 1; prof.dirty = true end
+end
+
+function DataService.recordFlight(p: Player, studs: number)
+	local prof = profiles[p]
+	if prof and studs > prof.data.LongestFlight then prof.data.LongestFlight = studs; prof.dirty = true end
+end
+
+function DataService.saveNow(p: Player) task.spawn(save, p) end
+
+function DataService.isLoaded(p: Player): boolean
+	local prof = profiles[p]
+	return prof ~= nil and prof.loaded
+end
+
+function DataService.equippedSkin(p: Player): string
+	local prof = profiles[p]
+	return if prof then prof.data.EquippedSkin else "Classic"
+end
+
+-- покупка за ❄ (скин или класс): списываем, сразу надеваем и сохраняем
+local function buyItem(p: Player, ownedField: string, equipField: string, id: string, price: number): (boolean, string)
+	local prof = profiles[p]
+	if not prof or not prof.loaded then return false, "Progress isn't loaded, try again later" end
+	if prof.data[ownedField][id] then return false, "Already owned" end
+	if prof.data.Snowflakes < price then return false, ("Need %d ❄ (you have %d)"):format(price, prof.data.Snowflakes) end
+	prof.data.Snowflakes -= price
+	prof.data[ownedField][id] = true
+	prof.data[equipField] = id
+	prof.dirty = true
+	syncLeaderstats(p)
+	syncSkins(p, prof.data)
+	task.spawn(save, p)
+	return true, "Bought"
+end
+
+local function equipItem(p: Player, ownedField: string, equipField: string, id: string): (boolean, string)
+	local prof = profiles[p]
+	if not prof then return false, "Progress isn't loaded" end
+	if not prof.data[ownedField][id] then return false, "You don't own this yet" end
+	prof.data[equipField] = id
+	prof.dirty = true
+	syncSkins(p, prof.data)
+	return true, "Equipped"
+end
+
+function DataService.buySkin(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedSkins", "EquippedSkin", id, price) end
+function DataService.equipSkin(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedSkins", "EquippedSkin", id) end
+function DataService.buyClass(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedClasses", "Class", id, price) end
+function DataService.equipClass(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedClasses", "Class", id) end
+
+Players.PlayerAdded:Connect(load)
+for _, p in Players:GetPlayers() do task.spawn(load, p) end
+Players.PlayerRemoving:Connect(function(p)
+	save(p)
+	profiles[p] = nil
+end)
+game:BindToClose(function()
+	local threads = {}
+	for p in profiles do table.insert(threads, task.spawn(save, p)) end
+	task.wait(3)
+end)
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for p in profiles do task.spawn(save, p) end
+	end
+end)
+
+return DataService

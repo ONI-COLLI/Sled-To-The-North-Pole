@@ -1,0 +1,129 @@
+{
+  "NorthPoleArch": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "NorthPoleArch_Red: открытых (незамкнутых) кусков 6, краевых рёбер 2304",
+        "NorthPoleArch_White: открытых (незамкнутых) кусков 6, краевых рёбер 2304",
+        "накладка граней (мерцание): NorthPoleArch_Gold и NorthPoleArch_Gold, плоскость d≈12.72",
+        "накладка граней (мерцание): NorthPoleArch_Gold и NorthPoleArch_Gold, плоскость d≈12.72",
+        "накладка граней (мерцание): NorthPoleArch_Gold и NorthPoleArch_Gold, плоскость d≈12.72",
+        "…и ещё накладок: 25",
+        "размер по Y: 10.0 studs, в плане 6.0"
+      ],
+      "tris": 16868,
+      "size": [
+        113.38,
+        10.02,
+        41.2
+      ],
+      "islands": 78
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NorthPole": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "NorthPole_Red: открытых (незамкнутых) кусков 3, краевых рёбер 1242",
+        "NorthPole_White: открытых (незамкнутых) кусков 3, краевых рёбер 1242",
+        "накладка граней (мерцание): NorthPole_SignBoard и NorthPole_Iron, плоскость d≈13.12"
+      ],
+      "tris": 6624,
+      "size": [
+        8.66,
+        8.97,
+        28.47
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SantaHouse": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "SantaHouse_Red: открытых (незамкнутых) кусков 6, краевых рёбер 528",
+        "SantaHouse_White: открытых (незамкнутых) кусков 6, краевых рёбер 528",
+        "накладка граней (мерцание): SantaHouse_LightWood и SantaHouse_Window, плоскость d≈9.68",
+        "накладка граней (мерцание): SantaHouse_LightWood и SantaHouse_Window, плоскость d≈9.68",
+        "накладка граней (мерцание): SantaHouse_LightWood и SantaHouse_LightWood, плоскость d≈-11.52",
+        "…и ещё накладок: 25"
+      ],
+      "tris": 13260,
+      "size": [
+        34.47,
+        30.93,
+        25.27
+      ],
+      "islands": 146
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Aurora": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Aurora_Aurora: открытых (незамкнутых) кусков 1, краевых рёбер 104"
+      ],
+      "tris": 384,
+      "size": [
+        322.47,
+        78.57,
+        70.0
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RoadBank": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RoadBank_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 34"
+      ],
+      "tris": 408,
+      "size": [
+        8.0,
+        40.0,
+        4.22
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CampFunnel": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CampFunnel_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 60"
+      ],
+      "tris": 536,
+      "size": [
+        184.75,
+        65.96,
+        6.0
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

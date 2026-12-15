@@ -1,0 +1,54 @@
+--!strict
+-- Общее состояние забега. Реплицируется клиентам атрибутами ReplicatedStorage.RunInfo.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
+
+local DataService = require(script.Parent.DataService)
+
+local RunState = {}
+RunState.earned = {} :: {[Player]: number}
+
+-- начислить снежинки и учесть их в итогах забега
+function RunState.give(p: Player, amount: number): number
+	local got = DataService.award(p, amount)
+	RunState.earned[p] = (RunState.earned[p] or 0) + got
+	return got
+end
+RunState.info = info
+RunState.upgrades = {} :: {[string]: boolean}
+RunState.StageCompleted = Instance.new("BindableEvent")
+RunState.RunReset = Instance.new("BindableEvent")
+RunState.SledCrashed = Instance.new("BindableEvent") -- (impact, velocity)
+RunState.CrateOpened = Instance.new("BindableEvent") -- (player, crate)
+RunState.ForceCrash = Instance.new("BindableEvent") -- (impact, velocity): авария от ивента (лавина)
+RunState.section = nil :: any -- текущий участок трассы (ставит RunManager)
+
+function RunState.get(key: string): any return info:GetAttribute(key) end
+function RunState.set(key: string, value: any) info:SetAttribute(key, value) end
+
+function RunState.addScrap(n: number) RunState.set("Scrap", (RunState.get("Scrap") or 0) + n) end
+function RunState.spendScrap(n: number): boolean
+	local cur = RunState.get("Scrap") or 0
+	if cur < n then return false end
+	RunState.set("Scrap", cur - n)
+	return true
+end
+function RunState.addGift() RunState.set("Gifts", (RunState.get("Gifts") or 0) + 1) end
+
+function RunState.resetValues()
+	RunState.set("State", "Waiting")
+	RunState.set("Stage", 1)
+	RunState.set("Scrap", 0)
+	RunState.set("Gifts", 0)
+	RunState.set("Deadline", 0)
+	table.clear(RunState.upgrades)
+	table.clear(RunState.earned)
+	for _, id in {"Armor", "Runners", "Steering"} do RunState.set("Up_" .. id, false) end
+end
+
+function RunState.sled(): Model?
+	local s = workspace:FindFirstChild("Sled")
+	return if s and s:IsA("Model") then s else nil
+end
+
+return RunState

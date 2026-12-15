@@ -1,0 +1,275 @@
+--!strict
+-- Погодные ивенты на участке трассы (не больше одного на участок):
+--  Blizzard  — метель: плохо видно, тепло уходит быстрее (спасают суп и костёр из дров)
+--  Avalanche — лавина: снежная волна гонится за санями; догнала — авария, ушли — награда
+--  Aurora    — северное сияние: подарки дают больше снежинок
+-- Клиент читает RunInfo: Event, EventEnd, AvalancheGap и рисует эффекты (WeatherFX).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RunState = require(script.Parent.RunState)
+local Ragdoll = require(script.Parent.RagdollService)
+local E = Config.Events
+local A = E.Avalanche
+local Remotes = ReplicatedStorage.Remotes
+local rng = Random.new()
+local D = Config.Difficulty
+-- сложность текущего участка 0..1
+local function difficulty(): number
+	local st = (RunState.get("Stage") :: number?) or 1
+	return math.clamp((st - 1) / (D.FullAt - 1), 0, 1)
+end
+
+local TITLES = {
+	Blizzard = "❄ Blizzard! It's freezing — eat soup or light firewood",
+	Avalanche = "⚠ AVALANCHE! Push forward, don't stop!",
+	Aurora = "✨ Northern Lights! Gifts give x2 snowflakes",
+}
+
+-- план на текущий участок
+local plannedStage = 0
+local plannedKind: string? = nil
+local plannedAt = 0
+local active: string? = nil
+local activeEnd = 0
+-- лавина
+local wave: Model? = nil
+local waveDist = 0
+local waveSpeed = 0
+local waveConn: RBXScriptConnection? = nil
+local waveHit = false
+
+local function weightedPick(tbl: {[string]: number}): string
+	local total = 0
+	for _, w in tbl do total += w end
+	local r = rng:NextNumber() * total
+	for id, w in tbl do
+		r -= w
+		if r <= 0 then return id end
+	end
+	return next(tbl) :: string
+end
+
+-- точка на осевой линии участка по пройденным метрам
+local function spineAt(spine: {{pos: Vector3, dist: number}}, d: number): (Vector3, Vector3)
+	if #spine < 2 then return Vector3.zero, Vector3.new(0, 0, -1) end
+	for k = 1, #spine - 1 do
+		local a, b = spine[k], spine[k + 1]
+		if d <= b.dist or k == #spine - 1 then
+			local span = math.max(b.dist - a.dist, 0.01)
+			local t = math.clamp((d - a.dist) / span, 0, 1)
+			local dir = (b.pos - a.pos)
+			return a.pos:Lerp(b.pos, t), if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, 0, -1)
+		end
+	end
+	return spine[1].pos, Vector3.new(0, 0, -1)
+end
+
+---------------------------------------------------------------- лавина
+local function clearWave()
+	if waveConn then waveConn:Disconnect(); waveConn = nil end
+	if wave then
+		local w = wave
+		wave = nil
+		for _, p in w:GetDescendants() do
+			if p:IsA("ParticleEmitter") then p.Enabled = false end
+		end
+		task.spawn(function()
+			for i = 1, 10 do
+				for _, p in w:GetChildren() do
+					if p:IsA("BasePart") then p.Transparency = math.min(1, p.Transparency + 0.1) end
+				end
+				task.wait(0.12)
+			end
+			w:Destroy()
+		end)
+	end
+	RunState.set("AvalancheGap", nil)
+end
+
+local function buildWave(): Model
+	local m = Instance.new("Model"); m.Name = "AvalancheWave"
+	local body = Instance.new("Part")
+	body.Name = "Body"; body.Size = Vector3.new(A.Width, A.Height, 40)
+	body.Color = Color3.fromRGB(190, 206, 228); body.Material = Enum.Material.Snow
+	body.Anchored = true; body.CanCollide = false; body.CanQuery = false; body.CanTouch = false; body.CastShadow = true
+	body.Parent = m
+	-- нависающий гребень волны
+	local crest = Instance.new("Part")
+	crest.Name = "Crest"; crest.Shape = Enum.PartType.Cylinder; crest.Size = Vector3.new(A.Width, 28, 28)
+	crest.Color = Color3.fromRGB(225, 236, 252); crest.Material = Enum.Material.Snow
+	crest.Anchored = true; crest.CanCollide = false; crest.CanQuery = false; crest.CanTouch = false
+	crest.Parent = m
+	for i, rate in {260, 140} do
+		local pe = Instance.new("ParticleEmitter")
+		pe.Rate = rate; pe.Lifetime = NumberRange.new(1.2, 2.2); pe.Speed = NumberRange.new(10, 30)
+		pe.SpreadAngle = Vector2.new(60, 40); pe.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 9), NumberSequenceKeypoint.new(1, 24)})
+		pe.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1)})
+		pe.Color = ColorSequence.new(Color3.fromRGB(215, 228, 245)); pe.LightEmission = 0; pe.Drag = 1.5
+		pe.EmissionDirection = if i == 1 then Enum.NormalId.Top else Enum.NormalId.Front
+		pe.Parent = if i == 1 then crest else body
+	end
+	m.PrimaryPart = body
+	m.Parent = workspace
+	return m
+end
+
+local function knockAround(center: Vector3)
+	-- тех, кто не в санях, тоже сбивает волной
+	for _, p in Players:GetPlayers() do
+		local char = p.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if char and root and hum and not hum.SeatPart and (root.Position - center).Magnitude < A.KnockRadius then
+			local away = (root.Position - center) * Vector3.new(1, 0, 1)
+			if away.Magnitude > 0.1 then away = away.Unit end
+			Ragdoll.enable(char, Vector3.new(0, 45, 0) + away * 30)
+			Ragdoll.recover(char, 2, 6)
+		end
+	end
+end
+
+local function startAvalanche()
+	local sec = RunState.section
+	if not sec then return end
+	local dist = (RunState.get("Distance") :: number?) or sec.startDist
+	waveDist = math.max(sec.startDist - 50, dist - A.StartBehind)
+	local diff = difficulty()
+	waveSpeed = A.Speed + D.AvalancheSpeedAdd * diff
+	local maxSpeed = A.MaxSpeed + D.AvalancheMaxAdd * diff
+	waveHit = false
+	wave = buildWave()
+	local acc = 0
+	waveConn = RunService.Heartbeat:Connect(function(dt)
+		local w = wave
+		local s = RunState.section
+		if not w or not s or RunState.get("State") ~= "Riding" then return end
+		waveSpeed = math.min(maxSpeed, waveSpeed + A.Accel * dt)
+		waveDist += waveSpeed * dt
+		local pos, dir = spineAt(s.spine, waveDist)
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
+		local cf = CFrame.lookAt(pos, pos + flat) * CFrame.new(0, A.Height / 2 - 6, 0)
+		;(w.PrimaryPart :: BasePart).CFrame = cf
+		local crest = w:FindFirstChild("Crest") :: BasePart?
+		if crest then crest.CFrame = cf * CFrame.new(0, A.Height / 2, -12) end
+		acc += dt
+		if acc < 0.15 then return end
+		acc = 0
+		local sled = RunState.sled()
+		local base = sled and sled.PrimaryPart
+		local sledDist = (RunState.get("Distance") :: number?) or 0
+		local gap = sledDist - waveDist
+		RunState.set("AvalancheGap", math.floor(gap))
+		if gap <= 10 and not waveHit and base then
+			waveHit = true
+			local push = flat * 70 + Vector3.new(0, 30, 0)
+			RunState.ForceCrash:Fire(A.Impact, push)
+			knockAround(base.Position)
+			base.AssemblyLinearVelocity = flat * 35 + Vector3.new(0, 25, 0)
+			Remotes.Notify:FireAllClients("The avalanche caught you!", "bad")
+			active = nil
+			RunState.set("Event", "")
+			RunState.set("EventEnd", 0)
+			clearWave()
+		end
+	end)
+end
+
+---------------------------------------------------------------- запуск / конец
+local function stopEvent(success: boolean?)
+	local kind = active
+	active = nil
+	RunState.set("Event", "")
+	RunState.set("EventEnd", 0)
+	RunState.set("ColdMul", nil)
+	RunState.set("GiftMul", nil)
+	if kind == "Avalanche" then
+		local escaped = wave ~= nil and not waveHit
+		clearWave()
+		if success and escaped then
+			for _, p in Players:GetPlayers() do RunState.give(p, A.Reward) end
+			Remotes.Notify:FireAllClients(("You outran the avalanche! +%d snowflakes"):format(A.Reward), "good")
+		end
+	elseif kind == "Blizzard" and success then
+		Remotes.Notify:FireAllClients("The blizzard is over", "info")
+	elseif kind == "Aurora" and success then
+		Remotes.Notify:FireAllClients("The northern lights fade away", "info")
+	end
+end
+
+local function startEvent(kind: string)
+	if active then stopEvent(false) end
+	local def = (E :: any)[kind]
+	active = kind
+	local now = workspace:GetServerTimeNow()
+	if kind == "Avalanche" then
+		-- сначала гул и предупреждение, потом волна
+		activeEnd = os.clock() + A.Warning + A.Duration
+		RunState.set("Event", "AvalancheWarn")
+		RunState.set("EventEnd", now + A.Warning)
+		Remotes.Notify:FireAllClients("The ground is rumbling...", "warn")
+		task.delay(A.Warning, function()
+			if active ~= "Avalanche" or RunState.get("State") ~= "Riding" then return end
+			RunState.set("Event", "Avalanche")
+			RunState.set("EventEnd", workspace:GetServerTimeNow() + A.Duration)
+			Remotes.Notify:FireAllClients(TITLES.Avalanche, "bad")
+			startAvalanche()
+		end)
+		return
+	end
+	activeEnd = os.clock() + def.Duration
+	RunState.set("Event", kind)
+	RunState.set("EventEnd", now + def.Duration)
+	if kind == "Blizzard" then RunState.set("ColdMul", def.ColdMul) end
+	if kind == "Aurora" then RunState.set("GiftMul", def.GiftMul) end
+	Remotes.Notify:FireAllClients(TITLES[kind], if kind == "Aurora" then "good" else "warn")
+end
+
+-- для проверок из Studio: workspace:SetAttribute("DebugEvent", "Blizzard")
+workspace:GetAttributeChangedSignal("DebugEvent"):Connect(function()
+	local kind = workspace:GetAttribute("DebugEvent")
+	if type(kind) == "string" and (E :: any)[kind] and RunState.get("State") == "Riding" then startEvent(kind) end
+	workspace:SetAttribute("DebugEvent", nil)
+end)
+
+RunState.StageCompleted.Event:Connect(function()
+	if active then stopEvent(true) end
+end)
+RunState.RunReset.Event:Connect(function()
+	if active then stopEvent(false) end
+	plannedStage, plannedKind = 0, nil
+end)
+
+while true do
+	task.wait(0.25)
+	local ok, err = pcall(function()
+		local state = RunState.get("State")
+		if state ~= "Riding" then
+			if active and state ~= "Camp" then stopEvent(false) end
+			return
+		end
+		local stage = RunState.get("Stage") :: number
+		local sec = RunState.section
+		if not sec then return end
+		if plannedStage ~= stage then
+			plannedStage = stage
+			plannedKind = nil
+			if stage >= E.FirstSection and rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * difficulty()) then
+				plannedKind = weightedPick(E.Weights)
+				local len = sec.endDist - sec.startDist
+				plannedAt = sec.startDist + len * rng:NextNumber(E.StartAt[1], E.StartAt[2])
+			end
+		end
+		local dist = (RunState.get("Distance") :: number?) or 0
+		if plannedKind and not active and dist >= plannedAt then
+			local kind = plannedKind
+			plannedKind = nil
+			startEvent(kind)
+		end
+		if active and os.clock() >= activeEnd then stopEvent(true) end
+	end)
+	if not ok then warn("[EventService] " .. tostring(err)) end
+end

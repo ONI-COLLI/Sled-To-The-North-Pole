@@ -1,0 +1,196 @@
+{
+  "StartLodge": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): StartLodge_Window и StartLodge_LightWood, плоскость d≈8.88",
+        "накладка граней (мерцание): StartLodge_Window и StartLodge_LightWood, плоскость d≈-5.52",
+        "накладка граней (мерцание): StartLodge_Window и StartLodge_LightWood, плоскость d≈-9.52",
+        "…и ещё накладок: 13"
+      ],
+      "tris": 9208,
+      "size": [
+        27.6,
+        25.73,
+        20.86
+      ],
+      "islands": 80
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Fence": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1852,
+      "size": [
+        13.09,
+        1.33,
+        4.92
+      ],
+      "islands": 23
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Bunting": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1020,
+      "size": [
+        21.1,
+        1.2,
+        13.02
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StartSign": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): StartSign_Wood и StartSign_Board, плоскость d≈7.52",
+        "накладка граней (мерцание): StartSign_Wood и StartSign_Board, плоскость d≈7.52"
+      ],
+      "tris": 1064,
+      "size": [
+        9.8,
+        2.75,
+        8.62
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Leaderboard": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Leaderboard_DarkWood и Leaderboard_DarkWood, плоскость d≈0.40",
+        "накладка граней (мерцание): Leaderboard_DarkWood и Leaderboard_DarkWood, плоскость d≈0.40",
+        "накладка граней (мерцание): Leaderboard_DarkWood и Leaderboard_DarkWood, плоскость d≈0.40",
+        "…и ещё накладок: 9",
+        "размер по Y: 4.2 studs, в плане 3.0"
+      ],
+      "tris": 1652,
+      "size": [
+        19.4,
+        4.21,
+        14.82
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ChristmasTree": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ChristmasTree_Gold и ChristmasTree_Red, плоскость d≈-4.76",
+        "накладка граней (мерцание): ChristmasTree_Gold и ChristmasTree_Gold, плоскость d≈1.84",
+        "накладка граней (мерцание): ChristmasTree_Gold и ChristmasTree_Gold, плоскость d≈1.48",
+        "…и ещё накладок: 3"
+      ],
+      "tris": 6992,
+      "size": [
+        19.04,
+        19.0,
+        26.63
+      ],
+      "islands": 62
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Snowman": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2788,
+      "size": [
+        8.95,
+        5.69,
+        11.46
+      ],
+      "islands": 25
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SnowdriftA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1280,
+      "size": [
+        9.02,
+        6.07,
+        2.69
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SnowdriftB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1280,
+      "size": [
+        5.71,
+        4.53,
+        2.76
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StartArch": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): StartArch_RoofRed и StartArch_RoofRed, плоскость d≈-9.64",
+        "накладка граней (мерцание): StartArch_RoofRed и StartArch_RoofRed, плоскость d≈-9.64",
+        "накладка граней (мерцание): StartArch_RoofRed и StartArch_RoofRed, плоскость d≈15.16",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 4920,
+      "size": [
+        32.5,
+        3.6,
+        18.53
+      ],
+      "islands": 38
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

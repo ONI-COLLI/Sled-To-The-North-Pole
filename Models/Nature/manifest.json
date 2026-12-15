@@ -1,0 +1,564 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "PineS": {
+      "tris": 444,
+      "size_studs": [
+        9.6,
+        9.6,
+        15
+      ],
+      "note": "Ёлка 15 studs. Столкновение — только ствол (цилиндр), крона без CanCollide.",
+      "parts": {
+        "PineS_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "PineS_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "PineS_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PineM": {
+      "tris": 528,
+      "size_studs": [
+        13.2,
+        13.2,
+        22
+      ],
+      "note": "Ёлка 22 studs. Столкновение — только ствол (цилиндр), крона без CanCollide.",
+      "parts": {
+        "PineM_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "PineM_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "PineM_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PineL": {
+      "tris": 612,
+      "size_studs": [
+        16.8,
+        16.8,
+        30
+      ],
+      "note": "Ёлка 30 studs. Столкновение — только ствол (цилиндр), крона без CanCollide.",
+      "parts": {
+        "PineL_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "PineL_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "PineL_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PineRock": {
+      "tris": 752,
+      "size_studs": [
+        10,
+        8,
+        4.5
+      ],
+      "note": "Камень со снежной шапкой (снег повторяет грани).",
+      "parts": {
+        "PineRock_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "PineRock_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SpruceA": {
+      "tris": 876,
+      "size_studs": [
+        18.0,
+        18.0,
+        40
+      ],
+      "note": "Высокая густая ель 40 studs, узкая.",
+      "parts": {
+        "SpruceA_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SpruceA_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "SpruceA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SpruceB": {
+      "tris": 972,
+      "size_studs": [
+        19.6,
+        19.6,
+        46
+      ],
+      "note": "Ель 46 studs, сильно засыпана снегом.",
+      "parts": {
+        "SpruceB_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SpruceB_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "SpruceB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SpruceC": {
+      "tris": 612,
+      "size_studs": [
+        20.0,
+        20.0,
+        34
+      ],
+      "note": "Ель 34 studs, широкая, мало снега.",
+      "parts": {
+        "SpruceC_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SpruceC_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "SpruceC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "IceBlockA": {
+      "tris": 120,
+      "size_studs": [
+        10.0,
+        7.7,
+        4.4
+      ],
+      "note": "Ледяная глыба ~9x7x4. Материал Ice, можно Transparency 0.1.",
+      "parts": {
+        "IceBlockA_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "IceBlockA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "IceBlockB": {
+      "tris": 20,
+      "size_studs": [
+        5.9,
+        5.3,
+        7.6
+      ],
+      "note": "Ледяная глыба стоячая ~6x5x7.",
+      "parts": {
+        "IceBlockB_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        }
+      }
+    },
+    "PressureRidge": {
+      "tris": 4616,
+      "size_studs": [
+        30.0,
+        9,
+        8
+      ],
+      "note": "Торосы: гряда ледяных плит 30 studs. Столкновение — Hull или выключить.",
+      "parts": {
+        "PressureRidge_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "PressureRidge_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BareTree": {
+      "tris": 740,
+      "size_studs": [
+        14,
+        14,
+        20
+      ],
+      "note": "Голое дерево ~18 studs (берег реки).",
+      "parts": {
+        "BareTree_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "BareTree_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PillarA": {
+      "tris": 2544,
+      "size_studs": [
+        15.0,
+        15.0,
+        32
+      ],
+      "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+      "parts": {
+        "PillarA_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "PillarA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PillarB": {
+      "tris": 2880,
+      "size_studs": [
+        18.0,
+        18.0,
+        44
+      ],
+      "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+      "parts": {
+        "PillarB_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "PillarB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PillarC": {
+      "tris": 1328,
+      "size_studs": [
+        21.0,
+        21.0,
+        24
+      ],
+      "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+      "parts": {
+        "PillarC_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "PillarC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PillarD": {
+      "tris": 3708,
+      "size_studs": [
+        12.0,
+        12.0,
+        38
+      ],
+      "note": "Скала-столб каньона; на уступах лежит снег. Столкновение — Hull.",
+      "parts": {
+        "PillarD_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "PillarD_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "CanyonWall": {
+      "tris": 1680,
+      "size_studs": [
+        80.0,
+        16.0,
+        43.0
+      ],
+      "note": "Кусок стены каньона 80x40, лицо в -Y, ставится цепочкой вдоль дороги. Столкновение — Box.",
+      "parts": {
+        "CanyonWall_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "CanyonWall_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PassBoulderA": {
+      "tris": 700,
+      "size_studs": [
+        18.7,
+        14.4,
+        8.6
+      ],
+      "note": "Крупный валун у дороги ~16 studs (декор, CanCollide off).",
+      "parts": {
+        "PassBoulderA_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "PassBoulderA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PassBoulderB": {
+      "tris": 632,
+      "size_studs": [
+        10.8,
+        14.0,
+        8.1
+      ],
+      "note": "Крупный валун у дороги ~9 studs (декор, CanCollide off).",
+      "parts": {
+        "PassBoulderB_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "PassBoulderB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "RockLedge": {
+      "tris": 2656,
+      "size_studs": [
+        26,
+        18,
+        12
+      ],
+      "note": "Скальный выступ: три плиты лесенкой, снег на верхних гранях.",
+      "parts": {
+        "RockLedge_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "RockLedge_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Bush": {
+      "tris": 712,
+      "size_studs": [
+        5,
+        4.5,
+        3
+      ],
+      "note": "Куст хвойный, CanCollide off.",
+      "parts": {
+        "Bush_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "Bush_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Stump": {
+      "tris": 408,
+      "size_studs": [
+        5,
+        5,
+        2.4
+      ],
+      "note": "Пень. Столкновение — цилиндр.",
+      "parts": {
+        "Stump_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Stump_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Stump_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SnowdriftLong": {
+      "tris": 320,
+      "size_studs": [
+        25,
+        8,
+        3.5
+      ],
+      "note": "Длинный сугроб вдоль дороги (25 studs). Короткие сугробы — SnowdriftA/B из лобби.",
+      "parts": {
+        "SnowdriftLong_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "IcicleRow": {
+      "tris": 488,
+      "size_studs": [
+        8.0,
+        1.4,
+        3.2
+      ],
+      "note": "Ряд сосулек 8 studs: вешается под крышу, на край скалы или моста. Модель стоит на z=0 (низ самой длинной сосульки ~0.4), полка снега на z=3–3.6.",
+      "parts": {
+        "IcicleRow_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "IcicleRow_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        }
+      }
+    }
+  }
+}

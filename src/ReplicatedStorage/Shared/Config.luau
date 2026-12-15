@@ -1,0 +1,174 @@
+--!strict
+-- Все числа баланса в одном месте. Подбираются на тестах.
+return {
+	Sled = {
+		BaseHP = 100,
+		Drag = 0.0026,          -- сопротивление воздуха (на v^2)
+		SnowResistance = 6,     -- постоянное замедление на снегу, studs/s^2
+		Grip = 8,               -- боковое сцепление полозьев, 1/s
+		IceGrip = 0.55,          -- доля сцепления на льду
+		IceResistance = 0.4,    -- доля сопротивления на льду (по льду быстрее)
+		PushAccel = 18,
+		PushMaxSpeed = 25,
+		ReverseAccel = 10,
+		ReverseMaxSpeed = 8,
+		BrakeDecel = 45,
+		SteerRate = 1.1,
+		SteerResponse = 10,
+		AirSteer = 0.25,
+		AntiRoll = 40,
+		AntiRollDamping = 6,
+		JumpPower = 45,
+		JumpCooldown = 4,
+		ExitSpeed = 8,
+		GroundRay = 3.2,
+		ResetCooldown = 5,
+		RepairAmount = 0.5,     -- починка восстанавливает долю HP
+		RepairCost = 20,        -- металлолом за починку
+		EmergencyRepair = 0.25, -- починка без металлолома
+		ParkingBrake = 4,
+		FallPenalty = 20,       -- урон за падение с трассы
+	},
+	Crash = {
+		MinImpact = 32, ImpactWindow = 0.15, DamagePerImpact = 0.5, MaxDamage = 40,
+		RagdollTime = 1.8, RagdollMax = 6, -- встаём, когда тело остановилось: не раньше и не позже
+		EjectForwardMul = 0.95, EjectUp = 55, EjectSide = 14, ImmunityTime = 3,
+	},
+	Warmth = {
+		Max = 100,
+		DrainRiding = 0.7,      -- в секунду, когда едешь
+		DrainOnFoot = 0.4,      -- пешком вне лагеря
+		GainAtFire = 12,
+		FireRadius = 18,
+		ThawTime = 3,           -- сколько держать E, чтобы отогреть товарища
+		ThawTo = 30,
+	},
+	Loot = {
+		CrateScrap = {8, 20},
+		CrateGiftChance = 0.35,
+		GiftPickupRadius = 8,
+	},
+	Upgrades = {
+		Armor    = { Cost = 30, Title = "Armor",    Text = "+25 sled HP" },
+		Runners  = { Cost = 40, Title = "Runners",  Text = "+10% top speed" },
+		Steering = { Cost = 35, Title = "Steering", Text = "+20% steering and brakes" },
+	},
+	UpgradeOrder = {"Armor", "Runners", "Steering"},
+
+	-- скины саней за ❄ (навсегда). За полный забег дают ~175 ❄.
+	-- Body: корпус · Trim: окантовка · Metal: полозья · Seat: сиденья · Lamp: фонарь
+	Skins = {
+		{ Id = "Classic", Title = "Classic", Price = 0,
+		  Body = Color3.fromRGB(196, 40, 28), Trim = Color3.fromRGB(218, 133, 65), Metal = Color3.fromRGB(58, 74, 92), Seat = Color3.fromRGB(105, 64, 40), Lamp = Color3.fromRGB(253, 234, 141) },
+		{ Id = "Candy", Title = "Candy Cane", Price = 100,
+		  Body = Color3.fromRGB(245, 245, 245), Trim = Color3.fromRGB(220, 30, 40), Metal = Color3.fromRGB(190, 195, 200), Seat = Color3.fromRGB(220, 30, 40), Lamp = Color3.fromRGB(255, 90, 90) },
+		{ Id = "Pine", Title = "Pine Forest", Price = 200,
+		  Body = Color3.fromRGB(40, 110, 60), Trim = Color3.fromRGB(240, 240, 230), Metal = Color3.fromRGB(90, 60, 40), Seat = Color3.fromRGB(150, 100, 60), Lamp = Color3.fromRGB(255, 220, 120), BodyMaterial = Enum.Material.Wood },
+		{ Id = "Ice", Title = "Ice Crystal", Price = 350,
+		  Body = Color3.fromRGB(150, 215, 255), Trim = Color3.fromRGB(235, 250, 255), Metal = Color3.fromRGB(200, 230, 255), Seat = Color3.fromRGB(80, 150, 220), Lamp = Color3.fromRGB(120, 230, 255), BodyMaterial = Enum.Material.Ice, TrimMaterial = Enum.Material.Neon },
+		{ Id = "Ginger", Title = "Gingerbread", Price = 500,
+		  Body = Color3.fromRGB(160, 95, 45), Trim = Color3.fromRGB(255, 250, 240), Metal = Color3.fromRGB(200, 40, 50), Seat = Color3.fromRGB(240, 120, 160), Lamp = Color3.fromRGB(255, 170, 60), BodyMaterial = Enum.Material.Sand },
+		{ Id = "Midnight", Title = "Midnight", Price = 800,
+		  Body = Color3.fromRGB(25, 25, 35), Trim = Color3.fromRGB(170, 70, 255), Metal = Color3.fromRGB(60, 60, 75), Seat = Color3.fromRGB(60, 30, 90), Lamp = Color3.fromRGB(190, 110, 255), TrimMaterial = Enum.Material.Neon },
+		{ Id = "Gold", Title = "Golden Sleigh", Price = 1200,
+		  Body = Color3.fromRGB(230, 180, 40), Trim = Color3.fromRGB(255, 250, 220), Metal = Color3.fromRGB(150, 30, 40), Seat = Color3.fromRGB(150, 30, 40), Lamp = Color3.fromRGB(255, 230, 120), BodyMaterial = Enum.Material.Foil, TrimMaterial = Enum.Material.Neon },
+		{ Id = "Aurora", Title = "Aurora", Price = 2000,
+		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
+	},
+	DefaultSkin = "Classic",
+
+	-- классы за ❄ (навсегда, выбирается один на забег; менять можно только на старте)
+	Classes = {
+		{ Id = "Rider", Title = "Rider", Icon = "🛷", Price = 0, Text = "No bonus. Pure skill!" },
+		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 150, Text = "Repairs fix 75% HP (50% without scrap)" },
+		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 250, Text = "+50% ⚙ scrap from crates you open" },
+		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 350, Text = "Warm up 2x faster, freeze 25% slower, thaw friends to 70%" },
+		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 500, Text = "Your crashes hurt the sled 30% less, you get up 2x faster" },
+	},
+	DefaultClass = "Rider",
+-- сложность растёт с номером участка: d = 0 на первом, d = 1 на FullAt и дальше
+Difficulty = {
+	FullAt = 20,
+	BarrierMul = 1.3,   -- шанс завала x(1 + 1.3d)
+	TreeMul = 0.5,      -- деревьев на дороге x(1 + 0.5d)
+	StopGapMul = 0.8,   -- стоянки реже: интервал x(1 + 0.8d)
+	GiftLess = 0.3,     -- подарков меньше x(1 - 0.3d)
+	CampCratesMin = 2,  -- ящиков в лагере: от 5 до 2
+	ExtraWolfPacks = 2, -- дополнительные стаи на участке
+	WolfCountAdd = 2, WolfSpeedAdd = 5,
+	EventChanceAdd = 0.25,
+	AvalancheSpeedAdd = 5, AvalancheMaxAdd = 3,
+},
+-- погодные ивенты: не больше одного на участок, со второго участка
+Events = {
+	FirstSection = 2,
+	Chance = 0.7,
+	Weights = { Blizzard = 4, Avalanche = 3, Aurora = 3 },
+	StartAt = {0.12, 0.35}, -- доля длины участка
+	Blizzard = { Duration = 60, ColdMul = 2.2 },
+	Aurora = { Duration = 55, GiftMul = 2 },
+	Avalanche = { Warning = 4, Duration = 40, StartBehind = 260, Speed = 56, Accel = 0.5, MaxSpeed = 72,
+		Impact = 60, Reward = 15, Width = 100, Height = 34, KnockRadius = 60 },
+},
+-- груз в санях: физические предметы в багажнике, при сильной аварии вылетают
+Cargo = {
+	Start = {"Pickaxe", "Axe", "Food", "Firewood"},
+	GrabRange = 14, -- с какого расстояния можно схватить предмет
+	ThrowSpeed = 45,
+	-- зона саней, в которой можно прикрепить предмет (в координатах Base)
+	AttachZone = { Min = Vector3.new(-5, -2, -11), Max = Vector3.new(5, 7, 16) },
+	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
+	CrateItemChance = 0.45,
+	CrateItems = { Food = 4, Firewood = 4, Kit = 2, Pickaxe = 1, Axe = 1 },
+	BoulderScrap = {6, 12},
+	Items = {
+		Pickaxe  = { Title = "Pickaxe", Icon = "⛏", Text = "Breaks rock piles", Breaks = "Boulder" },
+		Axe      = { Title = "Axe", Icon = "🪓", Text = "Chops log piles", Breaks = "LogPile" },
+		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
+		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
+		Kit      = { Title = "Repair Kit", Icon = "🔧", Text = "+30 sled HP", Repair = 30 },
+	},
+},
+-- бесконечная трасса: участки генерируются на ходу, в конце каждого лагерь
+Track = {
+	FirstLength = 3000,
+	SectionLength = {3400, 3800},
+	FinishDistance = 100000, -- Северный полюс
+	-- старт с базового лагеря: участки 4, 7, 10, ... (~каждые 10 км), открывается, когда игрок доехал до этого лагеря
+	StartEvery = 3,
+	StartScrapPerStage = 10, -- с собой в дорогу: ⚙ на улучшения за пропущенные лагеря
+	CampFinishMul = 0.5,     -- награда за финиш, если стартовали не с 0 км
+	SlotX = 8000, -- участки строятся поочерёдно в двух местах мира
+	SectionReward = {10, 5, 80}, -- ❄ за лагерь: 10 + 5 за каждый следующий, не больше 80
+	Milestone = 10000, MilestoneReward = 25, -- каждые 10 км
+},
+-- волки: стая выбегает на контрольных точках. Быстрее толкания ногами, медленнее спуска
+Wolves = {
+	TriggerRadius = 45,
+	Count = 3,
+	Speed = 34,
+	ChaseTime = 35,
+	GiveUpDist = 240,
+	SpawnBack = 60, SpawnSide = 50,
+	BiteRange = 10, BiteDamage = 3, BiteCooldown = 1.3,
+	KnockRange = 5, KnockWarmth = 10, KnockRagdoll = 2, KnockCooldown = 4,
+	FireFear = 26, -- ближе к огню не подходят
+},
+	ClassBonus = {
+		MechanicRepair = 0.75, MechanicEmergency = 0.5,
+		ScavengerScrap = 1.5,
+		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,
+		StuntmanDamage = 0.7, StuntmanRagdoll = 0.5,
+	},
+	Rewards = { Stage = {10, 20, 35, 55, 80}, Finish = 100, Gift = 5 },
+	Run = {
+		BoardTimeout = 60,
+		LaunchDelay = 5, -- секунд от «все сели» до отъезда      -- через сколько секунд после первого севшего сани уезжают
+		RepairTimeout = 30,     -- сани сломаны и не починены → забег провален
+		FrozenFailTime = 4,     -- все замёрзли дольше этого → провал
+		RestartDelay = 15,
+		FarFromSled = 600,
+	},
+	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
+	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
+}

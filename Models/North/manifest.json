@@ -1,0 +1,303 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "NorthPoleArch": {
+      "tris": 16868,
+      "size_studs": [
+        112.0,
+        6,
+        42.0
+      ],
+      "note": "Арка 104 studs над дорогой (банки финиша ±49). Текст «NORTH POLE» — SurfaceGui на NorthPoleArch_Board, лицом в -Y.",
+      "parts": {
+        "NorthPoleArch_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "NorthPoleArch_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "NorthPoleArch_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "NorthPoleArch_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "NorthPoleArch_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "NorthPoleArch_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "NorthPoleArch_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "NorthPoleArch_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "NorthPoleArch_BulbBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        },
+        "NorthPoleArch_BulbGreen": {
+          "color": "#5AE682",
+          "material": "Neon"
+        },
+        "NorthPoleArch_Board": {
+          "color": "#222E3C",
+          "material": "SmoothPlastic",
+          "colorMap": "T_Board_Color.png",
+          "normalMap": "T_Board_Normal.png"
+        },
+        "NorthPoleArch_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "NorthPole": {
+      "tris": 6624,
+      "size_studs": [
+        9,
+        9,
+        28
+      ],
+      "note": "Столб северного полюса 28 studs. Звезда — Neon + PointLight. Текст таблички — SurfaceGui на NorthPole_SignBoard.",
+      "parts": {
+        "NorthPole_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "NorthPole_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "NorthPole_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "NorthPole_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "NorthPole_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "NorthPole_SignBoard": {
+          "color": "#784E2E",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "NorthPole_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "NorthPole_GiftPaper": {
+          "color": "#C8282E",
+          "material": "SmoothPlastic",
+          "colorMap": "T_GiftPaper_Color.png",
+          "normalMap": "T_GiftPaper_Normal.png"
+        }
+      }
+    },
+    "SantaHouse": {
+      "tris": 13260,
+      "size_studs": [
+        35.0,
+        31.0,
+        25.1
+      ],
+      "note": "Домик Санты 30x22 из брёвен у столба. Окна и лампочки — Neon, дверь — WoodPlanks.",
+      "parts": {
+        "SantaHouse_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "SantaHouse_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SantaHouse_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SantaHouse_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "SantaHouse_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "SantaHouse_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "SantaHouse_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "SantaHouse_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "SantaHouse_BulbBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        },
+        "SantaHouse_BulbGreen": {
+          "color": "#5AE682",
+          "material": "Neon"
+        },
+        "SantaHouse_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "SantaHouse_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "SantaHouse_DoorGreen": {
+          "color": "#287846",
+          "material": "WoodPlanks"
+        },
+        "SantaHouse_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "SantaHouse_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "SantaHouse_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "SantaHouse_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SantaHouse_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SantaHouse_GiftPaper": {
+          "color": "#C8282E",
+          "material": "SmoothPlastic",
+          "colorMap": "T_GiftPaper_Color.png",
+          "normalMap": "T_GiftPaper_Normal.png"
+        },
+        "SantaHouse_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "SantaHouse_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Aurora": {
+      "tris": 384,
+      "size_studs": [
+        320.0,
+        80,
+        70.0
+      ],
+      "note": "Занавес сияния 320x70, ставится высоко в небе (Y≈+400) над финишем. Лучше — Beam с T_Aurora_Color (LightEmission=1, чёрное становится прозрачным); меш — запасной вариант: Transparency 0.3, CastShadow off.",
+      "parts": {
+        "Aurora_Aurora": {
+          "color": "#50FF8C",
+          "material": "Neon",
+          "colorMap": "T_Aurora_Color.png",
+          "normalMap": "T_Aurora_Normal.png"
+        }
+      }
+    },
+    "RoadBank": {
+      "tris": 408,
+      "size_studs": [
+        8,
+        40.0,
+        4.6
+      ],
+      "note": "Бортик 40 studs вдоль Y, сечение 8x4; концы одинаковые — ставится цепочкой встык по краю дороги. Столкновение — Hull (или оставить нынешние Banks-блоки невидимыми).",
+      "parts": {
+        "RoadBank_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "CampFunnel": {
+      "tris": 536,
+      "size_studs": [
+        190,
+        64,
+        6
+      ],
+      "note": "Воронка выезда из лагеря: два вала от ширины лагеря (±89) к ширине дороги (±36 при ширине 64). Начало воронки — y=0, конец — y=-60 (по ходу движения). Для другой ширины дороги — масштаб по X.",
+      "parts": {
+        "CampFunnel_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "CampFunnel_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "CampFunnel_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "CampFunnel_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "CampCabin": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): CampCabin_SignBoard и CampCabin_SignBoard, плоскость d≈10.32",
+        "накладка граней (мерцание): CampCabin_SignBoard и CampCabin_SignBoard, плоскость d≈10.32",
+        "накладка граней (мерцание): CampCabin_SignBoard и CampCabin_SignBoard, плоскость d≈10.32",
+        "…и ещё накладок: 100"
+      ],
+      "tris": 3572,
+      "size": [
+        21.0,
+        17.57,
+        17.87
+      ],
+      "islands": 42
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CampFire": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1064,
+      "size": [
+        7.83,
+        7.59,
+        2.99
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CampBench": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 560,
+      "size": [
+        8.0,
+        1.5,
+        2.76
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Workbench": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Workbench_Wood и Workbench_SignBoard, плоскость d≈5.00",
+        "накладка граней (мерцание): Workbench_Wood и Workbench_SignBoard, плоскость d≈5.00",
+        "накладка граней (мерцание): Workbench_Wood и Workbench_SignBoard, плоскость d≈-3.48",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 2148,
+      "size": [
+        10.0,
+        5.2,
+        7.9
+      ],
+      "islands": 24
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CampSign": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 840,
+      "size": [
+        25.0,
+        1.88,
+        10.53
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Tent": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Tent_Canvas и Tent_Canvas, плоскость d≈4.48",
+        "накладка граней (мерцание): Tent_Canvas и Tent_Canvas, плоскость d≈4.48"
+      ],
+      "tris": 582,
+      "size": [
+        13.97,
+        7.32,
+        6.04
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Woodpile": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Woodpile_Wood и Woodpile_Wood, плоскость d≈-0.88",
+        "накладка граней (мерцание): Woodpile_Wood и Woodpile_Wood, плоскость d≈-0.88",
+        "накладка граней (мерцание): Woodpile_Wood и Woodpile_Wood, плоскость d≈-0.88",
+        "…и ещё накладок: 12"
+      ],
+      "tris": 1660,
+      "size": [
+        8.8,
+        4.58,
+        6.43
+      ],
+      "islands": 28
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LampPost": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 588,
+      "size": [
+        3.2,
+        1.6,
+        10.64
+      ],
+      "islands": 13
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

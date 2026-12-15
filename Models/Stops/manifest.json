@@ -1,0 +1,173 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "StopHut": {
+      "tris": 3052,
+      "size_studs": [
+        20.4,
+        17.0,
+        14
+      ],
+      "note": "Хижина 18x15 (как нынешняя), вход 6 studs к дороге (-Y). Фонарь — Neon + PointLight.",
+      "parts": {
+        "StopHut_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "StopHut_SignBoard": {
+          "color": "#784E2E",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "StopHut_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "StopHut_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "StopHut_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "StopHut_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "StopHut_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "StopHut_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "AbandonedTruck": {
+      "tris": 4346,
+      "size_studs": [
+        8.4,
+        24,
+        10.3
+      ],
+      "note": "Грузовик 8x24: генератор ставит его боком к дороге и наклоняет. Фары — Glass, кузов — CorrodedMetal.",
+      "parts": {
+        "AbandonedTruck_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "AbandonedTruck_TruckPaint": {
+          "color": "#285A8C",
+          "material": "Metal",
+          "colorMap": "T_TruckPaint_Color.png",
+          "normalMap": "T_TruckPaint_Normal.png"
+        },
+        "AbandonedTruck_Glass": {
+          "color": "#465C70",
+          "material": "Glass"
+        },
+        "AbandonedTruck_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "AbandonedTruck_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "AbandonedTruck_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "AbandonedTruck_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FireBarrel": {
+      "tris": 964,
+      "size_studs": [
+        3.2,
+        3.2,
+        4.4
+      ],
+      "note": "Бочка: Fire + PointLight на FireBarrel_Ember (тег Campfire).",
+      "parts": {
+        "FireBarrel_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "FireBarrel_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "FireBarrel_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "FireBarrel_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        }
+      }
+    },
+    "LootSign": {
+      "tris": 1124,
+      "size_studs": [
+        12.8,
+        1,
+        11
+      ],
+      "note": "Указатель 12x5 (как нынешний); текст «⚙ LOOT →» — SurfaceGui на LootSign_SignYellow.",
+      "parts": {
+        "LootSign_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "LootSign_SignYellow": {
+          "color": "#FFC107",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksYellow_Color.png",
+          "normalMap": "T_PlanksYellow_Normal.png"
+        },
+        "LootSign_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "LootSign_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "LootSign_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    }
+  }
+}

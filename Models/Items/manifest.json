@@ -1,0 +1,327 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "LootCrate": {
+      "tris": 1820,
+      "size_studs": [
+        4.6,
+        3.6,
+        3.4
+      ],
+      "note": "Ящик 4x3x2.6, закрытый. ProximityPrompt на LootCrate_LightWood.",
+      "parts": {
+        "LootCrate_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "LootCrate_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "LootCrate_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "LootCrate_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "LootCrate_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "LootCrate_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "LootCrateOpen": {
+      "tris": 1976,
+      "size_studs": [
+        4.6,
+        4.0,
+        6.0
+      ],
+      "note": "Открытый ящик (после лута). Gold — Neon-блик лута, можно убрать после взятия.",
+      "parts": {
+        "LootCrateOpen_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "LootCrateOpen_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "LootCrateOpen_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "LootCrateOpen_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "LootCrateOpen_Straw": {
+          "color": "#DEBA60",
+          "material": "Fabric"
+        },
+        "LootCrateOpen_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "LootCrateOpen_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "Gift": {
+      "tris": 920,
+      "size_studs": [
+        2.7,
+        2.7,
+        3.2
+      ],
+      "note": "Подарок 2.4 studs — можно нести в руках или на санях.",
+      "parts": {
+        "Gift_GiftPaper": {
+          "color": "#C8282E",
+          "material": "SmoothPlastic",
+          "colorMap": "T_GiftPaper_Color.png",
+          "normalMap": "T_GiftPaper_Normal.png"
+        },
+        "Gift_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "Axe": {
+      "tris": 384,
+      "size_studs": [
+        2.0,
+        0.5,
+        4.5
+      ],
+      "note": "Топор 4.2 studs. Tool: Handle = Axe_Wood, хват на z≈0.6, лезвие в +X.",
+      "parts": {
+        "Axe_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Axe_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Axe_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Axe_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "Pickaxe": {
+      "tris": 380,
+      "size_studs": [
+        4.4,
+        0.5,
+        4.5
+      ],
+      "note": "Кирка 4.4 studs. Tool: Handle = Pickaxe_Wood, хват на z≈0.6.",
+      "parts": {
+        "Pickaxe_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Pickaxe_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Pickaxe_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Pickaxe_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "Soup": {
+      "tris": 1332,
+      "size_studs": [
+        2.6,
+        2.2,
+        1.3
+      ],
+      "note": "Миска супа. Пар — частицы ParticleEmitter на Soup_Soup.",
+      "parts": {
+        "Soup_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Soup_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Soup_Soup": {
+          "color": "#D67828",
+          "material": "SmoothPlastic"
+        },
+        "Soup_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "Soup_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        },
+        "Soup_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "Scrap": {
+      "tris": 396,
+      "size_studs": [
+        2.0,
+        1.6,
+        0.9
+      ],
+      "note": "Металлолом (scrap) — кучка гаек, шестерёнки и обрезков.",
+      "parts": {
+        "Scrap_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "Scrap_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Scrap_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "Torch": {
+      "tris": 260,
+      "size_studs": [
+        0.6,
+        0.6,
+        3.6
+      ],
+      "note": "Факел: Fire + PointLight на Torch_Ember. Handle = Torch_Wood.",
+      "parts": {
+        "Torch_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Torch_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "Torch_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Torch_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        }
+      }
+    },
+    "Thermos": {
+      "tris": 1012,
+      "size_studs": [
+        1.2,
+        0.9,
+        2.6
+      ],
+      "note": "Термос: греет. Белая полоса — место под иконку/наклейку.",
+      "parts": {
+        "Thermos_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Thermos_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Thermos_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Thermos_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RepairKit": {
+      "tris": 636,
+      "size_studs": [
+        2.2,
+        1.2,
+        1.6
+      ],
+      "note": "Ремкомплект: чинит сани. Ящичек с ручкой.",
+      "parts": {
+        "RepairKit_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "RepairKit_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "RepairKit_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "RepairKit_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "RepairKit_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}

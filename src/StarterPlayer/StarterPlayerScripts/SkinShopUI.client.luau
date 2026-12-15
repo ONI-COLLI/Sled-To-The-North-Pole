@@ -1,0 +1,173 @@
+--!strict
+-- Окно магазина скинов саней (открывается у лавки на старте).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local CollectionService = game:GetService("CollectionService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local RequestSkin = Remotes:WaitForChild("RequestSkin") :: RemoteFunction
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local FONT = Enum.Font.FredokaOne
+local DARK = Color3.fromRGB(30, 42, 56)
+local CARD = Color3.fromRGB(44, 60, 78)
+local WHITE = Color3.new(1, 1, 1)
+local GREY = Color3.fromRGB(176, 190, 197)
+local GREEN = Color3.fromRGB(67, 160, 71)
+local BLUE = Color3.fromRGB(41, 182, 246)
+local LOCKED = Color3.fromRGB(96, 110, 125)
+
+local function corner(p: Instance, r: number) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(r, 0); c.Parent = p end
+local function make(class: string, parent: Instance, props: {[string]: any}): any
+	local i = Instance.new(class)
+	for k, v in props do (i :: any)[k] = v end
+	i.Parent = parent
+	return i
+end
+
+local gui = make("ScreenGui", player:WaitForChild("PlayerGui"), {Name = "SkinShop", ResetOnSpawn = false, DisplayOrder = 3})
+local scale = make("UIScale", gui, {})
+local win = make("Frame", gui, {Size = UDim2.fromOffset(640, 470), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = DARK, BackgroundTransparency = 0.05, BorderSizePixel = 0, Visible = false})
+corner(win, 0.05)
+make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Font = FONT, TextSize = 28, TextColor3 = WHITE, Text = "SHOP"})
+local balance = make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 40), BackgroundTransparency = 1, Font = FONT, TextSize = 18, TextColor3 = BLUE, Text = ""})
+local close = make("TextButton", win, {Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -54, 0, 6), BackgroundColor3 = Color3.fromRGB(198, 40, 40),
+	Font = FONT, TextSize = 20, TextColor3 = WHITE, Text = "X"})
+corner(close, 1)
+close.Activated:Connect(function() win.Visible = false end)
+
+-- вкладки
+local tabs: {[string]: TextButton} = {}
+local pages: {[string]: ScrollingFrame} = {}
+local function selectTab(name: string)
+	for n, b in tabs do
+		b.BackgroundColor3 = if n == name then Color3.fromRGB(255, 160, 0) else CARD
+		pages[n].Visible = n == name
+	end
+end
+for i, name in {"SLEDS", "CLASSES"} do
+	local b = make("TextButton", win, {Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(12 + (i - 1) * 160, 68), BackgroundColor3 = CARD,
+		Font = FONT, TextSize = 20, TextColor3 = WHITE, Text = name})
+	corner(b, 0.3)
+	tabs[name] = b
+	b.Activated:Connect(function() selectTab(name) end)
+end
+
+local list = make("ScrollingFrame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, BorderSizePixel = 0,
+	ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y})
+make("UIGridLayout", list, {CellSize = UDim2.fromOffset(142, 158), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder})
+
+pages.SLEDS = list
+local classList = make("ScrollingFrame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, BorderSizePixel = 0,
+	ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false})
+make("UIListLayout", classList, {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder})
+pages.CLASSES = classList
+
+local buttons: {[string]: TextButton} = {}
+local classButtons: {[string]: TextButton} = {}
+local refresh: () -> ()
+
+local function hasId(attr: string, id: string): boolean
+	return string.find("," .. ((player:GetAttribute(attr) :: string?) or "") .. ",", "," .. id .. ",", 1, true) ~= nil
+end
+local function flash(b: TextButton, msg: string)
+	b.Text = msg; b.TextSize = 13
+	task.delay(1.6, function() b.TextSize = 18; refresh() end)
+end
+
+for i, cls in Config.Classes do
+	local row = make("Frame", classList, {Size = UDim2.new(1, -12, 0, 76), BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
+	corner(row, 0.15)
+	make("TextLabel", row, {Size = UDim2.fromOffset(60, 60), Position = UDim2.fromOffset(8, 8), BackgroundTransparency = 1, Font = FONT, TextSize = 40, TextColor3 = WHITE, Text = cls.Icon})
+	make("TextLabel", row, {Size = UDim2.new(1, -230, 0, 30), Position = UDim2.fromOffset(74, 6), BackgroundTransparency = 1, Font = FONT, TextSize = 22,
+		TextColor3 = WHITE, Text = cls.Title, TextXAlignment = Enum.TextXAlignment.Left})
+	make("TextLabel", row, {Size = UDim2.new(1, -230, 0, 34), Position = UDim2.fromOffset(74, 36), BackgroundTransparency = 1, Font = FONT, TextSize = 15,
+		TextColor3 = GREY, Text = cls.Text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true})
+	local b = make("TextButton", row, {Size = UDim2.fromOffset(140, 50), Position = UDim2.new(1, -150, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
+		Font = FONT, TextSize = 18, TextColor3 = WHITE, BackgroundColor3 = LOCKED, Text = ""})
+	corner(b, 0.25)
+	classButtons[cls.Id] = b
+	b.Activated:Connect(function()
+		if player:GetAttribute("Class") == cls.Id then return end
+		local owned = cls.Price == 0 or hasId("OwnedClasses", cls.Id)
+		local ok, msg = RequestSkin:InvokeServer(if owned then "equipClass" else "buyClass", cls.Id)
+		if not ok then flash(b, msg) end
+	end)
+end
+for i, skin in Config.Skins do
+	local card = make("Frame", list, {BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
+	corner(card, 0.1)
+	-- мини-сани из цветов скина
+	local pic = make("Frame", card, {Size = UDim2.fromOffset(110, 56), Position = UDim2.fromOffset(16, 10), BackgroundTransparency = 1})
+	local body = make("Frame", pic, {Size = UDim2.fromOffset(96, 30), Position = UDim2.fromOffset(7, 4), BackgroundColor3 = skin.Body, BorderSizePixel = 0}); corner(body, 0.25)
+	make("Frame", body, {Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = skin.Trim, BorderSizePixel = 0})
+	make("Frame", pic, {Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(84, 10), BackgroundColor3 = skin.Lamp, BorderSizePixel = 0})
+	local runner = make("Frame", pic, {Size = UDim2.fromOffset(110, 8), Position = UDim2.fromOffset(0, 40), BackgroundColor3 = skin.Metal, BorderSizePixel = 0}); corner(runner, 1)
+	make("TextLabel", card, {Size = UDim2.new(1, -8, 0, 26), Position = UDim2.fromOffset(4, 70), BackgroundTransparency = 1, Font = FONT, TextSize = 18,
+		TextColor3 = WHITE, Text = skin.Title, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd})
+	local b = make("TextButton", card, {Size = UDim2.new(1, -20, 0, 46), Position = UDim2.new(0, 10, 1, -56), Font = FONT, TextSize = 18, TextColor3 = WHITE,
+		BackgroundColor3 = LOCKED, AutoButtonColor = true, Text = ""})
+	corner(b, 0.25)
+	buttons[skin.Id] = b
+	b.Activated:Connect(function()
+		local owned = string.find("," .. (player:GetAttribute("OwnedSkins") or "") .. ",", "," .. skin.Id .. ",", 1, true) ~= nil
+		if player:GetAttribute("EquippedSkin") == skin.Id then return end
+		local ok, msg = RequestSkin:InvokeServer(if owned then "equip" else "buy", skin.Id)
+		if not ok then flash(b, msg) end
+	end)
+end
+
+refresh = function()
+	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
+	balance.Text = ("You have %d ❄  ·  earn more by riding further"):format(flakes)
+	local ownedStr = "," .. ((player:GetAttribute("OwnedSkins") :: string?) or "Classic") .. ","
+	local equipped = player:GetAttribute("EquippedSkin") or Config.DefaultSkin
+	for _, skin in Config.Skins do
+		local b = buttons[skin.Id]
+		if equipped == skin.Id then
+			b.Text = "Equipped ✓"; b.BackgroundColor3 = GREEN
+		elseif string.find(ownedStr, "," .. skin.Id .. ",", 1, true) or skin.Price == 0 then
+			b.Text = "Equip"; b.BackgroundColor3 = BLUE
+		else
+			b.Text = ("❄ %d"):format(skin.Price)
+			b.BackgroundColor3 = if flakes >= skin.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+		end
+	end
+	local current = player:GetAttribute("Class") or Config.DefaultClass
+	for _, cls in Config.Classes do
+		local b = classButtons[cls.Id]
+		if current == cls.Id then
+			b.Text = "Selected ✓"; b.BackgroundColor3 = GREEN
+		elseif cls.Price == 0 or hasId("OwnedClasses", cls.Id) then
+			b.Text = "Select"; b.BackgroundColor3 = BLUE
+		else
+			b.Text = ("❄ %d"):format(cls.Price)
+			b.BackgroundColor3 = if flakes >= cls.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+		end
+	end
+end
+selectTab("SLEDS")
+for _, a in {"Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
+refresh()
+
+ProximityPromptService.PromptTriggered:Connect(function(prompt)
+	if prompt:GetAttribute("OpensUI") == "Shop" then refresh(); win.Visible = true end
+end)
+
+-- закрыть, если отошли от лавки
+RunService.Heartbeat:Connect(function()
+	local vp = camera.ViewportSize
+	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	if not win.Visible then return end
+	local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local near = false
+	for _, s in CollectionService:GetTagged("SkinShop") do
+		if r and s:IsA("BasePart") and (s.Position - r.Position).Magnitude < 22 then near = true end
+	end
+	if not near then win.Visible = false end
+end)

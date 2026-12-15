@@ -1,0 +1,26 @@
+# Собранные модели: пересобираются скриптами из blender/ (см. README)
+Models/**/*.fbx
+Models/**/*.blend
+Models/**/*.blend1
+Models/**/*.png
+Models/**/*.gif
+Models/Textures/
+# 3D-просмотр: геометрия и миниатюры собираются из моделей
+web/*.json
+!web/models.json
+web/*.bin
+web/*.gltf
+web/thumb/
+share/
+# служебное
+files.json
+.claude/
+__pycache__/
+*.pyc
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+# диздок другой игры
+GDD_Launch_For_Pets.md

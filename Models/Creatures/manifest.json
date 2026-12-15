@@ -1,0 +1,258 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "AvalancheWall": {
+      "tris": 3928,
+      "size_studs": [
+        64.0,
+        22,
+        19
+      ],
+      "note": "Снежный вал лавины 64 studs, катится в -Y. Без столкновения, урон — по Touched/зоне. Сзади добавить ParticleEmitter.",
+      "parts": {
+        "AvalancheWall_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SnowClumpS": {
+      "tris": 80,
+      "size_studs": [
+        2.4,
+        2.2,
+        1.9
+      ],
+      "note": "Ком снега лавины ~2 studs (летящие куски, физика).",
+      "parts": {
+        "SnowClumpS_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SnowClumpM": {
+      "tris": 80,
+      "size_studs": [
+        4.8,
+        4.4,
+        3.8
+      ],
+      "note": "Ком снега лавины ~4 studs (летящие куски, физика).",
+      "parts": {
+        "SnowClumpM_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SnowClumpL": {
+      "tris": 80,
+      "size_studs": [
+        8.4,
+        7.7,
+        6.6
+      ],
+      "note": "Ком снега лавины ~7 studs (летящие куски, физика).",
+      "parts": {
+        "SnowClumpL_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Deer": {
+      "tris": 1412,
+      "size_studs": [
+        4,
+        8,
+        10
+      ],
+      "note": "Олень (стоит у дороги, без анимации). CanCollide off.",
+      "parts": {
+        "Deer_DeerFur": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "Deer_WolfLight": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Deer_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Deer_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Hare": {
+      "tris": 788,
+      "size_studs": [
+        1.8,
+        2.6,
+        3.2
+      ],
+      "note": "Белый заяц, сидит (без анимации).",
+      "parts": {
+        "Hare_WolfLight": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Hare_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Hare_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Bird": {
+      "tris": 600,
+      "size_studs": [
+        0.8,
+        1.4,
+        1.0
+      ],
+      "note": "Снегирь ~1 stud (сидит на ветке/заборе).",
+      "parts": {
+        "Bird_BirdRed": {
+          "color": "#DE4634",
+          "material": "SmoothPlastic"
+        },
+        "Bird_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Bird_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Wolf": {
+      "tris": 2820,
+      "size_studs": [
+        3.0,
+        9.5,
+        5.2
+      ],
+      "note": "Волк ~9.5x5 studs со скелетом и анимацией Run. Импорт: 3D Importer как Rig, анимацию — через Animation Editor (Import FBX).",
+      "rig": [
+        "Root",
+        "Chest",
+        "Neck",
+        "Head",
+        "Tail",
+        "FrontLUp",
+        "FrontLLow",
+        "BackLUp",
+        "BackLLow",
+        "FrontRUp",
+        "FrontRLow",
+        "BackRUp",
+        "BackRLow"
+      ],
+      "animations": {
+        "Run": "кадры 0–20, 30 fps, цикл (галоп)"
+      },
+      "parts": {
+        "Wolf_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfDark": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfLight": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Wolf_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Wolf_EyeGlow": {
+          "color": "#FFC428",
+          "material": "Neon"
+        }
+      }
+    },
+    "WolfLeader": {
+      "tris": 2820,
+      "size_studs": [
+        4.1,
+        12.8,
+        7.0
+      ],
+      "note": "Вожак стаи: тот же скелет, в 1.35 раза крупнее, тёмный мех.",
+      "rig": [
+        "Root",
+        "Chest",
+        "Neck",
+        "Head",
+        "Tail",
+        "FrontLUp",
+        "FrontLLow",
+        "BackLUp",
+        "BackLLow",
+        "FrontRUp",
+        "FrontRLow",
+        "BackRUp",
+        "BackRLow"
+      ],
+      "animations": {
+        "Run": "кадры 0–20, 30 fps, цикл (галоп)"
+      },
+      "parts": {
+        "WolfLeader_WolfDark": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "WolfLeader_EyeGlow": {
+          "color": "#FFC428",
+          "material": "Neon"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Модели Sled to the North Pole</title>
+<meta name="claude:search" content="Общая 3D-сцена со всеми моделями зимней игры про сани: на одной снежной площадке рядами стоят лобби, лагерь, стоянки, предметы, препятствия, природа, существа и Северный полюс. Можно облететь сцену мышью, кликнуть модель, чтобы подлететь к ней и увидеть карточку, а волки бегут на месте. Похоже на витрину ассетов или выставочный зал 3D-моделей.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fb,#0b1a2a);--ink:light-dark(#0d2236,#e8f1f8);--soft:light-dark(#5b7186,#9fb4c6);--card:light-dark(#ffffff,#12283d);--line:light-dark(#d6e2ec,#1f3a52);--night:#0d2a44;--red:#e0342f;--ice:#bfe6f7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+header{background:var(--night);color:#fff;padding:16px 20px 14px}
+header .in{max-width:1400px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(26px,4vw,40px)}
+header p{margin:0;color:#b9cfe2;font-size:15px}
+main{max-width:1400px;margin:auto;padding:16px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;height:min(76vh,760px);min-height:380px;border-radius:14px;overflow:hidden;background:linear-gradient(#7fb0de,#dceaf6 65%);touch-action:none}
+.view canvas{display:block;width:100%;height:100%}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;font:700 12px Nunito,sans-serif;color:#0d2236;background:#ffffffd0;padding:1px 7px;border-radius:7px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.lbl.sec{font:600 16px Fredoka,sans-serif;background:var(--night);color:#fff;padding:3px 10px}
+.lbl.on{background:var(--red);color:#fff}
+.load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;background:#0d2a44e6;color:#fff;font-size:16px;text-align:center}
+.load i{display:block;height:6px;width:260px;background:#ffffff30;border-radius:3px;overflow:hidden}
+.load i b{display:block;height:100%;width:0;background:var(--ice);transition:width .2s}
+.hint{position:absolute;bottom:10px;left:12px;font-size:13px;color:#0d2236;background:#ffffffc0;padding:3px 9px;border-radius:8px}
+.tools{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:75%}
+button,select{font:600 14px Nunito,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tools button{background:#ffffffe0;color:#0d2236;border-color:#fff}
+button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.info h2{font-size:32px;overflow-wrap:anywhere}
+.info .sec{color:var(--soft);font-size:14px;margin-top:4px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.facts div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.facts b{display:block;font:600 20px Fredoka,sans-serif}
+.facts span{font-size:13px;color:var(--soft)}
+.note{margin:0;font-size:15px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{font-size:14px;color:var(--soft)}
+input[type=range]{width:150px;accent-color:var(--red)}
+.nav{display:flex;gap:8px}.nav button{flex:1}
+.cat nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px;margin-top:24px}
+.cat nav button{flex:none;font-size:14px;border-radius:999px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin:24px 0 10px}
+.sec-h h3{font-size:24px}.sec-h span{color:var(--soft);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;color:var(--ink)}
+.card img{width:100%;aspect-ratio:9/7;object-fit:cover;display:block;background:#dceaf6}
+.card .t{padding:7px 10px 9px;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.card .t b{font-size:14px;overflow-wrap:anywhere}.card .t span{font-size:12px;color:var(--soft);white-space:nowrap}
+.card[aria-current=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.tag{background:var(--red);color:#fff;font-size:11px;border-radius:6px;padding:1px 6px;margin-left:4px}
+footer{max-width:1400px;margin:30px auto 0;padding:16px;color:var(--soft);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Модели «Sled to the North Pole»</h1><p>108 моделей на одной площадке · ряд = раздел · клик по модели — подлететь к ней</p></div></header>
+<main>
+  <section class="stage">
+    <div class="view" id="view">
+      <div class="labels" id="labels"></div>
+      <div class="tools">
+        <button id="bAll">Вся площадка</button>
+        <button id="bLbl" aria-pressed="true">Подписи</button>
+        <button id="bWire" aria-pressed="false">Сетка</button>
+        <button id="bRot" aria-pressed="false">Облёт</button>
+      </div>
+      <div class="hint" id="hint">Левая кнопка — вращать · правая — сдвигать · колесо — ближе</div>
+      <div class="load" id="load"><span id="loadT">Загружаю модели…</span><i><b id="loadBar"></b></i></div>
+    </div>
+    <aside class="info" aria-live="polite">
+      <div><h2 id="mName">Вся площадка</h2><div class="sec" id="mSec">Кликни модель на сцене или в каталоге</div></div>
+      <div class="facts">
+        <div><b id="fTris">–</b><span>треугольников</span></div>
+        <div><b id="fSize">–</b><span>размер, studs</span></div>
+        <div><b id="fParts">–</b><span>материалов</span></div>
+      </div>
+      <p class="note" id="mNote">Серый человечек рядом с выбранной моделью — персонаж Roblox высотой 5 studs.</p>
+      <div class="row"><button id="bPlay" aria-pressed="true">Анимации: идут</button></div>
+      <div class="row"><label for="speed">Скорость бега</label><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"><span id="speedV">1×</span></div>
+      <div class="nav"><button id="bPrev">← Назад</button><button id="bNext">Дальше →</button></div>
+    </aside>
+  </section>
+  <section class="cat">
+    <nav id="secNav"></nav>
+    <div id="cat"></div>
+  </section>
+</main>
+<footer>Масштаб: 1 единица = 1 stud. Текстуры здесь уменьшены до 512 px; в FBX для Studio — 1024 px. Северное сияние висит в небе за последним рядом.</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FLAT = [];          // {s, m, obj, box, lbl}
+let cur = -1, wire = false, playing = true, speed = 1, showLbl = true;
+const mixers = [];
+
+// ---------- сцена
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdceaf6, 600, 1800);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 6000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.autoRotateSpeed = 0.6;
+controls.maxPolarAngle = Math.PI * 0.49;
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x9aa7b4, 0.95));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.4;
+scene.add(sun, sun.target);
+const snow = new THREE.MeshStandardMaterial({color: 0xf6fafd, roughness: 1});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), snow);
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+// человечек 5 studs
+const man = new THREE.Group();
+const mm = new THREE.MeshStandardMaterial({color: 0x7d8792, roughness: .8});
+const part = (w, h, d, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mm); m.position.set(x, y, 0); m.castShadow = true; man.add(m); };
+part(.95, 2, .9, -.5, 1); part(.95, 2, .9, .5, 1); part(2, 2, 1, 0, 3); part(.9, 2, .9, -1.5, 3); part(.9, 2, .9, 1.5, 3);
+const head = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, 1.1, 16), mm); head.position.y = 4.55; head.castShadow = true; man.add(head);
+man.visible = false; scene.add(man);
+const sel = new THREE.Box3Helper(new THREE.Box3(), 0xe0342f); sel.visible = false; scene.add(sel);
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(view);
+
+// ---------- подписи поверх сцены
+const labels = $('labels');
+const tmp = new THREE.Vector3();
+function placeLabels() {
+  const w = view.clientWidth, h = view.clientHeight;
+  for (const f of FLAT.concat(SECS)) {
+    const el = f.lbl; if (!el) continue;
+    if (!showLbl) { el.style.display = 'none'; continue; }
+    tmp.copy(f.anchor).project(camera);
+    const d = camera.position.distanceTo(f.anchor);
+    const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1 && (f.isSec || d < 260 || f === FLAT[cur]);
+    el.style.display = vis ? 'block' : 'none';
+    if (vis) el.style.transform = 'translate(-50%,-100%) translate(' + ((tmp.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - tmp.y) / 2 * h).toFixed(1) + 'px)';
+  }
+}
+
+// ---------- полёт камеры
+let fly = null;
+function flyTo(target, pos, ms = 900) {
+  fly = {t0: performance.now(), ms, a: controls.target.clone(), b: target.clone(), pa: camera.position.clone(), pb: pos.clone()};
+}
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = clock.getDelta();
+  if (playing) for (const mx of mixers) mx.update(dt * speed);
+  if (fly) {
+    const t = Math.min(1, (performance.now() - fly.t0) / fly.ms), e = ease(t);
+    controls.target.lerpVectors(fly.a, fly.b, e); camera.position.lerpVectors(fly.pa, fly.pb, e);
+    if (t >= 1) fly = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  placeLabels();
+}
+
+// ---------- раскладка всех моделей на одной площадке
+let SECS = [], WORLD = new THREE.Box3();
+function layout(data, gltfs) {
+  const GAP = 8, ROWGAP = 22;
+  let z = 0;
+  data.forEach((s, si) => {
+    const g = gltfs[si];
+    g.scene.updateMatrixWorld(true);
+    let x = 0, depth = 0, row = [], line = [], wmax = 0; const z0 = z;
+    const endLine = () => { const w = x - GAP; for (const it of line) it.obj.position.x -= w / 2; wmax = Math.max(wmax, w); line = []; };
+    for (const m of s.models) {
+      const obj = g.scene.getObjectByName(m.name);
+      if (!obj) continue;
+      const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
+      const item = {s, m, obj, si};
+      if (m.name === 'Aurora') { item.sky = true; FLAT.push(item); continue; }
+      if (s.wrap && line.length === s.wrap) { endLine(); z -= depth + GAP; x = 0; depth = 0; }   // длинный раздел — в несколько рядов
+      obj.position.set(x - box.min.x, 0, z - box.max.z);
+      x += size.x + GAP; depth = Math.max(depth, size.z);
+      row.push(item); line.push(item); FLAT.push(item);
+    }
+    endLine();                                                        // ряд по центру
+    const width = wmax, secDepth = z0 - z + depth;
+    SECS.push({isSec: true, s, anchor: new THREE.Vector3(-width / 2 - 14, 2, z0 - secDepth / 2), z: z0, depth: secDepth});
+    z -= depth + ROWGAP;
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
+    for (const it of row) scene.add(it.obj);
+    // анимации: клип принадлежит модели, если его кости лежат внутри неё
+    for (const it of row) {
+      const clips = g.animations.filter(c => c.tracks.length && it.obj.getObjectByName(c.tracks[0].name.split('.')[0]));
+      if (clips.length) {
+        const mx = new THREE.AnimationMixer(it.obj);
+        clips.forEach(c => mx.clipAction(c).play());
+        mixers.push(mx); it.anim = true;
+      }
+    }
+  });
+  scene.updateMatrixWorld(true);
+  for (const it of FLAT) if (!it.sky) { it.box = new THREE.Box3().setFromObject(it.obj); WORLD.union(it.box); }
+  const ws = WORLD.getSize(new THREE.Vector3()), wc = WORLD.getCenter(new THREE.Vector3());
+  // сияние — высоко в небе за последним рядом
+  for (const it of FLAT) if (it.sky) {
+    it.obj.position.set(wc.x, 70, WORLD.min.z - 140); it.obj.scale.setScalar(1.6); scene.add(it.obj);
+    it.obj.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.transparent = true; o.material.opacity = .85; o.material.depthWrite = false; o.material.side = THREE.DoubleSide; } });
+    it.obj.updateMatrixWorld(true); it.box = new THREE.Box3().setFromObject(it.obj);
+  }
+  ground.scale.set(ws.x + 600, ws.z + 900, 1); ground.position.set(wc.x, 0, wc.z - 150);
+  const R = Math.max(ws.x, ws.z) * 0.6;
+  sun.position.set(wc.x - R * 0.5, R * 1.4, wc.z + R * 0.9); sun.target.position.copy(wc);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -R * 1.1; sc.right = sc.top = R * 1.1; sc.near = 1; sc.far = R * 4; sc.updateProjectionMatrix();
+  // подписи
+  for (const it of FLAT) {
+    it.anchor = new THREE.Vector3((it.box.min.x + it.box.max.x) / 2, it.box.max.y + 1.5, (it.box.min.z + it.box.max.z) / 2);
+    const el = document.createElement('div'); el.className = 'lbl'; el.textContent = it.m.name;
+    el.addEventListener('click', () => select(FLAT.indexOf(it), true)); labels.appendChild(el); it.lbl = el;
+  }
+  SECS.forEach((s, k) => { const el = document.createElement('div'); el.className = 'lbl sec'; el.textContent = (k + 1) + '. ' + s.s.title; labels.appendChild(el); s.lbl = el; });
+}
+
+function overview() {
+  const ws = WORLD.getSize(new THREE.Vector3()), wc = WORLD.getCenter(new THREE.Vector3());
+  const d = Math.max(ws.x * 0.75, ws.z * 0.9);
+  flyTo(wc, wc.clone().add(new THREE.Vector3(-d * 0.15, d * 0.55, d * 0.95)));
+  cur = -1; sel.visible = false; man.visible = false;
+  $('mName').textContent = 'Вся площадка'; $('mSec').textContent = 'Кликни модель на сцене или в каталоге';
+  $('fTris').textContent = FLAT.reduce((a, f) => a + f.m.tris, 0).toLocaleString('ru-RU'); $('fSize').textContent = Math.round(ws.x) + '×' + Math.round(ws.z); $('fParts').textContent = FLAT.length;
+  $('mNote').textContent = 'Все модели разделов 1–9 на одной площадке: ближние ряды — сани в 8 скинах, запчасти (стоят на своих местах относительно саней) и примеры сборки, дальше лобби, дальний — Северный полюс. Волки бегут на месте.';
+  document.querySelectorAll('.card,.lbl').forEach(c => { c.removeAttribute('aria-current'); c.classList.remove('on'); });
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+
+function select(i, go) {
+  const it = FLAT[i]; if (!it) return;
+  cur = i;
+  $('mName').textContent = it.m.name; $('mSec').textContent = it.s.title;
+  $('fTris').textContent = it.m.tris.toLocaleString('ru-RU'); $('fSize').textContent = it.m.size.map(v => Math.round(v)).join('×'); $('fParts').textContent = it.m.parts;
+  $('mNote').textContent = it.m.note;
+  document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.i == i));
+  FLAT.forEach(f => f.lbl && f.lbl.classList.toggle('on', f === it));
+  sel.box.copy(it.box).expandByScalar(0.3); sel.visible = true;
+  man.visible = !it.sky; man.position.set(it.box.max.x + 2.5, 0, (it.box.min.z + it.box.max.z) / 2);
+  if (location.hash.slice(1) !== it.m.name) history.replaceState(null, '', '#' + it.m.name);
+  if (go) {
+    const c = it.box.getCenter(new THREE.Vector3()), r = Math.max(it.box.getSize(new THREE.Vector3()).length() / 2, 3);
+    const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.95;
+    flyTo(c, c.clone().add(new THREE.Vector3(-0.5, 0.45, 1).normalize().multiplyScalar(dist)));
+  }
+}
+
+// клик по сцене (не перетаскивание)
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; $('hint').style.display = 'none'; fly = null; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(FLAT.map(f => f.obj), true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o && !FLAT.some(f => f.obj === o)) o = o.parent;
+    if (o) { select(FLAT.findIndex(f => f.obj === o), true); return; }
+  }
+});
+
+// ---------- кнопки
+const toggle = (b, f) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); f(on); });
+toggle($('bLbl'), on => showLbl = on);
+toggle($('bWire'), on => { wire = on; scene.traverse(o => { if (o.isMesh && o !== ground && !man.children.includes(o)) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.wireframe = on); }); });
+toggle($('bRot'), on => controls.autoRotate = on);
+toggle($('bPlay'), on => { playing = on; $('bPlay').textContent = on ? 'Анимации: идут' : 'Анимации: пауза'; });
+$('bAll').addEventListener('click', overview);
+$('speed').addEventListener('input', e => { speed = +e.target.value; $('speedV').textContent = speed.toFixed(2).replace(/\.?0+$/, '') + '×'; });
+const step = d => select(((cur < 0 ? (d > 0 ? -1 : 0) : cur) + d + FLAT.length) % FLAT.length, true);
+$('bPrev').addEventListener('click', () => step(-1));
+$('bNext').addEventListener('click', () => step(1));
+addEventListener('keydown', e => {
+  if (e.target.closest('input,select')) return;
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'Escape') overview();
+});
+addEventListener('hashchange', () => { const k = FLAT.findIndex(f => f.m.name === location.hash.slice(1)); if (k >= 0 && k !== cur) select(k, true); });
+
+// ---------- загрузка: список, затем все разделы с общим прогрессом
+const loader = new THREE.GLTFLoader();
+fetch('models.json').then(r => r.json()).then(async data => {
+  const got = new Array(data.length).fill(0), tot = new Array(data.length).fill(0);
+  const prog = () => {
+    const a = got.reduce((x, y) => x + y, 0), b = tot.reduce((x, y) => x + y, 0);
+    $('loadT').textContent = 'Загружаю модели: ' + (a / 1048576).toFixed(1) + ' МБ' + (b ? ' из ' + (b / 1048576).toFixed(1) + ' МБ' : '');
+    if (b) $('loadBar').style.width = Math.round(a / b * 100) + '%';
+  };
+  // свой fetch + сборка GLB в памяти: без data:-ссылок, которые песочница может не пустить
+  const getJson = async (url, k) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
+    tot[k] = +r.headers.get('content-length') || 0;
+    const rd = r.body.getReader(), parts = [];
+    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got[k] += value.length; prog(); }
+    return JSON.parse(await new Blob(parts).text());
+  };
+  const toGlb = j => {
+    const bins = j.buffers.map(b => Uint8Array.from(atob(b.uri.slice(b.uri.indexOf(',') + 1)), c => c.charCodeAt(0)));
+    const offs = []; let total = 0;
+    bins.forEach(b => { offs.push(total); total += Math.ceil(b.length / 4) * 4; });
+    (j.bufferViews || []).forEach(v => { v.byteOffset = (v.byteOffset || 0) + offs[v.buffer]; v.buffer = 0; });
+    j.buffers = [{byteLength: total}];
+    const bin = new Uint8Array(total); bins.forEach((b, i) => bin.set(b, offs[i]));
+    let js = new TextEncoder().encode(JSON.stringify(j));
+    const jl = Math.ceil(js.length / 4) * 4, out = new Uint8Array(12 + 8 + jl + 8 + total), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+    dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); out.fill(0x20, 20, 20 + jl); out.set(js, 20);
+    dv.setUint32(20 + jl, total, true); dv.setUint32(24 + jl, 0x004E4942, true); out.set(bin, 28 + jl);
+    return out.buffer;
+  };
+  const gltfs = await Promise.all(data.map(async (s, k) => {
+    const glb = toGlb(await getJson(s.key + '.json', k));
+    return new Promise((res, rej) => loader.parse(glb, new URL('./', location.href).href, res, e => rej(new Error(s.key + ': ' + (e && e.message || e)))));
+  }));
+  $('loadT').textContent = 'Расставляю модели…';
+  layout(data, gltfs);
+  // каталог
+  $('secNav').innerHTML = data.map((s, k) => '<button data-s="' + k + '">' + (k + 1) + '. ' + esc(s.title) + '</button>').join('');
+  $('secNav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const s = SECS[+b.dataset.s];
+    const c = new THREE.Vector3(0, 0, s.z - s.depth / 2); const w = WORLD.getSize(new THREE.Vector3()).x;
+    flyTo(c, c.clone().add(new THREE.Vector3(-w * 0.1, w * 0.3, w * 0.55))); view.scrollIntoView({block: 'nearest'}); });
+  $('cat').innerHTML = data.map((s, k) => '<div class="sec-h"><h3>' + (k + 1) + '. ' + esc(s.title) + '</h3><span>' + s.models.length + ' моделей</span></div><div class="grid">' +
+    s.models.map(m => { const i = FLAT.findIndex(f => f.m === m); return '<button class="card" data-i="' + i + '"><img loading="lazy" src="thumb/' + esc(m.name) + '.jpg" alt=""><div class="t"><b>' + esc(m.name) + (m.anim ? '<span class="tag">анимация</span>' : '') + '</b><span>' + m.tris.toLocaleString('ru-RU') + '</span></div></button>'; }).join('') + '</div>').join('');
+  $('cat').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) { select(+c.dataset.i, true); view.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest'}); } });
+  $('load').style.display = 'none';
+  // старт: общий вид сразу, без полёта
+  overview(); if (fly) { controls.target.copy(fly.b); camera.position.copy(fly.pb); fly = null; }
+  const k = FLAT.findIndex(f => f.m.name === location.hash.slice(1));
+  if (k >= 0) select(k, true);
+}).catch(e => { $('load').style.display = 'grid'; $('loadT').textContent = 'Не удалось загрузить модели: ' + (e && e.message || e); });
+addEventListener('error', e => { if ($('load').style.display !== 'none') $('loadT').textContent = 'Ошибка: ' + e.message; });
+
+resize(); loop();
+}
+</script>
+</body>
+</html>

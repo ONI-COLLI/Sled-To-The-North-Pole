@@ -1,0 +1,427 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "StartLodge": {
+      "tris": 9208,
+      "size_studs": [
+        27.6,
+        23.0,
+        20
+      ],
+      "note": "Домик у старта. Окна и фонарь — Neon.",
+      "parts": {
+        "StartLodge_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "StartLodge_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "StartLodge_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "StartLodge_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "StartLodge_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "StartLodge_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "StartLodge_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "StartLodge_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "StartLodge_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "StartLodge_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Fence": {
+      "tris": 1852,
+      "size_studs": [
+        13.0,
+        1.2,
+        5
+      ],
+      "note": "Секция забора 12 studs: ставь цепочкой с шагом 12.",
+      "parts": {
+        "Fence_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Fence_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Fence_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        }
+      }
+    },
+    "Bunting": {
+      "tris": 1020,
+      "size_studs": [
+        21.0,
+        1,
+        13.1
+      ],
+      "note": "Два столба с гирляндой флажков.",
+      "parts": {
+        "Bunting_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Bunting_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Bunting_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Bunting_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "Bunting_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "Bunting_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "Bunting_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "StartSign": {
+      "tris": 1064,
+      "size_studs": [
+        9.8,
+        2.2,
+        8.8
+      ],
+      "note": "Деталь StartSign_Board (8x5) — сюда SurfaceGui с текстом, лицом в -Y (Front).",
+      "parts": {
+        "StartSign_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "StartSign_Board": {
+          "color": "#222E3C",
+          "material": "SmoothPlastic",
+          "colorMap": "T_Board_Color.png",
+          "normalMap": "T_Board_Normal.png"
+        },
+        "StartSign_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "StartSign_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "StartSign_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Leaderboard": {
+      "tris": 1652,
+      "size_studs": [
+        19.4,
+        3,
+        15
+      ],
+      "note": "Деталь Leaderboard_Board (16x10) — SurfaceGui со списком рекордов; Gold — плашка заголовка.",
+      "parts": {
+        "Leaderboard_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Leaderboard_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Leaderboard_Board": {
+          "color": "#222E3C",
+          "material": "SmoothPlastic",
+          "colorMap": "T_Board_Color.png",
+          "normalMap": "T_Board_Normal.png"
+        },
+        "Leaderboard_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Leaderboard_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "Leaderboard_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "Leaderboard_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "ChristmasTree": {
+      "tris": 6992,
+      "size_studs": [
+        19,
+        19,
+        26.6
+      ],
+      "note": "Ёлка ~27 studs: лампочки и звезда — Neon, мишура — Metal.",
+      "parts": {
+        "ChristmasTree_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ChristmasTree_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "ChristmasTree_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "ChristmasTree_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "ChristmasTree_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "ChristmasTree_BulbBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        },
+        "ChristmasTree_BulbGreen": {
+          "color": "#5AE682",
+          "material": "Neon"
+        },
+        "ChristmasTree_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "ChristmasTree_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "ChristmasTree_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "ChristmasTree_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Snowman": {
+      "tris": 2788,
+      "size_studs": [
+        9,
+        5.5,
+        11.5
+      ],
+      "note": "Снеговик ~11 studs.",
+      "parts": {
+        "Snowman_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Snowman_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Snowman_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        },
+        "Snowman_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Snowman_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SnowdriftA": {
+      "tris": 1280,
+      "size_studs": [
+        9,
+        6,
+        2.4
+      ],
+      "note": "Сугроб, низ плоский — ставь чуть утопленным в землю.",
+      "parts": {
+        "SnowdriftA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SnowdriftB": {
+      "tris": 1280,
+      "size_studs": [
+        5.5,
+        4.5,
+        2.8
+      ],
+      "note": "Сугроб, низ плоский — ставь чуть утопленным в землю.",
+      "parts": {
+        "SnowdriftB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "StartArch": {
+      "tris": 4920,
+      "size_studs": [
+        32.5,
+        3.6,
+        18.6
+      ],
+      "note": "Арка над дорогой, проезд 26 studs. StartArch_Board (18x4.6) — SurfaceGui «START».",
+      "parts": {
+        "StartArch_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "StartArch_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "StartArch_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "StartArch_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "StartArch_Board": {
+          "color": "#222E3C",
+          "material": "SmoothPlastic",
+          "colorMap": "T_Board_Color.png",
+          "normalMap": "T_Board_Normal.png"
+        },
+        "StartArch_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "StartArch_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "StartArch_BulbBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        },
+        "StartArch_BulbGreen": {
+          "color": "#5AE682",
+          "material": "Neon"
+        },
+        "StartArch_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        }
+      }
+    }
+  }
+}

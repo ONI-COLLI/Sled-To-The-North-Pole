@@ -1,0 +1,186 @@
+{
+  "LootCrate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1820,
+      "size": [
+        4.36,
+        3.46,
+        3.36
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LootCrateOpen": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1976,
+      "size": [
+        4.36,
+        4.08,
+        5.63
+      ],
+      "islands": 20
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Gift": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Gift_GiftPaper и Gift_Gold, плоскость d≈1.28",
+        "накладка граней (мерцание): Gift_GiftPaper и Gift_Gold, плоскость d≈1.28",
+        "накладка граней (мерцание): Gift_GiftPaper и Gift_Gold, плоскость d≈2.32",
+        "…и ещё накладок: 4"
+      ],
+      "tris": 920,
+      "size": [
+        2.6,
+        2.6,
+        3.15
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Axe": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 384,
+      "size": [
+        1.9,
+        0.41,
+        4.48
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Pickaxe": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Pickaxe_Wood и Pickaxe_Iron, плоскость d≈4.40"
+      ],
+      "tris": 380,
+      "size": [
+        4.53,
+        0.42,
+        4.4
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Soup": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1332,
+      "size": [
+        2.5,
+        2.12,
+        1.3
+      ],
+      "islands": 11
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Scrap": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 396,
+      "size": [
+        1.94,
+        1.66,
+        0.74
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Torch": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 260,
+      "size": [
+        0.64,
+        0.69,
+        3.95
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Thermos": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Thermos_Red и Thermos_Steel, плоскость d≈1.80"
+      ],
+      "tris": 1012,
+      "size": [
+        1.17,
+        0.88,
+        2.55
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RepairKit": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): RepairKit_Red и RepairKit_Coal, плоскость d≈1.12",
+        "накладка граней (мерцание): RepairKit_Red и RepairKit_Coal, плоскость d≈0.60",
+        "накладка граней (мерцание): RepairKit_Red и RepairKit_Coal, плоскость d≈1.12",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 636,
+      "size": [
+        2.22,
+        1.32,
+        1.56
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

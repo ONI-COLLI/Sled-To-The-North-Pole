@@ -1,0 +1,230 @@
+--!strict
+-- Интерфейс забега: этап, тепло, металлолом, подарки, снежинки, сообщения, верстак, итоги.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local FONT = Enum.Font.FredokaOne
+local DARK = Color3.fromRGB(30, 42, 56)
+local WHITE = Color3.new(1, 1, 1)
+local GOLD = Color3.fromRGB(255, 193, 7)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RunHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 2
+local scale = Instance.new("UIScale"); scale.Parent = gui
+
+local function corner(p: Instance, r: number?) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(r or 1, 0); c.Parent = p end
+local function label(parent: Instance, text: string, size: number, props: {[string]: any}?): TextLabel
+	local l = Instance.new("TextLabel"); l.BackgroundTransparency = 1; l.Font = FONT; l.TextSize = size
+	l.TextColor3 = WHITE; l.Text = text; l.Size = UDim2.fromScale(1, 1)
+	if props then for k, v in props do (l :: any)[k] = v end end
+	l.Parent = parent
+	return l
+end
+local function frame(parent: Instance, props: {[string]: any}): Frame
+	local f = Instance.new("Frame"); f.BackgroundColor3 = DARK; f.BackgroundTransparency = 0.15; f.BorderSizePixel = 0
+	for k, v in props do (f :: any)[k] = v end
+	f.Parent = parent
+	return f
+end
+
+-- тепло (под полоской HP саней)
+local warmPill = frame(gui, {Size = UDim2.fromOffset(230, 34), Position = UDim2.fromOffset(16, 56)})
+corner(warmPill)
+label(warmPill, "WARM", 16, {Size = UDim2.fromOffset(52, 34)})
+local warmBack = frame(warmPill, {Position = UDim2.fromOffset(54, 10), Size = UDim2.new(1, -66, 0, 14), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
+corner(warmBack)
+local warmFill = frame(warmBack, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 152, 0), BackgroundTransparency = 0})
+corner(warmFill)
+
+-- ресурсы справа сверху
+local res = frame(gui, {Size = UDim2.fromOffset(300, 40), Position = UDim2.new(1, -16, 0, 16), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
+local resList = Instance.new("UIListLayout"); resList.FillDirection = Enum.FillDirection.Horizontal; resList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+resList.Padding = UDim.new(0, 8); resList.Parent = res
+local function counter(icon: string, color: Color3, order: number): TextLabel
+	local f = frame(res, {Size = UDim2.fromOffset(92, 40), LayoutOrder = order}); corner(f)
+	local ic = frame(f, {Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = color, BackgroundTransparency = 0}); corner(ic)
+	label(ic, icon, 16)
+	return label(f, "0", 20, {Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(38, 0), TextXAlignment = Enum.TextXAlignment.Left})
+end
+local scrapLabel = counter("⚙", Color3.fromRGB(120, 144, 156), 1)
+local giftLabel = counter("🎁", Color3.fromRGB(229, 57, 53), 2)
+local flakeLabel = counter("❄", Color3.fromRGB(41, 182, 246), 3)
+
+-- этап сверху по центру
+local stagePill = frame(gui, {Size = UDim2.fromOffset(360, 40), Position = UDim2.new(0.5, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0)})
+corner(stagePill)
+local stageLabel = label(stagePill, "", 20)
+-- полоска пути до Северного полюса
+local pathBack = frame(stagePill, {Size = UDim2.new(1, -40, 0, 4), Position = UDim2.new(0, 20, 1, -7), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
+corner(pathBack)
+local pathFill = frame(pathBack, {Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BackgroundTransparency = 0})
+corner(pathFill)
+-- затемнение при переезде из лагеря на следующий участок
+local fade = frame(gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, ZIndex = 50})
+local fadeText = label(fade, "", 34, {ZIndex = 51, TextTransparency = 1})
+local msgLabel = label(gui, "", 22, {Size = UDim2.fromOffset(640, 30), Position = UDim2.new(0.5, 0, 0, 64), AnchorPoint = Vector2.new(0.5, 0), TextStrokeTransparency = 0.4})
+local timerLabel = label(gui, "", 40, {Size = UDim2.fromOffset(200, 50), Position = UDim2.new(0.5, 0, 0, 96), AnchorPoint = Vector2.new(0.5, 0), TextColor3 = GOLD, TextStrokeTransparency = 0.2})
+
+-- лента уведомлений
+local feed = frame(gui, {Size = UDim2.fromOffset(380, 200), Position = UDim2.new(1, -16, 0, 66), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
+local feedList = Instance.new("UIListLayout"); feedList.Padding = UDim.new(0, 6); feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right; feedList.Parent = feed
+local KIND_COLOR = { good = Color3.fromRGB(67, 160, 71), warn = Color3.fromRGB(245, 124, 0), bad = Color3.fromRGB(198, 40, 40), stage = Color3.fromRGB(21, 101, 192), info = DARK }
+local order = 0
+local function notify(text: string, kind: string?)
+	order += 1
+	local f = frame(feed, {Size = UDim2.fromOffset(380, 34), BackgroundColor3 = KIND_COLOR[kind or "info"] or DARK, LayoutOrder = order})
+	corner(f, 0.3)
+	local l = label(f, text, 16, {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd})
+	local kids = 0
+	for _, c in feed:GetChildren() do if c:IsA("Frame") then kids += 1 end end
+	if kids > 5 then
+		local oldest, oo = nil, math.huge
+		for _, c in feed:GetChildren() do if c:IsA("Frame") and c.LayoutOrder < oo then oldest, oo = c, c.LayoutOrder end end
+		if oldest then oldest:Destroy() end
+	end
+	task.delay(5, function()
+		if not f.Parent then return end
+		TweenService:Create(f, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+		TweenService:Create(l, TweenInfo.new(0.4), {TextTransparency = 1}):Play()
+		task.wait(0.45); f:Destroy()
+	end)
+end
+Remotes.Notify.OnClientEvent:Connect(notify)
+
+---------------------------------------------------------------- верстак
+local wbWin = frame(gui, {Size = UDim2.fromOffset(420, 330), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.05})
+corner(wbWin, 0.06)
+wbWin:SetAttribute("Menu", true) -- от первого лица освобождает курсор (ViewCamera)
+label(wbWin, "WORKBENCH", 26, {Size = UDim2.new(1, 0, 0, 44)})
+local wbScrap = label(wbWin, "", 16, {Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 40), TextColor3 = Color3.fromRGB(176, 190, 197)})
+local closeBtn = Instance.new("TextButton"); closeBtn.Size = UDim2.fromOffset(46, 46); closeBtn.Position = UDim2.new(1, -54, 0, 6) -- не меньше 44 px: удобно попасть пальцем
+closeBtn.BackgroundColor3 = Color3.fromRGB(198, 40, 40); closeBtn.Text = "X"; closeBtn.Font = FONT; closeBtn.TextSize = 20; closeBtn.TextColor3 = WHITE
+corner(closeBtn); closeBtn.Parent = wbWin
+local rows: {[string]: TextButton} = {}
+for i, id in Config.UpgradeOrder do
+	local up = (Config.Upgrades :: any)[id]
+	local row = frame(wbWin, {Size = UDim2.new(1, -32, 0, 72), Position = UDim2.fromOffset(16, 70 + (i - 1) * 82), BackgroundColor3 = Color3.fromRGB(44, 60, 78), BackgroundTransparency = 0})
+	corner(row, 0.15)
+	label(row, up.Title, 22, {Size = UDim2.new(1, -150, 0, 34), Position = UDim2.fromOffset(14, 6), TextXAlignment = Enum.TextXAlignment.Left})
+	label(row, up.Text, 15, {Size = UDim2.new(1, -150, 0, 24), Position = UDim2.fromOffset(14, 38), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(176, 190, 197)})
+	local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(120, 48); b.Position = UDim2.new(1, -132, 0.5, 0); b.AnchorPoint = Vector2.new(0, 0.5)
+	b.Font = FONT; b.TextSize = 20; b.TextColor3 = WHITE; b.Text = ("⚙ %d"):format(up.Cost); corner(b, 0.25); b.Parent = row
+	rows[id] = b
+	b.Activated:Connect(function()
+		local ok, msg = Remotes.RequestUpgrade:InvokeServer(id)
+		if not ok then notify(msg, "warn") end
+	end)
+end
+local function refreshWorkbench()
+	local scrap = info:GetAttribute("Scrap") or 0
+	wbScrap.Text = ("Team scrap: %d"):format(scrap)
+	for id, b in rows do
+		local up = (Config.Upgrades :: any)[id]
+		if info:GetAttribute("Up_" .. id) then
+			b.Text = "Installed"; b.BackgroundColor3 = Color3.fromRGB(67, 160, 71); b.AutoButtonColor = false
+		else
+			b.Text = ("⚙ %d"):format(up.Cost); b.AutoButtonColor = true
+			b.BackgroundColor3 = if scrap >= up.Cost then Color3.fromRGB(255, 160, 0) else Color3.fromRGB(96, 110, 125)
+		end
+	end
+end
+closeBtn.Activated:Connect(function() wbWin.Visible = false end)
+ProximityPromptService.PromptTriggered:Connect(function(prompt)
+	if prompt:GetAttribute("OpensUI") == "Workbench" then
+		refreshWorkbench()
+		wbWin.Visible = true
+	end
+end)
+
+---------------------------------------------------------------- итоги забега
+local function fmtNum(n: number): string
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1 "):reverse()
+	return (out:gsub("^ ", ""))
+end
+local result = frame(gui, {Size = UDim2.fromOffset(460, 360), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.05})
+corner(result, 0.06)
+result:SetAttribute("Menu", true)
+local rTitle = label(result, "", 36, {Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 14)})
+local rReason = label(result, "", 18, {Size = UDim2.new(1, -30, 0, 26), Position = UDim2.fromOffset(15, 70), TextColor3 = Color3.fromRGB(176, 190, 197)})
+local rLines = label(result, "", 22, {Size = UDim2.new(1, -60, 0, 150), Position = UDim2.fromOffset(30, 104), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.3})
+local rRestart = label(result, "", 18, {Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -44), TextColor3 = GOLD})
+local restartAt = 0
+Remotes.RunResult.OnClientEvent:Connect(function(r)
+	wbWin.Visible = false
+	rTitle.Text = if r.success then "NORTH POLE REACHED!" else "RUN OVER"
+	rTitle.TextColor3 = if r.success then GOLD else Color3.fromRGB(239, 83, 80)
+	rReason.Text = r.reason or "Great teamwork!"
+	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nGifts: %d\nSnowflakes earned: ❄ %d\nTime: %d:%02d"):format(
+		fmtNum(r.distance or 0), fmtNum(r.totalDistance or 100000), r.stages, r.gifts, r.earned, r.time // 60, r.time % 60)
+	restartAt = os.clock() + r.restartIn
+	result.Visible = true
+end)
+
+---------------------------------------------------------------- обновление
+local lastTravel = 0
+local function refresh()
+	local state = info:GetAttribute("State") or "Waiting"
+	local dist = (info:GetAttribute("Distance") :: number?) or 0
+	local total = Config.Track.FinishDistance
+	local biome = (info:GetAttribute("Biome") :: string?) or ""
+	local m = fmtNum(dist) .. " m"
+	stageLabel.Text = if state == "Riding" then ("%s  ·  %s"):format(m, biome)
+		elseif state == "Camp" then ("Camp  ·  %s"):format(m)
+		elseif state == "Waiting" then (if ((info:GetAttribute("StartStage") :: number?) or 1) > 1
+			then ("Start: %s km  ·  North Pole: %s m"):format(fmtNum(math.floor(((info:GetAttribute("StartDist") :: number?) or 0) / 1000)), fmtNum(total))
+			else ("North Pole: %s m"):format(fmtNum(total)))
+		elseif state == "Finished" then "North Pole reached!" else "Run failed"
+	local shownDist = if state == "Waiting" then ((info:GetAttribute("StartDist") :: number?) or 0) else dist
+	pathFill.Size = UDim2.fromScale(math.clamp(shownDist / total, 0, 1), 1)
+	local travel = (info:GetAttribute("Travel") :: number?) or 0
+	if travel ~= lastTravel and workspace:GetServerTimeNow() - travel < 3 then
+		lastTravel = travel
+		fadeText.Text = ("On the road again...\n%s m to the North Pole"):format(fmtNum(math.max(0, total - dist)))
+		local ti = TweenInfo.new(0.35)
+		TweenService:Create(fade, ti, {BackgroundTransparency = 0}):Play()
+		TweenService:Create(fadeText, ti, {TextTransparency = 0}):Play()
+		task.delay(1.4, function()
+			TweenService:Create(fade, TweenInfo.new(0.6), {BackgroundTransparency = 1}):Play()
+			TweenService:Create(fadeText, TweenInfo.new(0.6), {TextTransparency = 1}):Play()
+		end)
+	end
+	msgLabel.Text = info:GetAttribute("Message") or ""
+	scrapLabel.Text = tostring(info:GetAttribute("Scrap") or 0)
+	giftLabel.Text = tostring(info:GetAttribute("Gifts") or 0)
+	if state == "Waiting" or state == "Camp" or state == "Riding" then result.Visible = false end
+	if state ~= "Camp" then wbWin.Visible = false end
+	if wbWin.Visible then refreshWorkbench() end
+end
+info.AttributeChanged:Connect(refresh)
+refresh()
+
+RunService.Heartbeat:Connect(function()
+	local vp = camera.ViewportSize
+	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	local w = (player:GetAttribute("Warmth") :: number?) or 100
+	warmFill.Size = UDim2.fromScale(math.clamp(w / Config.Warmth.Max, 0, 1), 1)
+	warmFill.BackgroundColor3 = if w < 25 then Color3.fromRGB(41, 182, 246) else Color3.fromRGB(255, 152, 0)
+	flakeLabel.Text = tostring(player:GetAttribute("Snowflakes") or 0)
+	local deadline = info:GetAttribute("Deadline") or 0
+	if deadline > 0 then
+		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
+		timerLabel.Text = tostring(left)
+	else
+		timerLabel.Text = ""
+	end
+	if result.Visible then
+		rRestart.Text = ("New run in %d"):format(math.max(0, math.ceil(restartAt - os.clock())))
+	end
+end)
+
+gui.Parent = player:WaitForChild("PlayerGui")

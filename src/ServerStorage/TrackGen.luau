@@ -1,0 +1,832 @@
+--!strict
+-- Генератор участков трассы во время игры. Участок = дорога ~2.5 км вниз по склону и лагерь в конце.
+-- В участке: биом, развилки (безопасно / рискованно), стоянки с лутом, завалы, волки, подарки.
+-- Каждый следующий участок строится в другом месте мира с высоты 1500: сани переносятся туда из лагеря.
+local CollectionService = game:GetService("CollectionService")
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
+local TrackGen = {}
+
+-- убрать снег Terrain участка (на его месте потом строится другой участок)
+function TrackGen.clearTerrain(sec: any)
+	local blocks = sec and sec.terrain
+	if not blocks then return end
+	sec.terrain = nil
+	for i, b in blocks do
+		workspace.Terrain:FillBlock(b.cf, b.size + Vector3.new(4, 16, 4), Enum.Material.Air)
+		if i % 40 == 0 then task.wait() end
+	end
+end
+
+-- заново насыпать снег первых n блоков участка (после удаления предыдущего, чей снег заходил на стык)
+function TrackGen.refillTerrain(sec: any, n: number)
+	local blocks = sec.terrain
+	if not blocks then return end
+	for i = 1, math.min(n, #blocks) do
+		workspace.Terrain:FillBlock(blocks[i].cf, blocks[i].size, Enum.Material.Snow)
+	end
+end
+
+export type Biome = {
+	Id: string, Title: string, width: number, ice: boolean?, canyon: boolean?, density: number, decor: string,
+	turn: {number}, radius: {number}, slope: {number}, bridges: number?, barriers: number,
+}
+TrackGen.BIOMES = {
+	Forest = { Id = "Forest", Title = "Pine Forest", width = 60, density = 0.4, decor = "pines", turn = {15, 40}, radius = {300, 420}, slope = {6, 9}, barriers = 0.3 },
+	Taiga  = { Id = "Taiga", Title = "Deep Taiga", width = 54, density = 0.5, decor = "dense", turn = {18, 38}, radius = {300, 400}, slope = {7, 10}, barriers = 0.35 },
+	Frozen = { Id = "Frozen", Title = "Frozen River", width = 64, ice = true, density = 0.32, decor = "sparse", turn = {12, 24}, radius = {520, 620}, slope = {4, 6}, barriers = 0.25 },
+	Canyon = { Id = "Canyon", Title = "Canyon", width = 50, canyon = true, density = 0.45, decor = "cliffs", turn = {22, 38}, radius = {280, 330}, slope = {7, 10}, bridges = 0.3, barriers = 0.35 },
+	Rocky  = { Id = "Rocky", Title = "Rocky Pass", width = 56, density = 0.45, decor = "rocks", turn = {18, 36}, radius = {300, 400}, slope = {7, 10}, barriers = 0.55 },
+} :: {[string]: Biome}
+TrackGen.ORDER = {"Forest", "Taiga", "Frozen", "Canyon", "Rocky"}
+
+local OVERLAP = 6
+local JOINT_DROP = 0.03
+local LEVEL_STEP = 0.004 -- насколько выравнивается наклон дороги вбок на одном стыке (рад)
+local SNOW = Color3.fromRGB(245, 250, 255)
+local SNOW_SHADE = Color3.fromRGB(222, 236, 250)
+local ICE = Color3.fromRGB(176, 222, 245)
+local ROCK = Color3.fromRGB(88, 92, 108)
+local WOOD = Color3.fromRGB(110, 76, 50)
+local DARKWOOD = Color3.fromRGB(70, 48, 32)
+local RUST = Color3.fromRGB(140, 70, 40)
+local METAL = Color3.fromRGB(70, 78, 88)
+local GREENS = {Color3.fromRGB(31, 107, 74), Color3.fromRGB(39, 128, 90), Color3.fromRGB(24, 92, 66)}
+local UPCYL = CFrame.Angles(0, 0, math.pi / 2)
+local BOUNCY = PhysicalProperties.new(0.9, 0.02, 0.35, 100, 1)
+
+---------------------------------------------------------------- примитивы
+local function part(props: {[string]: any}, parent: Instance): BasePart
+	local cls = props.Class or "Part"
+	props.Class = nil
+	local p = Instance.new(cls) :: BasePart
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props do (p :: any)[k] = v end
+	p.Parent = parent
+	return p
+end
+local function tag(inst: Instance, t: string) CollectionService:AddTag(inst, t) end
+local function flatCF(pos: Vector3, yaw: number): CFrame return CFrame.new(pos) * CFrame.Angles(0, yaw, 0) end
+local function marker(name: string, cf: CFrame, parent: Instance, attrs: {[string]: any}?): BasePart
+	local p = part({Name = name, Size = Vector3.new(2, 2, 2), CFrame = cf, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false}, parent)
+	if attrs then for k, v in attrs do p:SetAttribute(k, v) end end
+	return p
+end
+local function signText(board: BasePart, text: string, color: Color3, face: Enum.NormalId?)
+	local sg = Instance.new("SurfaceGui"); sg.Face = face or Enum.NormalId.Front; sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 24; sg.LightInfluence = 0; sg.Parent = board
+	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true; t.TextColor3 = color; t.Text = text; t.Parent = sg
+end
+
+function TrackGen.new(seed: number)
+	local rng = Random.new(seed)
+	local G = {}
+
+	local function tree(base: Vector3, scale: number, collide: boolean, parent: Instance): Model
+		local m = Instance.new("Model"); m.Name = "Pine"
+		local th = 5 * scale
+		part({Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(th + 2, 1.6 * scale, 1.6 * scale),
+			CFrame = CFrame.new(base + Vector3.new(0, th / 2 - 1, 0)) * UPCYL, Color = Color3.fromRGB(96, 62, 38),
+			Material = Enum.Material.Wood, CanCollide = collide, CanQuery = collide}, m)
+		local g = GREENS[rng:NextInteger(1, #GREENS)]
+		local y = th
+		local dia = {11, 8, 4.5}
+		for i = 1, 3 do
+			local h = 3.6 * scale
+			part({Name = "Tier" .. i, Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, dia[i] * scale, dia[i] * scale),
+				CFrame = CFrame.new(base + Vector3.new(0, y + h / 2, 0)) * UPCYL, Color = if i == 3 then SNOW else g,
+				Material = if i == 3 then Enum.Material.Snow else Enum.Material.Grass, CanCollide = collide and i == 1,
+				CanQuery = collide}, m)
+			y += h * 0.9
+		end
+		m.Parent = parent
+		return m
+	end
+
+	local function rock(base: Vector3, scale: number, parent: Instance): Model
+		local m = Instance.new("Model"); m.Name = "Rock"
+		local rot = CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.3, 0.3))
+		local sz = Vector3.new(7, 5, 6) * scale
+		local r = part({Name = "Stone", Size = sz, CFrame = CFrame.new(base + Vector3.new(0, sz.Y * 0.3, 0)) * rot, Color = ROCK, Material = Enum.Material.Slate}, m)
+		part({Name = "Cap", Size = Vector3.new(sz.X * 0.8, 0.8, sz.Z * 0.8), CFrame = r.CFrame * CFrame.new(0, sz.Y / 2 + 0.2, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false, CanQuery = false}, m)
+		m.Parent = parent
+		return m
+	end
+
+	local function crate(parent: Instance, cf: CFrame, stage: number, stop: boolean)
+		local c = part({Name = "Crate", Size = Vector3.new(4.5, 4, 4.5), CFrame = cf * CFrame.new(0, 2, 0), Color = Color3.fromRGB(160, 110, 60), Material = Enum.Material.WoodPlanks}, parent)
+		part({Name = "CrateBand", Size = Vector3.new(4.6, 0.6, 4.6), CFrame = c.CFrame, Color = Color3.fromRGB(55, 71, 79), Material = Enum.Material.Metal, CanQuery = false}, c)
+		c:SetAttribute("Stage", stage)
+		if stop then c:SetAttribute("StopCrate", true) end
+		tag(c, "LootCrate")
+	end
+
+	local function fireBarrel(parent: Instance, cf: CFrame)
+		local b = part({Name = "FireBarrel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 3, 3), CFrame = cf * CFrame.new(0, 2, 0) * UPCYL, Color = RUST, Material = Enum.Material.CorrodedMetal}, parent)
+		local _ = b
+		local ember = part({Name = "Ember", Size = Vector3.new(2.2, 0.4, 2.2), CFrame = cf * CFrame.new(0, 4.1, 0), Color = Color3.fromRGB(255, 120, 30), Material = Enum.Material.Neon, CanCollide = false}, parent)
+		local f = Instance.new("Fire"); f.Size = 4; f.Heat = 6; f.Parent = ember
+		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 18; l.Brightness = 2; l.Parent = ember
+		tag(ember, "Campfire")
+	end
+
+	-- стоянка за бортом. L: -Z смотрит на дорогу
+	local function cabin(m: Model, L: CFrame, stage: number)
+		part({Name = "Floor", Size = Vector3.new(18, 0.6, 15), CFrame = L * CFrame.new(0, 0.3, 0), Color = DARKWOOD, Material = Enum.Material.WoodPlanks}, m)
+		local H = 9
+		local function wall(size: Vector3, cf: CFrame) part({Name = "Wall", Size = size, CFrame = cf, Color = WOOD, Material = Enum.Material.WoodPlanks}, m) end
+		wall(Vector3.new(18, H, 1), L * CFrame.new(0, H / 2, 7))
+		wall(Vector3.new(1, H, 15), L * CFrame.new(-8.5, H / 2, 0))
+		wall(Vector3.new(1, H, 15), L * CFrame.new(8.5, H / 2, 0))
+		wall(Vector3.new(6, H, 1), L * CFrame.new(-6, H / 2, -7))
+		wall(Vector3.new(6, H, 1), L * CFrame.new(6, H / 2, -7))
+		wall(Vector3.new(6, 2.5, 1), L * CFrame.new(0, H - 1.25, -7))
+		for _, s in {-1, 1} do
+			local roof = L * CFrame.new(0, H + 2, s * 4.2) * CFrame.Angles(math.rad(s * 28), 0, 0)
+			part({Name = "Roof", Size = Vector3.new(20, 0.8, 9.6), CFrame = roof, Color = DARKWOOD, Material = Enum.Material.Wood}, m)
+			part({Name = "RoofSnow", Size = Vector3.new(20.4, 0.7, 9.8), CFrame = roof * CFrame.new(0, 0.7, 0), Color = SNOW, Material = Enum.Material.Snow}, m)
+		end
+		wall(Vector3.new(1, 4.4, 13), L * CFrame.new(-8.5, H + 2, 0))
+		wall(Vector3.new(1, 4.4, 13), L * CFrame.new(8.5, H + 2, 0))
+		local lamp = part({Name = "Lamp", Size = Vector3.new(1.4, 1.4, 1.4), CFrame = L * CFrame.new(0, H + 0.2, -8), Color = Color3.fromRGB(255, 200, 90), Material = Enum.Material.Neon}, m)
+		local pl = Instance.new("PointLight"); pl.Range = 24; pl.Brightness = 2; pl.Color = Color3.fromRGB(255, 190, 100); pl.Parent = lamp
+		fireBarrel(m, L * CFrame.new(-4, 0.6, 3))
+		crate(m, L * CFrame.new(4.5, 0.6, 3.5), stage, true)
+		crate(m, L * CFrame.new(5, 0, -11) * CFrame.Angles(0, math.rad(20), 0), stage, true)
+	end
+	local function truck(m: Model, L: CFrame, stage: number)
+		local T = L * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(0, 0, math.rad(6)) * CFrame.new(0, -0.6, 0)
+		part({Name = "Chassis", Size = Vector3.new(8, 1.6, 20), CFrame = T * CFrame.new(0, 2.2, 0), Color = METAL, Material = Enum.Material.Metal}, m)
+		part({Name = "Cargo", Size = Vector3.new(8.4, 7, 12), CFrame = T * CFrame.new(0, 6.5, 3.5), Color = RUST, Material = Enum.Material.CorrodedMetal}, m)
+		part({Name = "CargoSnow", Size = Vector3.new(8.6, 0.8, 12.2), CFrame = T * CFrame.new(0, 10.4, 3.5), Color = SNOW, Material = Enum.Material.Snow}, m)
+		part({Name = "Cab", Size = Vector3.new(8, 5.5, 6), CFrame = T * CFrame.new(0, 5.75, -6.5), Color = Color3.fromRGB(40, 90, 140), Material = Enum.Material.Metal}, m)
+		part({Name = "CabSnow", Size = Vector3.new(8.2, 0.6, 6.2), CFrame = T * CFrame.new(0, 8.8, -6.5), Color = SNOW, Material = Enum.Material.Snow}, m)
+		for _, z in {-6.5, 6} do for _, x in {-4.3, 4.3} do
+			part({Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 3.6, 3.6), CFrame = T * CFrame.new(x, 1.8, z) * UPCYL, Color = Color3.fromRGB(30, 30, 30), Material = Enum.Material.Rubber}, m)
+		end end
+		crate(m, L * CFrame.new(-6, 0, -4), stage, true)
+		crate(m, L * CFrame.new(7, 0, -3) * CFrame.Angles(0, math.rad(-15), 0), stage, true)
+		crate(m, L * CFrame.new(0, 0, 7) * CFrame.Angles(0, math.rad(35), 0), stage, true)
+	end
+
+	-- завал поперёк дороги с узким проездом сбоку. Ломается инструментом (CargoService)
+	local function barrier(parent: Instance, cf: CFrame, w: number, kind: string)
+		local m = Instance.new("Model"); m.Name = kind
+		local g = if rng:NextNumber() < 0.5 then -1 else 1
+		local gap = 15
+		local span = w - gap
+		local cx = -g * gap / 2
+		if kind == "Boulder" then
+			local n = math.ceil(span / 11)
+			for i = 1, n do
+				local x = cx - span / 2 + (i - 0.5) * (span / n)
+				local s = rng:NextNumber(9, 12)
+				part({Name = "Boulder", Size = Vector3.new(s, s * 0.8, s * 0.9), CFrame = cf * CFrame.new(x, s * 0.3, rng:NextNumber(-2, 2)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.2, 0.2)),
+					Color = Color3.fromRGB(105, 100, 98), Material = Enum.Material.Slate}, m)
+			end
+		else
+			for i, h in {1.2, 1.2, 3.2} do
+				local z = if i == 1 then -1.3 elseif i == 2 then 1.3 else 0
+				part({Name = "Log", Shape = Enum.PartType.Cylinder, Size = Vector3.new(span, 2.6, 2.6), CFrame = cf * CFrame.new(cx, h, z) * CFrame.Angles(0, rng:NextNumber(-0.05, 0.05), 0),
+					Color = Color3.fromRGB(110, 72, 44), Material = Enum.Material.Wood}, m)
+			end
+			part({Name = "SnowCap", Size = Vector3.new(span, 0.6, 2.4), CFrame = cf * CFrame.new(cx, 4.6, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false}, m)
+		end
+		m:SetAttribute("Kind", kind)
+		m:SetAttribute("HP", if kind == "Boulder" then 5 else 4)
+		local anchor = m:FindFirstChildWhichIsA("BasePart") :: BasePart
+		m.PrimaryPart = anchor
+		local bb = Instance.new("BillboardGui"); bb.Name = "Hint"; bb.Size = UDim2.fromOffset(150, 40); bb.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+		bb.MaxDistance = 160; bb.AlwaysOnTop = false; bb.LightInfluence = 0; bb.Adornee = anchor; bb.Parent = m
+		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundColor3 = Color3.fromRGB(30, 42, 56); t.BackgroundTransparency = 0.2
+		t.Font = Enum.Font.FredokaOne; t.TextSize = 18; t.TextColor3 = Color3.new(1, 1, 1)
+		t.Text = if kind == "Boulder" then "⛏ break with Pickaxe" else "🪓 chop with Axe"; t.Parent = bb
+		local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.3, 0); uc.Parent = t
+		tag(m, "Barrier")
+		m.Parent = parent
+	end
+
+	---------------------------------------------------------------- участок
+	-- o.yaw: курс на старте (продолжение предыдущего участка), o.center: центр большого кольца, по которому идёт бесконечная дорога
+	function G.build(o: {index: number, origin: Vector3, startDist: number, length: number, final: boolean, biome: string, parent: Instance, platform: boolean, difficulty: number?, yaw: number?, center: Vector3?, ring: number?, continued: boolean?, nextWidth: number?})
+		local biome = TrackGen.BIOMES[o.biome]
+		local stageIdx = o.index
+		local folder = Instance.new("Folder"); folder.Name = "Section_" .. stageIdx
+		folder:SetAttribute("Stage", stageIdx); folder:SetAttribute("Biome", biome.Id)
+		local Road = Instance.new("Model"); Road.Name = "Road"; Road.ModelStreamingMode = Enum.ModelStreamingMode.Persistent; Road.Parent = folder
+		local Decor = Instance.new("Folder"); Decor.Name = "Decor"; Decor.Parent = folder
+		local Obst = Instance.new("Model"); Obst.Name = "Obstacles"; Obst.ModelStreamingMode = Enum.ModelStreamingMode.Persistent; Obst.Parent = folder
+		local Markers = Instance.new("Folder"); Markers.Name = "Markers"; Markers.Parent = folder
+		local Stops = Instance.new("Folder"); Stops.Name = "Stops"; Stops.Parent = folder
+		folder.Parent = o.parent
+
+		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, sinceGift: number, spine: boolean, slope: number? }
+		local yaw0 = o.yaw or 0
+		local function newCursor(p: Vector3): Cursor
+			return { P = p, yaw = yaw0, planePos = p, planeUp = Vector3.yAxis, dist = o.startDist, sinceCp = 1e9, sinceGift = 0, spine = true,
+				slope = if o.continued then 0 else nil }
+		end
+		-- куда должна идти дорога: по касательной к кольцу, с поправкой к его радиусу (мир не уходит далеко от центра)
+		local function aimYaw(p: Vector3): number
+			local C = o.center
+			if not C then return 0 end
+			local rv = Vector3.new(p.X - C.X, 0, p.Z - C.Z)
+			local r = rv.Magnitude
+			if r < 1 then return 0 end
+			local radial = rv / r
+			local tangent = Vector3.new(-radial.Z, 0, radial.X)
+			local corr = math.clamp((r - (o.ring or 12000)) / 3000, -1, 1) * 0.7
+			local d = (tangent - radial * corr).Unit
+			return math.atan2(-d.X, -d.Z)
+		end
+		-- курс саней относительно нужного (-pi..pi)
+		local function relYaw(c: Cursor): number
+			local a = c.yaw - aimYaw(c.P)
+			return (a + math.pi) % (2 * math.pi) - math.pi
+		end
+		local function copy(c: Cursor): Cursor return table.clone(c) end
+
+		local checkpoints: {{cf: CFrame, dist: number, tol: number}} = {}
+		local terrainBlocks: {{cf: CFrame, size: Vector3}} = {}
+		local spine: {{pos: Vector3, dist: number}} = {}
+
+		local cur = newCursor(o.origin)
+		local startCF = flatCF(o.origin, yaw0) * CFrame.new(0, 1.65, 22)
+		if o.platform then
+			part({Name = "StartPlatform", Size = Vector3.new(90, 4, 120), CFrame = flatCF(o.origin + Vector3.new(0, -2, 0), 0) * CFrame.new(0, 0, 50), Color = SNOW, Material = Enum.Material.Snow}, Road)
+			part({Name = "StartGround", Size = Vector3.new(420, 3, 230), CFrame = flatCF(o.origin + Vector3.new(0, -3.6, 0), 0) * CFrame.new(0, 0, 112), Color = SNOW_SHADE, Material = Enum.Material.Snow}, Road)
+			for _, sx in {-1, 1} do
+				part({Name = "Bank", Size = Vector3.new(8, 6, 120), CFrame = flatCF(o.origin, 0) * CFrame.new(sx * 49, 1, 50), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+			end
+			part({Name = "BackWall", Size = Vector3.new(90, 8, 6), CFrame = flatCF(o.origin, 0) * CFrame.new(0, 2, 113), Color = SNOW, Material = Enum.Material.Snow}, Road)
+		end
+		local function addSpine(c: Cursor)
+			if c.spine then table.insert(spine, {pos = c.P, dist = c.dist}) end
+		end
+		addSpine(cur)
+
+		type Env = { width: number, ice: boolean, canyon: boolean, density: number, decor: string, giftEvery: number, giftChance: number, side: number?, cpTol: number, bank: boolean? }
+		-- сложность участка (0..1): больше деревьев и завалов, меньше подарков и стоянок
+		local D = Config.Difficulty
+		local diff = math.clamp(o.difficulty or 0, 0, 1)
+		local baseEnv: Env = { width = biome.width, ice = biome.ice == true, canyon = biome.canyon == true, density = math.min(0.9, biome.density * (1 + D.TreeMul * diff)), decor = biome.decor,
+			giftEvery = 140, giftChance = 0.6 * (1 - D.GiftLess * diff), side = nil, cpTol = 120 }
+		local barrierChance = math.min(0.85, biome.barriers * (1 + D.BarrierMul * diff))
+
+		local function decorAt(base: Vector3, env: Env)
+			local d = env.decor
+			local r = rng:NextNumber()
+			if d == "cliffs" then
+				if r < 0.5 then
+					local h = rng:NextNumber(30, 80)
+					part({Name = "CliffRock", Size = Vector3.new(rng:NextNumber(25, 45), h, rng:NextNumber(25, 45)), CFrame = CFrame.new(base + Vector3.new(0, h / 2 - 4, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0),
+						Color = ROCK, Material = Enum.Material.Slate, CanQuery = false}, Decor)
+				end
+			elseif d == "rocks" then
+				if r < 0.6 then rock(base, rng:NextNumber(1.5, 3.2), Decor) elseif r < 0.85 then tree(base, rng:NextNumber(1, 1.8), false, Decor) end
+			elseif d == "sparse" then
+				if r < 0.35 then tree(base, rng:NextNumber(1, 2), false, Decor)
+				elseif r < 0.6 then
+					local s = rng:NextNumber(4, 10)
+					part({Name = "IceChunk", Size = Vector3.new(s, s * 0.7, s * 1.2), CFrame = CFrame.new(base + Vector3.new(0, s * 0.2, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
+						Color = ICE, Material = Enum.Material.Glacier, Transparency = 0.15, CanQuery = false}, Decor)
+				end
+			elseif d == "dense" then
+				if r < 0.95 then tree(base, rng:NextNumber(1.4, 2.8), false, Decor) else rock(base, rng:NextNumber(1, 2), Decor) end
+			else
+				if r < 0.82 then tree(base, rng:NextNumber(1.2, 2.4), false, Decor) else rock(base, rng:NextNumber(1, 2), Decor) end
+			end
+		end
+
+		-- один кусок дороги
+		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, banks: string?, noGift: boolean?, noDecor: boolean?, tr: boolean? }
+		local piece: (Cursor, number, number, Env, PieceOpts) -> CFrame
+		function piece(c: Cursor, len: number, slopeDeg: number, env: Env, opts: PieceOpts): CFrame
+			-- дорога становится круче: уклон меняем по 1° на коротких кусках, иначе на перегибе торчит край предыдущего куска
+			if not opts.camp and not opts.tr and c.slope and slopeDeg > c.slope + 1.2 then
+				local from = c.slope :: number
+				local steps = math.ceil(slopeDeg - from)
+				for k = 1, steps - 1 do
+					piece(c, 8, from + (slopeDeg - from) * k / steps, env, {width = opts.width, bridge = opts.bridge, noObst = true, noGift = true, noDecor = true, tr = true,
+						banks = if opts.banks == "outer" then "outer" else nil})
+				end
+			end
+			c.slope = slopeDeg
+			local s = math.rad(slopeDeg)
+			local fwd = CFrame.Angles(0, c.yaw, 0).LookVector
+			local dir = (fwd * math.cos(s) + Vector3.new(0, -math.sin(s), 0)).Unit
+			local right = fwd:Cross(Vector3.yAxis).Unit
+			local w = opts.width or (if opts.camp then 170 else env.width)
+			-- лагерь ровный: стык проверяем только по полосе саней, иначе широкий лагерь опускается ступенькой
+			local probe = {-12, 0, 12}
+			if not opts.camp then
+				-- стык без ступеньки: край нового куска лежит в плоскости предыдущего (в повороте выходит вираж),
+				-- а наклон вбок на каждом стыке чуть-чуть убирается, чтобы после поворота дорога снова стала ровной
+				local pu = c.planeUp
+				local rb = (right - pu * right:Dot(pu)).Unit
+				local ry = rb.Y
+				local ny = ry - math.sign(ry) * math.min(math.abs(ry), LEVEL_STEP)
+				right = right * math.sqrt(1 - ny * ny) + Vector3.yAxis * ny
+				dir = (dir - right * dir:Dot(right)).Unit
+				-- проверяем только полосу, где едут сани: края дороги от выравнивания меняются на доли студа
+				probe = {-12, 0, 12}
+			end
+			local up = right:Cross(dir).Unit
+			local drop = 0
+			for _, lx in probe do
+				local p = c.P + right * lx
+				local d = p - c.planePos
+				local planeY = c.planePos.Y - (c.planeUp.X * d.X + c.planeUp.Z * d.Z) / c.planeUp.Y
+				drop = math.max(drop, p.Y - planeY)
+			end
+			c.P -= Vector3.yAxis * (drop + JOINT_DROP)
+			local center = c.P + dir * ((len + OVERLAP) / 2)
+			local cf = CFrame.fromMatrix(center, right, up)
+			c.planePos = c.P
+			c.planeUp = up
+			local ice = env.ice and not opts.camp
+			local road = part({Name = "Road", Size = Vector3.new(w, 4, len + OVERLAP), CFrame = cf * CFrame.new(0, -2, 0),
+				Color = if ice then ICE else SNOW, Material = if ice then Enum.Material.Glacier else Enum.Material.Snow}, Road)
+			if ice then road:SetAttribute("Surface", "Ice") end
+			if not opts.bridge then
+				-- снег по бокам дороги — Terrain: соседние блоки сливаются в ровный склон без ступеней (верх на 2 studs ниже дороги)
+				local tcf = cf * CFrame.new(0, -6, 0)
+				local tsize = Vector3.new(420, 8, len + OVERLAP + 8)
+				workspace.Terrain:FillBlock(tcf, tsize, Enum.Material.Snow)
+				table.insert(terrainBlocks, {cf = tcf, size = tsize})
+			else
+				for _, sx in {-1, 1} do
+					part({Name = "BridgeRail", Size = Vector3.new(1.2, 3, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 - 0.6), 1.5, 0), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CustomPhysicalProperties = BOUNCY}, Road)
+				end
+				road.Material = Enum.Material.WoodPlanks; road.Color = Color3.fromRGB(150, 104, 66); road:SetAttribute("Surface", nil)
+				part({Name = "CanyonFloor", Size = Vector3.new(500, 6, len + 60), CFrame = CFrame.new(center + Vector3.new(0, -160, 0)) * CFrame.Angles(0, c.yaw, 0), Color = SNOW_SHADE, Material = Enum.Material.Snow, CanQuery = false}, Decor)
+			end
+			local banks = opts.banks or (if opts.bridge or opts.camp then "none" else "normal")
+			if banks == "normal" then
+				for _, sx in {-1, 1} do
+					local bank = part({Name = "Bank", Size = Vector3.new(8, 6, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 + 4), 1, 0), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+					bank:SetAttribute("Bank", true)
+				end
+			elseif banks == "funnel" then
+				-- слияние веток: борта сходятся от двойной ширины к обычной
+				local half = w / 2
+				for _, sx in {-1, 1} do
+					local a = (cf * CFrame.new(sx * (half + 4), 1, (len + OVERLAP) / 2)).Position
+					local b = (cf * CFrame.new(sx * (half / 2 + 4), 1, -len / 2 + 20)).Position
+					local bank = part({Name = "Bank", Size = Vector3.new(8, 6, (b - a).Magnitude + 2), CFrame = CFrame.lookAt((a + b) / 2, b, up), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+					bank:SetAttribute("Bank", true)
+					local tail = (cf * CFrame.new(sx * (half / 2 + 4), 1, -len / 2 + 10 - OVERLAP / 2)).Position
+					part({Name = "Bank", Size = Vector3.new(8, 6, 22 + OVERLAP), CFrame = CFrame.fromMatrix(tail, right, up), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+				end
+			elseif banks == "outer" then
+				local sx = env.side or 1
+				part({Name = "Bank", Size = Vector3.new(8, 6, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 + 4), 1, 0), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+			end
+
+			-- окружение (в ветке развилки — только с внешней стороны)
+			if not opts.bridge and not opts.noDecor then
+				local count = math.floor(len / (if env.decor == "dense" then 18 else 28))
+				for _ = 1, count do
+					for _, sx in {-1, 1} do
+						if env.side == nil or sx == env.side then
+							local along = rng:NextNumber(-len / 2, len / 2)
+							local lat = sx * rng:NextNumber(w / 2 + 14, 175)
+							decorAt((cf * CFrame.new(lat, -2, -along)).Position, env)
+						end
+					end
+				end
+			end
+
+			-- препятствия на дороге
+			if not opts.camp and not opts.bridge and not opts.noObst then
+				local slots = math.floor(len / 60)
+				for i = 1, slots do
+					if rng:NextNumber() < env.density then
+						local along = -len / 2 + (i - 0.5) * (len / slots)
+						if not (opts.ramp and math.abs(along) < 60) then
+							local lat = rng:NextNumber(-(w / 2 - 8), w / 2 - 8)
+							local base = (cf * CFrame.new(lat, -0.3, -along)).Position
+							local rocky = env.canyon or env.decor == "rocks" or env.decor == "sparse"
+							if rng:NextNumber() < 0.6 and not rocky then tree(base, rng:NextNumber(1, 1.5), true, Obst) else rock(base, rng:NextNumber(0.8, 1.3), Obst) end
+						end
+					end
+				end
+			end
+
+			if opts.ramp then
+				local rcf = cf * CFrame.new(0, 2.5, 0) * CFrame.Angles(0, math.pi, 0)
+				part({Class = "WedgePart", Name = "Ramp", Size = Vector3.new(24, 5, 26), CFrame = rcf, Color = SNOW, Material = Enum.Material.Snow}, Road)
+				for _, sx in {-1, 1} do
+					part({Name = "RampFlag", Size = Vector3.new(0.5, 9, 0.5), CFrame = cf * CFrame.new(sx * 14, 4.5, 0), Color = Color3.fromRGB(229, 57, 53), CanCollide = false, CanQuery = false}, Decor)
+					part({Name = "RampFlagCloth", Size = Vector3.new(3, 2, 0.2), CFrame = cf * CFrame.new(sx * 14 + 1.6, 8, 0), Color = Color3.fromRGB(255, 193, 7), Material = Enum.Material.Fabric, CanCollide = false, CanQuery = false}, Decor)
+				end
+			end
+
+			if not opts.camp and not opts.noGift then
+				c.sinceGift += len
+				if c.sinceGift > env.giftEvery then
+					c.sinceGift = 0
+					if rng:NextNumber() < env.giftChance then
+						local lat = rng:NextNumber(-(w / 2 - 6), w / 2 - 6)
+						local gm = marker("GiftSpawn", cf * CFrame.new(lat, 2.5, rng:NextNumber(-len / 3, len / 3)), Markers, {Stage = stageIdx})
+						tag(gm, "GiftSpawn")
+					end
+				end
+			end
+
+			cf = CFrame.fromMatrix(c.P + dir * (len / 2), right, up)
+			c.P = c.P + dir * len
+			c.dist += len
+			c.sinceCp += len
+			addSpine(c)
+			if c.sinceCp >= 250 and not opts.camp then
+				c.sinceCp = 0
+				table.insert(checkpoints, {cf = flatCF(c.P + Vector3.new(0, 3, 0), c.yaw), dist = c.dist, tol = env.cpTol})
+			end
+			return cf
+		end
+
+		-- стоянка с лутом рядом с куском дороги cf (центр куска на поверхности)
+		local function stop(cf: CFrame, w: number, side: number, kind: string)
+			local fwd = (cf.LookVector * Vector3.new(1, 0, 1)).Unit
+			local right = fwd:Cross(Vector3.yAxis).Unit
+			local away = right * side
+			local roadY = cf.Position.Y
+			local c0 = cf.Position + away * (w / 2 + 8 + 14)
+			local center = Vector3.new(c0.X, roadY, c0.Z)
+			local L = CFrame.lookAt(center, center - away)
+			local m = Instance.new("Model"); m.Name = "Stop_" .. kind
+			m:SetAttribute("Stage", stageIdx); m:SetAttribute("Kind", kind)
+			tag(m, "LootStop")
+			for _, d in Decor:GetChildren() do
+				local pos = if d:IsA("Model") then d:GetPivot().Position elseif d:IsA("BasePart") then d.Position else nil
+				if pos and (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(center.X, 0, center.Z)).Magnitude < 24 then d:Destroy() end
+			end
+			local padH = 2.1 + 7
+			part({Name = "Pad", Size = Vector3.new(40, padH, 36), CFrame = L * CFrame.new(0, -padH / 2, 0), Color = SNOW, Material = Enum.Material.Snow}, m)
+			if kind == "Cabin" then cabin(m, L, stageIdx) else truck(m, L, stageIdx) end
+			local stepPos = cf.Position + away * (w / 2 + 8 + 3)
+			part({Name = "Step", Size = Vector3.new(6, 3, 12), CFrame = CFrame.lookAt(Vector3.new(stepPos.X, roadY + 1.5, stepPos.Z), Vector3.new(stepPos.X, roadY + 1.5, stepPos.Z) + fwd), Color = SNOW, Material = Enum.Material.Snow}, m)
+			-- знак за 70 studs, на борту
+			local sb = cf.Position - fwd * 70 + away * (w / 2 + 4)
+			local sy = roadY + 4
+			part({Name = "SignPost", Size = Vector3.new(0.8, 8, 0.8), CFrame = CFrame.new(sb.X, sy + 3, sb.Z), Color = DARKWOOD, Material = Enum.Material.Wood, CanCollide = false}, m)
+			local board = part({Name = "Sign", Size = Vector3.new(12, 5, 0.4), CFrame = CFrame.lookAt(Vector3.new(sb.X, sy + 8.5, sb.Z), Vector3.new(sb.X, sy + 8.5, sb.Z) - fwd), Color = Color3.fromRGB(255, 193, 7), CanCollide = false}, m)
+			signText(board, (if kind == "Cabin" then "⚙ LOOT + 🔥 FIRE\n" else "⚙ LOOT\n") .. (if side > 0 then "→" else "←"), Color3.fromRGB(30, 42, 56))
+			m.Parent = Stops
+		end
+
+		local function straight(c: Cursor, len: number, slope: number, env: Env, extra: {ramp: boolean?, bridge: boolean?, noObst: boolean?, stop: string?, barrier: string?}?)
+			local e = extra or {}
+			-- после поворота дорога ещё наклонена вбок: дробим прямую на короткие куски, чтобы она быстрее выровнялась
+			local rh = CFrame.Angles(0, c.yaw, 0).LookVector:Cross(Vector3.yAxis).Unit
+			local roll = math.abs((rh - c.planeUp * rh:Dot(c.planeUp)).Unit.Y)
+			local n = math.max(1, math.ceil(len / (if roll > 0.008 then 40 else 200)))
+			local mid = math.ceil(n / 2)
+			for i = 1, n do
+				local pcf = piece(c, len / n, slope, env, {ramp = e.ramp and i == mid, bridge = e.bridge, noObst = e.noObst or (e.barrier ~= nil and i == mid)})
+				if i == mid and e.stop and not e.bridge then
+					stop(pcf, env.width, env.side or (if rng:NextNumber() < 0.5 then -1 else 1), e.stop)
+				end
+				if i == mid and e.barrier and not e.bridge and not e.ramp then
+					barrier(Obst, pcf, env.width, e.barrier)
+				end
+				task.wait()
+			end
+		end
+		local function turn(c: Cursor, angle: number, radius: number, slope: number, env: Env)
+			local steps = math.ceil(math.abs(angle) / 2.5)
+			local stepA = math.rad(angle / steps)
+			local segLen = radius * math.abs(stepA)
+			for k = 1, steps do
+				c.yaw += stepA / 2
+				piece(c, segLen, slope, env, {})
+				c.yaw += stepA / 2
+				if k % 4 == 0 then task.wait() end
+			end
+		end
+
+		---------------------------------------------------------------- развилка
+		local RISKS = {"Ice", "Wolves", "Rocks"}
+		local function fork(c: Cursor)
+			local w = baseEnv.width
+			local slope = rng:NextNumber(biome.slope[1], biome.slope[1] + 1.5)
+			-- знак заранее: столб слева перед развилкой
+			piece(c, 70, slope, baseEnv, {width = 2 * w, noObst = true, noGift = true})
+			local A = c.P
+			local yaw0 = c.yaw
+			local fwd0 = CFrame.Angles(0, yaw0, 0).LookVector
+			local right0 = fwd0:Cross(Vector3.yAxis).Unit
+			local safeSide = if rng:NextNumber() < 0.5 then -1 else 1
+			local risks = table.clone(RISKS)
+			if baseEnv.ice then table.remove(risks, 1) end
+			local risk = risks[rng:NextInteger(1, #risks)]
+			-- острый нос-разделитель: отбрасывает сани в сторону
+			local nose = flatCF(A, yaw0) * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(45), 0)
+			part({Name = "Splitter", Size = Vector3.new(11, 6, 11), CFrame = nose, Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+			for _, sx in {-1, 1} do
+				local safe = sx == safeSide
+				local pos = A + right0 * (sx * 11) + Vector3.new(0, 14, 0) + fwd0 * 2
+				local board = part({Name = "ForkSign", Size = Vector3.new(20, 8, 0.6), CFrame = CFrame.lookAt(pos, pos - fwd0), CanCollide = false,
+					Color = if safe then Color3.fromRGB(67, 160, 71) else Color3.fromRGB(198, 40, 40)}, Road)
+				tag(board, "ForkSign")
+				local arrow = if sx < 0 then "← " else ""
+				local arrowR = if sx > 0 then " →" else ""
+				local riskText = if risk == "Ice" then "⚠ ICE" elseif risk == "Wolves" then "🐺 WOLVES" else "🪨 ROCKS"
+				signText(board, if safe then arrow .. "🛡 SAFE" .. arrowR else arrow .. riskText .. "\n🎁 MORE LOOT" .. arrowR, Color3.new(1, 1, 1))
+				part({Name = "ForkPost", Size = Vector3.new(0.8, 12, 0.8), CFrame = CFrame.new(A + right0 * (sx * 11) + Vector3.new(0, 6, 0) + fwd0 * 2), Color = DARKWOOD, Material = Enum.Material.Wood, CanCollide = false}, Road)
+			end
+
+			-- ветки расходятся заметно (~55 studs в каждую сторону) и сходятся обратно через ~650 studs
+			local theta = 27
+			local R = 250
+			local midLen = 160
+			local ends: {Cursor} = {}
+			for _, m in {-1, 1} do
+				local safe = m == safeSide
+				local bc = copy(c)
+				bc.P = A + right0 * (m * w / 2)
+				bc.spine = (m == 1)
+				bc.sinceCp = 0
+				local env: Env = table.clone(baseEnv)
+				env.side = m
+				env.cpTol = 55
+				if safe then
+					env.density = 0.1; env.giftEvery = 260; env.giftChance = 0.6
+				else
+					env.giftEvery = 70; env.giftChance = 0.9
+					if risk == "Ice" then env.ice = true
+					elseif risk == "Rocks" then env.density = 0.75 end
+				end
+				if not safe and risk == "Wolves" then
+					local wm = marker("WolfTrigger", flatCF(bc.P + fwd0 * 120 + Vector3.new(0, 3, 0), yaw0), Markers)
+					tag(wm, "WolfTrigger")
+				end
+				-- положительный yaw поворачивает влево, поэтому правая ветка (m = 1) начинает с -theta
+				turn(bc, -m * theta, R, slope, env)
+				turn(bc, m * theta, R, slope, env)
+				straight(bc, midLen, slope, env, {
+					stop = if not safe then (if rng:NextNumber() < 0.5 then "Cabin" else "Truck") else nil,
+				})
+				if not safe and risk == "Rocks" then
+					straight(bc, 100, slope, env, {barrier = if rng:NextNumber() < 0.5 then "Boulder" else "LogPile"})
+				else
+					straight(bc, 100, slope, env, {noObst = safe})
+				end
+				turn(bc, m * theta, R, slope, env)
+				turn(bc, -m * theta, R, slope, env)
+				table.insert(ends, bc)
+			end
+			-- слияние
+			local e1, e2 = ends[1], ends[2]
+			c.P = (e1.P + e2.P) / 2
+			c.yaw = yaw0
+			c.planePos = (e1.planePos + e2.planePos) / 2
+			c.planeUp = e2.planeUp
+			c.dist = e2.dist
+			c.sinceCp = 1e9
+			c.sinceGift = 0
+			piece(c, 170, slope, baseEnv, {width = 2 * w, banks = "funnel", noObst = true, noGift = true, noDecor = false})
+		end
+
+		---------------------------------------------------------------- лагерь и финиш
+		local endTrigger: BasePart
+		local parking: CFrame = startCF
+		local campCF: CFrame? = nil
+		local function camp()
+			local entryCF = flatCF(cur.P, cur.yaw)
+			endTrigger = marker("StageEnd", entryCF * CFrame.new(0, 6, -20), Markers, {Stage = stageIdx})
+			endTrigger.Size = Vector3.new(120, 12, 4)
+			local campM = Instance.new("Model"); campM.Name = "Camp"
+			campM:SetAttribute("Stage", stageIdx)
+			local cf = piece(cur, 200, 0, baseEnv, {camp = true})
+			local c = flatCF(cf.Position, cur.yaw)
+			campCF = c
+			parking = c * CFrame.new(0, 1.65, 30)
+			-- лагерь на дороге: борта по бокам, на выезде сходятся воронкой к ширине следующей дороги
+			local exitHalf = (o.nextWidth or 60) / 2 + 4
+			for _, sx in {-1, 1} do
+				part({Name = "Bank", Size = Vector3.new(8, 8, 146), CFrame = c * CFrame.new(sx * 89, 2, 30), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+				local a = (c * CFrame.new(sx * 89, 2, -42)).Position
+				local b = (c * CFrame.new(sx * exitHalf, 2, -102)).Position
+				part({Name = "Bank", Size = Vector3.new(8, 8, (b - a).Magnitude + 6), CFrame = CFrame.lookAt((a + b) / 2, b), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+			end
+			local fireBase = c * CFrame.new(38, 0, -10)
+			local logs = Instance.new("Model"); logs.Name = "Campfire"
+			for i = 0, 3 do
+				part({Name = "Log", Shape = Enum.PartType.Cylinder, Size = Vector3.new(6, 1.2, 1.2), CFrame = fireBase * CFrame.Angles(0, i * math.pi / 4, 0) * CFrame.new(0, 0.6, 0), Color = Color3.fromRGB(96, 62, 38), Material = Enum.Material.Wood}, logs)
+			end
+			local ember = part({Name = "Ember", Size = Vector3.new(3, 1, 3), CFrame = fireBase * CFrame.new(0, 1.2, 0), Color = Color3.fromRGB(255, 140, 40), Material = Enum.Material.Neon, CanCollide = false}, logs)
+			local fire = Instance.new("Fire"); fire.Size = 7; fire.Heat = 12; fire.Color = Color3.fromRGB(255, 150, 50); fire.SecondaryColor = Color3.fromRGB(255, 220, 120); fire.Parent = ember
+			local light = Instance.new("PointLight"); light.Color = Color3.fromRGB(255, 170, 80); light.Range = 30; light.Brightness = 2; light.Parent = ember
+			for i = 1, 6 do
+				local a = i * math.pi / 3
+				part({Name = "Stone", Size = Vector3.new(2.2, 1.4, 2.2), CFrame = fireBase * CFrame.new(math.cos(a) * 4.2, 0.7, math.sin(a) * 4.2), Color = ROCK, Material = Enum.Material.Slate}, logs)
+			end
+			tag(ember, "Campfire")
+			logs.Parent = campM
+			for _, off in {Vector3.new(0, 0, 11), Vector3.new(11, 0, 0), Vector3.new(-11, 0, 0)} do
+				part({Name = "Bench", Size = Vector3.new(8, 1.2, 2), CFrame = CFrame.lookAt((fireBase * CFrame.new(off)).Position + Vector3.new(0, 1, 0), fireBase.Position + Vector3.new(0, 1, 0)), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks}, campM)
+			end
+			local wbCF = c * CFrame.new(38, 0, 28)
+			local wb = Instance.new("Model"); wb.Name = "Workbench"
+			local top = part({Name = "Top", Size = Vector3.new(10, 1, 5), CFrame = wbCF * CFrame.new(0, 3.5, 0), Color = Color3.fromRGB(150, 104, 66), Material = Enum.Material.WoodPlanks}, wb)
+			for _, x in {-4.3, 4.3} do for _, z in {-1.8, 1.8} do
+				part({Name = "Leg", Size = Vector3.new(0.8, 3, 0.8), CFrame = wbCF * CFrame.new(x, 1.5, z), Color = Color3.fromRGB(96, 62, 38), Material = Enum.Material.Wood}, wb)
+			end end
+			part({Name = "Anvil", Size = Vector3.new(2.4, 1.4, 1.4), CFrame = wbCF * CFrame.new(-2, 4.7, 0), Color = Color3.fromRGB(55, 71, 79), Material = Enum.Material.Metal}, wb)
+			part({Name = "Wrench", Size = Vector3.new(3, 0.3, 0.6), CFrame = wbCF * CFrame.new(2.4, 4.15, 0.5), Color = Color3.fromRGB(255, 193, 7), Material = Enum.Material.Metal}, wb)
+			tag(top, "Workbench")
+			wb.Parent = campM
+			local crateSpots = {Vector3.new(-45, 0, -40), Vector3.new(-60, 0, 10), Vector3.new(-40, 0, 55), Vector3.new(60, 0, 60), Vector3.new(65, 0, -50)}
+			local crateCount = math.max(D.CampCratesMin, #crateSpots - math.floor(diff * (#crateSpots - D.CampCratesMin) + 0.5))
+			for ci, off in crateSpots do
+				if ci > crateCount then break end
+				crate(campM, c * CFrame.new(off) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), stageIdx, false)
+			end
+			for _, off in {Vector3.new(-62, 0, -10), Vector3.new(-62, 0, 40)} do
+				local hc = c * CFrame.new(off)
+				local cab = Instance.new("Model"); cab.Name = "Cabin"
+				part({Name = "Walls", Size = Vector3.new(18, 10, 14), CFrame = hc * CFrame.new(0, 5, 0), Color = Color3.fromRGB(140, 90, 52), Material = Enum.Material.WoodPlanks}, cab)
+				part({Class = "WedgePart", Name = "RoofL", Size = Vector3.new(20, 5, 8), CFrame = hc * CFrame.new(0, 12.5, 3.6), Color = Color3.fromRGB(183, 36, 36)}, cab)
+				part({Class = "WedgePart", Name = "RoofR", Size = Vector3.new(20, 5, 8), CFrame = hc * CFrame.new(0, 12.5, -3.6) * CFrame.Angles(0, math.pi, 0), Color = Color3.fromRGB(183, 36, 36)}, cab)
+				part({Name = "RoofSnow", Size = Vector3.new(20.4, 0.8, 1.2), CFrame = hc * CFrame.new(0, 15.1, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false}, cab)
+				local win = part({Name = "Window", Size = Vector3.new(3, 3, 0.4), CFrame = hc * CFrame.new(4, 5.5, -7.1), Color = Color3.fromRGB(255, 214, 120), Material = Enum.Material.Neon}, cab)
+				local wl = Instance.new("PointLight"); wl.Color = Color3.fromRGB(255, 190, 100); wl.Range = 14; wl.Parent = win
+				cab.Parent = campM
+			end
+			local sign = part({Name = "Sign", Size = Vector3.new(24, 6, 1), CFrame = c * CFrame.new(-62, 9, 80), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CanCollide = false}, campM)
+			for _, x in {-10, 10} do part({Name = "SignPost", Size = Vector3.new(1, 9, 1), CFrame = c * CFrame.new(-62 + x, 4.5, 80), Color = Color3.fromRGB(96, 62, 38), Material = Enum.Material.Wood}, campM) end
+			for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do
+				signText(sign, ("CAMP %d\n%.1f km"):format(stageIdx, cur.dist / 1000), Color3.new(1, 1, 1), face)
+			end
+			campM.Parent = folder
+		end
+
+		-- Северный полюс: арка и столб перед лагерем, дорога идёт дальше
+		local function finish()
+			local entry = flatCF(cur.P, cur.yaw)
+			local cf = piece(cur, 160, 0, {width = 90, ice = false, canyon = false, density = 0, decor = "pines", giftEvery = 1e9, giftChance = 0, cpTol = 120}, {camp = true, noObst = true})
+			local c = flatCF(cf.Position, cur.yaw)
+			for _, sx in {-1, 1} do
+				part({Name = "Bank", Size = Vector3.new(8, 6, 166), CFrame = c * CFrame.new(sx * 49, 1, 0), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
+			end
+			local arch = Instance.new("Model"); arch.Name = "FinishArch"
+			local ac = entry * CFrame.new(0, 0, -80)
+			for _, sx in {-1, 1} do
+				for i = 0, 6 do
+					part({Name = "Post", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 3.4, 3.4), CFrame = ac * CFrame.new(sx * 40, 2 + i * 4, 0) * UPCYL,
+						Color = if i % 2 == 0 then Color3.fromRGB(229, 57, 53) else Color3.new(1, 1, 1)}, arch)
+				end
+			end
+			local banner = part({Name = "Banner", Size = Vector3.new(84, 8, 1.5), CFrame = ac * CFrame.new(0, 31, 0), Color = Color3.fromRGB(229, 57, 53), CanCollide = false}, arch)
+			for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do signText(banner, "NORTH POLE", Color3.new(1, 1, 1), face) end
+			arch.Parent = folder
+			local poleCF = c * CFrame.new(-30, 0, 0)
+			for i = 0, 9 do
+				part({Name = "NorthPole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 3, 3), CFrame = poleCF * CFrame.new(0, 1.5 + i * 3, 0) * UPCYL,
+					Color = if i % 2 == 0 then Color3.fromRGB(229, 57, 53) else Color3.new(1, 1, 1)}, Decor)
+			end
+			local star = part({Name = "PoleStar", Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = poleCF * CFrame.new(0, 33, 0), Color = Color3.fromRGB(255, 214, 80), Material = Enum.Material.Neon}, Decor)
+			local sl = Instance.new("PointLight"); sl.Range = 40; sl.Brightness = 2; sl.Color = Color3.fromRGB(255, 220, 120); sl.Parent = star
+		end
+
+		---------------------------------------------------------------- сборка участка
+		local endAt = o.startDist + o.length - 220
+		-- развилок больше нет: одна непрерывная дорога
+		local forksLeft = 0
+		local nextFork = o.startDist + rng:NextInteger(400, 1400)
+		local nextStop = o.startDist + rng:NextInteger(300, 700)
+		-- стаи волков: одна в середине, на сложных участках больше
+		local wolfAts: {number} = {o.startDist + o.length * rng:NextNumber(0.4, 0.55)}
+		local extraPacks = math.floor(diff * D.ExtraWolfPacks + 0.35)
+		if extraPacks >= 1 then table.insert(wolfAts, o.startDist + o.length * rng:NextNumber(0.72, 0.82)) end
+		if extraPacks >= 2 then table.insert(wolfAts, 1, o.startDist + o.length * rng:NextNumber(0.18, 0.26)) end
+		local wolfIdx = 1
+		local MAXYAW = math.rad(40)
+
+		-- особые куски трассы, чтобы каждый заезд ощущался по-новому
+		local SEGMENTS = { basic = 45, sbend = 14, jumps = 10, drop = 11, narrow = 10, field = 10 }
+		if biome.canyon then SEGMENTS.narrow = 0; SEGMENTS.field = 2 end
+		if biome.ice then SEGMENTS.drop = 4; SEGMENTS.jumps = 5 end
+		local lastKind = "basic"
+		local function pickSegment(): string
+			local total = 0
+			for k, wgt in SEGMENTS do if k == "basic" or k ~= lastKind then total += wgt end end
+			local x = rng:NextNumber() * total
+			for k, wgt in SEGMENTS do
+				if k == "basic" or k ~= lastKind then
+					x -= wgt
+					if x <= 0 then lastKind = k return k end
+				end
+			end
+			return "basic"
+		end
+		local function special(kind: string, slope: number)
+			folder:SetAttribute("Seg_" .. kind, ((folder:GetAttribute("Seg_" .. kind) :: number?) or 0) + 1)
+			local w = baseEnv.width
+			if kind == "sbend" then
+				-- змейка: два поворота в разные стороны подряд
+				local a = rng:NextNumber(22, 34)
+				local sign = if rng:NextNumber() < 0.5 then -1 else 1
+				if relYaw(cur) + math.rad(sign * a) > MAXYAW or relYaw(cur) + math.rad(sign * a) < -MAXYAW then sign = -sign end
+				local R = rng:NextNumber(220, 300)
+				local s = math.min(slope, biome.slope[1] + 2)
+				turn(cur, sign * a, R, s, baseEnv)
+				straight(cur, rng:NextInteger(40, 90), s, baseEnv, {noObst = true})
+				turn(cur, -sign * a, R, s, baseEnv)
+			elseif kind == "jumps" then
+				-- серия трамплинов без препятствий
+				for _ = 1, rng:NextInteger(2, 3) do
+					straight(cur, rng:NextInteger(110, 150), slope + 1, baseEnv, {ramp = true, noObst = true})
+				end
+			elseif kind == "drop" then
+				-- крутой спуск, потом пологий выкат
+				straight(cur, 60, biome.slope[2] + 3, baseEnv, {noObst = true})
+				straight(cur, rng:NextInteger(160, 240), math.min(biome.slope[2] + 7, 17), baseEnv, {noObst = rng:NextNumber() < 0.5})
+				straight(cur, 60, biome.slope[1], baseEnv, {noObst = true})
+				straight(cur, 100, 3, baseEnv, {})
+			elseif kind == "narrow" then
+				-- узкий проход: борта сходятся воронкой, дорога вдвое уже
+				local env: Env = table.clone(baseEnv)
+				env.width = w / 2
+				env.density = baseEnv.density * 0.25
+				env.giftEvery = 90; env.giftChance = 0.8
+				piece(cur, 120, slope, baseEnv, {width = w, banks = "funnel", noObst = true, noGift = true})
+				straight(cur, rng:NextInteger(200, 300), slope, env, {})
+			elseif kind == "field" then
+				-- широкая поляна с деревьями-слаломом, на выходе воронка
+				local env: Env = table.clone(baseEnv)
+				env.width = w * 2
+				env.density = math.min(0.9, baseEnv.density * 1.6)
+				env.giftEvery = 100; env.giftChance = 0.8
+				straight(cur, rng:NextInteger(250, 350), slope, env, {})
+				piece(cur, 140, slope, baseEnv, {width = w * 2, banks = "funnel", noObst = true, noGift = true})
+			end
+		end
+
+		straight(cur, 150, biome.slope[1], baseEnv, {noObst = true})
+		while cur.dist < endAt do
+			-- стая волков на основной дороге (проверяем перед любым куском, чтобы не пропустить из-за развилки)
+			if wolfAts[wolfIdx] and cur.dist >= wolfAts[wolfIdx] then
+				wolfIdx += 1
+				local wm = marker("WolfTrigger", flatCF(cur.P + Vector3.new(0, 3, 0), cur.yaw), Markers)
+				tag(wm, "WolfTrigger")
+			end
+			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 900 then
+				forksLeft -= 1
+				-- перед развилкой выравниваем курс, чтобы ветки не ушли в сторону
+				if math.abs(cur.yaw) > math.rad(10) then turn(cur, -math.deg(cur.yaw), 450, biome.slope[1], baseEnv) end
+				fork(cur)
+				-- после слияния долго едем по одной дороге, прежде чем снова разделиться
+				nextFork = cur.dist + rng:NextInteger(900, 1300)
+			else
+				local r = rng:NextNumber()
+				local slope = rng:NextNumber(biome.slope[1], biome.slope[2])
+				local kind = pickSegment()
+				if kind ~= "basic" and cur.dist < endAt - 450 then
+					special(kind, slope)
+				elseif biome.bridges and r < biome.bridges * 0.5 then
+					straight(cur, rng:NextInteger(2, 3) * 100, rng:NextNumber(3, 4), baseEnv, {bridge = true})
+				elseif r < 0.5 then
+					local len = rng:NextInteger(2, 4) * 100
+					local extra: {[string]: any} = {ramp = rng:NextNumber() < 0.25}
+					if cur.dist >= nextStop then
+						extra.stop = if rng:NextNumber() < 0.5 then "Cabin" else "Truck"
+						extra.ramp = false
+						nextStop = cur.dist + rng:NextInteger(650, 900) * (1 + D.StopGapMul * diff)
+					elseif rng:NextNumber() < barrierChance and o.index > 1 or (o.index == 1 and cur.dist > 900 and rng:NextNumber() < 0.2) then
+						extra.barrier = if biome.decor == "rocks" or biome.canyon or rng:NextNumber() < 0.5 then "Boulder" else "LogPile"
+						extra.ramp = false
+					end
+					straight(cur, len, slope, baseEnv, extra :: any)
+				else
+					local a = rng:NextNumber(biome.turn[1], biome.turn[2])
+					local sign = if rng:NextNumber() < 0.5 then -1 else 1
+					local ry = relYaw(cur)
+					if ry > MAXYAW * 0.6 then sign = -1 elseif ry < -MAXYAW * 0.6 then sign = 1 end
+					-- сильно ушли с курса: поворачиваем ровно на нужный угол
+					if math.abs(ry) > MAXYAW then a = math.min(math.deg(math.abs(ry)) - 10, 60) end
+					turn(cur, sign * a, rng:NextNumber(biome.radius[1], biome.radius[2]), math.min(slope, biome.slope[1] + 2), baseEnv)
+				end
+			end
+		end
+		if o.final then finish() end
+		camp()
+
+		table.sort(checkpoints, function(a, b) return a.dist < b.dist end)
+		folder:SetAttribute("Length", cur.dist - o.startDist)
+		return {
+			folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine,
+			startDist = o.startDist, endDist = cur.dist, endTrigger = endTrigger, parking = parking, final = o.final, terrain = terrainBlocks,
+			endPos = cur.P, endYaw = cur.yaw, campCF = campCF,
+		}
+	end
+
+	return G
+end
+
+return TrackGen

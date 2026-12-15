@@ -1,0 +1,157 @@
+{
+  "AvalancheWall": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "AvalancheWall_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 50"
+      ],
+      "tris": 3928,
+      "size": [
+        64.92,
+        23.85,
+        20.35
+      ],
+      "islands": 55
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SnowClumpS": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 80,
+      "size": [
+        2.03,
+        2.1,
+        1.65
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SnowClumpM": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 80,
+      "size": [
+        4.11,
+        4.23,
+        3.32
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SnowClumpL": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 80,
+      "size": [
+        7.7,
+        6.69,
+        6.0
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Deer": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1412,
+      "size": [
+        3.95,
+        7.78,
+        9.65
+      ],
+      "islands": 29
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Hare": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 788,
+      "size": [
+        1.5,
+        2.66,
+        3.17
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Bird": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 600,
+      "size": [
+        0.73,
+        1.58,
+        1.0
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Wolf": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2820,
+      "size": [
+        2.61,
+        9.82,
+        5.59
+      ],
+      "islands": 33
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "WolfLeader": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2820,
+      "size": [
+        3.52,
+        13.26,
+        7.55
+      ],
+      "islands": 33
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

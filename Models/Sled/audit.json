@@ -1,0 +1,1344 @@
+{
+  "Sled": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Sled_Steel и Sled_Steel, плоскость d≈3.00",
+        "накладка граней (мерцание): Sled_Steel и Sled_Steel, плоскость d≈3.00",
+        "накладка граней (мерцание): Sled_Steel и Sled_Steel, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 6064,
+      "size": [
+        6.24,
+        26.55,
+        5.45
+      ],
+      "islands": 71
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SledRunners": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SledRunners_Steel и SledRunners_Steel, плоскость d≈3.16",
+        "накладка граней (мерцание): SledRunners_Steel и SledRunners_Steel, плоскость d≈3.16",
+        "накладка граней (мерцание): SledRunners_Steel и SledRunners_Steel, плоскость d≈3.16",
+        "…и ещё накладок: 17"
+      ],
+      "tris": 3440,
+      "size": [
+        6.54,
+        26.76,
+        4.55
+      ],
+      "islands": 32
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SledShield": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SledShield_Iron и SledShield_Iron, плоскость d≈3.60",
+        "накладка граней (мерцание): SledShield_Iron и SledShield_Iron, плоскость d≈-0.32",
+        "накладка граней (мерцание): SledShield_Steel и SledShield_Steel, плоскость d≈3.80",
+        "…и ещё накладок: 3"
+      ],
+      "tris": 2340,
+      "size": [
+        7.38,
+        17.5,
+        3.7
+      ],
+      "islands": 29
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SledTrunk": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1736,
+      "size": [
+        6.47,
+        5.47,
+        2.7
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SledLantern": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 728,
+      "size": [
+        7.77,
+        7.32,
+        2.26
+      ],
+      "islands": 26
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SledStove": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SledStove_Iron и SledStove_Iron, плоскость d≈1.40",
+        "накладка граней (мерцание): SledStove_Iron и SledStove_Iron, плоскость d≈-1.20",
+        "накладка граней (мерцание): SledStove_Iron и SledStove_Iron, плоскость d≈-1.20",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 1216,
+      "size": [
+        3.2,
+        3.32,
+        7.45
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SledSteering": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1412,
+      "size": [
+        6.1,
+        21.1,
+        5.85
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SledBroken": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SledBroken_Steel и SledBroken_Steel, плоскость d≈3.00",
+        "накладка граней (мерцание): SledBroken_Steel и SledBroken_Steel, плоскость d≈3.00",
+        "накладка граней (мерцание): SledBroken_Steel и SledBroken_Steel, плоскость d≈3.00",
+        "…и ещё накладок: 10"
+      ],
+      "tris": 4564,
+      "size": [
+        14.25,
+        29.69,
+        4.96
+      ],
+      "islands": 51
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighClassic": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighClassic_ClassicMetal и SleighClassic_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighClassic_ClassicMetal и SleighClassic_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighClassic_ClassicMetal и SleighClassic_ClassicMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 2800,
+      "size": [
+        6.24,
+        26.55,
+        5.45
+      ],
+      "islands": 71
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighCandy": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighCandy_CandyMetal и SleighCandy_CandyMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighCandy_CandyMetal и SleighCandy_CandyMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighCandy_CandyMetal и SleighCandy_CandyMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 3152,
+      "size": [
+        6.3,
+        26.55,
+        5.45
+      ],
+      "islands": 91
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighPine": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighPine_PineMetal и SleighPine_PineMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighPine_PineMetal и SleighPine_PineMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighPine_PineMetal и SleighPine_PineMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 3184,
+      "size": [
+        6.24,
+        26.55,
+        5.45
+      ],
+      "islands": 75
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighIce": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighIce_IceMetal и SleighIce_IceMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighIce_IceMetal и SleighIce_IceMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighIce_IceMetal и SleighIce_IceMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 3068,
+      "size": [
+        6.24,
+        26.55,
+        5.45
+      ],
+      "islands": 87
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighGinger": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighGinger_GingerMetal и SleighGinger_GingerMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighGinger_GingerMetal и SleighGinger_GingerMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighGinger_GingerMetal и SleighGinger_GingerMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 4548,
+      "size": [
+        6.4,
+        26.55,
+        5.45
+      ],
+      "islands": 97
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighMidnight": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighMidnight_MidnightMetal и SleighMidnight_MidnightMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighMidnight_MidnightMetal и SleighMidnight_MidnightMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighMidnight_MidnightMetal и SleighMidnight_MidnightMetal, плоскость d≈3.00",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 2832,
+      "size": [
+        6.24,
+        26.55,
+        5.45
+      ],
+      "islands": 74
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighGold": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighGold_GoldMetal и SleighGold_GoldMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighGold_GoldMetal и SleighGold_GoldMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighGold_GoldMetal и SleighGold_GoldMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 3284,
+      "size": [
+        6.48,
+        26.55,
+        5.45
+      ],
+      "islands": 78
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighAurora": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighAurora_AuroraMetal и SleighAurora_AuroraMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighAurora_AuroraMetal и SleighAurora_AuroraMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighAurora_AuroraMetal и SleighAurora_AuroraMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 2968,
+      "size": [
+        6.24,
+        26.55,
+        5.45
+      ],
+      "islands": 74
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutClassic": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutClassic_ClassicMetal и ScoutClassic_ClassicMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutClassic_ClassicMetal и ScoutClassic_ClassicMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutClassic_ClassicMetal и ScoutClassic_ClassicMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 1952,
+      "size": [
+        4.34,
+        14.47,
+        4.68
+      ],
+      "islands": 53
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutCandy": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutCandy_CandyMetal и ScoutCandy_CandyMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutCandy_CandyMetal и ScoutCandy_CandyMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutCandy_CandyMetal и ScoutCandy_CandyMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 2208,
+      "size": [
+        4.34,
+        14.47,
+        4.68
+      ],
+      "islands": 65
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutPine": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutPine_PineMetal и ScoutPine_PineMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutPine_PineMetal и ScoutPine_PineMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutPine_PineMetal и ScoutPine_PineMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 2336,
+      "size": [
+        4.34,
+        14.47,
+        4.68
+      ],
+      "islands": 57
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutIce": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutIce_IceMetal и ScoutIce_IceMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutIce_IceMetal и ScoutIce_IceMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutIce_IceMetal и ScoutIce_IceMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 2092,
+      "size": [
+        4.34,
+        14.47,
+        4.68
+      ],
+      "islands": 61
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutGinger": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutGinger_GingerMetal и ScoutGinger_GingerMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutGinger_GingerMetal и ScoutGinger_GingerMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutGinger_GingerMetal и ScoutGinger_GingerMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 3060,
+      "size": [
+        4.34,
+        14.47,
+        4.68
+      ],
+      "islands": 69
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutMidnight": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutMidnight_MidnightMetal и ScoutMidnight_MidnightMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutMidnight_MidnightMetal и ScoutMidnight_MidnightMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutMidnight_MidnightMetal и ScoutMidnight_MidnightMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 23"
+      ],
+      "tris": 1984,
+      "size": [
+        4.34,
+        14.47,
+        4.68
+      ],
+      "islands": 56
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutGold": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutGold_GoldMetal и ScoutGold_GoldMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutGold_GoldMetal и ScoutGold_GoldMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutGold_GoldMetal и ScoutGold_GoldMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 2436,
+      "size": [
+        4.38,
+        14.47,
+        4.68
+      ],
+      "islands": 60
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ScoutAurora": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): ScoutAurora_AuroraMetal и ScoutAurora_AuroraMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutAurora_AuroraMetal и ScoutAurora_AuroraMetal, плоскость d≈-1.60",
+        "накладка граней (мерцание): ScoutAurora_AuroraMetal и ScoutAurora_AuroraMetal, плоскость d≈-1.60",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 2120,
+      "size": [
+        4.34,
+        14.47,
+        4.68
+      ],
+      "islands": 56
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerClassic": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerClassic_ClassicMetal и HaulerClassic_ClassicMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerClassic_ClassicMetal и HaulerClassic_ClassicMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerClassic_ClassicMetal и HaulerClassic_ClassicMetal, плоскость d≈3.52",
+        "…и ещё накладок: 26"
+      ],
+      "tris": 3196,
+      "size": [
+        7.2,
+        29.11,
+        5.5
+      ],
+      "islands": 88
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerCandy": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerCandy_CandyMetal и HaulerCandy_CandyMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerCandy_CandyMetal и HaulerCandy_CandyMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerCandy_CandyMetal и HaulerCandy_CandyMetal, плоскость d≈3.52",
+        "…и ещё накладок: 26"
+      ],
+      "tris": 3428,
+      "size": [
+        7.2,
+        29.11,
+        5.5
+      ],
+      "islands": 98
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerPine": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerPine_PineMetal и HaulerPine_PineMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerPine_PineMetal и HaulerPine_PineMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerPine_PineMetal и HaulerPine_PineMetal, плоскость d≈3.52",
+        "…и ещё накладок: 29"
+      ],
+      "tris": 3580,
+      "size": [
+        7.2,
+        29.11,
+        5.5
+      ],
+      "islands": 92
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerIce": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerIce_IceMetal и HaulerIce_IceMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerIce_IceMetal и HaulerIce_IceMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerIce_IceMetal и HaulerIce_IceMetal, плоскость d≈3.52",
+        "…и ещё накладок: 25"
+      ],
+      "tris": 3336,
+      "size": [
+        7.2,
+        29.11,
+        5.5
+      ],
+      "islands": 96
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerGinger": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerGinger_GingerMetal и HaulerGinger_GingerMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerGinger_GingerMetal и HaulerGinger_GingerMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerGinger_GingerMetal и HaulerGinger_GingerMetal, плоскость d≈3.52",
+        "…и ещё накладок: 25"
+      ],
+      "tris": 4176,
+      "size": [
+        7.3,
+        29.11,
+        5.5
+      ],
+      "islands": 102
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerMidnight": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerMidnight_MidnightMetal и HaulerMidnight_MidnightMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerMidnight_MidnightMetal и HaulerMidnight_MidnightMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerMidnight_MidnightMetal и HaulerMidnight_MidnightMetal, плоскость d≈3.52",
+        "…и ещё накладок: 26"
+      ],
+      "tris": 3228,
+      "size": [
+        7.2,
+        29.11,
+        5.5
+      ],
+      "islands": 91
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerGold": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerGold_GoldMetal и HaulerGold_GoldMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerGold_GoldMetal и HaulerGold_GoldMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerGold_GoldMetal и HaulerGold_GoldMetal, плоскость d≈3.52",
+        "…и ещё накладок: 26"
+      ],
+      "tris": 3680,
+      "size": [
+        7.38,
+        29.11,
+        5.5
+      ],
+      "islands": 95
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HaulerAurora": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HaulerAurora_AuroraMetal и HaulerAurora_AuroraMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerAurora_AuroraMetal и HaulerAurora_AuroraMetal, плоскость d≈3.52",
+        "накладка граней (мерцание): HaulerAurora_AuroraMetal и HaulerAurora_AuroraMetal, плоскость d≈3.52",
+        "…и ещё накладок: 25"
+      ],
+      "tris": 3364,
+      "size": [
+        7.2,
+        29.11,
+        5.5
+      ],
+      "islands": 91
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerClassic": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerClassic_ClassicBody и BreakerClassic_ClassicBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerClassic_ClassicBody и BreakerClassic_ClassicBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerClassic_ClassicBody и BreakerClassic_ClassicBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 3932,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 86
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerCandy": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerCandy_CandyBody и BreakerCandy_CandyBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerCandy_CandyBody и BreakerCandy_CandyBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerCandy_CandyBody и BreakerCandy_CandyBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 4284,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 106
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerPine": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerPine_PineBody и BreakerPine_PineBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerPine_PineBody и BreakerPine_PineBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerPine_PineBody и BreakerPine_PineBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 4316,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 90
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerIce": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerIce_IceBody и BreakerIce_IceBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerIce_IceBody и BreakerIce_IceBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerIce_IceBody и BreakerIce_IceBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 4200,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 102
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerGinger": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerGinger_GingerBody и BreakerGinger_GingerBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerGinger_GingerBody и BreakerGinger_GingerBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerGinger_GingerBody и BreakerGinger_GingerBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 5680,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 112
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerMidnight": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerMidnight_MidnightBody и BreakerMidnight_MidnightBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerMidnight_MidnightBody и BreakerMidnight_MidnightBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerMidnight_MidnightBody и BreakerMidnight_MidnightBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 3964,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 89
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerGold": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerGold_GoldBody и BreakerGold_GoldBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerGold_GoldBody и BreakerGold_GoldBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerGold_GoldBody и BreakerGold_GoldBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 4416,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 93
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BreakerAurora": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): BreakerAurora_AuroraBody и BreakerAurora_AuroraBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerAurora_AuroraBody и BreakerAurora_AuroraBody, плоскость d≈3.20",
+        "накладка граней (мерцание): BreakerAurora_AuroraBody и BreakerAurora_AuroraBody, плоскость d≈3.20",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 4100,
+      "size": [
+        7.79,
+        27.68,
+        5.65
+      ],
+      "islands": 89
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighBroken": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighBroken_ClassicMetal и SleighBroken_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighBroken_ClassicMetal и SleighBroken_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighBroken_ClassicMetal и SleighBroken_ClassicMetal, плоскость d≈3.00",
+        "…и ещё накладок: 10"
+      ],
+      "tris": 2132,
+      "size": [
+        14.25,
+        29.69,
+        4.95
+      ],
+      "islands": 51
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartPlow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartPlow_ClassicFrame и PartPlow_ClassicFrame, плоскость d≈3.60",
+        "накладка граней (мерцание): PartPlow_ClassicFrame и PartPlow_ClassicFrame, плоскость d≈-0.32",
+        "накладка граней (мерцание): PartPlow_ClassicMetal и PartPlow_ClassicMetal, плоскость d≈3.80",
+        "…и ещё накладок: 3"
+      ],
+      "tris": 1164,
+      "size": [
+        7.37,
+        5.71,
+        3.7
+      ],
+      "islands": 21
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartWolfGuard": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartWolfGuard_ClassicFrame и PartWolfGuard_ClassicFrame, плоскость d≈3.04",
+        "накладка граней (мерцание): PartWolfGuard_ClassicFrame и PartWolfGuard_ClassicFrame, плоскость d≈3.04",
+        "накладка граней (мерцание): PartWolfGuard_ClassicFrame и PartWolfGuard_ClassicFrame, плоскость d≈-2.88",
+        "…и ещё накладок: 5"
+      ],
+      "tris": 1024,
+      "size": [
+        7.35,
+        13.9,
+        2.3
+      ],
+      "islands": 48
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartCanopy": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartCanopy_Canvas и PartCanopy_Canvas, плоскость d≈8.76",
+        "накладка граней (мерцание): PartCanopy_Canvas и PartCanopy_Canvas, плоскость d≈5.04"
+      ],
+      "tris": 292,
+      "size": [
+        6.11,
+        14.0,
+        5.62
+      ],
+      "islands": 11
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartLanterns": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 624,
+      "size": [
+        7.77,
+        17.44,
+        3.21
+      ],
+      "islands": 32
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartStove": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈-1.20",
+        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈1.40",
+        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈1.40",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 688,
+      "size": [
+        3.2,
+        3.31,
+        7.45
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartTrailer": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1148,
+      "size": [
+        5.76,
+        12.82,
+        3.55
+      ],
+      "islands": 27
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartSail": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartSail_Canvas и PartSail_ClassicBody, плоскость d≈0.04",
+        "накладка граней (мерцание): PartSail_Canvas и PartSail_ClassicBody, плоскость d≈0.04",
+        "накладка граней (мерцание): PartSail_Canvas и PartSail_ClassicBody, плоскость d≈0.04",
+        "…и ещё накладок: 9"
+      ],
+      "tris": 192,
+      "size": [
+        5.69,
+        7.25,
+        9.31
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartEngine": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈-13.16",
+        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈-13.16",
+        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈-13.16",
+        "…и ещё накладок: 3"
+      ],
+      "tris": 952,
+      "size": [
+        6.0,
+        4.2,
+        6.05
+      ],
+      "islands": 23
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartTracks": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1456,
+      "size": [
+        8.94,
+        21.5,
+        2.0
+      ],
+      "islands": 66
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighKitA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighKitA_ClassicMetal и SleighKitA_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighKitA_ClassicMetal и SleighKitA_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighKitA_ClassicMetal и SleighKitA_ClassicMetal, плоскость d≈3.00",
+        "…и ещё накладок: 53"
+      ],
+      "tris": 7308,
+      "size": [
+        7.37,
+        40.7,
+        11.31
+      ],
+      "islands": 204
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighKitB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighKitB_ClassicBody и SleighKitB_ClassicBody, плоскость d≈-2.00",
+        "накладка граней (мерцание): SleighKitB_ClassicBody и SleighKitB_ClassicBody, плоскость d≈-2.00",
+        "накладка граней (мерцание): SleighKitB_ClassicTrim и SleighKitB_ClassicTrim, плоскость d≈3.12",
+        "…и ещё накладок: 11"
+      ],
+      "tris": 4588,
+      "size": [
+        8.94,
+        23.77,
+        8.0
+      ],
+      "islands": 163
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartReindeer": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 708,
+      "size": [
+        5.7,
+        19.8,
+        3.51
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartBoiler": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartBoiler_Wood и PartBoiler_Wood, плоскость d≈11.20",
+        "накладка граней (мерцание): PartBoiler_Wood и PartBoiler_Wood, плоскость d≈-9.60"
+      ],
+      "tris": 932,
+      "size": [
+        3.5,
+        7.83,
+        7.93
+      ],
+      "islands": 33
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartEMotor": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 872,
+      "size": [
+        4.85,
+        7.63,
+        4.76
+      ],
+      "islands": 35
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartRockets": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartRockets_ClassicBody и PartRockets_ClassicTrim, плоскость d≈5.68",
+        "накладка граней (мерцание): PartRockets_ClassicBody и PartRockets_ClassicTrim, плоскость d≈5.68",
+        "накладка граней (мерцание): PartRockets_ClassicBody и PartRockets_ClassicTrim, плоскость d≈2.08",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 772,
+      "size": [
+        4.7,
+        4.44,
+        2.6
+      ],
+      "islands": 30
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartRunnersSteel": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartRunnersSteel_ClassicMetal и PartRunnersSteel_ClassicMetal, плоскость d≈-2.08",
+        "накладка граней (мерцание): PartRunnersSteel_ClassicMetal и PartRunnersSteel_ClassicMetal, плоскость d≈-2.08",
+        "накладка граней (мерцание): PartRunnersSteel_ClassicMetal и PartRunnersSteel_ClassicMetal, плоскость d≈-2.08",
+        "…и ещё накладок: 17"
+      ],
+      "tris": 1372,
+      "size": [
+        6.46,
+        26.76,
+        4.75
+      ],
+      "islands": 29
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartSkis": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartSkis_LightWood и PartSkis_LightWood, плоскость d≈-1.64",
+        "накладка граней (мерцание): PartSkis_LightWood и PartSkis_LightWood, плоскость d≈3.56",
+        "накладка граней (мерцание): PartSkis_LightWood и PartSkis_LightWood, плоскость d≈3.56",
+        "…и ещё накладок: 9"
+      ],
+      "tris": 668,
+      "size": [
+        7.1,
+        24.54,
+        2.3
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartSpikes": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartSpikes_ClassicMetal и PartSpikes_ClassicMetal, плоскость d≈-2.20",
+        "накладка граней (мерцание): PartSpikes_ClassicMetal и PartSpikes_ClassicMetal, плоскость d≈-2.20",
+        "накладка граней (мерцание): PartSpikes_ClassicMetal и PartSpikes_ClassicMetal, плоскость d≈-2.20",
+        "…и ещё накладок: 17"
+      ],
+      "tris": 1708,
+      "size": [
+        6.71,
+        27.75,
+        4.32
+      ],
+      "islands": 57
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartHover": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈-1.08",
+        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈-1.08",
+        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈-1.08",
+        "…и ещё накладок: 6"
+      ],
+      "tris": 576,
+      "size": [
+        7.56,
+        24.56,
+        1.45
+      ],
+      "islands": 15
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighKitC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighKitC_ClassicBody и SleighKitC_ClassicBody, плоскость d≈-2.00",
+        "накладка граней (мерцание): SleighKitC_ClassicBody и SleighKitC_ClassicBody, плоскость d≈-2.00",
+        "накладка граней (мерцание): SleighKitC_ClassicBody и SleighKitC_ClassicFrame, плоскость d≈-0.28",
+        "…и ещё накладок: 15"
+      ],
+      "tris": 3156,
+      "size": [
+        7.1,
+        29.17,
+        7.98
+      ],
+      "islands": 92
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighKitD": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicBody, плоскость d≈-2.00",
+        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicBody, плоскость d≈-2.00",
+        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicTrim, плоскость d≈5.68",
+        "…и ещё накладок: 34"
+      ],
+      "tris": 2904,
+      "size": [
+        7.56,
+        24.56,
+        5.38
+      ],
+      "islands": 87
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SleighKitE": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SleighKitE_ClassicMetal и SleighKitE_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighKitE_ClassicMetal и SleighKitE_ClassicMetal, плоскость d≈3.00",
+        "накладка граней (мерцание): SleighKitE_ClassicMetal и SleighKitE_ClassicMetal, плоскость d≈3.00",
+        "…и ещё накладок: 21"
+      ],
+      "tris": 4844,
+      "size": [
+        6.71,
+        41.83,
+        5.45
+      ],
+      "islands": 148
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

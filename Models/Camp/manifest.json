@@ -1,0 +1,317 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "CampCabin": {
+      "tris": 3572,
+      "size_studs": [
+        21.0,
+        18.0,
+        17
+      ],
+      "note": "Домик лагеря 18x14 (как нынешний), окна и фонарь — Neon.",
+      "parts": {
+        "CampCabin_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "CampCabin_SignBoard": {
+          "color": "#784E2E",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "CampCabin_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "CampCabin_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "CampCabin_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "CampCabin_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "CampCabin_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "CampCabin_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "CampCabin_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "CampCabin_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "CampCabin_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        }
+      }
+    },
+    "CampFire": {
+      "tris": 1064,
+      "size_studs": [
+        8,
+        8,
+        2.8
+      ],
+      "note": "Огонь не моделируется: на CampFire_Ember ставим Fire + PointLight (как сейчас).",
+      "parts": {
+        "CampFire_Ash": {
+          "color": "#3A3632",
+          "material": "Slate"
+        },
+        "CampFire_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "CampFire_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "CampFire_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        }
+      }
+    },
+    "CampBench": {
+      "tris": 560,
+      "size_studs": [
+        8.0,
+        1.6,
+        2.6
+      ],
+      "note": "Скамейка 8 studs, сиденье на высоте ~2.4 (можно поставить Seat).",
+      "parts": {
+        "CampBench_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "CampBench_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "CampBench_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Workbench": {
+      "tris": 2148,
+      "size_studs": [
+        10.0,
+        5.0,
+        7.7
+      ],
+      "note": "Верстак: столешница CampWorkbench на высоте 3.5 (тег Workbench ставим на деталь Workbench_DarkWood).",
+      "parts": {
+        "Workbench_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Workbench_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Workbench_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Workbench_SignBoard": {
+          "color": "#784E2E",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Workbench_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Workbench_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Workbench_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "CampSign": {
+      "tris": 840,
+      "size_studs": [
+        25,
+        2,
+        10.5
+      ],
+      "note": "Доска 24x6 как нынешняя; SurfaceGui с текстом на CampSign_SignBoard, лицом в -Y.",
+      "parts": {
+        "CampSign_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "CampSign_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "CampSign_SignBoard": {
+          "color": "#784E2E",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        }
+      }
+    },
+    "Tent": {
+      "tris": 582,
+      "size_studs": [
+        14.0,
+        8.2,
+        6.2
+      ],
+      "note": "Палатка-домик, вход с торца -X.",
+      "parts": {
+        "Tent_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "Tent_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Tent_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Tent_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Tent_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "Woodpile": {
+      "tris": 1660,
+      "size_studs": [
+        8.8,
+        4.6,
+        6.3
+      ],
+      "note": "Поленница под навесом.",
+      "parts": {
+        "Woodpile_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Woodpile_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Woodpile_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "LampPost": {
+      "tris": 588,
+      "size_studs": [
+        3,
+        1.6,
+        10.6
+      ],
+      "note": "Фонарь: на LampPost_Window ставим PointLight.",
+      "parts": {
+        "LampPost_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "LampPost_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "LampPost_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "LampPost_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "LampPost_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    }
+  }
+}

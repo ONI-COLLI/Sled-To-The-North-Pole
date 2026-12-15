@@ -1,0 +1,415 @@
+{
+  "PineS": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 444,
+      "size": [
+        9.35,
+        9.15,
+        15.25
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PineM": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 528,
+      "size": [
+        13.88,
+        13.11,
+        22.29
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PineL": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 612,
+      "size": [
+        16.11,
+        16.62,
+        30.36
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PineRock": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.4 studs, в плане 4.5"
+      ],
+      "tris": 752,
+      "size": [
+        9.88,
+        8.41,
+        3.37
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SpruceA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): SpruceA_Needles и SpruceA_Snow, плоскость d≈8.60"
+      ],
+      "tris": 876,
+      "size": [
+        17.25,
+        17.44,
+        40.34
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SpruceB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 972,
+      "size": [
+        19.4,
+        19.32,
+        46.39
+      ],
+      "islands": 20
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SpruceC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 612,
+      "size": [
+        18.41,
+        20.38,
+        34.36
+      ],
+      "islands": 16
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceBlockA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по X: 6.6 studs, в плане 10.0"
+      ],
+      "tris": 120,
+      "size": [
+        6.57,
+        7.0,
+        3.93
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceBlockB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 20,
+      "size": [
+        4.91,
+        4.71,
+        6.5
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PressureRidge": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 4616,
+      "size": [
+        31.14,
+        7.5,
+        7.55
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BareTree": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 740,
+      "size": [
+        10.87,
+        11.01,
+        18.57
+      ],
+      "islands": 24
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PillarA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PillarA_Rock и PillarA_Snow, плоскость d≈20.36",
+        "накладка граней (мерцание): PillarA_Rock и PillarA_Snow, плоскость d≈23.28",
+        "накладка граней (мерцание): PillarA_Rock и PillarA_Snow, плоскость d≈26.48",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 2544,
+      "size": [
+        15.24,
+        15.14,
+        30.83
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PillarB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈18.08",
+        "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈18.04",
+        "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈26.48",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 2880,
+      "size": [
+        18.34,
+        18.01,
+        41.05
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PillarC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1328,
+      "size": [
+        21.49,
+        21.0,
+        22.64
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PillarD": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈15.16",
+        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈23.84",
+        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈24.08"
+      ],
+      "tris": 3708,
+      "size": [
+        12.24,
+        12.04,
+        35.8
+      ],
+      "islands": 25
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CanyonWall": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 11.2 studs, в плане 16.0"
+      ],
+      "tris": 1680,
+      "size": [
+        80.08,
+        11.19,
+        41.72
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PassBoulderA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 700,
+      "size": [
+        16.05,
+        14.4,
+        9.07
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PassBoulderB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 632,
+      "size": [
+        12.07,
+        11.26,
+        7.33
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RockLedge": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2656,
+      "size": [
+        25.67,
+        18.0,
+        9.61
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Bush": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 712,
+      "size": [
+        4.93,
+        3.91,
+        2.65
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Stump": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 408,
+      "size": [
+        4.78,
+        4.61,
+        2.53
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SnowdriftLong": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 320,
+      "size": [
+        24.0,
+        8.0,
+        3.42
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IcicleRow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 488,
+      "size": [
+        8.04,
+        1.4,
+        3.14
+      ],
+      "islands": 16
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

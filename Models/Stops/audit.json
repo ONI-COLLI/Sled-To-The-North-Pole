@@ -1,0 +1,83 @@
+{
+  "StopHut": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): StopHut_DarkWood и StopHut_DarkWood, плоскость d≈10.00",
+        "накладка граней (мерцание): StopHut_DarkWood и StopHut_DarkWood, плоскость d≈10.00",
+        "накладка граней (мерцание): StopHut_SignBoard и StopHut_Wood, плоскость d≈-0.60",
+        "…и ещё накладок: 13"
+      ],
+      "tris": 3052,
+      "size": [
+        20.4,
+        19.33,
+        14.97
+      ],
+      "islands": 27
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "AbandonedTruck": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по X: 11.6 studs, в плане 8.4"
+      ],
+      "tris": 4346,
+      "size": [
+        11.64,
+        21.8,
+        10.13
+      ],
+      "islands": 51
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FireBarrel": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 964,
+      "size": [
+        3.28,
+        3.23,
+        4.45
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LootSign": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): LootSign_DarkWood и LootSign_DarkWood, плоскость d≈6.32",
+        "накладка граней (мерцание): LootSign_DarkWood и LootSign_DarkWood, плоскость d≈6.32",
+        "накладка граней (мерцание): LootSign_DarkWood и LootSign_DarkWood, плоскость d≈6.32",
+        "…и ещё накладок: 5",
+        "размер по Y: 2.2 studs, в плане 1.0"
+      ],
+      "tris": 1124,
+      "size": [
+        12.8,
+        2.18,
+        11.06
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

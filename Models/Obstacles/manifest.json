@@ -1,0 +1,238 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "LogBarricade": {
+      "tris": 1956,
+      "size_studs": [
+        27,
+        9,
+        6
+      ],
+      "note": "Завал 26 studs поперёк дороги (вдоль X). Рубится топором; столкновение — Box.",
+      "parts": {
+        "LogBarricade_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "LogBarricade_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "LogBarricade_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "LogBarricade_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "LogBarricade_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BoulderA": {
+      "tris": 700,
+      "size_studs": [
+        10.6,
+        8.8,
+        6.5
+      ],
+      "note": "Валун круглый ~9 studs. Ломается киркой; столкновение — Hull.",
+      "parts": {
+        "BoulderA_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "BoulderA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BoulderB": {
+      "tris": 560,
+      "size_studs": [
+        12.3,
+        6.3,
+        4.3
+      ],
+      "note": "Валун вытянутый ~10x6.",
+      "parts": {
+        "BoulderB_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "BoulderB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BoulderC": {
+      "tris": 548,
+      "size_studs": [
+        10.8,
+        9.9,
+        10.9
+      ],
+      "note": "Валун высокий ~11 studs.",
+      "parts": {
+        "BoulderC_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "BoulderC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SnowRamp": {
+      "tris": 516,
+      "size_studs": [
+        27.0,
+        30.0,
+        14.0
+      ],
+      "note": "Трамплин 24x30, кромка 8 studs, разгон в +Y. Столкновение — Hull/PreciseConvexDecomposition.",
+      "parts": {
+        "SnowRamp_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "SnowRamp_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SnowRamp_SignBoard": {
+          "color": "#784E2E",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SnowRamp_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SnowRamp_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "SnowRamp_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Bridge": {
+      "tris": 9148,
+      "size_studs": [
+        58.0,
+        82.0,
+        8.6
+      ],
+      "note": "Мост 56x80 (дорога вдоль Y), настил на z=0. Перила 5 studs — CanCollide; настил — Box.",
+      "parts": {
+        "Bridge_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Bridge_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Bridge_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Bridge_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Bridge_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "FallenTree": {
+      "tris": 3092,
+      "size_studs": [
+        64.0,
+        12,
+        7
+      ],
+      "note": "Ель 58 studs поперёк дороги (вдоль X). Рубится топором; столкновение — Box по стволу.",
+      "parts": {
+        "FallenTree_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FallenTree_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "FallenTree_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "FallenTree_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FallenTree_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    }
+  }
+}
