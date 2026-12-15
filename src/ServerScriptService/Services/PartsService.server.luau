@@ -101,6 +101,7 @@ local function installPart(p: Player, m: Model)
 	end
 	if carried[p] == m then
 		carried[p] = nil
+		p:SetAttribute("Dragging", nil)
 	end
 	loose[m] = nil
 	m:Destroy()
@@ -130,6 +131,7 @@ end
 local function dropCarried(p: Player)
 	local m = carried[p]
 	carried[p] = nil
+	p:SetAttribute("Dragging", nil)
 	if not m or not m.Parent then return end
 	local root = rootOf(p)
 	local pos = if root then root.Position else Vector3.zero
@@ -160,11 +162,14 @@ local function takePart(p: Player, m: Model)
 	setPrompts(m, false, false)
 	local ip, sled = installPrompts[m], RunState.sled()
 	if ip and sled and sled.PrimaryPart then ip.Parent = sled.PrimaryPart end
+	local pid = m:GetAttribute("PartId") :: string?
+	local heavy = pid ~= nil and (L.Heavy :: {[string]: boolean})[pid] == true
+	p:SetAttribute("Dragging", heavy or nil)
 	local parts = allParts(m)
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
 	end
-	m:PivotTo(root.CFrame * CFrame.new(L.CarryOffset))
+	m:PivotTo(root.CFrame * CFrame.new(if heavy then L.DragOffset else L.CarryOffset))
 	for _, d in parts do
 		local w = Instance.new("WeldConstraint")
 		w.Name = "CarryWeld"; w.Part0 = root; w.Part1 = d; w.Parent = d
@@ -213,7 +218,12 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 		local ip = installPrompts[m]
 		installPrompts[m] = nil
 		if ip then ip:Destroy() end
-		for p, cm in carried do if cm == m then carried[p] = nil end end
+		for p, cm in carried do
+			if cm == m then
+				carried[p] = nil
+				p:SetAttribute("Dragging", nil)
+			end
+		end
 	end)
 	return m
 end

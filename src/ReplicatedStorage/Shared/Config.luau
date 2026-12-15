@@ -255,6 +255,9 @@ Wolves = {
 		TakeRange = 14,
 		InstallRange = 15,
 		CarryOffset = Vector3.new(0, 2.5, 3.5),
+		DragOffset = Vector3.new(0, 1.2, 3.5),
+		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true },
+		DragSpeedMul = 0.55,
 		CrashMinImpact = 45,
 	},
 }
