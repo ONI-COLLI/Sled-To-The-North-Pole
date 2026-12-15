@@ -20,6 +20,7 @@ local StartArea = Track:WaitForChild("StartArea")
 local template = ServerStorage:WaitForChild("SledTemplate") :: Model
 local sledStart = (StartArea:WaitForChild("SledStart") :: BasePart).CFrame
 local START = Vector3.new(0, 1500, 0)
+require(ServerStorage.Dress).lobby(CFrame.new(START), StartArea)
 -- дорога идёт по огромному кольцу (длина ~75 км) и постоянно спускается: координаты не уходят далеко от центра
 local RING = 12000
 local CENTER = START + Vector3.new(RING, 0, 0)

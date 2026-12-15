@@ -4,6 +4,7 @@
 -- Каждый следующий участок строится в другом месте мира с высоты 1500: сани переносятся туда из лагеря.
 local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Dress = require(script.Parent.Dress)
 
 local TrackGen = {}
 
@@ -52,6 +53,12 @@ local DARKWOOD = Color3.fromRGB(70, 48, 32)
 local RUST = Color3.fromRGB(140, 70, 40)
 local METAL = Color3.fromRGB(70, 78, 88)
 local GREENS = {Color3.fromRGB(31, 107, 74), Color3.fromRGB(39, 128, 90), Color3.fromRGB(24, 92, 66)}
+local TALL = {"SpruceA", "SpruceB", "SpruceC"}
+local ROCKS = {"PineRock", "BoulderA", "BoulderB"}
+local BOULDERS = {"BoulderA", "BoulderB", "BoulderC"}
+local PILLARS = {"PillarA", "PillarB", "PillarC", "PillarD"}
+local EXTRA = {"Bush", "Bush", "Stump", "SnowdriftA", "SnowdriftB", "SnowdriftLong", "Deer", "Hare"}
+local EXTRA_ICE = {"BareTree", "BareTree", "PressureRidge", "SnowdriftLong", "IceBlockB"}
 local UPCYL = CFrame.Angles(0, 0, math.pi / 2)
 local BOUNCY = PhysicalProperties.new(0.9, 0.02, 0.35, 100, 1)
 
@@ -102,6 +109,11 @@ function TrackGen.new(seed: number)
 				CanQuery = collide}, m)
 			y += h * 0.9
 		end
+		local th2 = 15 * scale
+		local pick = if th2 > 36 then TALL[rng:NextInteger(1, 3)] elseif th2 > 26 then "PineL" elseif th2 > 18 then "PineM" else "PineS"
+		if Dress.put(pick, flatCF(base - Vector3.new(0, 1, 0), rng:NextNumber(0, 6.28)), m, th2 / Dress.H[pick]) then
+			if collide then Dress.hide(m) else Dress.strip(m) end
+		end
 		m.Parent = parent
 		return m
 	end
@@ -112,6 +124,7 @@ function TrackGen.new(seed: number)
 		local sz = Vector3.new(7, 5, 6) * scale
 		local r = part({Name = "Stone", Size = sz, CFrame = CFrame.new(base + Vector3.new(0, sz.Y * 0.3, 0)) * rot, Color = ROCK, Material = Enum.Material.Slate}, m)
 		part({Name = "Cap", Size = Vector3.new(sz.X * 0.8, 0.8, sz.Z * 0.8), CFrame = r.CFrame * CFrame.new(0, sz.Y / 2 + 0.2, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false, CanQuery = false}, m)
+		if Dress.put(ROCKS[rng:NextInteger(1, #ROCKS)], flatCF(base - Vector3.new(0, 0.4 * scale, 0), rng:NextNumber(0, 6.28)), m, sz.X * 1.25 / 10.5) then Dress.hide(m) end
 		m.Parent = parent
 		return m
 	end
@@ -119,6 +132,7 @@ function TrackGen.new(seed: number)
 	local function crate(parent: Instance, cf: CFrame, stage: number, stop: boolean)
 		local c = part({Name = "Crate", Size = Vector3.new(4.5, 4, 4.5), CFrame = cf * CFrame.new(0, 2, 0), Color = Color3.fromRGB(160, 110, 60), Material = Enum.Material.WoodPlanks}, parent)
 		part({Name = "CrateBand", Size = Vector3.new(4.6, 0.6, 4.6), CFrame = c.CFrame, Color = Color3.fromRGB(55, 71, 79), Material = Enum.Material.Metal, CanQuery = false}, c)
+		if Dress.put("LootCrate", cf, c, 1.15) then Dress.hide(c) end
 		c:SetAttribute("Stage", stage)
 		if stop then c:SetAttribute("StopCrate", true) end
 		tag(c, "LootCrate")
@@ -131,6 +145,7 @@ function TrackGen.new(seed: number)
 		local f = Instance.new("Fire"); f.Size = 4; f.Heat = 6; f.Parent = ember
 		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 18; l.Brightness = 2; l.Parent = ember
 		tag(ember, "Campfire")
+		if Dress.put("FireBarrel", cf, parent) then b.Transparency = 1; ember.Transparency = 1 end
 	end
 
 	-- стоянка за бортом. L: -Z смотрит на дорогу
@@ -156,6 +171,7 @@ function TrackGen.new(seed: number)
 		fireBarrel(m, L * CFrame.new(-4, 0.6, 3))
 		crate(m, L * CFrame.new(4.5, 0.6, 3.5), stage, true)
 		crate(m, L * CFrame.new(5, 0, -11) * CFrame.Angles(0, math.rad(20), 0), stage, true)
+		if Dress.put("StopHut", L, m) then Dress.hide(m, {"Floor", "Wall", "Roof", "RoofSnow", "Lamp"}) end
 	end
 	local function truck(m: Model, L: CFrame, stage: number)
 		local T = L * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(0, 0, math.rad(6)) * CFrame.new(0, -0.6, 0)
@@ -170,6 +186,7 @@ function TrackGen.new(seed: number)
 		crate(m, L * CFrame.new(-6, 0, -4), stage, true)
 		crate(m, L * CFrame.new(7, 0, -3) * CFrame.Angles(0, math.rad(-15), 0), stage, true)
 		crate(m, L * CFrame.new(0, 0, 7) * CFrame.Angles(0, math.rad(35), 0), stage, true)
+		if Dress.put("AbandonedTruck", T, m) then Dress.hide(m, {"Chassis", "Cargo", "CargoSnow", "Cab", "CabSnow", "Wheel"}) end
 	end
 
 	-- завал поперёк дороги с узким проездом сбоку. Ломается инструментом (CargoService)
@@ -184,8 +201,9 @@ function TrackGen.new(seed: number)
 			for i = 1, n do
 				local x = cx - span / 2 + (i - 0.5) * (span / n)
 				local s = rng:NextNumber(9, 12)
-				part({Name = "Boulder", Size = Vector3.new(s, s * 0.8, s * 0.9), CFrame = cf * CFrame.new(x, s * 0.3, rng:NextNumber(-2, 2)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.2, 0.2)),
+				local bx = part({Name = "Boulder", Size = Vector3.new(s, s * 0.8, s * 0.9), CFrame = cf * CFrame.new(x, s * 0.3, rng:NextNumber(-2, 2)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.2, 0.2)),
 					Color = Color3.fromRGB(105, 100, 98), Material = Enum.Material.Slate}, m)
+				if Dress.put(BOULDERS[rng:NextInteger(1, 3)], flatCF(bx.Position - Vector3.new(0, s * 0.3, 0), rng:NextNumber(0, 6.28)), m, s / 10.6) then bx.Transparency = 1 end
 			end
 		else
 			for i, h in {1.2, 1.2, 3.2} do
@@ -194,6 +212,7 @@ function TrackGen.new(seed: number)
 					Color = Color3.fromRGB(110, 72, 44), Material = Enum.Material.Wood}, m)
 			end
 			part({Name = "SnowCap", Size = Vector3.new(span, 0.6, 2.4), CFrame = cf * CFrame.new(cx, 4.6, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false}, m)
+			if Dress.put("FallenTree", cf * CFrame.new(cx, 0, 0) * CFrame.Angles(0, if g > 0 then 0 else math.pi, 0), m, span / 62) then Dress.hide(m) end
 		end
 		m:SetAttribute("Kind", kind)
 		m:SetAttribute("HP", if kind == "Boulder" then 5 else 4)
@@ -205,6 +224,7 @@ function TrackGen.new(seed: number)
 		t.Font = Enum.Font.FredokaOne; t.TextSize = 18; t.TextColor3 = Color3.new(1, 1, 1)
 		t.Text = if kind == "Boulder" then "⛏ break with Pickaxe" else "🪓 chop with Axe"; t.Parent = bb
 		local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.3, 0); uc.Parent = t
+		Dress.flatten(m)
 		tag(m, "Barrier")
 		m.Parent = parent
 	end
@@ -279,11 +299,17 @@ function TrackGen.new(seed: number)
 		local function decorAt(base: Vector3, env: Env)
 			local d = env.decor
 			local r = rng:NextNumber()
+			if d ~= "cliffs" and rng:NextNumber() < 0.14 then
+				local list = if d == "sparse" then EXTRA_ICE else EXTRA
+				Dress.put(list[rng:NextInteger(1, #list)], flatCF(base + Vector3.new(rng:NextNumber(-9, 9), -0.3, rng:NextNumber(-9, 9)), rng:NextNumber(0, 6.28)), Decor)
+			end
 			if d == "cliffs" then
 				if r < 0.5 then
 					local h = rng:NextNumber(30, 80)
-					part({Name = "CliffRock", Size = Vector3.new(rng:NextNumber(25, 45), h, rng:NextNumber(25, 45)), CFrame = CFrame.new(base + Vector3.new(0, h / 2 - 4, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0),
+					local cr = part({Name = "CliffRock", Size = Vector3.new(rng:NextNumber(25, 45), h, rng:NextNumber(25, 45)), CFrame = CFrame.new(base + Vector3.new(0, h / 2 - 4, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0),
 						Color = ROCK, Material = Enum.Material.Slate, CanQuery = false}, Decor)
+					local pn = PILLARS[rng:NextInteger(1, 4)]
+					if Dress.put(pn, flatCF(base - Vector3.new(0, 4, 0), rng:NextNumber(0, 6.28)), Decor, math.min(h / Dress.H[pn], 2.2)) then cr.Transparency = 1 end
 				end
 			elseif d == "rocks" then
 				if r < 0.6 then rock(base, rng:NextNumber(1.5, 3.2), Decor) elseif r < 0.85 then tree(base, rng:NextNumber(1, 1.8), false, Decor) end
@@ -291,8 +317,9 @@ function TrackGen.new(seed: number)
 				if r < 0.35 then tree(base, rng:NextNumber(1, 2), false, Decor)
 				elseif r < 0.6 then
 					local s = rng:NextNumber(4, 10)
-					part({Name = "IceChunk", Size = Vector3.new(s, s * 0.7, s * 1.2), CFrame = CFrame.new(base + Vector3.new(0, s * 0.2, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
+					local ic = part({Name = "IceChunk", Size = Vector3.new(s, s * 0.7, s * 1.2), CFrame = CFrame.new(base + Vector3.new(0, s * 0.2, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
 						Color = ICE, Material = Enum.Material.Glacier, Transparency = 0.15, CanQuery = false}, Decor)
+					if Dress.put(if s > 7 then "IceBlockA" else "IceBlockB", flatCF(base - Vector3.new(0, 0.5, 0), rng:NextNumber(0, 6.28)), Decor, s / 8) then ic.Transparency = 1 end
 				end
 			elseif d == "dense" then
 				if r < 0.95 then tree(base, rng:NextNumber(1.4, 2.8), false, Decor) else rock(base, rng:NextNumber(1, 2), Decor) end
@@ -475,6 +502,10 @@ function TrackGen.new(seed: number)
 			local sy = roadY + 4
 			part({Name = "SignPost", Size = Vector3.new(0.8, 8, 0.8), CFrame = CFrame.new(sb.X, sy + 3, sb.Z), Color = DARKWOOD, Material = Enum.Material.Wood, CanCollide = false}, m)
 			local board = part({Name = "Sign", Size = Vector3.new(12, 5, 0.4), CFrame = CFrame.lookAt(Vector3.new(sb.X, sy + 8.5, sb.Z), Vector3.new(sb.X, sy + 8.5, sb.Z) - fwd), Color = Color3.fromRGB(255, 193, 7), CanCollide = false}, m)
+			local lsp = Vector3.new(sb.X, sy + 0.5, sb.Z)
+			local lsm = Dress.put("LootSign", CFrame.lookAt(lsp, lsp - fwd), m)
+			local lsb = lsm and lsm:FindFirstChild("SignYellow")
+			if lsb and lsb:IsA("BasePart") then board.Transparency = 1; Dress.hide(m, {"SignPost"}); board = lsb end
 			signText(board, (if kind == "Cabin" then "⚙ LOOT + 🔥 FIRE\n" else "⚙ LOOT\n") .. (if side > 0 then "→" else "←"), Color3.fromRGB(30, 42, 56))
 			m.Parent = Stops
 		end
@@ -627,11 +658,15 @@ function TrackGen.new(seed: number)
 				part({Name = "Stone", Size = Vector3.new(2.2, 1.4, 2.2), CFrame = fireBase * CFrame.new(math.cos(a) * 4.2, 0.7, math.sin(a) * 4.2), Color = ROCK, Material = Enum.Material.Slate}, logs)
 			end
 			tag(ember, "Campfire")
+			if Dress.put("CampFire", fireBase, logs) then Dress.hide(logs) end
 			logs.Parent = campM
 			for _, off in {Vector3.new(0, 0, 11), Vector3.new(11, 0, 0), Vector3.new(-11, 0, 0)} do
 				part({Name = "Bench", Size = Vector3.new(8, 1.2, 2), CFrame = CFrame.lookAt((fireBase * CFrame.new(off)).Position + Vector3.new(0, 1, 0), fireBase.Position + Vector3.new(0, 1, 0)), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks}, campM)
 			end
-			local wbCF = c * CFrame.new(38, 0, 28)
+			for _, off in {Vector3.new(0, 0, 11), Vector3.new(11, 0, 0), Vector3.new(-11, 0, 0)} do
+				if Dress.put("CampBench", CFrame.lookAt((fireBase * CFrame.new(off)).Position, fireBase.Position), campM) then Dress.hide(campM, {"Bench"}) end
+			end
+			local wbCF = c * CFrame.new(38, 0, 28) * CFrame.Angles(0, math.pi / 2, 0)
 			local wb = Instance.new("Model"); wb.Name = "Workbench"
 			local top = part({Name = "Top", Size = Vector3.new(10, 1, 5), CFrame = wbCF * CFrame.new(0, 3.5, 0), Color = Color3.fromRGB(150, 104, 66), Material = Enum.Material.WoodPlanks}, wb)
 			for _, x in {-4.3, 4.3} do for _, z in {-1.8, 1.8} do
@@ -640,6 +675,7 @@ function TrackGen.new(seed: number)
 			part({Name = "Anvil", Size = Vector3.new(2.4, 1.4, 1.4), CFrame = wbCF * CFrame.new(-2, 4.7, 0), Color = Color3.fromRGB(55, 71, 79), Material = Enum.Material.Metal}, wb)
 			part({Name = "Wrench", Size = Vector3.new(3, 0.3, 0.6), CFrame = wbCF * CFrame.new(2.4, 4.15, 0.5), Color = Color3.fromRGB(255, 193, 7), Material = Enum.Material.Metal}, wb)
 			tag(top, "Workbench")
+			if Dress.put("Workbench", wbCF, wb) then Dress.hide(wb) end
 			wb.Parent = campM
 			local crateSpots = {Vector3.new(-45, 0, -40), Vector3.new(-60, 0, 10), Vector3.new(-40, 0, 55), Vector3.new(60, 0, 60), Vector3.new(65, 0, -50)}
 			local crateCount = math.max(D.CampCratesMin, #crateSpots - math.floor(diff * (#crateSpots - D.CampCratesMin) + 0.5))
@@ -648,7 +684,7 @@ function TrackGen.new(seed: number)
 				crate(campM, c * CFrame.new(off) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), stageIdx, false)
 			end
 			for _, off in {Vector3.new(-62, 0, -10), Vector3.new(-62, 0, 40)} do
-				local hc = c * CFrame.new(off)
+				local hc = c * CFrame.new(off) * CFrame.Angles(0, -math.pi / 2, 0)
 				local cab = Instance.new("Model"); cab.Name = "Cabin"
 				part({Name = "Walls", Size = Vector3.new(18, 10, 14), CFrame = hc * CFrame.new(0, 5, 0), Color = Color3.fromRGB(140, 90, 52), Material = Enum.Material.WoodPlanks}, cab)
 				part({Class = "WedgePart", Name = "RoofL", Size = Vector3.new(20, 5, 8), CFrame = hc * CFrame.new(0, 12.5, 3.6), Color = Color3.fromRGB(183, 36, 36)}, cab)
@@ -656,13 +692,18 @@ function TrackGen.new(seed: number)
 				part({Name = "RoofSnow", Size = Vector3.new(20.4, 0.8, 1.2), CFrame = hc * CFrame.new(0, 15.1, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false}, cab)
 				local win = part({Name = "Window", Size = Vector3.new(3, 3, 0.4), CFrame = hc * CFrame.new(4, 5.5, -7.1), Color = Color3.fromRGB(255, 214, 120), Material = Enum.Material.Neon}, cab)
 				local wl = Instance.new("PointLight"); wl.Color = Color3.fromRGB(255, 190, 100); wl.Range = 14; wl.Parent = win
+				if Dress.put("CampCabin", hc, cab) then Dress.hide(cab) end
 				cab.Parent = campM
 			end
 			local sign = part({Name = "Sign", Size = Vector3.new(24, 6, 1), CFrame = c * CFrame.new(-62, 9, 80), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CanCollide = false}, campM)
 			for _, x in {-10, 10} do part({Name = "SignPost", Size = Vector3.new(1, 9, 1), CFrame = c * CFrame.new(-62 + x, 4.5, 80), Color = Color3.fromRGB(96, 62, 38), Material = Enum.Material.Wood}, campM) end
+			local csm = Dress.put("CampSign", c * CFrame.new(-62, 0, 80), campM)
+			local csb = csm and csm:FindFirstChild("SignBoard")
+			if csb and csb:IsA("BasePart") then sign.Transparency = 1; Dress.hide(campM, {"SignPost"}); sign = csb end
 			for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do
 				signText(sign, ("CAMP %d\n%.1f km"):format(stageIdx, cur.dist / 1000), Color3.new(1, 1, 1), face)
 			end
+			Dress.campExtras(c, campM)
 			campM.Parent = folder
 		end
 
@@ -684,6 +725,12 @@ function TrackGen.new(seed: number)
 			end
 			local banner = part({Name = "Banner", Size = Vector3.new(84, 8, 1.5), CFrame = ac * CFrame.new(0, 31, 0), Color = Color3.fromRGB(229, 57, 53), CanCollide = false}, arch)
 			for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do signText(banner, "NORTH POLE", Color3.new(1, 1, 1), face) end
+			local nam = Dress.put("NorthPoleArch", ac, arch)
+			local nab = nam and nam:FindFirstChild("Board")
+			if nab and nab:IsA("BasePart") then
+				Dress.strip(arch)
+				for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do Dress.text(nab, "NORTH POLE", Color3.new(1, 1, 1), face) end
+			end
 			arch.Parent = folder
 			local poleCF = c * CFrame.new(-30, 0, 0)
 			for i = 0, 9 do
@@ -692,6 +739,8 @@ function TrackGen.new(seed: number)
 			end
 			local star = part({Name = "PoleStar", Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = poleCF * CFrame.new(0, 33, 0), Color = Color3.fromRGB(255, 214, 80), Material = Enum.Material.Neon}, Decor)
 			local sl = Instance.new("PointLight"); sl.Range = 40; sl.Brightness = 2; sl.Color = Color3.fromRGB(255, 220, 120); sl.Parent = star
+			if Dress.put("NorthPole", poleCF, Decor) then star.Transparency = 1; Dress.hide(Decor, {"NorthPole"}) end
+			Dress.put("SantaHouse", c * CFrame.new(-70, 0, -30) * CFrame.Angles(0, -math.pi / 2, 0), Decor, 1, 0.8)
 		end
 
 		---------------------------------------------------------------- сборка участка

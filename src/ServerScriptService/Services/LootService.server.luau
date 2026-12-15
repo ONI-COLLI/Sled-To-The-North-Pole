@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local L = Config.Loot
 local Remotes = ReplicatedStorage.Remotes
+local Dress = require(game:GetService("ServerStorage").Dress)
 
 local giftsFolder = Instance.new("Folder"); giftsFolder.Name = "Gifts"; giftsFolder.Parent = workspace
 local rng = Random.new()
@@ -20,6 +21,16 @@ end
 local function giftBonus()
 	local v = giftValue()
 	for _, p in Players:GetPlayers() do RunState.give(p, v) end
+end
+
+-- вид ящика: модель закрытого или открытого ящика внутри детали-ящика (без модели ящик просто бледнеет)
+local function setLook(crate: BasePart, opened: boolean)
+	local want = if opened then "LootCrateOpen" else "LootCrate"
+	local look = crate:FindFirstChild("LootCrate") or crate:FindFirstChild("LootCrateOpen")
+	if not look or not look:IsA("Model") then crate.Transparency = if opened then 0.55 else 0 return end
+	if look.Name == want then return end
+	local cf, scale = look:GetPivot(), look:GetScale()
+	if Dress.put(want, cf, crate, scale) then look:Destroy() end
 end
 
 -- ящики
@@ -46,7 +57,7 @@ local function setupCrate(crate: Instance)
 			crate:SetAttribute("Opened", true)
 			np.Enabled = false
 			bb.Enabled = false
-			crate.Transparency = 0.55
+			setLook(crate :: BasePart, true)
 			local scrap = rng:NextInteger(L.CrateScrap[1], L.CrateScrap[2])
 			local scav = player:GetAttribute("Class") == "Scavenger"
 			if scav then scrap = math.floor(scrap * Config.ClassBonus.ScavengerScrap + 0.5) end
@@ -68,7 +79,7 @@ local function resetCrates()
 		if crate:IsA("BasePart") then
 			setupCrate(crate)
 			crate:SetAttribute("Opened", false)
-			crate.Transparency = 0
+			setLook(crate, false)
 			local pr = crate:FindFirstChild("OpenPrompt") :: ProximityPrompt?
 			if pr then pr.Enabled = true end
 			local mk = crate:FindFirstChild("CrateMarker") :: BillboardGui?
@@ -89,6 +100,7 @@ local function makeGift(cf: CFrame, parent: Instance): Model
 		r.Anchored = true; r.CanCollide = false; r.CanQuery = false; r.CanTouch = false; r.Parent = m
 	end
 	local light = Instance.new("PointLight"); light.Color = Color3.fromRGB(255, 200, 80); light.Range = 10; light.Brightness = 1.5; light.Parent = box
+	if Dress.put("Gift", cf * CFrame.new(0, -1.5, 0), m, 1.1) then Dress.hide(m) end
 	m.PrimaryPart = box
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	m.Parent = parent
