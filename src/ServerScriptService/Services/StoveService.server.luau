@@ -46,6 +46,15 @@ local function takeFirewood(p: Player): boolean
 	return false
 end
 
+-- подсказка печки видна, только когда кто-то держит полено: иначе она перехватывает E
+-- у запчастей и предметов рядом с санями
+local function someoneHoldsFirewood(): boolean
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:GetAttribute("ItemId") == "Firewood" and m:GetAttribute("Holder") ~= nil and m:IsDescendantOf(workspace) then return true end
+	end
+	return false
+end
+
 local function setupSled(sled: Instance)
 	if not sled:IsA("Model") or configured[sled] then return end
 	local base = sled.PrimaryPart
@@ -59,13 +68,8 @@ local function setupSled(sled: Instance)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = S.PromptDistance
 	prompt.RequiresLineOfSight = false
-	prompt.Enabled = stoveAvailable(sled)
+	prompt.Enabled = false
 	prompt.Parent = base
-
-	local function refresh()
-		prompt.Enabled = stoveAvailable(sled)
-	end
-	sled:GetAttributeChangedSignal("HasStove"):Connect(refresh)
 
 	prompt.Triggered:Connect(function(p: Player)
 		if not stoveAvailable(sled) then
@@ -101,6 +105,8 @@ task.spawn(function()
 		task.wait(0.25)
 		local sled = RunState.sled()
 		if not sled or not sled.PrimaryPart then continue end
+		local prompt = sled.PrimaryPart:FindFirstChild("StovePrompt") :: ProximityPrompt?
+		if prompt then prompt.Enabled = stoveAvailable(sled) and someoneHoldsFirewood() end
 		local on = burning(sled)
 		sled:SetAttribute("StoveBurning", on)
 		if not on then continue end

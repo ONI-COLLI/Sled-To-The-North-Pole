@@ -21,6 +21,8 @@ local store = ServerStorage:WaitForChild("Models"):WaitForChild("Sled")
 
 local loose: {[Model]: boolean} = {}
 local carried: {[Player]: Model} = {}
+-- подсказка установки: пока запчасть несут, она висит на санях (запчасть за спиной и в кадр не попадает)
+local installPrompts: {[Model]: ProximityPrompt} = {}
 local lastSection: any = nil
 local spawnClock = 0
 
@@ -70,7 +72,7 @@ local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	local primary = primaryOf(m)
 	if not primary then return end
 	local take = primary:FindFirstChild("TakePrompt") :: ProximityPrompt?
-	local install = primary:FindFirstChild("InstallPrompt") :: ProximityPrompt?
+	local install = installPrompts[m]
 	if take then take.Enabled = canTake end
 	if install then install.Enabled = canInstall end
 end
@@ -136,6 +138,8 @@ local function dropCarried(p: Player)
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
 	m:SetAttribute("Carrier", nil)
+	local ip, prim = installPrompts[m], primaryOf(m)
+	if ip and prim then ip.Parent = prim end
 	m.Parent = workspace.Track
 	local yaw = if root then math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z) else 0
 	placeOnGround(m, pos, yaw)
@@ -154,6 +158,8 @@ local function takePart(p: Player, m: Model)
 	m:SetAttribute("Carrier", p.UserId)
 	carried[p] = m
 	setPrompts(m, false, false)
+	local ip, sled = installPrompts[m], RunState.sled()
+	if ip and sled and sled.PrimaryPart then ip.Parent = sled.PrimaryPart end
 	local parts = allParts(m)
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
@@ -195,13 +201,18 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 		install.Name = "InstallPrompt"; install.ActionText = "Install"; install.ObjectText = def.Title
 		install.HoldDuration = 0; install.MaxActivationDistance = L.InstallRange; install.RequiresLineOfSight = false
 		install.Enabled = false
+		install.KeyboardKeyCode = Enum.KeyCode.F -- E занята: «Take» на запчасти и печка на санях
 		install.Parent = primary
+		installPrompts[m] = install
 		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
 	end
 	CollectionService:AddTag(m, "SledPartLoose")
 	loose[m] = true
 	m.Destroying:Connect(function()
 		loose[m] = nil
+		local ip = installPrompts[m]
+		installPrompts[m] = nil
+		if ip then ip:Destroy() end
 		for p, cm in carried do if cm == m then carried[p] = nil end end
 	end)
 	return m

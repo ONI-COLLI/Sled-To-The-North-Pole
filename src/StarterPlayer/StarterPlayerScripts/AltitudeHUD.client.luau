@@ -17,7 +17,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "AltitudeHud"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 2
-gui.IgnoreGuiInset = true
+gui.IgnoreGuiInset = false -- как RunHud: иначе панель наезжает на полоску тепла
 
 local scale = Instance.new("UIScale")
 scale.Parent = gui

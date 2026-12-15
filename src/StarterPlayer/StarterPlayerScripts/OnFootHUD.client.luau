@@ -20,7 +20,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "OnFootHud"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 2
-gui.IgnoreGuiInset = true
+gui.IgnoreGuiInset = false -- как RunHud
 local scale = Instance.new("UIScale")
 scale.Parent = gui
 
@@ -40,7 +40,7 @@ waitLabel.Parent = gui
 
 local arrow = Instance.new("TextLabel")
 arrow.AnchorPoint = Vector2.new(0.5, 1)
-arrow.Position = UDim2.new(0.5, 0, 1, -84)
+arrow.Position = UDim2.new(0.5, 0, 1, -150) -- выше подсказки «Run back and sit in the sled»
 arrow.Size = UDim2.fromOffset(360, 34)
 arrow.BackgroundColor3 = Color3.fromRGB(30, 42, 56)
 arrow.BackgroundTransparency = 0.15
@@ -103,7 +103,7 @@ RunService.Heartbeat:Connect(function()
 	local waiting: {string} = {}
 	for _, p in Players:GetPlayers() do
 		local r = rootOf(p)
-		if r and not seatedIn(p, sled) and (r.Position - base.Position).Magnitude > S.WaitDistance then
+		if p ~= player and r and not seatedIn(p, sled) and (r.Position - base.Position).Magnitude > S.WaitDistance then
 			table.insert(waiting, p.DisplayName)
 		end
 	end
