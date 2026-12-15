@@ -7,7 +7,7 @@
 | Путь | Что это |
 |---|---|
 | `src/` | Все скрипты игры. Единственный источник правды для кода |
-| `default.project.json` | Конфиг Rojo: какая папка `src/` в какой сервис Studio попадает |
+| `tools/` | Сверка скриптов `src/` со скриптами в Studio |
 | `TZ_Sled_Full.md` | Полное ТЗ одним файлом (собирается из трёх файлов ниже) |
 | `TZ_Launch_Split.md` | Кто что делает до запуска, правила работы, календарь |
 | `TZ_Mechanics.md` | Механики и каталог запчастей |
@@ -32,17 +32,21 @@
 
 Имя файла задаёт тип: `Name.server.luau` — Script, `Name.client.luau` — LocalScript, `Name.luau` — ModuleScript.
 
-В файле места, а не в репозитории, живёт всё остальное: модели, `ServerStorage.SledTemplate`, `ReplicatedStorage.Remotes`, `ReplicatedStorage.Inputs`, `ReplicatedStorage.RunInfo`, свет, рельеф. Rojo их не трогает.
+В файле места, а не в репозитории, живёт всё остальное: модели, `ServerStorage.SledTemplate`, `ReplicatedStorage.Remotes`, `ReplicatedStorage.Inputs`, `ReplicatedStorage.RunInfo`, свет, рельеф.
 
 ## Как работать
 
-1. Установить Rojo 7 (программу и плагин для Studio).
-2. `git clone`, в папке проекта запустить `rojo serve`, в Studio открыть место и нажать Connect в плагине Rojo. Скрипты из `src/` заменят скрипты в Studio.
-3. Код править только в файлах. Правка скрипта прямо в Studio пропадёт при следующей синхронизации.
-4. Каждая задача — в своей ветке: `opus/<задача>` или `deepseek/<задача>`. В `main` — только через pull request после проверки в Play.
+Rojo не используется. Скрипты переносит в Studio через MCP та модель, которая их изменила.
+
+1. Каждая задача — в своей ветке: `opus/<задача>` или `deepseek/<задача>`. В `main` — только через pull request после проверки в Play.
+2. Каждая правка делается дважды: в файле `src/` и в скрипте Studio той же заменой.
+3. Сверка перед pull request и после слияния:
+   - выполнить в Studio `tools/studio_sums.luau` через `execute_luau`, вывод сохранить в файл;
+   - `python tools/check_sync.py <файл>` — расхождений должно быть 0.
+4. Файл места сохраняет только Opus.
 
 Полные правила — в `TZ_Launch_Split.md`, раздел 2.2.
 
-## Состояние выгрузки
+## Состояние
 
-Скрипты выгружены из Studio 15.12. В выгрузку попали правки необязательных лагерей (`TrackGen`, `RunManager`), которые в Play ещё не проверены. Конфиг Rojo после выгрузки не проверен: первая синхронизация — на копии места.
+15.12: `src/` и Studio совпадают по всем 24 скриптам (сверка `tools/check_sync.py`). В коде есть правки необязательных лагерей (`TrackGen`, `RunManager`), которые в Play ещё не проверены.
