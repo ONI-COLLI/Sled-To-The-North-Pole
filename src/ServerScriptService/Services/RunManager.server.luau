@@ -167,6 +167,7 @@ local function buildSection(i: number)
 	if sections[i] or building[i] then return end
 	local prev = sections[i - 1]
 	if i > startStage and not prev then return end
+	if prev and (prev :: any).fork then return end -- предыдущий участок ещё ждёт выбора на развилке
 	building[i] = true
 	local myGen = generation
 	local startDist = if prev then prev.endDist else estStart(i)
@@ -187,6 +188,59 @@ local function buildSection(i: number)
 	if not ok then warn("[RunManager] section build failed: " .. tostring(res)) return end
 	if myGen ~= generation then TrackGen.clearTerrain(res); (res :: any).folder:Destroy() return end
 	sections[i] = res :: any
+end
+
+-- остаток участка от выбранной дороги: до лагеря включительно
+local function buildTail(sec: any, road: any)
+	local i, myGen, fk = sec.index, generation, sec.fork
+	local from = road.cursor.dist
+	if road.wolves then table.remove(fk.wolfAts, 1) end
+	for _ = 1, 3 do
+		local ok, res = pcall(function()
+			return gen.build({ index = i, origin = road.cursor.P, yaw = road.cursor.yaw, center = CENTER, ring = RING, continued = true,
+				startDist = from, length = math.max(700, fk.endAt - from), final = false, biome = biomeFor(i), parent = sec.folder, platform = false,
+				nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cursor = road.cursor, wolfAts = fk.wolfAts,
+				difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
+		end)
+		if myGen ~= generation then
+			if ok then TrackGen.clearTerrain(res); res.folder:Destroy() end
+			return
+		end
+		if ok then
+			for _, p in res.spine do table.insert(sec.spine, p) end
+			for _, c in res.checkpoints do table.insert(sec.checkpoints, c) end
+			for _, b in res.terrain do table.insert(sec.terrain, b) end
+			for _, key in {"endDist", "endTrigger", "parking", "endPos", "endYaw", "campCF"} do sec[key] = res[key] end
+			sec.fork = nil
+			buildSection(i + 1)
+			return
+		end
+		warn("[RunManager] road after the fork failed: " .. tostring(res))
+		task.wait(0.5)
+	end
+end
+
+-- развилка: как только сани проехали начало одной из дорог, она становится продолжением участка
+local function chooseRoad(sec: any, pos: Vector3)
+	local fk = sec.fork
+	if not fk or fk.chosen then return end
+	local best, bestAlong, bestRoad = math.huge, 0, nil
+	for _, road in fk.roads do
+		for k = 1, #road.pts - 1 do
+			local a, b = road.pts[k], road.pts[k + 1]
+			local ab = (b.pos - a.pos) * Vector3.new(1, 0, 1)
+			local ap = (pos - a.pos) * Vector3.new(1, 0, 1)
+			local t = math.clamp(ap:Dot(ab) / math.max(ab:Dot(ab), 0.01), 0, 1)
+			local d = (ap - ab * t).Magnitude
+			if d < best then best, bestAlong, bestRoad = d, a.dist + (b.dist - a.dist) * t - road.pts[1].dist, road end
+		end
+	end
+	if not bestRoad or best > 80 or bestAlong < 60 then return end
+	fk.chosen = bestRoad
+	for k = 2, #bestRoad.pts do table.insert(sec.spine, bestRoad.pts[k]) end
+	for _, c in bestRoad.cps do table.insert(sec.checkpoints, c) end
+	sec.endPos = bestRoad.cursor.P
+	task.spawn(buildTail, sec, bestRoad)
 end
 
 local function clearSections()
@@ -445,6 +499,7 @@ local function tick()
 	elseif state == "Riding" and sec then
 		local pos = base.Position
 		local stage = RunState.get("Stage") :: number
+		chooseRoad(sec, pos)
 		updateDistance(sec, pos)
 		-- остановились в лагере → режим лагеря (костёр, верстак, ящики)
 		if campZone then
@@ -475,16 +530,16 @@ local function tick()
 				end)
 			end
 		end
-		-- лагерь / финиш
-		local trig = sec.endTrigger
-		local lp = trig.CFrame:PointToObjectSpace(pos)
+		-- лагерь / финиш (пока на развилке не выбрана дорога, лагеря у участка ещё нет)
+		local trig = sec.endTrigger :: BasePart?
+		local lp = if trig then trig.CFrame:PointToObjectSpace(pos) else Vector3.new(0, 0, 1e6)
 		if prevTriggerZ and prevTriggerZ > 0 and lp.Z <= 0 and math.abs(lp.X) < 90 and math.abs(lp.Y) < 60 then
 			prevTriggerZ = nil
 			task.spawn(completeStage, stage)
 			return
 		end
-		prevTriggerZ = lp.Z
-		-- контрольные точки (в развилках — по точке на каждой ветке)
+		prevTriggerZ = if trig then lp.Z else nil
+		-- контрольные точки (после развилки — только выбранной дороги)
 		local cps = sec.checkpoints
 		for k = math.min(nextCpIdx + 5, #cps), nextCpIdx, -1 do
 			local cp = cps[k]
@@ -496,7 +551,7 @@ local function tick()
 			end
 		end
 		local nextCp = cps[nextCpIdx]
-		local refY = if nextCp then nextCp.cf.Position.Y else trig.Position.Y
+		local refY = if nextCp then nextCp.cf.Position.Y elseif trig then trig.Position.Y else (sec :: any).endPos.Y
 		if pos.Y < refY - 90 and not sled:GetAttribute("Placing") then resetToCheckpoint(sled) end
 		-- сломанные сани
 		if sled:GetAttribute("Broken") then

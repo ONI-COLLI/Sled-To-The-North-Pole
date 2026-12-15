@@ -19,6 +19,15 @@ function TrackGen.clearTerrain(sec: any)
 	end
 end
 
+-- убрать снег из-под дороги: издалека Terrain рисуется грубее и выступал бы сквозь неё полосами
+function TrackGen.carveTerrain(blocks: {any}, n: number)
+	for i = 1, math.min(n, #blocks) do
+		local h = blocks[i].hole
+		if h then workspace.Terrain:FillBlock(h.cf, h.size, Enum.Material.Air) end
+		if i % 40 == 0 then task.wait() end
+	end
+end
+
 -- заново насыпать снег первых n блоков участка (после удаления предыдущего, чей снег заходил на стык)
 function TrackGen.refillTerrain(sec: any, n: number)
 	local blocks = sec.terrain
@@ -26,6 +35,7 @@ function TrackGen.refillTerrain(sec: any, n: number)
 	for i = 1, math.min(n, #blocks) do
 		workspace.Terrain:FillBlock(blocks[i].cf, blocks[i].size, Enum.Material.Snow)
 	end
+	TrackGen.carveTerrain(blocks, n + 1)
 end
 
 export type Biome = {
@@ -243,7 +253,7 @@ function TrackGen.new(seed: number)
 		local Stops = Instance.new("Folder"); Stops.Name = "Stops"; Stops.Parent = folder
 		folder.Parent = o.parent
 
-		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, sinceGift: number, spine: boolean, slope: number?, side: {{pos: Vector3, dist: number}}? }
+		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, sinceGift: number, spine: boolean, slope: number?, side: {{pos: Vector3, dist: number}}?, cps: {any}? }
 		local yaw0 = o.yaw or 0
 		local function newCursor(p: Vector3): Cursor
 			return { P = p, yaw = yaw0, planePos = p, planeUp = Vector3.yAxis, dist = o.startDist, sinceCp = 1e9, sinceGift = 0, spine = true,
@@ -270,12 +280,14 @@ function TrackGen.new(seed: number)
 		local function copy(c: Cursor): Cursor return table.clone(c) end
 
 		local checkpoints: {{cf: CFrame, dist: number, tol: number}} = {}
-		local terrainBlocks: {{cf: CFrame, size: Vector3}} = {}
+		local terrainBlocks: {{cf: CFrame, size: Vector3, hole: {cf: CFrame, size: Vector3}?}} = {}
 		local spine: {{pos: Vector3, dist: number}} = {}
-		-- оси веток развилок; основная ось (spine) в развилке идёт посередине между ними
+		-- оси двух дорог после развилки; основная ось (spine) на развилке кончается, выбранную дорогу к ней добавит RunManager
 		local sideRoads: {{{pos: Vector3, dist: number}}} = {}
 
+		-- o.cursor: достраиваем участок от конца дороги, выбранной на развилке
 		local cur = newCursor(o.origin)
+		if (o :: any).cursor then cur = table.clone((o :: any).cursor); cur.side = nil; cur.cps = nil end
 		local startCF = flatCF(o.origin, yaw0) * CFrame.new(0, 1.65, 22)
 		if o.platform then
 			part({Name = "StartPlatform", Size = Vector3.new(90, 4, 120), CFrame = flatCF(o.origin + Vector3.new(0, -2, 0), 0) * CFrame.new(0, 0, 50), Color = SNOW, Material = Enum.Material.Snow}, Road)
@@ -384,12 +396,21 @@ function TrackGen.new(seed: number)
 			if not opts.bridge then
 				-- снег по бокам дороги — Terrain: соседние блоки сливаются в ровный склон без ступеней (верх на 2 studs ниже дороги)
 				-- в развилке снег ветки доходит только до середины между дорогами, иначе он накрыл бы вторую дорогу
-				local inner = 210
-				if env.axis then inner = math.clamp(math.abs((center - env.axis.p):Dot(env.axis.right)), w / 2, 210) end
-				local tcf = cf * CFrame.new((env.side or 1) * (210 - inner) / 2, -7, 0) -- -7: при -6 снег местами выступал поверх дороги
-				local tsize = Vector3.new(210 + inner, 8, len + OVERLAP + 8)
-				workspace.Terrain:FillBlock(tcf, tsize, Enum.Material.Snow)
-				table.insert(terrainBlocks, {cf = tcf, size = tsize})
+				local full = len + OVERLAP
+				local chunks = if env.axis then math.ceil(full / 30) else 1
+				for k = 1, chunks do
+					local z = ((k - 0.5) / chunks - 0.5) * full
+					local inner = 210
+					if env.axis then
+						local lat = ((cf * CFrame.new(0, 0, z)).Position - env.axis.p):Dot(env.axis.right)
+						inner = math.clamp(math.abs(lat / right:Dot(env.axis.right)), w / 2, 210)
+					end
+					local tcf = cf * CFrame.new((env.side or 1) * (210 - inner) / 2, -7, z) -- -7: при -6 снег местами выступал поверх дороги
+					local tsize = Vector3.new(210 + inner, 8, full / chunks + 8)
+					workspace.Terrain:FillBlock(tcf, tsize, Enum.Material.Snow)
+					table.insert(terrainBlocks, {cf = tcf, size = tsize,
+						hole = {cf = cf * CFrame.new(0, -2, z), size = Vector3.new(w - 8, 8, full / chunks + 16)}})
+				end
 			else
 				for _, sx in {-1, 1} do
 					part({Name = "BridgeRail", Size = Vector3.new(1.2, 3, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 - 0.6), 1.5, 0), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CustomPhysicalProperties = BOUNCY}, Road)
@@ -419,16 +440,15 @@ function TrackGen.new(seed: number)
 				part({Name = "Bank", Size = Vector3.new(8, 6, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 + 4), 1, 0), Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
 			end
 
-			-- окружение (в ветке развилки — только с внешней стороны)
+			-- окружение (на развилке — не дальше середины между дорогами)
 			if not opts.bridge and not opts.noDecor then
 				local count = math.floor(len / (if env.decor == "dense" then 18 else 28))
 				for _ = 1, count do
 					for _, sx in {-1, 1} do
-						if env.side == nil or sx == env.side then
-							local along = rng:NextNumber(-len / 2, len / 2)
-							local lat = sx * rng:NextNumber(w / 2 + 14, 175)
-							decorAt((cf * CFrame.new(lat, -2, -along)).Position, env)
-						end
+						local along = rng:NextNumber(-len / 2, len / 2)
+						local lat = sx * rng:NextNumber(w / 2 + 14, 175)
+						local p = (cf * CFrame.new(lat, -2, -along)).Position
+						if not env.axis or (p - env.axis.p):Dot(env.axis.right) * (env.side or 1) > 10 then decorAt(p, env) end
 					end
 				end
 			end
@@ -477,7 +497,7 @@ function TrackGen.new(seed: number)
 			addSpine(c)
 			if c.sinceCp >= 250 and not opts.camp then
 				c.sinceCp = 0
-				table.insert(checkpoints, {cf = flatCF(c.P + Vector3.new(0, 3, 0), c.yaw), dist = c.dist, tol = env.cpTol})
+				table.insert(c.cps or checkpoints, {cf = flatCF(c.P + Vector3.new(0, 3, 0), c.yaw), dist = c.dist, tol = env.cpTol})
 			end
 			return cf
 		end
@@ -548,7 +568,9 @@ function TrackGen.new(seed: number)
 
 		---------------------------------------------------------------- развилка
 		-- без знаков и подсказок: что на какой дороге, игрок узнаёт сам
+		-- дороги расходятся насовсем: здесь строится начало обеих (~1 км), остаток участка — от той, куда свернули сани
 		local RISKS = {"Ice", "Wolves", "Rocks"}
+		local forkRoads: {any}? = nil
 		local function fork(c: Cursor)
 			local w = baseEnv.width
 			local slope = rng:NextNumber(biome.slope[1], biome.slope[1] + 1.5)
@@ -568,17 +590,14 @@ function TrackGen.new(seed: number)
 			local splitter = part({Name = "Splitter", Size = Vector3.new(11, 6, 11), CFrame = nose, Color = SNOW, Material = Enum.Material.Snow, CustomPhysicalProperties = BOUNCY}, Road)
 			if Dress.put("BoulderA", flatCF(A - Vector3.new(0, 0.5, 0), rng:NextNumber(0, 6.28)), Road, 1.3) then splitter.Transparency = 1 end
 
-			-- ветки расходятся заметно (~55 studs в каждую сторону) и сходятся обратно через ~650 studs
-			local theta = 27
-			local R = 250
-			local midLen = 160
-			local ends: {Cursor} = {}
+			local roads: {any} = {}
 			for _, m in {-1, 1} do
 				local safe = m == safeSide
 				local bc = copy(c)
 				bc.P = A + right0 * (m * w / 2)
 				bc.side = {{pos = bc.P, dist = bc.dist}}
 				table.insert(sideRoads, bc.side :: any)
+				bc.cps = {}
 				bc.sinceCp = 0
 				local env: Env = table.clone(baseEnv)
 				env.side = m
@@ -595,50 +614,22 @@ function TrackGen.new(seed: number)
 					local wm = marker("WolfTrigger", flatCF(bc.P + fwd0 * 120 + Vector3.new(0, 3, 0), yaw0), Markers)
 					tag(wm, "WolfTrigger")
 				end
-				-- положительный yaw поворачивает влево, поэтому правая ветка (m = 1) начинает с -theta
-				turn(bc, -m * theta, R, slope, env)
-				turn(bc, m * theta, R, slope, env)
-				straight(bc, midLen, slope, env, {
+				-- положительный yaw поворачивает влево, поэтому правая дорога (m = 1) поворачивает на -30
+				turn(bc, -m * 30, 260, slope, env)
+				straight(bc, 300, slope, env, {
 					-- на спокойной дороге стоянка попадается реже, чтобы по виду нельзя было выучить «правильную»
 					stop = if not safe or rng:NextNumber() < 0.4 then (if rng:NextNumber() < 0.5 then "Cabin" else "Truck") else nil,
 				})
 				if not safe and risk == "Rocks" then
-					straight(bc, 100, slope, env, {barrier = if rng:NextNumber() < 0.5 then "Boulder" else "LogPile"})
+					straight(bc, 200, slope, env, {barrier = if rng:NextNumber() < 0.5 then "Boulder" else "LogPile"})
 				else
-					straight(bc, 100, slope, env, {noObst = safe})
+					straight(bc, 200, slope, env, {noObst = safe})
 				end
-				turn(bc, m * theta, R, slope, env)
-				turn(bc, -m * theta, R, slope, env)
-				table.insert(ends, bc)
+				turn(bc, m * 12, 400, slope, env)
+				straight(bc, 320, slope, env, {})
+				table.insert(roads, {pts = bc.side, cps = bc.cps, cursor = bc, wolves = not safe and risk == "Wolves"})
 			end
-			-- слияние
-			local e1, e2 = ends[1], ends[2]
-			local mid = (e1.P + e2.P) / 2
-			-- ветки после поворота наклонены внутрь: слияние начинается не выше их внутреннего края, иначе там порог
-			local function edgeY(e: Cursor): number
-				local d = mid - e.planePos
-				return e.planePos.Y - (e.planeUp.X * d.X + e.planeUp.Z * d.Z) / e.planeUp.Y
-			end
-			c.P = Vector3.new(mid.X, math.min(e1.P.Y, e2.P.Y, edgeY(e1), edgeY(e2)), mid.Z)
-			c.yaw = yaw0
-			c.planePos = c.P
-			c.planeUp = CFrame.Angles(0, yaw0, 0):VectorToWorldSpace(Vector3.new(0, math.cos(math.rad(slope)), -math.sin(math.rad(slope))))
-			local dist0 = c.dist
-			c.dist = (e1.dist + e2.dist) / 2
-			-- основная ось — посередине: метры и лавина одинаковы для обеих веток; между дорогами — лес, чтобы вторую не было видно
-			local n = math.ceil((c.P - A).Magnitude / 40)
-			for k = 1, n do
-				local p = A:Lerp(c.P, k / n)
-				table.insert(spine, {pos = p, dist = dist0 + (c.dist - dist0) * k / n})
-				if k >= 3 and k <= n - 3 then
-					for _, along in {-12, 8} do
-						decorAt(p + fwd0 * along + right0 * rng:NextNumber(-12, 12) - Vector3.new(0, 2, 0), baseEnv)
-					end
-				end
-			end
-			c.sinceCp = 1e9
-			c.sinceGift = 0
-			piece(c, 170, slope, baseEnv, {width = 2 * w, banks = "funnel", noObst = true, noGift = true, noDecor = false})
+			forkRoads = roads
 		end
 
 		---------------------------------------------------------------- лагерь и финиш
@@ -764,14 +755,15 @@ function TrackGen.new(seed: number)
 		---------------------------------------------------------------- сборка участка
 		local endAt = o.startDist + o.length - 220
 		-- не больше одной развилки на участок и не на каждом участке
-		local forksLeft = if not o.final and rng:NextNumber() < Config.Track.ForkChance then 1 else 0
-		local nextFork = o.startDist + rng:NextInteger(600, 1500)
+		local forksLeft = if not o.final and not (o :: any).cursor and rng:NextNumber() < Config.Track.ForkChance then 1 else 0
+		local nextFork = o.startDist + rng:NextInteger(500, 1200)
 		local nextStop = o.startDist + rng:NextInteger(300, 700)
 		-- стаи волков: одна в середине, на сложных участках больше
 		local wolfAts: {number} = {o.startDist + o.length * rng:NextNumber(0.4, 0.55)}
 		local extraPacks = math.floor(diff * D.ExtraWolfPacks + 0.35)
 		if extraPacks >= 1 then table.insert(wolfAts, o.startDist + o.length * rng:NextNumber(0.72, 0.82)) end
 		if extraPacks >= 2 then table.insert(wolfAts, 1, o.startDist + o.length * rng:NextNumber(0.18, 0.26)) end
+		if (o :: any).wolfAts then wolfAts = (o :: any).wolfAts end
 		local wolfIdx = 1
 		local MAXYAW = math.rad(40)
 
@@ -843,14 +835,13 @@ function TrackGen.new(seed: number)
 				local wm = marker("WolfTrigger", flatCF(cur.P + Vector3.new(0, 3, 0), cur.yaw), Markers)
 				tag(wm, "WolfTrigger")
 			end
-			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1100 then
+			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1200 then
 				forksLeft -= 1
 				-- перед развилкой выравниваем курс, чтобы ветки не ушли в сторону
 				local off = relYaw(cur)
 				if math.abs(off) > math.rad(10) then turn(cur, -math.deg(off), 450, biome.slope[1], baseEnv) end
 				fork(cur)
-				-- после слияния долго едем по одной дороге, прежде чем снова разделиться
-				nextFork = cur.dist + rng:NextInteger(900, 1300)
+				break
 			else
 				local r = rng:NextNumber()
 				local slope = rng:NextNumber(biome.slope[1], biome.slope[2])
@@ -882,8 +873,20 @@ function TrackGen.new(seed: number)
 				end
 			end
 		end
-		if o.final then finish() end
-		camp()
+		if not forkRoads then
+			if o.final then finish() end
+			camp()
+		end
+		TrackGen.carveTerrain(terrainBlocks, #terrainBlocks)
+		if forkRoads then
+			-- участок не закончен: RunManager ждёт, куда свернут сани, и достраивает его (o.cursor)
+			local left = table.move(wolfAts, wolfIdx, #wolfAts, 1, {})
+			return {
+				folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine, sideRoads = sideRoads,
+				startDist = o.startDist, endDist = o.startDist + o.length, parking = parking, final = false, terrain = terrainBlocks,
+				endPos = cur.P, endYaw = cur.yaw, fork = {roads = forkRoads, wolfAts = left, endAt = o.startDist + o.length},
+			}
+		end
 
 		table.sort(checkpoints, function(a, b) return a.dist < b.dist end)
 		folder:SetAttribute("Length", cur.dist - o.startDist)
