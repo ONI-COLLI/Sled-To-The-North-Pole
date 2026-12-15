@@ -193,4 +193,7 @@ Wolves = {
 	},
 	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
+
+	-- M2: высота в HUD. Считается из Distance, не из Y.
+	Altitude = { StartMeters = 8848, Milestone = 1000 },
 }
