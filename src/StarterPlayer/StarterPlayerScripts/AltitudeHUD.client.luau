@@ -136,8 +136,8 @@ local token = 0
 local function showMilestone(meters: number)
 	token += 1
 	local my = token
-	local biome = (info:GetAttribute("Biome") :: string?) or "the mountain"
-	milestone.Text = ("%d m — %s"):format(meters, biome)
+	local biome = info:GetAttribute("Biome") :: string?
+	milestone.Text = if biome and biome ~= "" then ("%d m — %s"):format(meters, biome) else ("%d m"):format(meters)
 	milestone.Visible = true
 	milestone.TextTransparency = 0
 	milestone.TextStrokeTransparency = 0

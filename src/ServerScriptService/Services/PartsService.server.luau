@@ -234,7 +234,10 @@ RunState.SledCrashed.Event:Connect(function(impact: number)
 	if not sled or not base then return end
 	local installed = SledLook.installed(sled)
 	local slots: {string} = {}
-	for slot in installed do table.insert(slots, slot) end
+	for slot, partId in installed do
+		-- полозья, купленные на верстаке, не отлетают: иначе улучшение пропало бы до конца забега
+		if not (partId == "RunnersSteel" and RunState.get("Up_Runners") == true) then table.insert(slots, slot) end
+	end
 	if #slots == 0 then return end
 	local slot = slots[math.random(1, #slots)]
 	local id = SledLook.remove(sled, slot)

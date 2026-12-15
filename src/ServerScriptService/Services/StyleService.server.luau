@@ -35,6 +35,7 @@ local lastCrashDist = 0
 local airStart: number? = nil
 local airStartPos: Vector3? = nil
 local nearMissed: {[Instance]: boolean} = {}
+local pendingNear: {[Instance]: number} = {}
 local lastNear = 0
 local driftTime = 0
 local lastDrift = 0
@@ -81,6 +82,7 @@ local function resetSection()
 	sectionSpent = 0
 	lastCrashDist = distance()
 	table.clear(nearMissed)
+	table.clear(pendingNear)
 	lastNear, driftTime, lastDrift, nearClock = 0, 0, 0, 0
 	resetAir()
 end
@@ -108,9 +110,12 @@ local function updateAir(base: BasePart, now: number)
 	resetAir()
 end
 
--- Близкий проезд: край препятствия ближе 4 studs на скорости.
-local function nearEnough(inst: Instance, base: BasePart): boolean
-	if not inst:IsA("Model") or not inst.Parent or nearMissed[inst] then return false end
+-- Близкий проезд: сани прошли рядом с препятствием и уехали дальше без аварии.
+-- Награда даётся после проезда, а не на подлёте: иначе её получал бы и тот, кто врезался.
+local NEAR_SLED_HALF = 4 -- полуширина саней: расстояние считается от их центра
+local NEAR_PASSED = 8    -- на столько дальше порога сани считаются проехавшими
+
+local function boxDistance(inst: Model, base: BasePart): number
 	local cf, size = inst:GetBoundingBox()
 	local lp = cf:PointToObjectSpace(base.Position)
 	local clamped = Vector3.new(
@@ -118,21 +123,35 @@ local function nearEnough(inst: Instance, base: BasePart): boolean
 		math.clamp(lp.Y, -size.Y / 2, size.Y / 2),
 		math.clamp(lp.Z, -size.Z / 2, size.Z / 2)
 	)
-	return (lp - clamped).Magnitude <= S.NearMiss.Distance
+	return (lp - clamped).Magnitude
 end
 
 local function updateNearMiss(base: BasePart, now: number, speed: number)
-	if speed < S.NearMiss.MinSpeed or now - lastNear < S.NearMiss.Cooldown then return end
+	local near = S.NearMiss.Distance + NEAR_SLED_HALF
 	for _, tag in {"Obstacle", "Barrier"} do
 		for _, inst in CollectionService:GetTagged(tag) do
-			if nearEnough(inst, base) then
-				nearMissed[inst] = true
-				lastNear = now
-				award(S.NearMiss.Reward, "NEAR MISS +2 ❄")
-				return
+			if nearMissed[inst] or not inst:IsA("Model") or not inst:IsDescendantOf(workspace) then continue end
+			local d = boxDistance(inst, base)
+			if pendingNear[inst] then
+				if d > near + NEAR_PASSED then
+					pendingNear[inst] = nil
+					nearMissed[inst] = true
+					if speed >= S.NearMiss.MinSpeed and now - lastNear >= S.NearMiss.Cooldown then
+						lastNear = now
+						award(S.NearMiss.Reward, ("NEAR MISS +%d ❄"):format(S.NearMiss.Reward))
+					end
+				end
+			elseif d <= near and speed >= S.NearMiss.MinSpeed then
+				pendingNear[inst] = now
 			end
 		end
 	end
+end
+
+-- авария рядом с препятствием: за него награды уже не будет
+local function cancelNear()
+	for inst in pendingNear do nearMissed[inst] = true end
+	table.clear(pendingNear)
 end
 
 -- Занос: боковая скорость на льду дольше 1.5 секунд.
@@ -165,6 +184,7 @@ end
 
 RunState.SledCrashed.Event:Connect(function()
 	lastCrashDist = distance()
+	cancelNear()
 end)
 
 RunState.StageCompleted.Event:Connect(function()
@@ -174,6 +194,7 @@ end)
 RunState.RunReset.Event:Connect(function()
 	sectionSpent, lastCrashDist = 0, 0
 	table.clear(nearMissed)
+	table.clear(pendingNear)
 	lastNear, driftTime, lastDrift, nearClock = 0, 0, 0, 0
 	wasRiding = false
 	resetAir()

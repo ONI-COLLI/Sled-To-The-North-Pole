@@ -37,17 +37,27 @@ local function rootOf(p: Player): BasePart?
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
+-- Расстояние по горизонтали до оси дороги. Считается до отрезков между точками оси:
+-- на прямых точки стоят до 200 studs друг от друга, и до ближайшей точки было бы далеко.
 local function distanceToSpine(pos: Vector3): number
 	local sec = RunState.section
 	if not sec or not sec.spine then return math.huge end
+	local spine = sec.spine
+	local px, pz = pos.X, pos.Z
 	local best = math.huge
-	for _, node in sec.spine do
-		local dx = node.pos.X - pos.X
-		local dz = node.pos.Z - pos.Z
-		local d = math.sqrt(dx * dx + dz * dz)
+	if #spine == 1 then
+		return math.sqrt((spine[1].pos.X - px) ^ 2 + (spine[1].pos.Z - pz) ^ 2)
+	end
+	for i = 1, #spine - 1 do
+		local a, b = spine[i].pos, spine[i + 1].pos
+		local abx, abz = b.X - a.X, b.Z - a.Z
+		local len2 = abx * abx + abz * abz
+		local t = if len2 > 0 then math.clamp(((px - a.X) * abx + (pz - a.Z) * abz) / len2, 0, 1) else 0
+		local dx, dz = a.X + abx * t - px, a.Z + abz * t - pz
+		local d = dx * dx + dz * dz
 		if d < best then best = d end
 	end
-	return best
+	return math.sqrt(best)
 end
 
 local function roadHalfWidth(): number

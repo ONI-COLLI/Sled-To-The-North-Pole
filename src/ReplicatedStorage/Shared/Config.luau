@@ -206,6 +206,7 @@ Wolves = {
 		NearMiss = { Distance = 4, MinSpeed = 30, Reward = 2, Cooldown = 2 },
 		CleanRun = { Distance = 1000, Reward = 10 },
 		Drift = { MinTime = 1.5, MinLateral = 8, MinSpeed = 12, Reward = 3, Cooldown = 4 },
+	},
 
 	-- M7: правила пешей игры. Сани ждут, отставший возвращается, тепло уходит быстрее.
 	OnFoot = {
@@ -221,6 +222,7 @@ Wolves = {
 		OnFootMul = 1.5,
 		WildMul = 3,
 		TorchBonus = 0.5,
+	},
 
 	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.
 	Stove = {
@@ -241,6 +243,7 @@ Wolves = {
 		Accel = 28,
 		MaxSpeed = 12,
 		MaxPushers = 4,
+	},
 
 	-- M9: где и как искать запчасти. Слоты и эффекты — в Config.Parts (Opus).
 	PartsLoot = {
