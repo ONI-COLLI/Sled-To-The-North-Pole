@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
 local Remotes = ReplicatedStorage.Remotes
 
 local SKINS: {[string]: any} = {}
@@ -33,29 +34,11 @@ local function updateTag(p: Player)
 	;(bb :: BillboardGui).Enabled = cls.Id ~= "Rider"
 end
 
--- какие детали саней красить какой частью скина
-local ROLE = {
-	Base = "Body", Rail = "Body", Backrest = "Body", Hood = "Body",
-	RailTrim = "Trim", HoodTrim = "Trim", BackTrim = "Trim",
-	Runner = "Metal", RunnerCurl = "Metal", Strut = "Metal",
-	DriverSeat = "Seat", Seat2 = "Seat", Seat3 = "Seat", Seat4 = "Seat",
-	Lantern = "Lamp",
-}
-local DEFAULT_MAT = { Body = Enum.Material.SmoothPlastic, Trim = Enum.Material.SmoothPlastic, Metal = Enum.Material.Metal, Seat = Enum.Material.Fabric, Lamp = Enum.Material.Neon }
-
+-- вид саней собирает SledLook: модель скина из ServerStorage.Models.Sled поверх скрытого шаблона
 local function applySkin(sled: Model, id: string)
 	local skin = SKINS[id] or SKINS[Config.DefaultSkin]
-	if sled:GetAttribute("Skin") == skin.Id then return end
-	sled:SetAttribute("Skin", skin.Id)
-	for _, d in sled:GetDescendants() do
-		local role = d:IsA("BasePart") and ROLE[d.Name]
-		if role then
-			local part = d :: BasePart
-			part.Color = skin[role]
-			part.Material = skin[role .. "Material"] or DEFAULT_MAT[role]
-		end
-		if d:IsA("PointLight") and d.Parent and d.Parent.Name == "Lantern" then (d :: PointLight).Color = skin.Lamp end
-	end
+	if sled:GetAttribute("Skin") == skin.Id and sled:FindFirstChild("Look") then return end
+	SledLook.setSkin(sled, skin.Id)
 end
 
 local function getSled(): Model?
@@ -84,6 +67,8 @@ local function watchSled(sled: Instance)
 	if sled.Name ~= "Sled" or not sled:IsA("Model") then return end
 	local seat = sled:WaitForChild("DriverSeat", 5) :: VehicleSeat?
 	if seat then seat:GetPropertyChangedSignal("Occupant"):Connect(refreshSled) end
+	-- сломанные сани выглядят сломанными
+	sled:GetAttributeChangedSignal("Broken"):Connect(function() SledLook.refresh(sled :: Model) end)
 	refreshSled()
 end
 -- данные игрока загружаются позже появления саней: перекрашиваем, когда скин стал известен

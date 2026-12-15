@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
 local Remotes = ReplicatedStorage.Remotes
 local lastCall: {[Player]: number} = {}
 
@@ -49,7 +50,8 @@ Remotes.RequestUpgrade.OnServerInvoke = function(p: Player, id: any)
 		sled:SetAttribute("MaxHP", (sled:GetAttribute("MaxHP") :: number) + 25)
 		sled:SetAttribute("HP", (sled:GetAttribute("HP") :: number) + 25)
 	elseif id == "Runners" then
-		sled:SetAttribute("SpeedMul", (sled:GetAttribute("SpeedMul") :: number) * 1.1)
+		-- стальные полозья: модель на санях и +10% скорости из Config.Parts
+		SledLook.install(sled, "RunnersSteel")
 	elseif id == "Steering" then
 		sled:SetAttribute("SteerMul", (sled:GetAttribute("SteerMul") :: number) * 1.2)
 	end

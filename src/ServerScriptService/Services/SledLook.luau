@@ -1,0 +1,161 @@
+--!strict
+-- Внешний вид саней и запчасти. Физика остаётся на деталях SledTemplate (они скрыты),
+-- модели из ServerStorage.Models.Sled привариваются к Base без массы и столкновений.
+-- Состояния в модуле нет: всё хранится в атрибутах саней (Skin, Broken, Slot_<слот>).
+local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local SledLook = {}
+
+local store = ServerStorage:WaitForChild("Models"):WaitForChild("Sled")
+local SKINS: {[string]: any} = {}
+for _, s in Config.Skins do SKINS[s.Id] = s end
+local PARTS = Config.Parts :: {[string]: any}
+
+local LOOK = "Look"
+local function slotName(slot: string): string return "Part_" .. slot end
+
+local function mount(sled: Model, source: Model, name: string): Model?
+	local base = sled.PrimaryPart
+	if not base then return nil end
+	local m = source:Clone()
+	m.Name = name
+	m:PivotTo(base.CFrame)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Massless = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = base; w.Part1 = d; w.Parent = d
+			d.Anchored = false
+		end
+	end
+	m.Parent = sled
+	return m
+end
+
+-- запчасти смоделированы в цветах Classic: перекрашиваем под текущий скин
+local function tint(model: Model, skin: any)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") then
+			local role = string.match(d.Name, "^Classic(%a+)$")
+			if role == "Frame" then
+				local c = skin.Metal :: Color3
+				d.Color = Color3.new(c.R * 0.6, c.G * 0.6, c.B * 0.6)
+			elseif role and skin[role] then
+				d.Color = skin[role]
+				if role == "Body" then d.Material = skin.BodyMaterial or Enum.Material.SmoothPlastic end
+			end
+		end
+	end
+end
+
+local function hideBody(sled: Model)
+	if sled:GetAttribute("BodyHidden") then return end
+	for _, d in sled:GetChildren() do
+		if d:IsA("BasePart") then d.Transparency = 1 end
+	end
+	sled:SetAttribute("BodyHidden", true)
+end
+
+local function skinOf(sled: Model): any
+	return SKINS[(sled:GetAttribute("Skin") :: string?) or Config.DefaultSkin] or SKINS[Config.DefaultSkin]
+end
+
+-- штатные полозья входят в деталь <Skin>Metal: с запчастью в слоте Runners её не видно
+local function syncRunners(sled: Model)
+	local look = sled:FindFirstChild(LOOK)
+	if not look then return end
+	local hidden = sled:GetAttribute("Slot_Runners") ~= nil
+	for _, d in look:GetChildren() do
+		if d:IsA("BasePart") and string.match(d.Name, "Metal$") then d.Transparency = if hidden then 1 else 0 end
+	end
+end
+
+-- пересобрать вид саней по атрибутам Skin и Broken
+function SledLook.refresh(sled: Model)
+	local skin = skinOf(sled)
+	local name = if sled:GetAttribute("Broken") then "SleighBroken" else "Sleigh" .. skin.Id
+	local source = (store:FindFirstChild(name) or store:FindFirstChild("Sleigh" .. Config.DefaultSkin)) :: Model?
+	if not source then return end
+	local old = sled:FindFirstChild(LOOK)
+	if old and old:GetAttribute("Source") == source.Name then return end
+	if old then old:Destroy() end
+	local look = mount(sled, source, LOOK)
+	if not look then return end
+	look:SetAttribute("Source", source.Name)
+	hideBody(sled)
+	syncRunners(sled)
+	local lantern = sled:FindFirstChild("Lantern")
+	local light = lantern and lantern:FindFirstChildOfClass("PointLight")
+	if light then light.Color = skin.Lamp end
+	for _, c in sled:GetChildren() do
+		if c:IsA("Model") and string.sub(c.Name, 1, 5) == "Part_" then tint(c, skin) end
+	end
+end
+
+function SledLook.setSkin(sled: Model, id: string)
+	local skin = SKINS[id] or SKINS[Config.DefaultSkin]
+	sled:SetAttribute("Skin", skin.Id)
+	SledLook.refresh(sled)
+end
+
+local function applyEffects(sled: Model, def: any, sign: number)
+	for attr, k in (def.Mul or {}) :: {[string]: number} do
+		local v = (sled:GetAttribute(attr) :: number?) or 1
+		sled:SetAttribute(attr, if sign > 0 then v * k else v / k)
+	end
+	for attr, k in (def.Add or {}) :: {[string]: number} do
+		sled:SetAttribute(attr, ((sled:GetAttribute(attr) :: number?) or 0) + k * sign)
+		if attr == "MaxHP" then
+			local hp = ((sled:GetAttribute("HP") :: number?) or 0) + k * sign
+			sled:SetAttribute("HP", math.max(1, hp))
+		end
+	end
+	for attr, v in (def.Set or {}) :: {[string]: any} do
+		sled:SetAttribute(attr, if sign > 0 then v else nil)
+	end
+end
+
+-- снять запчасть из слота; возвращает её id
+function SledLook.remove(sled: Model, slot: string): string?
+	local id = sled:GetAttribute("Slot_" .. slot) :: string?
+	if not id then return nil end
+	local m = sled:FindFirstChild(slotName(slot))
+	if m then m:Destroy() end
+	sled:SetAttribute("Slot_" .. slot, nil)
+	local def = PARTS[id]
+	if def then applyEffects(sled, def, -1) end
+	if slot == "Runners" then syncRunners(sled) end
+	return id
+end
+
+-- поставить запчасть: в слоте одна, старая снимается
+function SledLook.install(sled: Model, id: string): (boolean, string)
+	local def = PARTS[id]
+	if not def then return false, "Unknown part" end
+	local source = store:FindFirstChild(def.Model)
+	if not source or not source:IsA("Model") then return false, "No model for " .. id end
+	if sled:GetAttribute("Slot_" .. def.Slot) == id then return false, "Already installed" end
+	SledLook.remove(sled, def.Slot)
+	local m = mount(sled, source, slotName(def.Slot))
+	if not m then return false, "No sled base" end
+	tint(m, skinOf(sled))
+	sled:SetAttribute("Slot_" .. def.Slot, id)
+	applyEffects(sled, def, 1)
+	if def.Slot == "Runners" then syncRunners(sled) end
+	return true, def.Title
+end
+
+-- что стоит на санях: слот -> id
+function SledLook.installed(sled: Model): {[string]: string}
+	local res = {}
+	for attr, v in sled:GetAttributes() do
+		local slot = string.match(attr, "^Slot_(%a+)$")
+		if slot and type(v) == "string" then res[slot] = v end
+	end
+	return res
+end
+
+return SledLook

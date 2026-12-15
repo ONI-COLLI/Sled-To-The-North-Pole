@@ -169,6 +169,28 @@ Wolves = {
 		RestartDelay = 15,
 		FarFromSled = 600,
 	},
+	-- запчасти саней (ТЗ, раздел 5А). Slot — в слоте стоит одна запчасть; Model — имя в ServerStorage.Models.Sled.
+	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. Сейчас в игре работают SpeedMul, SteerMul и MaxHP;
+	-- остальные атрибуты (Set) ждут своих механик.
+	Parts = {
+		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Model = "PartRunnersSteel", Mul = { SpeedMul = 1.1 } },
+		Skis         = { Slot = "Runners", Title = "Wide skis",     Model = "PartSkis",         Set = { DeepSnowProof = true } },
+		Spikes       = { Slot = "Runners", Title = "Spikes",        Model = "PartSpikes",       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true } },
+		Tracks       = { Slot = "Runners", Title = "Tracks",        Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { OffroadMul = 2 } },
+		Hover        = { Slot = "Runners", Title = "Hover cushion", Model = "PartHover",        Mul = { SteerMul = 0.7 }, Set = { Hover = true } },
+		Sail         = { Slot = "Engine", Title = "Sail",            Model = "PartSail",     Set = { Engine = "Sail" } },
+		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Set = { Engine = "Reindeer" } },
+		Boiler       = { Slot = "Engine", Title = "Steam boiler",    Model = "PartBoiler",   Set = { Engine = "Boiler", HasStove = true } },
+		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" } },
+		EMotor       = { Slot = "Engine", Title = "Electric motor",  Model = "PartEMotor",   Set = { Engine = "EMotor" } },
+		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets", Rockets = 3 } },
+		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 } },
+		WolfGuard = { Slot = "Sides",  Title = "Wolf guard", Model = "PartWolfGuard", Set = { WolfProof = true } },
+		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy",    Set = { BlizzardColdMul = 0.5 } },
+		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true } },
+		Trailer   = { Slot = "Hitch",  Title = "Trailer",    Model = "PartTrailer",   Mul = { SteerMul = 0.85 }, Set = { CargoMul = 2 } },
+		Lanterns  = { Slot = "Lights", Title = "Lanterns",   Model = "PartLanterns",  Set = { LightRange = 2 } },
+	},
 	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
 }
