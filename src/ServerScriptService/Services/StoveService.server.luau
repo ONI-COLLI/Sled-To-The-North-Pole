@@ -1,0 +1,117 @@
+--!strict
+-- M8: печка на санях. Одно полено горит 60 с и греет всех в 12 studs.
+-- Печка не трогает SledService и WarmthService: она добавляет тепло игрокам
+-- через их атрибут Warmth. При Config.Stove.Enabled = false ничего не делает.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RunState = require(script.Parent.RunState)
+
+local S = Config.Stove
+if not S or not S.Enabled then return end
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local configured: {[Model]: boolean} = {}
+
+local function notifyAll(text: string)
+	Remotes.Notify:FireAllClients(text, "good")
+end
+
+local function hasStovePart(sled: Model): boolean
+	local p = sled:FindFirstChild("PartStove", true)
+	return p ~= nil
+end
+
+local function stoveAvailable(sled: Model): boolean
+	return not S.RequiresPart or hasStovePart(sled) or sled:GetAttribute("HasStove") == true
+end
+
+local function burning(sled: Model): boolean
+	return ((sled:GetAttribute("StoveUntil") :: number?) or 0) > os.clock()
+end
+
+local function takeFirewood(p: Player): boolean
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:IsA("Model")
+			and m:GetAttribute("ItemId") == "Firewood"
+			and m:GetAttribute("Holder") == p.UserId
+			and m:IsDescendantOf(workspace)
+		then
+			m:Destroy()
+			return true
+		end
+	end
+	return false
+end
+
+local function setupSled(sled: Instance)
+	if not sled:IsA("Model") or configured[sled] then return end
+	local base = sled.PrimaryPart
+	if not base then return end
+	configured[sled] = true
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "StovePrompt"
+	prompt.ActionText = "Add firewood"
+	prompt.ObjectText = "Sled stove"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = S.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = stoveAvailable(sled)
+	prompt.Parent = base
+
+	local function refresh()
+		prompt.Enabled = stoveAvailable(sled)
+	end
+	sled:GetAttributeChangedSignal("HasStove"):Connect(refresh)
+
+	prompt.Triggered:Connect(function(p: Player)
+		if not stoveAvailable(sled) then
+			Remotes.Notify:FireClient(p, "Install a stove on the sled first", "warn")
+			return
+		end
+		if not takeFirewood(p) then
+			Remotes.Notify:FireClient(p, "Bring firewood to the stove", "warn")
+			return
+		end
+		local now = os.clock()
+		local untilAt = (sled:GetAttribute("StoveUntil") :: number?) or 0
+		untilAt = if untilAt > now then untilAt + S.BurnTime else now + S.BurnTime
+		sled:SetAttribute("StoveUntil", untilAt)
+		notifyAll(p.DisplayName .. " fed the sled stove 🔥 +60 s")
+	end)
+
+	sled.Destroying:Connect(function()
+		configured[sled] = nil
+	end)
+end
+
+for _, sled in CollectionService:GetTagged("Sled") do task.spawn(setupSled, sled) end
+CollectionService:GetInstanceAddedSignal("Sled"):Connect(setupSled)
+
+RunState.RunReset.Event:Connect(function()
+	local sled = RunState.sled()
+	if sled then sled:SetAttribute("StoveUntil", 0) end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local sled = RunState.sled()
+		if not sled or not sled.PrimaryPart then continue end
+		local on = burning(sled)
+		sled:SetAttribute("StoveBurning", on)
+		if not on then continue end
+		local base = sled.PrimaryPart
+		for _, p in Players:GetPlayers() do
+			local char = p.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and (root.Position - base.Position).Magnitude <= S.Radius then
+				local w = (p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max
+				p:SetAttribute("Warmth", math.min(Config.Warmth.Max, w + S.WarmthPerSec * 0.25))
+			end
+		end
+	end
+end)
