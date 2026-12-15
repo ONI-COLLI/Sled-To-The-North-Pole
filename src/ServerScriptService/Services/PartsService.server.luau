@@ -23,6 +23,9 @@ local loose: {[Model]: boolean} = {}
 local carried: {[Player]: Model} = {}
 -- подсказка установки: пока запчасть несут, она висит на санях (запчасть за спиной и в кадр не попадает)
 local installPrompts: {[Model]: ProximityPrompt} = {}
+local helpPrompts: {[Model]: ProximityPrompt} = {}
+local helpers: {[Model]: {[Player]: boolean}} = {}
+local helpedBy: {[Player]: Model} = {}
 local lastSection: any = nil
 local spawnClock = 0
 
@@ -68,13 +71,68 @@ local function placeOnGround(m: Model, pos: Vector3, yaw: number)
 	m:PivotTo(m:GetPivot() + Vector3.new(0, y - bottom + 0.15, 0))
 end
 
+local function isHeavy(m: Model): boolean
+	local id = m:GetAttribute("PartId") :: string?
+	return id ~= nil and (L.Heavy :: {[string]: boolean})[id] == true
+end
+
+local function refreshDragging(p: Player, m: Model)
+	if not isHeavy(m) then p:SetAttribute("Dragging", nil); return end
+	local hs = helpers[m]
+	p:SetAttribute("Dragging", hs == nil or next(hs) == nil)
+end
+
+local function clearHelpers(m: Model)
+	local hs = helpers[m]
+	if not hs then return end
+	for h in hs do
+		helpedBy[h] = nil
+		h:SetAttribute("Helping", nil)
+	end
+	helpers[m] = nil
+end
+
+local function stopHelping(h: Player)
+	local m = helpedBy[h]
+	if not m then return end
+	helpedBy[h] = nil
+	h:SetAttribute("Helping", nil)
+	local hs = helpers[m]
+	if hs then
+		hs[h] = nil
+		if next(hs) == nil then helpers[m] = nil end
+	end
+	local cid = m:GetAttribute("Carrier") :: number?
+	local cp = if cid then Players:GetPlayerByUserId(cid) else nil
+	if cp then refreshDragging(cp, m) end
+end
+
+local function helpCarry(h: Player, m: Model)
+	local cid = m:GetAttribute("Carrier") :: number?
+	if not cid or h.UserId == cid or not isHeavy(m) then return end
+	local carrier = Players:GetPlayerByUserId(cid)
+	local cr = carrier and rootOf(carrier)
+	local hr = rootOf(h)
+	if not cr or not hr or (cr.Position - hr.Position).Magnitude > 14 then return end
+	if helpedBy[h] and helpedBy[h] ~= m then stopHelping(h) end
+	local hs = helpers[m]
+	if not hs then hs = {}; helpers[m] = hs end
+	hs[h] = true
+	helpedBy[h] = m
+	h:SetAttribute("Helping", true)
+	if carrier then refreshDragging(carrier, m) end
+	notifyAll(("%s helps carry %s"):format(h.DisplayName, (partDef(m:GetAttribute("PartId") :: string) or {}).Title or "part"), "info")
+end
+
 local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	local primary = primaryOf(m)
 	if not primary then return end
 	local take = primary:FindFirstChild("TakePrompt") :: ProximityPrompt?
 	local install = installPrompts[m]
+	local help = helpPrompts[m]
 	if take then take.Enabled = canTake end
 	if install then install.Enabled = canInstall end
+	if help then help.Enabled = m:GetAttribute("Carrier") ~= nil and isHeavy(m) end
 end
 
 local spawnLoose: (string, Vector3, Instance, number) -> Model?
@@ -99,9 +157,12 @@ local function installPart(p: Player, m: Model)
 		notify(p, reason, "warn")
 		return
 	end
-	if carried[p] == m then
-		carried[p] = nil
-		p:SetAttribute("Dragging", nil)
+	clearHelpers(m)
+	for cp, cm in carried do
+		if cm == m then
+			carried[cp] = nil
+			cp:SetAttribute("Dragging", nil)
+		end
 	end
 	loose[m] = nil
 	m:Destroy()
@@ -131,6 +192,7 @@ end
 local function dropCarried(p: Player)
 	local m = carried[p]
 	carried[p] = nil
+	if m then clearHelpers(m) end
 	p:SetAttribute("Dragging", nil)
 	if not m or not m.Parent then return end
 	local root = rootOf(p)
@@ -164,7 +226,7 @@ local function takePart(p: Player, m: Model)
 	if ip and sled and sled.PrimaryPart then ip.Parent = sled.PrimaryPart end
 	local pid = m:GetAttribute("PartId") :: string?
 	local heavy = pid ~= nil and (L.Heavy :: {[string]: boolean})[pid] == true
-	p:SetAttribute("Dragging", heavy or nil)
+	refreshDragging(p, m)
 	local parts = allParts(m)
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
@@ -210,14 +272,26 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 		install.Parent = primary
 		installPrompts[m] = install
 		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
+
+		local help = Instance.new("ProximityPrompt")
+		help.Name = "HelpPrompt"; help.ActionText = "Help carry"; help.ObjectText = def.Title
+		help.HoldDuration = 0; help.MaxActivationDistance = 14; help.RequiresLineOfSight = false
+		help.Enabled = false
+		help.Parent = primary
+		helpPrompts[m] = help
+		help.Triggered:Connect(function(h: Player) helpCarry(h, m) end)
 	end
 	CollectionService:AddTag(m, "SledPartLoose")
 	loose[m] = true
 	m.Destroying:Connect(function()
 		loose[m] = nil
+		clearHelpers(m)
 		local ip = installPrompts[m]
 		installPrompts[m] = nil
 		if ip then ip:Destroy() end
+		local hp = helpPrompts[m]
+		helpPrompts[m] = nil
+		if hp then hp:Destroy() end
 		for p, cm in carried do
 			if cm == m then
 				carried[p] = nil
@@ -278,10 +352,17 @@ RunState.RunReset.Event:Connect(function()
 	for _, m in looseList do if m.Parent then m:Destroy() end end
 	table.clear(carried)
 	table.clear(loose)
+	table.clear(helpers)
+	table.clear(helpedBy)
+	for _, p in Players:GetPlayers() do
+		p:SetAttribute("Dragging", nil)
+		p:SetAttribute("Helping", nil)
+	end
 	lastSection = nil
 end)
 
 Players.PlayerRemoving:Connect(function(p)
+	stopHelping(p)
 	dropCarried(p)
 end)
 
@@ -297,6 +378,21 @@ RunService.Heartbeat:Connect(function(dt)
 		spawnClock = 0
 		local sled = RunState.sled()
 		local base = sled and sled.PrimaryPart
+		local helperModels = {}
+		for m in helpers do table.insert(helperModels, m) end
+		for _, m in helperModels do
+			local hs = helpers[m]
+			if not hs then continue end
+			local cid = m:GetAttribute("Carrier") :: number?
+			local cp = if cid then Players:GetPlayerByUserId(cid) else nil
+			local cr = cp and rootOf(cp)
+			local far: {Player} = {}
+			for h in hs do
+				local hr = rootOf(h)
+				if not cr or not hr or (cr.Position - hr.Position).Magnitude > 22 then table.insert(far, h) end
+			end
+			for _, h in far do stopHelping(h) end
+		end
 		for m in loose do
 			if not m.Parent then
 				loose[m] = nil
