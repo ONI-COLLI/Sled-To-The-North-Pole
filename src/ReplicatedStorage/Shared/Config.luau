@@ -193,4 +193,20 @@ Wolves = {
 	},
 	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
+
+	-- M7: правила пешей игры. Сани ждут, отставший возвращается, тепло уходит быстрее.
+	OnFoot = {
+		Enabled = true,
+		WalkSpeed = 16,
+		ShoulderMul = 0.7,
+		ShoulderDistance = 120,
+		WaitDistance = 60,
+		LeftBehindDistance = 400,
+		LeftBehindTime = 20,
+		ReturnWarmth = 30,
+		DrainRiding = 0.7, -- как Config.Warmth.DrainRiding
+		OnFootMul = 1.5,
+		WildMul = 3,
+		TorchBonus = 0.5,
+	},
 }

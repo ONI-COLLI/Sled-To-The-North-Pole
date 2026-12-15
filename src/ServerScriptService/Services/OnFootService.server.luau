@@ -1,0 +1,194 @@
+--!strict
+-- M7: правила пешей игры. Скорость по дороге/обочине, ускоренный расход тепла,
+-- возврат отставшего на свободное место. Точки интереса и рубка — отдельно:
+-- им нужны места от TrackGen и теги от Opus.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RunState = require(script.Parent.RunState)
+local Ragdoll = require(script.Parent.RagdollService)
+
+local S = Config.OnFoot
+if not S or not S.Enabled then return end
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local returnRemote = Remotes:FindFirstChild("OnFootReturn")
+if not returnRemote or not returnRemote:IsA("RemoteEvent") then
+	returnRemote = Instance.new("RemoteEvent")
+	returnRemote.Name = "OnFootReturn"
+	returnRemote.Parent = Remotes
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Include
+rayParams.FilterDescendantsInstances = {workspace:WaitForChild("Track"), workspace.Terrain}
+rayParams.IgnoreWater = true
+
+local farSince: {[Player]: number} = {}
+local bestDist: {[Player]: number} = {}
+local touched: {[Player]: boolean} = {}
+local acc = 0
+
+local function rootOf(p: Player): BasePart?
+	local c = p.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function distanceToSpine(pos: Vector3): number
+	local sec = RunState.section
+	if not sec or not sec.spine then return math.huge end
+	local best = math.huge
+	for _, node in sec.spine do
+		local dx = node.pos.X - pos.X
+		local dz = node.pos.Z - pos.Z
+		local d = math.sqrt(dx * dx + dz * dz)
+		if d < best then best = d end
+	end
+	return best
+end
+
+local function roadHalfWidth(): number
+	local sec = RunState.section
+	if sec and sec.biome and sec.biome.width then return sec.biome.width / 2 end
+	return 30
+end
+
+local function onIce(root: BasePart): boolean
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -8, 0), rayParams)
+	return hit ~= nil and hit.Instance:GetAttribute("Surface") == "Ice"
+end
+
+local function nearFire(pos: Vector3): boolean
+	for _, f in CollectionService:GetTagged("Campfire") do
+		if f:IsA("BasePart") and (f.Position - pos).Magnitude <= Config.Warmth.FireRadius then return true end
+	end
+	return false
+end
+
+local function hasTorch(p: Player): boolean
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:IsA("Model")
+			and m:GetAttribute("ItemId") == "Torch"
+			and m:GetAttribute("Holder") == p.UserId
+			and m:IsDescendantOf(workspace)
+		then
+			return true
+		end
+	end
+	return false
+end
+
+local function freeSeat(sled: Model): Seat?
+	for _, d in sled:GetChildren() do
+		if d:IsA("Seat") and not d.Occupant then return d end
+	end
+	return nil
+end
+
+local function returnToSled(p: Player, sled: Model)
+	local char = p.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local base = sled.PrimaryPart
+	if not char or not hum or not base then return end
+	if Ragdoll.isRagdolled(char) then Ragdoll.disable(char) end
+	p:SetAttribute("Warmth", S.ReturnWarmth)
+	local seat = freeSeat(sled)
+	local ok = false
+	if seat then
+		ok = pcall(function() seat:Sit(hum) end)
+	end
+	if not ok then
+		char:PivotTo(base.CFrame * CFrame.new(0, 4, 8))
+	end
+	returnRemote:FireClient(p)
+	farSince[p], bestDist[p] = nil, nil
+end
+
+local function updateOne(p: Player, sled: Model, now: number)
+	local char = p.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = rootOf(p)
+	if not char or not hum or not root or hum.Health <= 0 then
+		farSince[p], bestDist[p] = nil, nil
+		return
+	end
+	local seated = hum.SeatPart ~= nil and hum.SeatPart:IsDescendantOf(sled)
+	if seated then
+		if touched[p] then hum.WalkSpeed = S.WalkSpeed; touched[p] = nil end
+		farSince[p], bestDist[p] = nil, nil
+		return
+	end
+
+	local d = distanceToSpine(root.Position)
+	local half = roadHalfWidth()
+	local onRoad = d <= half
+	local wild = d > S.ShoulderDistance
+	local want = if onRoad then S.WalkSpeed else S.WalkSpeed * S.ShoulderMul
+	if RunState.get("State") ~= "Riding" then want = S.WalkSpeed end
+	if onIce(root) then want = S.WalkSpeed end
+	if not char:GetAttribute("Frozen") and not Ragdoll.isRagdolled(char) then
+		if hum.WalkSpeed ~= want then hum.WalkSpeed = want; touched[p] = true end
+	end
+
+	if RunState.get("State") == "Riding" and not nearFire(root.Position) then
+		local mul = if wild then S.WildMul else S.OnFootMul
+		local target = S.DrainRiding * mul
+		if hasTorch(p) then target /= (1 + S.TorchBonus) end
+		local extra = math.max(0, target - Config.Warmth.DrainOnFoot)
+		if extra > 0 then
+			local w = (p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max
+			p:SetAttribute("Warmth", math.max(0, w - extra * 0.25))
+		end
+	end
+
+	if RunState.get("State") ~= "Riding" then
+		farSince[p], bestDist[p] = nil, nil
+		return
+	end
+	local base = sled.PrimaryPart
+	if not base then return end
+	local dist = (root.Position - base.Position).Magnitude
+	if dist > S.LeftBehindDistance then
+		if not farSince[p] then
+			farSince[p] = now
+			bestDist[p] = dist
+		elseif dist < (bestDist[p] or dist) - 2 then
+			-- игрок приближается: отсчёт 20 секунд начинается заново
+			farSince[p] = now
+			bestDist[p] = dist
+		elseif now - (farSince[p] :: number) >= S.LeftBehindTime then
+			returnToSled(p, sled)
+		end
+	else
+		farSince[p], bestDist[p] = nil, nil
+	end
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	acc += dt
+	if acc < 0.25 then return end
+	acc = 0
+	local sled = RunState.sled()
+	if not sled or not sled.PrimaryPart then return end
+	local now = os.clock()
+	for _, p in Players:GetPlayers() do
+		updateOne(p, sled, now)
+	end
+end)
+
+RunState.RunReset.Event:Connect(function()
+	table.clear(farSince)
+	table.clear(bestDist)
+	for p in touched do
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.WalkSpeed = S.WalkSpeed end
+	end
+	table.clear(touched)
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+	farSince[p], bestDist[p], touched[p] = nil, nil, nil
+end)
