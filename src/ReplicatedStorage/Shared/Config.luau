@@ -259,6 +259,13 @@ Wolves = {
 		ChopHits = { 4, 6 },
 		ChopRange = 9,
 		TreeNames = { "Pine" },
+		MineHits = { 4, 6 },
+		MineRange = 9,
+		MineNames = { "Rock", "IceBlockA", "IceBlockB" },
+		ScrapReward = { 2, 6 },
+		CrystalChance = 0.3,
+		CrystalReward = 2,
+		IceWalkSpeed = 17,
 	},
 
 	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.

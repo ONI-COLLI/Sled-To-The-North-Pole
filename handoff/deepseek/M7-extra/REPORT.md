@@ -13,6 +13,8 @@
 - Гудок `H`: клиент создаёт `InputAction` `CallSled` в `Inputs.PlayerContext`; сервер рассылает `SledHorn`; всем показывается «HORN! The sled is here» на 1.5 с.
 - Подсказка хижины: `Stop_Cabin` показывает «Hunter's Hut — warm up, search the crates» в радиусе 60 studs.
 - Подсказка глуши: сервер ставит `InWild`; клиент показывает «Too cold out here — head back to the road».
+- `MineService.server.luau`: камни `Rock` и льдины `IceBlockA/B` у обочины; кирка в руках, 4–6 ударов; 70% — металлолом 2–6 ⚙, 30% — кристалл +2 ❄ всем.
+- Лёд пешком: `Config.OnFoot.IceWalkSpeed = 17`; полноценное скольжение с инерцией не сделано, только скорость.
 
 ## Что не проверено
 
