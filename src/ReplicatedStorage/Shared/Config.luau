@@ -256,5 +256,6 @@ Wolves = {
 		InstallRange = 15,
 		CarryOffset = Vector3.new(0, 2.5, 3.5),
 		CrashMinImpact = 45,
+		Durability = { Max = 100, DamagePerImpact = 1.2, MinImpact = 15, RepairCost = 10 },
 	},
 }
