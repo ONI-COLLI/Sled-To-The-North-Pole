@@ -1,0 +1,65 @@
+{
+  "Style": {
+    "AirTime": "AIR TIME +{amount} ❄",
+    "NearMiss": "NEAR MISS +{amount} ❄",
+    "CleanRun": "CLEAN RUN +{amount} ❄",
+    "Drift": "DRIFT +{amount} ❄"
+  },
+  "Biomes": {
+    "Forest": {
+      "Title": "Pine Forest",
+      "Hint": "Watch the fallen trees"
+    },
+    "Taiga": {
+      "Title": "Deep Taiga",
+      "Hint": "Wolves hunt in the dark"
+    },
+    "Frozen": {
+      "Title": "Frozen River",
+      "Hint": "Keep your speed on thin ice"
+    },
+    "Canyon": {
+      "Title": "Canyon",
+      "Hint": "Rockfall and narrow bridges"
+    },
+    "Glacier": {
+      "Title": "Glacier",
+      "Hint": "Jump the cracks"
+    },
+    "Plain": {
+      "Title": "Polar Plain",
+      "Hint": "The wind pushes you sideways"
+    }
+  },
+  "Milestones": {
+    "Line": "{meters} m — {biome}",
+    "Arrive": "You reached the North Pole!"
+  },
+  "OnFoot": {
+    "TooCold": "Too cold out here — head back to the road",
+    "Waiting": "Waiting for {name}",
+    "CallSled": "Press H to call the sled",
+    "Thaw": "Hold E to warm up {name}",
+    "Push": "Stand behind the sled and push",
+    "Stove": "One firewood burns for 60 s",
+    "LeftBehind": "The sled is too far — returning to your seat",
+    "ChopTree": "Axe: chop trees for firewood",
+    "BreakRock": "Pickaxe: break rocks for scrap"
+  },
+  "Tutorial": {
+    "Sit": "Sit in the sled",
+    "Steer": "A/D to steer, S to brake",
+    "Jump": "Space to jump",
+    "AirTime": "Jump for air time!",
+    "NearMiss": "Pass close to an obstacle for a near miss",
+    "CleanRun": "1000 m without a crash pays +10 ❄",
+    "Drift": "Drift on ice for +3 ❄"
+  },
+  "Signs": {
+    "Camp": "CAMP\nWARM UP · UPGRADE",
+    "Start": "START\nTO THE NORTH POLE",
+    "Leaderboard": "BEST RUNS",
+    "Loot": "⚙ LOOT →",
+    "NorthPole": "NORTH POLE\n8848 m to 0 m"
+  }
+}
