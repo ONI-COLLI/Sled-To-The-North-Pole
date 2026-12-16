@@ -1,0 +1,145 @@
+{
+  "Pistol": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): Pistol_Iron и Pistol_Coal, плоскость d≈0.20"
+      ],
+      "tris": 1374,
+      "size": [
+        0.43,
+        2.29,
+        1.58
+      ],
+      "islands": 25
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Shotgun": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1212,
+      "size": [
+        0.66,
+        5.54,
+        1.27
+      ],
+      "islands": 16
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "AmmoBox": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1756,
+      "size": [
+        2.11,
+        1.57,
+        1.96
+      ],
+      "islands": 41
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Dynamite": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1552,
+      "size": [
+        1.72,
+        2.2,
+        1.56
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Firewood": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1104,
+      "size": [
+        2.43,
+        2.79,
+        2.21
+      ],
+      "islands": 15
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FuelCan": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): FuelCan_Iron и FuelCan_Iron, плоскость d≈-0.32",
+        "накладка граней (мерцание): FuelCan_Iron и FuelCan_Iron, плоскость d≈0.44",
+        "накладка граней (мерцание): FuelCan_Iron и FuelCan_Iron, плоскость d≈0.44",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 1044,
+      "size": [
+        1.87,
+        0.87,
+        2.6
+      ],
+      "islands": 11
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceCrystal": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 236,
+      "size": [
+        1.75,
+        1.74,
+        2.3
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Fish": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 908,
+      "size": [
+        1.24,
+        2.62,
+        1.33
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

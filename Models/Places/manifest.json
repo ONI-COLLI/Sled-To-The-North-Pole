@@ -1,0 +1,506 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "HunterHut": {
+      "tris": 13112,
+      "size_studs": [
+        25.4,
+        23.0,
+        20
+      ],
+      "note": "Изба охотника 22x18: вход 5.4 studs спереди, внутри печь (HunterHut_Ember — Fire/Campfire), кровать, стол, стойка для ружья на задней стене. Окна — Neon.",
+      "parts": {
+        "HunterHut_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "HunterHut_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "HunterHut_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "HunterHut_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "HunterHut_DoorGreen": {
+          "color": "#287846",
+          "material": "WoodPlanks"
+        },
+        "HunterHut_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "HunterHut_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "HunterHut_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "HunterHut_SignBoard": {
+          "color": "#784E2E",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "HunterHut_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "HunterHut_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        },
+        "HunterHut_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "HunterHut_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "HunterHut_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "HunterHut_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "HunterHut_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "HunterHut_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "HunterHut_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        }
+      }
+    },
+    "IceCave": {
+      "tris": 9072,
+      "size_studs": [
+        36,
+        36,
+        16
+      ],
+      "note": "Пещера: вход 20 studs спереди, глубина 28. Кристаллы IceCave_Crystal — Neon, нужен PointLight внутри.",
+      "parts": {
+        "IceCave_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "IceCave_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "IceCave_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "IceCave_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "FishingHole": {
+      "tris": 2962,
+      "size_studs": [
+        23,
+        19,
+        8.6
+      ],
+      "note": "Лунка: вода FishingHole_Water (подсказка «Fish»), палатка, удочка, ведро с рыбой.",
+      "parts": {
+        "FishingHole_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "FishingHole_Water": {
+          "color": "#183A56",
+          "material": "SmoothPlastic"
+        },
+        "FishingHole_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "FishingHole_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "FishingHole_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "FishingHole_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "FishingHole_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "FishingHole_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "FishingHole_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FishingHole_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "FishingHole_BirdRed": {
+          "color": "#DE4634",
+          "material": "SmoothPlastic"
+        },
+        "FishingHole_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "FishingHole_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "FishingHole_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "FishingHole_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "FishingHole_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        }
+      }
+    },
+    "Watchtower": {
+      "tris": 7876,
+      "size_studs": [
+        17,
+        20,
+        46
+      ],
+      "note": "Вышка: площадка 14x14 на высоте 26, лестница спереди (нужен TrussPart), подзорная труба Watchtower_Gold — подсказка.",
+      "parts": {
+        "Watchtower_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Watchtower_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Watchtower_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Watchtower_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Watchtower_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "Watchtower_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Watchtower_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Watchtower_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "Watchtower_Glass": {
+          "color": "#465C70",
+          "material": "Glass"
+        },
+        "Watchtower_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "Airdrop": {
+      "tris": 4620,
+      "size_studs": [
+        23,
+        30,
+        6.5
+      ],
+      "note": "Груз с парашютом: ящик 7x6x5 (подсказка на Airdrop_LightWood), сигнальный дым — Smoke на Airdrop_Ember.",
+      "parts": {
+        "Airdrop_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Airdrop_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Airdrop_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "Airdrop_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "Airdrop_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Airdrop_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Airdrop_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Airdrop_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "Airdrop_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "Airdrop_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "CrashedPlane": {
+      "tris": 4810,
+      "size_studs": [
+        38,
+        46,
+        12
+      ],
+      "note": "Самолёт носом в сугробе: люк справа (+X в Blender), ящики рядом. За хвостом — борозда в снегу.",
+      "parts": {
+        "CrashedPlane_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "CrashedPlane_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "CrashedPlane_Glass": {
+          "color": "#465C70",
+          "material": "Glass"
+        },
+        "CrashedPlane_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "CrashedPlane_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "CrashedPlane_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "CrashedPlane_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "CrashedPlane_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "CrashedPlane_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "CrashedPlane_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "GasStation": {
+      "tris": 11484,
+      "size_studs": [
+        36,
+        32,
+        22
+      ],
+      "note": "Заправка: навес с двумя колонками (подсказка на GasStation_Red), домик с прилавком и полками, вход справа от окна.",
+      "parts": {
+        "GasStation_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "GasStation_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "GasStation_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "GasStation_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "GasStation_DoorGreen": {
+          "color": "#287846",
+          "material": "WoodPlanks"
+        },
+        "GasStation_Glass": {
+          "color": "#465C70",
+          "material": "Glass"
+        },
+        "GasStation_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "GasStation_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "GasStation_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "GasStation_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "GasStation_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "GasStation_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "GasStation_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "GasStation_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "GasStation_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "GasStation_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "GasStation_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "GasStation_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "GasStation_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "GasStation_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        }
+      }
+    }
+  }
+}

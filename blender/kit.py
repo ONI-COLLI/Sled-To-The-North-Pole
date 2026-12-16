@@ -66,8 +66,11 @@ PALETTE = {
     "EyeGlow":   ((255, 196, 40), "Neon"),
     "Aurora":    ((80, 255, 140), "Neon"),
     "DoorGreen": ((40, 120, 70),  "WoodPlanks"),
+    "Crystal":   ((110, 215, 255), "Neon"),
+    "Water":     ((24, 58, 86),   "SmoothPlastic"),
+    "Olive":     ((86, 104, 62),  "Metal"),
 }
-EMISSIVE = {"Window", "BulbRed", "BulbYellow", "BulbBlue", "BulbGreen", "Ember", "EyeGlow", "Aurora"}
+EMISSIVE = {"Window", "BulbRed", "BulbYellow", "BulbBlue", "BulbGreen", "Ember", "EyeGlow", "Aurora", "Crystal"}
 MATS = {}
 # текстуры (из textures.py): материал -> (имя текстуры, сколько studs на один повтор)
 TEXDIR = os.path.join(os.path.dirname(OUT), "Textures")

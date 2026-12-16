@@ -1,0 +1,261 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "Pistol": {
+      "tris": 1374,
+      "size_studs": [
+        0.5,
+        2.3,
+        1.5
+      ],
+      "note": "Пистолет: ствол в -Y, рукоять на y≈0.6. Мушка — Neon.",
+      "parts": {
+        "Pistol_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Pistol_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Pistol_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Pistol_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Pistol_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "Pistol_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        }
+      }
+    },
+    "Shotgun": {
+      "tris": 1212,
+      "size_studs": [
+        0.6,
+        5.5,
+        1.4
+      ],
+      "note": "Двустволка: стволы в -Y, хват на y≈1.1.",
+      "parts": {
+        "Shotgun_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Shotgun_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Shotgun_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "Shotgun_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Shotgun_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Shotgun_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "AmmoBox": {
+      "tris": 1756,
+      "size_studs": [
+        2.1,
+        1.6,
+        2.1
+      ],
+      "note": "Коробка патронов, открытая.",
+      "parts": {
+        "AmmoBox_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "AmmoBox_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "AmmoBox_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "AmmoBox_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "AmmoBox_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "AmmoBox_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Dynamite": {
+      "tris": 1552,
+      "size_studs": [
+        1.7,
+        2.1,
+        1.5
+      ],
+      "note": "Связка динамита: искры на Dynamite_Ember.",
+      "parts": {
+        "Dynamite_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Dynamite_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Dynamite_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "Dynamite_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "Dynamite_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Dynamite_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Firewood": {
+      "tris": 1104,
+      "size_studs": [
+        2.4,
+        2.7,
+        2.1
+      ],
+      "note": "Вязанка дров.",
+      "parts": {
+        "Firewood_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Firewood_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Firewood_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "Firewood_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FuelCan": {
+      "tris": 1044,
+      "size_studs": [
+        1.9,
+        0.9,
+        2.5
+      ],
+      "note": "Канистра с топливом.",
+      "parts": {
+        "FuelCan_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "FuelCan_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "FuelCan_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "IceCrystal": {
+      "tris": 236,
+      "size_studs": [
+        2.0,
+        2.0,
+        2.4
+      ],
+      "note": "Кристалл из пещеры: продаётся за снежинки, светится.",
+      "parts": {
+        "IceCrystal_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        },
+        "IceCrystal_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        }
+      }
+    },
+    "Fish": {
+      "tris": 908,
+      "size_studs": [
+        1.2,
+        2.7,
+        1.3
+      ],
+      "note": "Рыба: еда из лунки.",
+      "parts": {
+        "Fish_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "Fish_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Fish_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Fish_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}

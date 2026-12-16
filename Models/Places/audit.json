@@ -1,0 +1,126 @@
+{
+  "HunterHut": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "накладка граней (мерцание): HunterHut_DarkWood и HunterHut_DarkWood, плоскость d≈13.12",
+        "накладка граней (мерцание): HunterHut_DarkWood и HunterHut_DarkWood, плоскость d≈13.12",
+        "накладка граней (мерцание): HunterHut_Wood и HunterHut_SignBoard, плоскость d≈-10.64",
+        "…и ещё накладок: 31"
+      ],
+      "tris": 13112,
+      "size": [
+        28.21,
+        27.36,
+        19.8
+      ],
+      "islands": 174
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceCave": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 9072,
+      "size": [
+        38.74,
+        36.83,
+        16.42
+      ],
+      "islands": 75
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FishingHole": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2962,
+      "size": [
+        22.5,
+        18.11,
+        8.2
+      ],
+      "islands": 49
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Watchtower": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 7876,
+      "size": [
+        16.13,
+        18.78,
+        46.58
+      ],
+      "islands": 96
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Airdrop": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 4620,
+      "size": [
+        22.78,
+        30.09,
+        7.4
+      ],
+      "islands": 52
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CrashedPlane": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 4810,
+      "size": [
+        40.04,
+        46.91,
+        12.51
+      ],
+      "islands": 56
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "GasStation": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 11484,
+      "size": [
+        36.02,
+        32.55,
+        22.77
+      ],
+      "islands": 111
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}
