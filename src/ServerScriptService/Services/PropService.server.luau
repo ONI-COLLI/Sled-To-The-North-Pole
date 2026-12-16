@@ -13,6 +13,7 @@ local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Plow = require(ReplicatedStorage.Shared.Plow)
+local Trees = require(ReplicatedStorage.Shared.Trees)
 local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
 local Dress = require(game:GetService("ServerStorage").Dress)
@@ -327,6 +328,81 @@ local function hitCrystal(p: Player, pos: Vector3): boolean
 	return true
 end
 
+---------------------------------------------------------------- деревья
+-- дерево падает от того, кто рубит: сбивает с ног людей под ним и бьёт сани, потом остаются пень и дрова
+local function fellTree(p: Player, t: Model, dir: Vector3)
+	CollectionService:RemoveTag(t, "ChopTree")
+	for _, d in t:GetDescendants() do
+		if d:IsA("BasePart") then d.CanCollide = false; d.CanQuery = false end
+	end
+	local T = Config.Trees
+	local base = t:GetPivot().Position
+	local h = (t:GetAttribute("H") :: number?) or 20
+	local logs = T.Logs[Trees.size(t)]
+	local skip: {Instance} = {}
+	local s = RunState.sled(); if s then table.insert(skip, s) end
+	for _, q in Players:GetPlayers() do if q.Character then table.insert(skip, q.Character) end end
+	local params = RaycastParams.new(); params.FilterDescendantsInstances = skip
+	local function ground(d: number): number
+		local hit = workspace:Raycast(base + dir * d + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+		return if hit then hit.Position.Y else base.Y
+	end
+	local tip = h * 0.7
+	local angle = math.pi / 2 - math.clamp(math.atan2(ground(tip) + 1.5 - base.Y, tip), -0.6, 0.6)
+	GunFx:FireAllClients("fall", t, dir, angle)
+	Remotes.Notify:FireAllClients(("🌲 Timber! %s cut down a tree: 🔥 x%d firewood"):format(p.DisplayName, logs), "good")
+	task.wait(T.FallTime)
+	if not t.Parent then return end
+
+	local function under(pos: Vector3, r: number): boolean
+		local off = (pos - base) * Vector3.new(1, 0, 1)
+		local along = off:Dot(dir)
+		return along > 1 and along < h * 0.95 and (off - dir * along).Magnitude < r and math.abs(pos.Y - ground(along)) < 12
+	end
+	for _, q in Players:GetPlayers() do
+		local char, r = q.Character, rootOf(q)
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if char and r and hum and not hum.SeatPart and not char:GetAttribute("Frozen") and not Ragdoll.isRagdolled(char) and under(r.Position, 4) then
+			Ragdoll.enable(char, dir * 15 + Vector3.yAxis * 15)
+			Ragdoll.recover(char, 1.5, 5)
+		end
+	end
+	local sb = sledBase()
+	if s and sb and not s:GetAttribute("Broken") and under(sb.Position, 8) then
+		s:SetAttribute("HP", math.max(1, ((s:GetAttribute("HP") :: number?) or 0) - T.SledDamage))
+		Remotes.Notify:FireAllClients(("🌲 The tree hit the sled! -%d HP"):format(T.SledDamage), "warn")
+	end
+
+	task.wait(0.5)
+	local parent = t.Parent
+	if not parent then return end
+	t:Destroy()
+	Dress.put("Stump", CFrame.new(base + Vector3.new(0, 0.7, 0)), parent, math.clamp(h / 34, 0.45, 1.1))
+	for i = 1, logs do
+		local d = math.min(h * 0.6, 3 + i * 3.5)
+		local m = makeProp("Firewood", CFrame.new(base.X + dir.X * d, ground(d) + 2, base.Z + dir.Z * d))
+		m.Parent = sectionFolder()
+		setLoose(m, true)
+	end
+end
+
+local function chopTree(p: Player, root: BasePart): boolean
+	local t = Trees.target(root.Position, root.CFrame.LookVector)
+	if not t then return false end
+	local dir = (t:GetPivot().Position - root.Position) * Vector3.new(1, 0, 1)
+	dir = if dir.Magnitude > 0.5 then dir.Unit else (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+	local hp = ((t:GetAttribute("HP") :: number?) or Config.Trees.Hits[Trees.size(t)]) - 1
+	t:SetAttribute("HP", hp)
+	Remotes.WolfAlert:FireAllClients("hit", root.Position)
+	if hp > 0 then
+		GunFx:FireAllClients("chop", t, dir)
+		notify(p, if hp == 1 then "🪓 1 more hit" else ("🪓 %d more hits"):format(hp))
+	else
+		task.spawn(fellTree, p, t, dir)
+	end
+	return true
+end
+
 ---------------------------------------------------------------- использование
 local lastUse: {[Player]: number} = {}
 local fires: {[Player]: Model} = {}
@@ -514,8 +590,9 @@ local function use(p: Player, arg: any)
 		return
 	elseif def.Breaks then
 		local b = nearestBarrier(root.Position, 9)
+		if id == "Axe" and not (b and b:GetAttribute("Kind") == def.Breaks) and chopTree(p, root) then return end
 		if not b then
-			notify(p, ("%s Walk up to a %s and click to hit it"):format(def.Icon, if def.Breaks == "Boulder" then "rock pile" else "log pile"))
+			notify(p, ("%s Walk up to a %s and click to hit it"):format(def.Icon, if def.Breaks == "Boulder" then "rock pile" else "tree or log pile"))
 			return
 		end
 		if b:GetAttribute("Kind") ~= def.Breaks then

@@ -61,6 +61,8 @@ local function puff(pos: Vector3, count: number, size: number, color: Color3)
 	e:Emit(count)
 end
 
+WeaponFx.puff = puff
+
 function WeaponFx.shot(id: string, from: Vector3, ends: {Vector3}, own: boolean)
 	local f = marker(from, 0.07)
 	f.Shape = Enum.PartType.Ball; f.Size = Vector3.one * (if id == "Shotgun" then 1.1 else 0.7)

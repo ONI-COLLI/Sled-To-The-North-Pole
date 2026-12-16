@@ -52,7 +52,8 @@ local function someoneHoldsFirewood(): boolean
 end
 
 local function setupSled(sled: Instance)
-	if not sled:IsA("Model") or configured[sled] then return end
+	-- шаблон в ServerStorage тоже с меткой Sled: его не трогаем, иначе копия получит лишнюю подсказку без обработчика
+	if not sled:IsA("Model") or configured[sled] or not sled:IsDescendantOf(workspace) then return end
 	local base = sled.PrimaryPart
 	if not base then return end
 	configured[sled] = true

@@ -124,7 +124,7 @@ Cargo = {
 	BoulderScrap = {6, 12},
 	Items = {
 		Pickaxe  = { Title = "Pickaxe", Icon = "⛏", Text = "Breaks rock piles", Breaks = "Boulder" },
-		Axe      = { Title = "Axe", Icon = "🪓", Text = "Chops log piles", Breaks = "LogPile" },
+		Axe      = { Title = "Axe", Icon = "🪓", Text = "Chops trees and log piles", Breaks = "LogPile" },
 		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
 		Fish     = { Title = "Fresh Fish", Icon = "🐟", Text = "+35 warmth", Warmth = 35 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
@@ -136,6 +136,15 @@ Cargo = {
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
 		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20 },
 	},
+},
+-- рубка деревьев топором. Размеры: ниже Heights[1], ниже Heights[2], выше
+Trees = {
+	Range = 8,             -- от игрока до ствола
+	Heights = {22, 33},
+	Hits = {4, 5, 6},
+	Logs = {1, 2, 3},      -- поленьев с дерева
+	FallTime = 1.5,
+	SledDamage = 10,       -- дерево упало на сани
 },
 -- места у дороги: изба, пещера, лунка, вышка, груз, самолёт, заправка. Без знаков: игрок замечает их сам
 Places = {

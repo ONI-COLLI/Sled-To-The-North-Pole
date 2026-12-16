@@ -197,6 +197,11 @@ local STEPS: {Step} = {
 		local tool = if kind == "LogPile" then "🪓 axe" else "⛏ pickaxe"
 		return ("Blocked road! Stop, grab the %s from the sled and hit it (%s)"):format(tool, keyUse()), target
 	end },
+	{ id = "chop", newbieOnly = false, check = function()
+		if info:GetAttribute("State") ~= "Riding" or seat() or heldItem() ~= "Axe" then return nil end
+		if not timedStep("chop", 8) then return nil end
+		return ("🪓 Walk up to any tree and %s to chop it. Firewood feeds campfires and the sled stove. Stay out from under it!"):format(keyUse()), nil
+	end },
 	-- перед стартом: как брать вещи (новые кнопки — всем)
 	{ id = "items", newbieOnly = false, check = function()
 		if info:GetAttribute("State") ~= "Waiting" or seat() then return nil end

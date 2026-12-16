@@ -125,6 +125,10 @@ function TrackGen.new(seed: number)
 		if Dress.put(pick, flatCF(base - Vector3.new(0, 1, 0), rng:NextNumber(0, 6.28)), m, th2 / Dress.H[pick]) then
 			if collide then Dress.hide(m) else Dress.strip(m) end
 		end
+		-- рубка (Shared.Trees): опора — низ ствола, H — высота
+		m.WorldPivot = CFrame.new(base - Vector3.new(0, 1, 0))
+		m:SetAttribute("H", th2)
+		tag(m, "ChopTree")
 		m.Parent = parent
 		return m
 	end
@@ -323,7 +327,9 @@ function TrackGen.new(seed: number)
 			local r = rng:NextNumber()
 			if d ~= "cliffs" and rng:NextNumber() < 0.14 then
 				local list = if d == "sparse" then EXTRA_ICE else EXTRA
-				Dress.put(list[rng:NextInteger(1, #list)], flatCF(base + Vector3.new(rng:NextNumber(-9, 9), -0.3, rng:NextNumber(-9, 9)), rng:NextNumber(0, 6.28)), Decor)
+				local name = list[rng:NextInteger(1, #list)]
+				local ex = Dress.put(name, flatCF(base + Vector3.new(rng:NextNumber(-9, 9), -0.3, rng:NextNumber(-9, 9)), rng:NextNumber(0, 6.28)), Decor)
+				if ex and name == "BareTree" then ex:SetAttribute("H", 18); tag(ex, "ChopTree") end
 			end
 			if d == "cliffs" then
 				if r < 0.5 then
