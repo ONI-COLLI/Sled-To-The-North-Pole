@@ -154,6 +154,17 @@ RunService.Heartbeat:Connect(function()
 					break
 				end
 			end
+			if not nearHut then
+				for _, mark in CollectionService:GetTagged("PlaceMark") do
+					if mark:IsA("BasePart")
+						and string.find(tostring(mark:GetAttribute("Title") or ""), "Hunter")
+						and (mark.Position - myRoot.Position).Magnitude <= 60
+					then
+						nearHut = true
+						break
+					end
+				end
+			end
 		end
 		if nearHut then
 			waitLabel.Text = "Hunter's Hut — warm up, search the crates"

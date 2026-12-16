@@ -7,7 +7,8 @@
 
 Портировано на новый `main` (после развилок и правок Opus):
 
-- `ChopService.server.luau`: деревья `Pine` у обочины получают `ChopPrompt`; с топором в руках (`Prop` + `ItemId = Axe`) 4–6 ударов; после последнего дерево удаляется, рядом падает физическое `Firewood` (тег `Prop`).
+- `ChopService.server.luau`: деревья `Pine` у обочины получают `ChopPrompt`; с топором в руках (`Prop` + `ItemId = Axe`) 4–6 ударов; после последнего дерево удаляется, рядом создаётся метка `PropSpawn` с `ItemId = Firewood` — `PropService` делает настоящее полено из `Models.Gear.Items`.
+- Подсказка хижины после 17.12 ищет и старые `Stop_Cabin`, и новые `PlaceMark` с `Hunter's Hut` из `PlaceGen`.
 - Расстояние до дороги в `ChopService` считается до отрезков основной оси и веток развилки (`sideRoads`), как в исправленном `OnFootService`.
 - `Config.OnFoot`: `ChopHits = {4,6}`, `ChopRange = 9`, `TreeNames = {"Pine"}`.
 - Гудок `H`: клиент создаёт `InputAction` `CallSled` в `Inputs.PlayerContext`; сервер рассылает `SledHorn`; всем показывается «HORN! The sled is here» на 1.5 с.

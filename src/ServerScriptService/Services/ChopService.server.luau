@@ -12,7 +12,6 @@ local S = Config.OnFoot
 if not S or not S.Enabled then return end
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local WOODC = Color3.fromRGB(120, 78, 46)
 local lastSection: any = nil
 
 local function notify(p: Player, text: string, kind: string?)
@@ -41,32 +40,17 @@ local function hasAxe(p: Player): boolean
 	return false
 end
 
-local function makeFirewood(cf: CFrame): Model
-	local m = Instance.new("Model")
-	m.Name = "Prop_Firewood"
-	local h = Instance.new("Part")
-	h.Name = "Handle"
-	h.Size = Vector3.new(2.2, 0.6, 0.6)
-	h.CFrame = cf * CFrame.new(0, 0.3, 0)
-	h.Color = WOODC; h.Material = Enum.Material.Wood; h.Shape = Enum.PartType.Cylinder
-	h.Anchored = false; h.CanCollide = true; h.CanTouch = false; h.CanQuery = true
-	h.TopSurface = Enum.SurfaceType.Smooth; h.BottomSurface = Enum.SurfaceType.Smooth
-	h.Parent = m
-	for i, off in {Vector3.new(0.5, 0.45, 0), Vector3.new(0.25, 0.9, 0)} do
-		local log = Instance.new("Part")
-		log.Name = "Log" .. i
-		log.Size = Vector3.new(2.2, 0.55, 0.55)
-		log.CFrame = h.CFrame + off
-		log.Color = if i == 1 then Color3.fromRGB(96, 62, 38) else WOODC
-		log.Material = Enum.Material.Wood; log.Shape = Enum.PartType.Cylinder
-		log.Anchored = false; log.CanCollide = false; log.CanTouch = false; log.CanQuery = true
-		log.Parent = m
-		local w = Instance.new("WeldConstraint"); w.Part0 = h; w.Part1 = log; w.Parent = log
-	end
-	m.PrimaryPart = h
-	m:SetAttribute("ItemId", "Firewood")
-	CollectionService:AddTag(m, "Prop")
-	return m
+-- просит PropService создать настоящее полено из Models.Gear.Items
+local function spawnFirewoodMarker(pos: Vector3)
+	local g = Instance.new("Part")
+	g.Name = "PropSpawn"
+	g.Anchored = true; g.Transparency = 1; g.Size = Vector3.one
+	g.CanCollide = false; g.CanQuery = false; g.CanTouch = false
+	g.CFrame = CFrame.new(pos)
+	g:SetAttribute("ItemId", "Firewood")
+	g:SetAttribute("Pop", true)
+	g.Parent = workspace.Track
+	CollectionService:AddTag(g, "PropSpawn")
 end
 
 local function distanceToLine(spine: {{pos: Vector3, dist: number}}, pos: Vector3): number
@@ -138,9 +122,7 @@ local function setupTree(m: Model)
 		local bbcf, size = m:GetBoundingBox()
 		local ground = Vector3.new(bbcf.Position.X, bbcf.Position.Y - size.Y / 2, bbcf.Position.Z)
 		m:Destroy()
-		local fw = makeFirewood(CFrame.new(ground + Vector3.new(0, 0.5, 0)))
-		fw.Parent = workspace.Track
-		;(fw.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, 14, 0)
+		spawnFirewoodMarker(ground + Vector3.new(0, 0.5, 0))
 		notifyAll(p.DisplayName .. " chopped a tree! Free 🔥 firewood", "good")
 	end)
 end
