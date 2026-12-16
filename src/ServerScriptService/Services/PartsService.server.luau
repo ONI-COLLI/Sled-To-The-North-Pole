@@ -101,6 +101,10 @@ local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 end
 
 local spawnLoose: (string, Vector3, Instance, number) -> Model?
+-- снятая деталь помнит свой износ и топливо в баке
+local function keepState(m: Model?, state: SledLook.State?)
+	if m and state then m:SetAttribute("Wear", state.Wear); m:SetAttribute("Fuel", state.Fuel) end
+end
 
 local function installPart(p: Player, m: Model)
 	local id = m:GetAttribute("PartId") :: string?
@@ -117,7 +121,8 @@ local function installPart(p: Player, m: Model)
 		return
 	end
 	local oldId = sled:GetAttribute("Slot_" .. def.Slot) :: string?
-	local ok, reason = SledLook.install(sled, id)
+	local oldState: SledLook.State = { Wear = sled:GetAttribute("Wear_" .. def.Slot) :: number?, Fuel = if def.Slot == "Engine" then sled:GetAttribute("Fuel") :: number? else nil }
+	local ok, reason = SledLook.install(sled, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number? })
 	if not ok then
 		notify(p, reason, "warn")
 		return
@@ -130,7 +135,7 @@ local function installPart(p: Player, m: Model)
 	if oldId and oldId ~= id then
 		local oldDef = partDef(oldId)
 		local oldPos = base.Position + base.CFrame.RightVector * 8 + Vector3.new(0, 0, 2)
-		spawnLoose(oldId, oldPos, workspace.Track, math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z))
+		keepState(spawnLoose(oldId, oldPos, workspace.Track, math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)), oldState)
 		if oldDef then notifyAll(("%s swapped %s for %s; %s is on the snow"):format(p.DisplayName, oldDef.Title, def.Title, oldDef.Title), "good") end
 	else
 		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "good")
@@ -234,7 +239,8 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 end
 
 -- какую деталь положить: ту, которой нет на санях и которых рядом лежит меньше; nil — всё уже стоит
-local function pickPart(): string?
+-- prefer: сначала эта (мотор у заправки), если её ещё нет
+local function pickPart(prefer: string?): string?
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	local count: {[string]: number} = {}
@@ -245,6 +251,7 @@ local function pickPart(): string?
 			count[id] = (count[id] or 0) + 1
 		end
 	end
+	if prefer and not count[prefer] and not (sled and sled:GetAttribute("Slot_" .. partDef(prefer).Slot) == prefer) then return prefer end
 	local best: {string}, bestN = {}, math.huge
 	for _, id in L.LaunchSet do
 		if sled and sled:GetAttribute("Slot_" .. partDef(id).Slot) == id then continue end
@@ -258,7 +265,7 @@ end
 local function onPartSpawn(g: Instance)
 	if not g:IsA("BasePart") or g:GetAttribute("Used") or not g:IsDescendantOf(workspace) then return end
 	g:SetAttribute("Used", true)
-	local id = pickPart()
+	local id = pickPart(g:GetAttribute("Prefer") :: string?)
 	local look = g.CFrame.LookVector
 	if id then spawnLoose(id, g.Position, (g.Parent :: Instance).Parent :: Instance, math.atan2(-look.X, -look.Z)) end
 	g:Destroy()
@@ -300,11 +307,11 @@ RunState.SledCrashed.Event:Connect(function(impact: number)
 	end
 	if #slots == 0 then return end
 	local slot = slots[math.random(1, #slots)]
-	local id = SledLook.remove(sled, slot)
+	local id, state = SledLook.remove(sled, slot)
 	if not id then return end
 	local def = partDef(id)
 	local right = base.CFrame.RightVector * (if math.random() < 0.5 then 8 else -8)
-	spawnLoose(id, base.Position + right + base.CFrame.LookVector * 4, workspace.Track, math.random() * 6.28)
+	keepState(spawnLoose(id, base.Position + right + base.CFrame.LookVector * 4, workspace.Track, math.random() * 6.28), state)
 	if def then notifyAll("💥 A part flew off: " .. def.Title .. "! Pick it up", "warn") end
 end)
 

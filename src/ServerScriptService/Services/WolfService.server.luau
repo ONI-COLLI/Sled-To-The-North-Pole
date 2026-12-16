@@ -10,6 +10,7 @@ local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
 local Ragdoll = require(script.Parent.RagdollService)
 local W = Config.Wolves
 local Remotes = ReplicatedStorage.Remotes
@@ -100,6 +101,7 @@ end
 local packCount = W.Count
 local packSpeed = W.Speed
 local guardTold = false -- про решётку пишем один раз за стаю
+local noise = 0 -- сколько секунд проработал мотор: на шум приходит лишняя стая
 local function spawnPack(trigger: BasePart)
 	local base = sledBase()
 	if not base then return end
@@ -248,7 +250,16 @@ RunService.Heartbeat:Connect(function(dt)
 
 	-- запуск стаи
 	if #pack == 0 then
-		if state ~= "Riding" or not base then return end
+		if state ~= "Riding" or not base then noise = 0 return end
+		if (base.Parent :: Instance):GetAttribute("EngineOn") then
+			noise += dt
+			if noise > Config.Engine.NoiseTime then
+				noise = 0
+				Remotes.Notify:FireAllClients("🔊 Wolves heard the motor!", "warn")
+				spawnPack(base)
+				return
+			end
+		end
 		for _, t in CollectionService:GetTagged("WolfTrigger") do
 			if t:IsA("BasePart") and not t:GetAttribute("Fired") and (t.Position - base.Position).Magnitude < W.TriggerRadius then
 				t:SetAttribute("Fired", true)
@@ -318,6 +329,7 @@ RunService.Heartbeat:Connect(function(dt)
 				if sled:GetAttribute("WolfProof") then
 					-- решётка с шипами: волк укололся и отскочил
 					w.stunTo = now + W.HitStun * 2
+					SledLook.wear(sled, "Sides", Config.Care.GuardBite)
 					if not guardTold then
 						guardTold = true
 						Remotes.Notify:FireAllClients("🛡 The wolf guard holds! Wolves can't bite the sled", "good")

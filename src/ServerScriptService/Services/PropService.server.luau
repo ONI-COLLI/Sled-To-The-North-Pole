@@ -16,6 +16,7 @@ local Plow = require(ReplicatedStorage.Shared.Plow)
 local Trees = require(ReplicatedStorage.Shared.Trees)
 local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
+local SledLook = require(script.Parent.SledLook)
 local Dress = require(game:GetService("ServerStorage").Dress)
 local C = Config.Cargo
 local ITEMS = C.Items :: {[string]: any}
@@ -52,6 +53,7 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3, At: CFrame}
 	Ammo     = { Model = "AmmoBox", Scale = 0.75, Size = Vector3.new(1.5, 0.95, 0.95), At = CFrame.new() },
 	Torch    = { Model = "Torch", Scale = 0.75, Size = Vector3.new(0.4, 2.6, 0.4), At = CFrame.new() },
 	Dynamite = { Model = "Dynamite", Scale = 0.8, Size = Vector3.new(1.2, 0.8, 1.5), At = CFrame.new(0, 0.05, 0) },
+	FuelCan  = { Model = "FuelCan", Scale = 0.8, Size = Vector3.new(1.45, 2.05, 0.7), At = CFrame.new() },
 	Kit      = { Model = "RepairKit", Scale = 0.75, Size = Vector3.new(1.6, 1, 0.9), At = CFrame.new() },
 }
 local RAG_OFF, RAG_ON = Color3.fromRGB(70, 48, 34), Color3.fromRGB(255, 140, 40)
@@ -283,6 +285,7 @@ RunService.Heartbeat:Connect(function()
 	local hp = (sled:GetAttribute("HP") :: number?) or 0
 	sled:SetAttribute("HP", math.max(1, hp - Config.PartsLoot.PlowHitCost))
 	Remotes.WolfAlert:FireAllClients("hit", b:GetPivot().Position)
+	SledLook.wear(sled, "Front", Config.Care.PlowHit)
 	breakBarrier(b, "The plow")
 end)
 
@@ -625,10 +628,27 @@ local function use(p: Player, arg: any)
 		if s:GetAttribute("Broken") then notify(p, "The sled is broken: hold E next to it to fix it first", "warn") return end
 		local maxHp = (s:GetAttribute("MaxHP") :: number?) or 100
 		local hp = (s:GetAttribute("HP") :: number?) or 0
-		if hp >= maxHp then notify(p, "The sled is already fine") return end
+		local worn = false
+		for slot in SledLook.installed(s) do
+			if ((s:GetAttribute("Wear_" .. slot) :: number?) or 100) < Config.Care.FixBelow then worn = true end
+		end
+		if hp >= maxHp and not worn then notify(p, "The sled is already fine") return end
+		for slot in SledLook.installed(s) do SledLook.fix(s, slot) end
 		s:SetAttribute("HP", math.min(maxHp, hp + def.Repair))
 		consume(p)
-		Remotes.Notify:FireAllClients(p.DisplayName .. " used a repair kit 🔧 +" .. def.Repair .. " HP", "good")
+		Remotes.Notify:FireAllClients(("%s used a repair kit 🔧 %s"):format(p.DisplayName, if worn then "All parts are fixed" else "+" .. def.Repair .. " HP"), "good")
+	elseif id == "FuelCan" then
+		local s = RunState.sled()
+		local base = s and s.PrimaryPart
+		if not s or not base or (base.Position - root.Position).Magnitude > 18 then notify(p, "Bring the fuel to the sled", "warn") return end
+		local fuel = s:GetAttribute("Fuel") :: number?
+		if not fuel then notify(p, "The sled has no motor yet. Look for one at a gas station", "warn") return end
+		local tank = Config.Engine.Tank
+		if fuel > tank - 5 then notify(p, "The tank is full") return end
+		fuel = math.min(tank, fuel + def.Fuel)
+		s:SetAttribute("Fuel", fuel)
+		consume(p)
+		Remotes.Notify:FireAllClients(("%s refueled the motor ⛽ %d%%"):format(p.DisplayName, fuel / tank * 100), "good")
 	end
 end
 

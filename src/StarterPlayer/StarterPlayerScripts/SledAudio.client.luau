@@ -17,6 +17,7 @@ local SFX = {
 	Stage  = "rbxassetid://1840076509", -- короткий джингл
 	Howl   = "rbxassetid://9120789309", -- вой стаи
 	Bite   = "rbxassetid://133566103090841", -- рык и укус
+	Engine = "rbxassetid://9112787518", -- ровная работа мотора
 }
 
 local folder = Instance.new("Folder"); folder.Name = "SledAudio"; folder.Parent = SoundService
@@ -75,6 +76,20 @@ Remotes:WaitForChild("WolfAlert").OnClientEvent:Connect(function(kind: string, p
 	if kind == "howl" then howl.TimePosition = 0; howl:Play()
 	elseif kind == "bite" and os.clock() - lastBite > 0.4 then lastBite = os.clock(); play3D(SFX.Bite, pos, 1)
 	elseif kind == "hit" then play3D(SFX.Crash, pos, 0.45) end
+end)
+
+-- мотор с винтом слышно всем, чем дальше сани, тем тише
+local engine = player2D("Engine", SFX.Engine, 0, true)
+RunService.Heartbeat:Connect(function(dt)
+	local s = workspace:FindFirstChild("Sled")
+	local goal = 0
+	if s and s:IsA("Model") and s:GetAttribute("EngineOn") then
+		goal = 0.45 * math.clamp(1 - (s:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude / 220, 0, 1)
+	end
+	if goal > 0 and not engine.IsPlaying then engine:Play() end
+	engine.Volume += (goal - engine.Volume) * math.clamp(dt * 6, 0, 1)
+	engine.PlaybackSpeed = 0.8 + 0.4 * math.clamp(engine.Volume / 0.45, 0, 1)
+	if goal == 0 and engine.IsPlaying and engine.Volume < 0.01 then engine:Stop() end
 end)
 
 -- громкость ветра и полозьев по скорости своих саней

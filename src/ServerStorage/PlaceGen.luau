@@ -53,7 +53,7 @@ end
 
 ---------------------------------------------------------------- добыча и свет по видам мест
 -- L — начало координат модели (вход смотрит в -Z), m — модель места, look — вставленная модель
-type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> (), item: (string, CFrame, number?) -> (), part: (CFrame, number?) -> () }
+type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> (), item: (string, CFrame, number?) -> (), part: (CFrame, number?, string?) -> () }
 local WARM = Color3.fromRGB(255, 190, 100)
 local CYAN = Color3.fromRGB(110, 215, 255)
 local SIDEWAYS = CFrame.Angles(0, math.pi / 2, 0)
@@ -142,11 +142,14 @@ function FILL.Plane(c: Ctx)
 	c.item("Kit", CFrame.new(-6.2, 0, 3), 0.7)
 	c.item("Dynamite", CFrame.new(-6, 0, 6), 0.7)
 	c.item("Pistol", CFrame.new(-7, 0, 0.6), 0.3)
+	c.item("FuelCan", CFrame.new(-8, 0, 4.5), 0.6)
 	smoke(c.L * CFrame.new(0, 6.5, -11), Color3.fromRGB(60, 62, 68), 6, 10, 0.35, c.m)
 end
 
 function FILL.Gas(c: Ctx)
-	c.part(CFrame.new(12, 0, -19.5))
+	c.part(CFrame.new(12, 0, -19.5), 1, "Propeller")
+	c.item("FuelCan", CFrame.new(-7, 0.4, -5))
+	c.item("FuelCan", CFrame.new(7, 0.4, -5), 0.6)
 	c.crate(CFrame.new(6.2, 0.4, 11))
 	c.item("Food", CFrame.new(3.4, 4.05, 7.9))
 	c.item("Kit", CFrame.new(-4.7, 7.45, 12.3), 0.5)
@@ -275,9 +278,11 @@ function PlaceGen.build(a: Args)
 				CollectionService:AddTag(g, "PropSpawn")
 			end,
 			-- деталь саней (какая — решает PartsService); длинные лежат вдоль дороги
-			part = function(cf: CFrame, chance: number?)
+			part = function(cf: CFrame, chance: number?, prefer: string?)
 				if rng:NextNumber() > (chance or 1) then return end
-				CollectionService:AddTag(ghost("PartSpawn", L * cf * SIDEWAYS, m), "PartSpawn")
+				local g = ghost("PartSpawn", L * cf * SIDEWAYS, m)
+				g:SetAttribute("Prefer", prefer)
+				CollectionService:AddTag(g, "PartSpawn")
 			end,
 		}
 		FILL[kind](ctx)

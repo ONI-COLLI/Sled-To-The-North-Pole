@@ -1,7 +1,8 @@
 --!strict
 -- Внешний вид саней и запчасти. Физика остаётся на деталях SledTemplate (они скрыты),
 -- модели из ServerStorage.Models.Sled привариваются к Base без массы и столкновений.
--- Состояния в модуле нет: всё хранится в атрибутах саней (Skin, Broken, Slot_<слот>).
+-- Состояния в модуле нет: всё хранится в атрибутах саней: Skin, Broken, Slot_<слот>,
+-- Wear_<слот> (100 новая, 0 сломана), Broke_<слот>, Fuel.
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -152,34 +153,105 @@ function SledLook.setStoveFire(sled: Model, on: boolean)
 	end
 end
 
--- снять запчасть из слота; возвращает её id
-function SledLook.remove(sled: Model, slot: string): string?
+-- мотор: винт держится на Weld, его крутит клиент (SledController); выхлоп включает CareService
+local HUB = CFrame.new(0, 3.4, 13.2)
+local function addEngine(m: Model, base: BasePart)
+	local blade = m:FindFirstChild("Wood")
+	local frame = m:FindFirstChild("ClassicFrame")
+	if not blade or not blade:IsA("BasePart") or not frame then return end
+	local old = blade:FindFirstChildOfClass("WeldConstraint"); if old then old:Destroy() end
+	local w = Instance.new("Weld"); w.Name = "Blade"; w.Part0 = base; w.Part1 = blade
+	w.C0 = HUB; w.C1 = blade.CFrame:ToObjectSpace(base.CFrame * HUB); w.Parent = blade
+	local a = Instance.new("Attachment"); a.Name = "Exhaust"; a.Parent = frame
+	a.WorldCFrame = base.CFrame * CFrame.new(1.2, 5, 11)
+	local s = Instance.new("Smoke"); s.Color = Color3.fromRGB(150, 152, 158); s.Size = 1; s.RiseVelocity = 4; s.Opacity = 0.2; s.Enabled = false; s.Parent = a
+end
+
+function SledLook.setEngine(sled: Model, on: boolean)
+	local m = sled:FindFirstChild(slotName("Engine"))
+	local a = m and m:FindFirstChild("Exhaust", true)
+	local s = a and a:FindFirstChildOfClass("Smoke")
+	if s then s.Enabled = on end
+end
+
+---------------------------------------------------------------- износ
+export type State = { Wear: number?, Fuel: number? }
+
+local function setLights(sled: Model, slot: string, on: boolean)
+	local m = sled:FindFirstChild(slotName(slot))
+	if not m then return end
+	for _, d in m:GetDescendants() do if d:IsA("SpotLight") then d.Enabled = on end end
+end
+
+local function breakSlot(sled: Model, slot: string, def: any)
+	applyEffects(sled, def, -1)
+	sled:SetAttribute("Broke_" .. slot, true)
+	setLights(sled, slot, false)
+end
+
+-- изнашиваются только найденные детали (с Icon). На нуле деталь остаётся на месте, но без эффекта
+function SledLook.wear(sled: Model, slot: string, amount: number)
 	local id = sled:GetAttribute("Slot_" .. slot) :: string?
-	if not id then return nil end
+	local def = id and PARTS[id]
+	if not def or not def.Icon or sled:GetAttribute("Broke_" .. slot) then return end
+	local w = math.max(0, ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) - amount)
+	sled:SetAttribute("Wear_" .. slot, w)
+	if w <= 0 then breakSlot(sled, slot, def) end
+end
+
+function SledLook.fix(sled: Model, slot: string)
+	local id = sled:GetAttribute("Slot_" .. slot) :: string?
+	local def = id and PARTS[id]
+	if not def or not def.Icon then return end
+	sled:SetAttribute("Wear_" .. slot, 100)
+	if sled:GetAttribute("Broke_" .. slot) then
+		sled:SetAttribute("Broke_" .. slot, nil)
+		applyEffects(sled, def, 1)
+		setLights(sled, slot, true)
+	end
+end
+
+-- снять запчасть из слота; возвращает её id и состояние (износ, топливо в баке)
+function SledLook.remove(sled: Model, slot: string): (string?, State?)
+	local id = sled:GetAttribute("Slot_" .. slot) :: string?
+	if not id then return nil, nil end
+	local state: State = { Wear = sled:GetAttribute("Wear_" .. slot) :: number? }
+	local broke = sled:GetAttribute("Broke_" .. slot) == true
+	if slot == "Engine" then
+		state.Fuel = sled:GetAttribute("Fuel") :: number?
+		sled:SetAttribute("Fuel", nil)
+	end
+	sled:SetAttribute("Wear_" .. slot, nil)
+	sled:SetAttribute("Broke_" .. slot, nil)
 	local m = sled:FindFirstChild(slotName(slot))
 	if m then m:Destroy() end
 	sled:SetAttribute("Slot_" .. slot, nil)
 	local def = PARTS[id]
-	if def then applyEffects(sled, def, -1) end
+	if def and not broke then applyEffects(sled, def, -1) end
 	if slot == "Runners" then syncRunners(sled) end
-	return id
+	return id, state
 end
 
 -- поставить запчасть: в слоте одна, старая снимается
-function SledLook.install(sled: Model, id: string): (boolean, string)
+function SledLook.install(sled: Model, id: string, state: State?): (boolean, string)
 	local def = PARTS[id]
 	if not def then return false, "Unknown part" end
 	local source = store:FindFirstChild(def.Model)
 	if not source or not source:IsA("Model") then return false, "No model for " .. id end
-	if sled:GetAttribute("Slot_" .. def.Slot) == id then return false, "Already installed" end
+	local wear = (state and state.Wear) or 100
+	-- такая же деталь годится, только если она целее стоящей
+	if sled:GetAttribute("Slot_" .. def.Slot) == id and wear <= ((sled:GetAttribute("Wear_" .. def.Slot) :: number?) or 100) then return false, "Already installed" end
 	SledLook.remove(sled, def.Slot)
 	local m = mount(sled, source, slotName(def.Slot))
 	if not m then return false, "No sled base" end
 	tint(m, skinOf(sled))
 	local base = sled.PrimaryPart :: BasePart
-	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) end
+	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) elseif id == "Propeller" then addEngine(m, base) end
 	sled:SetAttribute("Slot_" .. def.Slot, id)
 	applyEffects(sled, def, 1)
+	if def.Icon then sled:SetAttribute("Wear_" .. def.Slot, wear) end
+	if id == "Propeller" then sled:SetAttribute("Fuel", (state and state.Fuel) or Config.Engine.StartFuel) end
+	if wear <= 0 then breakSlot(sled, def.Slot, def) end
 	if def.Slot == "Runners" then syncRunners(sled) end
 	return true, def.Title
 end

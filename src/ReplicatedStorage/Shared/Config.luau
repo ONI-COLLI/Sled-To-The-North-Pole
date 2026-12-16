@@ -119,7 +119,7 @@ Cargo = {
 	AttachZone = { Min = Vector3.new(-5, -2, -11), Max = Vector3.new(5, 7, 16) },
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
-	CrateItems = { Food = 4, Firewood = 4, Ammo = 4, Kit = 2, Torch = 2, Dynamite = 2, Pickaxe = 1, Axe = 1, Pistol = 1, Shotgun = 1 },
+	CrateItems = { FuelCan = 3, Food = 4, Firewood = 4, Ammo = 4, Kit = 2, Torch = 2, Dynamite = 2, Pickaxe = 1, Axe = 1, Pistol = 1, Shotgun = 1 },
 	AmmoRange = 24, -- коробка патронов не дальше этого от стрелка (хватает от руля до багажника)
 	BoulderScrap = {6, 12},
 	Items = {
@@ -128,7 +128,8 @@ Cargo = {
 		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
 		Fish     = { Title = "Fresh Fish", Icon = "🐟", Text = "+35 warmth", Warmth = 35 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
-		Kit      = { Title = "Repair Kit", Icon = "🔧", Text = "+30 sled HP", Repair = 30 },
+		Kit      = { Title = "Repair Kit", Icon = "🔧", Text = "+30 sled HP and fixes all parts", Repair = 30 },
+		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50 },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
 		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1 },
 		Shotgun  = { Title = "Shotgun", Icon = "💥", Text = "Strong up close", Gun = true, Mag = 2, Damage = 0.5, Pellets = 8, Spread = 4, Range = 90, Cooldown = 0.55, Reload = 1.8, RoundCost = 2 },
@@ -214,7 +215,7 @@ Wolves = {
 	},
 	-- запчасти саней (ТЗ, раздел 5А). Slot — в слоте стоит одна запчасть; Model — имя в ServerStorage.Models.Sled.
 	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. В игре работают SpeedMul, SteerMul, MaxHP
-	-- и всё у пяти деталей с Icon и Text (их находят по дороге); атрибуты остальных (Set) ждут своих механик.
+	-- и всё у деталей с Icon и Text (их находят по дороге, только они изнашиваются); атрибуты остальных (Set) ждут своих механик.
 	Parts = {
 		Enabled = true,
 		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Model = "PartRunnersSteel", Mul = { SpeedMul = 1.1 } },
@@ -225,7 +226,8 @@ Wolves = {
 		Sail         = { Slot = "Engine", Title = "Sail",            Model = "PartSail",     Set = { Engine = "Sail" } },
 		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Set = { Engine = "Reindeer" } },
 		Boiler       = { Slot = "Engine", Title = "Steam boiler",    Model = "PartBoiler",   Set = { Engine = "Boiler", HasStove = true } },
-		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" } },
+		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" },
+			Icon = "🚁", Text = "Driver: hold Shift to boost. Burns fuel" },
 		EMotor       = { Slot = "Engine", Title = "Electric motor",  Model = "PartEMotor",   Set = { Engine = "EMotor" } },
 		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets", Rockets = 3 } },
 		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
@@ -272,6 +274,26 @@ Wolves = {
 		TorchBonus = 0.5,
 	},
 
+	-- мотор с винтом: тянет, пока водитель держит кнопку и есть топливо
+	Engine = {
+		Thrust = 30,               -- studs/s^2
+		FadeFrom = 75, FadeTo = 100, -- на этих скоростях тяга сходит на нет
+		Tank = 100, StartFuel = 50, -- сколько топлива в найденном моторе
+		Burn = 2,                  -- топлива в секунду
+		NoiseTime = 40,            -- через столько секунд работы на шум приходит стая волков
+	},
+	-- износ деталей: 100 новая, 0 сломана и не работает, пока не починят
+	Care = {
+		CrashMul = 0.7,     -- авария: одна случайная деталь теряет силу удара x это
+		PlowHit = 12,       -- отвал: за завал
+		GuardBite = 1.5,    -- решётка: за укус
+		EngineRun = 0.6,    -- мотор: за секунду работы
+		CanopyBlizzard = 0.25, -- тент: за секунду метели
+		Warn = 30,          -- ниже — предупреждение
+		FixBelow = 70,      -- ниже — можно чинить
+		FixCost = 8, FixTime = 2, FixRange = 12,
+	},
+
 	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.
 	Stove = {
 		Enabled = true,
@@ -296,7 +318,7 @@ Wolves = {
 	-- M9: где и как искать запчасти. Слоты и эффекты — в Config.Parts (Opus).
 	PartsLoot = {
 		Enabled = true,
-		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove" },
+		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller" },
 		SpawnPerSection = 1,
 		SideOffset = 7,
 		TakeRange = 14,

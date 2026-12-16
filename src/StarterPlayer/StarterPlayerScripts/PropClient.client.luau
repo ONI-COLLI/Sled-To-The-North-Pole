@@ -117,11 +117,12 @@ local GRIP: {[string]: CFrame} = {
 	Firewood = CFrame.Angles(0, math.rad(20), 0),
 	Kit = CFrame.Angles(0, math.rad(-20), 0),
 	Ammo = CFrame.Angles(0, math.rad(-20), 0),
+	FuelCan = CFrame.Angles(0, math.rad(-25), 0),
 	Torch = CFrame.Angles(math.rad(-15), 0, math.rad(-8)),
 	Dynamite = CFrame.Angles(math.rad(25), math.rad(-20), 0),
 }
 local USE_TEXT: {[string]: string} = {
-	Food = "eat", Fish = "eat", Firewood = "make a fire", Kit = "repair the sled", Dynamite = "light and throw",
+	Food = "eat", Fish = "eat", Firewood = "make a fire", Kit = "repair the sled", FuelCan = "refuel the motor", Dynamite = "light and throw",
 }
 
 ---------------------------------------------------------------- стрельба

@@ -53,6 +53,12 @@ local speedPill = pill(UDim2.fromOffset(150, 46), UDim2.new(0.5, 0, 1, -20), Vec
 local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.fromScale(1, 1); speedLabel.BackgroundTransparency = 1
 speedLabel.Font = FONT; speedLabel.TextSize = 28; speedLabel.TextColor3 = Color3.new(1, 1, 1); speedLabel.Text = "0"; speedLabel.Parent = speedPill
 
+-- топливо мотора: справа от скорости
+local fuelPill = pill(UDim2.fromOffset(120, 46), UDim2.new(0.5, 85, 1, -20), Vector2.new(0, 1))
+local fuelLabel = Instance.new("TextLabel"); fuelLabel.Size = UDim2.fromScale(1, 1); fuelLabel.BackgroundTransparency = 1
+fuelLabel.Font = FONT; fuelLabel.TextSize = 22; fuelLabel.TextColor3 = Color3.new(1, 1, 1); fuelLabel.Text = ""; fuelLabel.Parent = fuelPill
+fuelPill.Visible = false
+
 local hpPill = pill(UDim2.fromOffset(230, 34), UDim2.fromOffset(16, 16), Vector2.zero)
 local hpIcon = Instance.new("TextLabel"); hpIcon.Size = UDim2.fromOffset(52, 34); hpIcon.BackgroundTransparency = 1
 hpIcon.Font = FONT; hpIcon.TextSize = 16; hpIcon.TextColor3 = Color3.new(1, 1, 1); hpIcon.Text = "SLED"; hpIcon.Parent = hpPill
@@ -72,7 +78,10 @@ local function partIcons(m: Model): string
 	local list = {}
 	for _, id in Config.PartsLoot.LaunchSet do
 		local def = (Config.Parts :: any)[id]
-		if m:GetAttribute("Slot_" .. def.Slot) == id then table.insert(list, def.Icon) end
+		if m:GetAttribute("Slot_" .. def.Slot) == id then
+			local wear = (m:GetAttribute("Wear_" .. def.Slot) :: number?) or 100
+			table.insert(list, def.Icon .. (if m:GetAttribute("Broke_" .. def.Slot) then "❌" elseif wear < Config.Care.Warn then "⚠" else ""))
+		end
 	end
 	return table.concat(list, " ")
 end
@@ -94,6 +103,8 @@ resetBtn.BackgroundColor3 = DARK; resetBtn.BackgroundTransparency = 0.25; resetB
 resetBtn.TextColor3 = Color3.new(1, 1, 1); resetBtn.TextSize = 22; resetBtn.Text = "RESET"; resetBtn.Visible = false; resetBtn.Parent = gui
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = resetBtn end
 do local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Transparency = 0.5; st.Thickness = 2; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = resetBtn end
+
+local boostBtn = resetBtn:Clone(); boostBtn.Name = "BoostButton"; boostBtn.Text = "BOOST"; boostBtn.Position = UDim2.new(1, -190, 1, -156); boostBtn.Parent = gui
 
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -180,13 +191,48 @@ local resetAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("SledC
 ;(resetAction:WaitForChild("TouchBinding") :: InputBinding).UIButton = resetBtn
 resetAction.Pressed:Connect(resetSled)
 
+-- мотор: тянет, пока держат кнопку (Shift / L1 / экранная). Действие делаем по образцу сброса
+local boostAction = resetAction:Clone() :: InputAction
+boostAction.Name = "EngineBoost"
+;(boostAction:FindFirstChild("KeyboardBinding") :: InputBinding).KeyCode = Enum.KeyCode.LeftShift
+;(boostAction:FindFirstChild("GamepadBinding") :: InputBinding).KeyCode = Enum.KeyCode.ButtonL1
+;(boostAction:FindFirstChild("TouchBinding") :: InputBinding).UIButton = boostBtn
+boostAction.Parent = resetAction.Parent
+local boostHeld, boostSent = false, false
+boostAction.Pressed:Connect(function() boostHeld = true end)
+boostAction.Released:Connect(function() boostHeld = false end)
+local engineInput = Remotes:WaitForChild("EngineInput") :: RemoteEvent
+local function hasEngine(m: Model?): boolean return m ~= nil and m:GetAttribute("Engine") == "Propeller" end
+local function boosting(): boolean
+	return boostHeld and isDriver and hasEngine(sled) and (((sled :: Model):GetAttribute("Fuel") :: number?) or 0) > 0
+end
+
+-- винт крутится у всех, пока мотор работает, и плавно останавливается
+local bladeSpeed, bladeAngle = 0, 0
+RunService.PreRender:Connect(function(dt)
+	local s = workspace:FindFirstChild("Sled")
+	local on = s ~= nil and s:GetAttribute("EngineOn") == true
+	bladeSpeed += ((if on then 30 else 0) - bladeSpeed) * math.clamp(dt * 2.5, 0, 1)
+	if bladeSpeed < 0.1 or not s then return end
+	local part = s:FindFirstChild("Part_Engine")
+	local weld = part and part:FindFirstChild("Blade", true)
+	if weld and weld:IsA("Weld") then
+		bladeAngle = (bladeAngle + bladeSpeed * dt) % (2 * math.pi)
+		weld.C0 = CFrame.new(weld.C0.Position) * CFrame.Angles(0, 0, bladeAngle)
+	end
+end)
+
 local HINTS = {
 	[Enum.PreferredInput.KeyboardAndMouse] = "W push · A/D steer · S brake · Space jump · R reset",
 	[Enum.PreferredInput.Gamepad] = "Stick: steer & brake · A jump · Y reset",
 	[Enum.PreferredInput.Touch] = "Stick: steer · pull back: brake",
 }
 local function driverHint(): string
-	return HINTS[UserInputService.PreferredInput] or HINTS[Enum.PreferredInput.KeyboardAndMouse]
+	local text = HINTS[UserInputService.PreferredInput] or HINTS[Enum.PreferredInput.KeyboardAndMouse]
+	if hasEngine(sled) and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+		text ..= if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then " · L1 boost" else " · Shift boost"
+	end
+	return text
 end
 
 ---------------------------------------------------------------- crash fx
@@ -262,6 +308,15 @@ RunService.PreSimulation:Connect(function()
 
 	uiScale.Scale = hudScale()
 	resetBtn.Visible = isDriver and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	boostBtn.Visible = resetBtn.Visible and hasEngine(sled)
+	local fuel = sled and sled:GetAttribute("Fuel") :: number?
+	fuelPill.Visible = fuel ~= nil
+	if fuel then
+		fuelLabel.Text = ("⛽ %d%%"):format(math.ceil(fuel / Config.Engine.Tank * 100))
+		fuelLabel.TextColor3 = if fuel < 20 then Color3.fromRGB(255, 120, 90) else Color3.new(1, 1, 1)
+	end
+	local boost = boosting()
+	if boost ~= boostSent then boostSent = boost; engineInput:FireServer(boost) end
 	local b, hum = base, humanoid
 	speedPill.Visible = b ~= nil
 	if not b or not hum then
@@ -301,6 +356,10 @@ RunService.PreSimulation:Connect(function()
 	local fwd = v:Dot(look)
 	-- предельная скорость ~ 1/sqrt(drag), поэтому делим на квадрат множителя
 	local force = -v * speed * m * S.Drag / (speedMul * speedMul)
+	if boost then
+		local E = Config.Engine
+		force += look * m * E.Thrust * (1 - math.clamp((fwd - E.FadeFrom) / (E.FadeTo - E.FadeFrom), 0, 1))
+	end
 
 	if grounded then
 		local grip = if onIce then S.Grip * S.IceGrip else S.Grip
