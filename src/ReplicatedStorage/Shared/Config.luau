@@ -112,14 +112,15 @@ Events = {
 },
 -- груз в санях: физические предметы в багажнике, при сильной аварии вылетают
 Cargo = {
-	Start = {"Pickaxe", "Axe", "Food", "Firewood"},
+	Start = {"Pickaxe", "Axe", "Food", "Firewood", "Pistol", "Ammo"},
 	GrabRange = 14, -- с какого расстояния можно схватить предмет
 	ThrowSpeed = 45,
 	-- зона саней, в которой можно прикрепить предмет (в координатах Base)
 	AttachZone = { Min = Vector3.new(-5, -2, -11), Max = Vector3.new(5, 7, 16) },
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
-	CrateItems = { Food = 4, Firewood = 4, Kit = 2, Pickaxe = 1, Axe = 1 },
+	CrateItems = { Food = 4, Firewood = 4, Ammo = 4, Kit = 2, Torch = 2, Dynamite = 2, Pickaxe = 1, Axe = 1, Pistol = 1, Shotgun = 1 },
+	AmmoRange = 24, -- коробка патронов не дальше этого от стрелка (хватает от руля до багажника)
 	BoulderScrap = {6, 12},
 	Items = {
 		Pickaxe  = { Title = "Pickaxe", Icon = "⛏", Text = "Breaks rock piles", Breaks = "Boulder" },
@@ -127,6 +128,12 @@ Cargo = {
 		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
 		Kit      = { Title = "Repair Kit", Icon = "🔧", Text = "+30 sled HP", Repair = 30 },
+		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
+		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1 },
+		Shotgun  = { Title = "Shotgun", Icon = "💥", Text = "Strong up close", Gun = true, Mag = 2, Damage = 0.5, Pellets = 8, Spread = 4, Range = 90, Cooldown = 0.55, Reload = 1.8, RoundCost = 2 },
+		Ammo     = { Title = "Ammo Box", Icon = "📦", Text = "Keep it near to reload", Rounds = 18 },
+		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
+		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20 },
 	},
 },
 -- бесконечная трасса: участки генерируются на ходу, в конце каждого лагерь
@@ -154,6 +161,8 @@ Wolves = {
 	BiteRange = 10, BiteDamage = 3, BiteCooldown = 1.3,
 	KnockRange = 5, KnockWarmth = 10, KnockRagdoll = 2, KnockCooldown = 4,
 	FireFear = 26, -- ближе к огню не подходят
+	HP = 3, Scrap = 3, -- здоровье волка и лом за убитого
+	HitStun = 0.5,     -- раненый волк спотыкается
 },
 	ClassBonus = {
 		MechanicRepair = 0.75, MechanicEmergency = 0.5,

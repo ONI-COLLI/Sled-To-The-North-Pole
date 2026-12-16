@@ -1,7 +1,7 @@
 --!strict
 -- Предметы на клиенте: подсветка при наведении, предмет в руках перед камерой,
 -- взмах при ударе, бросок и крепление к саням.
--- ЛКМ: взять / использовать · F: прикрепить к саням · G: бросить
+-- ЛКМ: взять / использовать / выстрелить · T: перезарядить · F: прикрепить к саням · G: бросить
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local WeaponFx = require(ReplicatedStorage.Shared:WaitForChild("WeaponFx"))
 local C = Config.Cargo
 local ITEMS = C.Items :: {[string]: any}
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -17,6 +18,15 @@ local ctx = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext
 local grabAction = ctx:WaitForChild("GrabUse") :: InputAction
 local dropAction = ctx:WaitForChild("DropItem") :: InputAction
 local attachAction = ctx:WaitForChild("AttachItem") :: InputAction
+-- действия перезарядки в PlayerContext нет, делаем его по образцу броска.
+-- Клавиша T: R у водителя занята (SledContext.ResetSled)
+local reloadAction = (ctx:FindFirstChild("ReloadGun") or dropAction:Clone()) :: InputAction
+if not reloadAction.Parent then
+	reloadAction.Name = "ReloadGun"
+	;(reloadAction:FindFirstChild("KeyboardBinding") :: InputBinding).KeyCode = Enum.KeyCode.T
+	;(reloadAction:FindFirstChild("GamepadBinding") :: InputBinding).KeyCode = Enum.KeyCode.DPadLeft
+	reloadAction.Parent = ctx
+end
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -25,6 +35,9 @@ local hovered: Model? = nil
 local holding: Model? = nil
 local swing = 0 -- 0..1, анимация взмаха
 local grabbedAt = 0
+local kick = 0 -- 0..1, отдача
+local nextShot = 0
+local hitFlash = 0 -- точка прицела краснеет при попадании
 
 local highlight = Instance.new("Highlight")
 highlight.FillTransparency = 0.8; highlight.FillColor = Color3.fromRGB(255, 220, 120)
@@ -59,6 +72,13 @@ local function keyName(action: InputAction): string
 end
 
 -- на что смотрит игрок: центр экрана от первого лица, курсор — от третьего
+local function aimRay(): Ray
+	if firstPerson() or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+		return camera:ViewportPointToRay(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+	end
+	local mp = UserInputService:GetMouseLocation()
+	return camera:ViewportPointToRay(mp.X, mp.Y)
+end
 local castParams = RaycastParams.new()
 castParams.FilterType = Enum.RaycastFilterType.Include
 local function findHover(root: BasePart): Model?
@@ -68,13 +88,7 @@ local function findHover(root: BasePart): Model?
 	end
 	if #list == 0 then return nil end
 	castParams.FilterDescendantsInstances = list
-	local ray: Ray
-	if firstPerson() or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
-		ray = camera:ViewportPointToRay(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
-	else
-		local mp = UserInputService:GetMouseLocation()
-		ray = camera:ViewportPointToRay(mp.X, mp.Y)
-	end
+	local ray = aimRay()
 	local camDist = (camera.CFrame.Position - root.Position).Magnitude
 	local hit = workspace:Spherecast(ray.Origin, 0.6, ray.Direction * (C.GrabRange + camDist), castParams)
 	if not hit then return nil end
@@ -100,12 +114,105 @@ local GRIP: {[string]: CFrame} = {
 	Food = CFrame.Angles(0, 0, math.rad(90)), -- миска стоит ровно
 	Firewood = CFrame.Angles(0, math.rad(20), 0),
 	Kit = CFrame.Angles(0, math.rad(-20), 0),
+	Ammo = CFrame.Angles(0, math.rad(-20), 0),
+	Torch = CFrame.Angles(math.rad(-15), 0, math.rad(-8)),
+	Dynamite = CFrame.Angles(math.rad(25), math.rad(-20), 0),
 }
+local USE_TEXT: {[string]: string} = {
+	Food = "eat", Firewood = "make a fire", Kit = "repair the sled", Dynamite = "light and throw",
+}
+
+---------------------------------------------------------------- стрельба
+-- волк — коробка вокруг тела и головы (их части не ловят лучи), с небольшим запасом
+local WOLF_C, WOLF_H = Vector3.new(0, -0.1, -0.7), Vector3.new(1.3, 2.2, 3.5)
+local function wolfOnRay(origin: Vector3, dir: Vector3, maxDist: number): (Model?, number)
+	local folder = workspace:FindFirstChild("Wolves")
+	local best: Model?, bestD = nil, maxDist
+	if not folder then return nil, maxDist end
+	for _, w in folder:GetChildren() do
+		local body = w:IsA("Model") and w.PrimaryPart
+		if body and not w:GetAttribute("Dead") then
+			local o = body.CFrame:PointToObjectSpace(origin) - WOLF_C
+			local d = body.CFrame:VectorToObjectSpace(dir)
+			local t0, t1 = 0, bestD
+			for _, a in {"X", "Y", "Z"} do
+				local oa, da, ha = (o :: any)[a], (d :: any)[a], (WOLF_H :: any)[a]
+				if math.abs(da) < 1e-6 then
+					if math.abs(oa) > ha then t1 = -1 end
+				else
+					local a0, a1 = (-ha - oa) / da, (ha - oa) / da
+					t0 = math.max(t0, math.min(a0, a1)); t1 = math.min(t1, math.max(a0, a1))
+				end
+			end
+			if t0 <= t1 then best, bestD = w :: Model, t0 end
+		end
+	end
+	return best, bestD
+end
+
+local shotParams = RaycastParams.new()
+shotParams.FilterType = Enum.RaycastFilterType.Exclude
+-- до чего долетит пуля: невидимые триггеры, сани и люди не мешают
+local function worldDistance(origin: Vector3, dir: Vector3, range: number): number
+	local skip: {Instance} = {camera}
+	for _, n in {"Sled", "Wolves"} do local x = workspace:FindFirstChild(n); if x then table.insert(skip, x) end end
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
+	if holding then table.insert(skip, holding) end
+	for _ = 1, 6 do
+		shotParams.FilterDescendantsInstances = skip
+		local hit = workspace:Raycast(origin, dir * range, shotParams)
+		if not hit then return range end
+		if hit.Instance:IsA("Terrain") or hit.Instance.Transparency < 0.95 then return hit.Distance end
+		table.insert(skip, hit.Instance)
+	end
+	return range
+end
+
+local function fire(gun: Model, h: BasePart, def: any, root: BasePart)
+	local now = os.clock()
+	if now < nextShot or gun:GetAttribute("Reloading") then return end
+	nextShot = now + def.Cooldown
+	local id = gun:GetAttribute("ItemId") :: string
+	if ((gun:GetAttribute("Ammo") :: number?) or 0) <= 0 then
+		WeaponFx.sound("Click")
+		PropAction:FireServer("reload")
+		return
+	end
+	local ray = aimRay()
+	local dir = ray.Direction.Unit
+	-- камера от третьего лица висит за спиной: луч начинаем у игрока
+	local origin = ray.Origin + dir * math.max(0, (root.Position - ray.Origin):Dot(dir))
+	local ends, hits = {}, {}
+	local aim = CFrame.lookAt(Vector3.zero, dir)
+	for _ = 1, def.Pellets do
+		local r, a = math.rad(def.Spread) * math.sqrt(math.random()), math.random() * math.pi * 2
+		local pd = (aim * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector
+		local wolf, dist = wolfOnRay(origin, pd, worldDistance(origin, pd, def.Range))
+		table.insert(ends, origin + pd * dist)
+		if wolf then table.insert(hits, wolf) end
+	end
+	kick = 1
+	if #hits > 0 then hitFlash = 1 end
+	local _, size = gun:GetBoundingBox()
+	WeaponFx.shot(id, h.Position + h.CFrame.LookVector * size.Z / 2 + h.CFrame.UpVector * 0.35, ends, true)
+	PropAction:FireServer("use", { Dir = dir, Ends = ends, Hits = hits })
+end
+
+local function onGunFx(kind: string, a: any, b: any, c: any)
+	if kind == "shot" then WeaponFx.shot(a, b, c, false)
+	elseif kind == "boom" then WeaponFx.boom(a)
+	elseif kind == "reload" then WeaponFx.sound("Reload", if a == player then nil else b, 1, c) end
+end
+task.spawn(function() (Remotes:WaitForChild("GunFx") :: RemoteEvent).OnClientEvent:Connect(onGunFx) end)
 
 RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	local root = rootOf()
 	local char = player.Character
 	dot.Visible = firstPerson() and camera.CameraType == Enum.CameraType.Custom
+	hitFlash = math.max(0, hitFlash - dt * 4)
+	kick = math.max(0, kick - dt * 5)
+	dot.BackgroundColor3 = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 70, 50), math.min(1, hitFlash * 2))
+	dot.Size = UDim2.fromOffset(6 + 8 * hitFlash, 6 + 8 * hitFlash)
 	holding = nil
 	for _, m in CollectionService:GetTagged("Prop") do
 		if m:GetAttribute("Holder") == player.UserId then holding = m break end
@@ -121,8 +228,17 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		local id = holding:GetAttribute("ItemId") :: string
 		swing = math.max(0, swing - dt * 3.5)
 		local swingRot = CFrame.Angles(-math.rad(80) * math.sin(math.pi * swing), 0, math.rad(15) * math.sin(math.pi * swing))
+		local def = ITEMS[id]
 		local target: CFrame
-		if firstPerson() then
+		if def.Gun then
+			-- ствол смотрит туда, куда полетит пуля; отдача подбрасывает, при перезарядке опущен
+			local ray = aimRay()
+			local at = if firstPerson() then (camera.CFrame * CFrame.new(1.05, -1, -2.9)).Position
+				else (root.CFrame * CFrame.new(1.5, 0.8, -1.8)).Position
+			local pose = if holding:GetAttribute("Reloading") then CFrame.new(0, -0.35, 0.2) * CFrame.Angles(math.rad(-35), math.rad(25), math.rad(20))
+				else CFrame.new(0, 0.1 * kick, 0.4 * kick) * CFrame.Angles(math.rad(16) * kick, 0, 0)
+			target = CFrame.lookAt(at, ray.Origin + ray.Direction * 150) * pose
+		elseif firstPerson() then
 			target = camera.CFrame * CFrame.new(1.45, -1.35, -3.3) * swingRot * (GRIP[id] or CFrame.new())
 		else
 			target = root.CFrame * CFrame.new(1.5, 0.8, -2.4) * swingRot * (GRIP[id] or CFrame.new())
@@ -135,10 +251,19 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		if os.clock() - grabbedAt < 0.25 and (h.Position - target.Position).Magnitude > 6 then
 			h.AssemblyLinearVelocity = (target.Position - h.Position) * 12
 		end
-		local def = ITEMS[id]
-		local useText = if def.Breaks then "hit" elseif id == "Food" then "eat" elseif id == "Firewood" then "make a fire" else "repair the sled"
+		local title = def.Icon .. " " .. def.Title
+		local useText = if def.Breaks then "hit" else USE_TEXT[id]
+		if def.Gun then
+			title ..= (" %d/%d"):format((holding:GetAttribute("Ammo") :: number?) or 0, def.Mag)
+			useText = if holding:GetAttribute("Reloading") then "reloading..." else ("shoot  ·  %s reload"):format(keyName(reloadAction))
+		elseif def.Rounds then
+			title ..= (" (%d rounds)"):format((holding:GetAttribute("Rounds") :: number?) or 0)
+		elseif def.BurnTime then
+			title ..= (" %d s"):format((holding:GetAttribute("Burn") :: number?) or 0)
+		end
+		local useHint = if useText then ("  ·  %s %s"):format(keyName(grabAction), useText) else ""
 		local attachText = if inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "bring to sled to attach"
-		hint.Text = ("%s %s  ·  %s %s  ·  %s  ·  %s drop"):format(def.Icon, def.Title, keyName(grabAction), useText, attachText, keyName(dropAction))
+		hint.Text = ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction))
 		highlight.Adornee = nil
 		return
 	end
@@ -153,32 +278,47 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	end
 end)
 
+-- физика предмета у нас: отпускаем и бросаем сразу, не дожидаясь сервера
+local function throwHeld(action: string, speed: number, spin: number)
+	local m = holding
+	local h = m and m.PrimaryPart
+	local root = rootOf()
+	if not m or not h or not root then return end
+	local ap = h:FindFirstChild("HoldPos") :: AlignPosition?
+	local ao = h:FindFirstChild("HoldRot") :: AlignOrientation?
+	if ap then ap.Enabled = false end
+	if ao then ao.Enabled = false end
+	local vel = camera.CFrame.LookVector * speed + Vector3.new(0, 8, 0) + root.AssemblyLinearVelocity
+	h.AssemblyLinearVelocity = vel
+	h.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * spin
+	PropAction:FireServer(action, vel)
+end
+
 grabAction.Pressed:Connect(function()
 	local char = player.Character
 	if not char or char:GetAttribute("Ragdolled") or player:GetAttribute("MenuOpen") then return end
 	if holding then
-		swing = 1
-		PropAction:FireServer("use")
+		local id = holding:GetAttribute("ItemId") :: string
+		local h, root = holding.PrimaryPart, rootOf()
+		if ITEMS[id].Gun then
+			if h and root and not char:GetAttribute("Frozen") then fire(holding, h, ITEMS[id], root) end
+		elseif id == "Dynamite" then
+			if not char:GetAttribute("Frozen") then throwHeld("use", ITEMS[id].Throw, 1) end
+		else
+			swing = 1
+			PropAction:FireServer("use")
+		end
 	elseif hovered then
 		grabbedAt = os.clock()
 		PropAction:FireServer("grab", hovered)
 	end
 end)
 
-dropAction.Pressed:Connect(function()
+dropAction.Pressed:Connect(function() throwHeld("drop", C.ThrowSpeed, 8) end)
+
+reloadAction.Pressed:Connect(function()
 	local m = holding
-	local h = m and m.PrimaryPart
-	local root = rootOf()
-	if not m or not h or not root then return end
-	-- физика предмета у нас: отпускаем и бросаем сразу, не дожидаясь сервера
-	local ap = h:FindFirstChild("HoldPos") :: AlignPosition?
-	local ao = h:FindFirstChild("HoldRot") :: AlignOrientation?
-	if ap then ap.Enabled = false end
-	if ao then ao.Enabled = false end
-	local vel = camera.CFrame.LookVector * C.ThrowSpeed + Vector3.new(0, 8, 0) + root.AssemblyLinearVelocity
-	h.AssemblyLinearVelocity = vel
-	h.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 8
-	PropAction:FireServer("drop", vel)
+	if m and ITEMS[m:GetAttribute("ItemId") :: string].Gun then PropAction:FireServer("reload") end
 end)
 
 attachAction.Pressed:Connect(function()

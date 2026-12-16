@@ -1,10 +1,12 @@
 --!strict
 -- Волки: на контрольных точках из леса выбегает стая и гонится за санями.
 -- Быстрый спуск — ушли. Остановились — кусают сани, сбивают пеших. Огня боятся.
+-- Волка можно застрелить (RunState.WolfShot) или взорвать (RunState.Blast); когда осталась треть стаи, она убегает.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
@@ -77,7 +79,7 @@ local function buildWolf(): Model
 end
 
 ---------------------------------------------------------------- стая
-type Wolf = { model: Model, root: BasePart, pos: Vector3, phase: number, slot: number, nextBite: number }
+type Wolf = { model: Model, root: BasePart, pos: Vector3, phase: number, slot: number, nextBite: number, hp: number, stunTo: number }
 local pack: {Wolf} = {}
 local packStart = 0
 local fleeing = false
@@ -117,11 +119,11 @@ local function spawnPack(trigger: BasePart)
 		local m = buildWolf()
 		m:PivotTo(CFrame.lookAt(p, Vector3.new(base.Position.X, p.Y, base.Position.Z)))
 		m.Parent = folder
-		table.insert(pack, { model = m, root = m.PrimaryPart :: BasePart, pos = p, phase = math.random() * 6, slot = i, nextBite = 0 })
+		table.insert(pack, { model = m, root = m.PrimaryPart :: BasePart, pos = p, phase = math.random() * 6, slot = i, nextBite = 0, hp = W.HP, stunTo = 0 })
 	end
 	packStart = time()
 	fleeing = false
-	Remotes.Notify:FireAllClients("🐺 WOLVES! Ride fast downhill or stand by a fire!", "warn")
+	Remotes.Notify:FireAllClients("🐺 WOLVES! Shoot them, ride fast or stand by a fire!", "warn")
 	Remotes.WolfAlert:FireAllClients("howl", base.Position)
 end
 
@@ -131,6 +133,47 @@ local function startFlee(msg: string?)
 	packStart = time()
 	if msg then Remotes.Notify:FireAllClients(msg, "good") end
 end
+
+-- убитый волк падает настоящим физическим телом и исчезает через несколько секунд
+local function killWolf(i: number, dir: Vector3, by: Player)
+	local w = table.remove(pack, i) :: Wolf
+	w.model:SetAttribute("Dead", true)
+	for _, p in w.model:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Eye" then p.Material = Enum.Material.SmoothPlastic; p.Color = Color3.fromRGB(30, 30, 30) end
+	end
+	w.root.CanCollide = true
+	w.root.Anchored = false
+	w.root.AssemblyLinearVelocity = dir * Vector3.new(1, 0, 1) * 25 + Vector3.yAxis * 16
+	w.root.AssemblyAngularVelocity = w.root.CFrame.LookVector * 6
+	Debris:AddItem(w.model, 8)
+	RunState.addScrap(W.Scrap)
+	if #pack == 0 then
+		fleeing = false
+		Remotes.Notify:FireAllClients(("%s got the last wolf! +%d ⚙ scrap"):format(by.DisplayName, W.Scrap), "good")
+		return
+	end
+	Remotes.Notify:FireAllClients(("%s shot a wolf! +%d ⚙ scrap"):format(by.DisplayName, W.Scrap), "good")
+	if #pack <= math.floor(packCount / 3) then startFlee("The rest of the pack ran away!") end
+end
+
+local function hurtWolf(i: number, damage: number, dir: Vector3, by: Player)
+	local w = pack[i]
+	w.hp -= damage
+	w.stunTo = time() + W.HitStun
+	if w.hp <= 0 then killWolf(i, dir, by) end
+end
+
+RunState.WolfShot.Event:Connect(function(by: Player, model: Model, damage: number, dir: Vector3)
+	for i, w in pack do
+		if w.model == model then hurtWolf(i, damage, dir, by) return end
+	end
+end)
+RunState.Blast.Event:Connect(function(by: Player, pos: Vector3, radius: number, damage: number)
+	for i = #pack, 1, -1 do
+		local d = pack[i].pos - pos
+		if d.Magnitude < radius then hurtWolf(i, damage, if d.Magnitude > 0.1 then d.Unit else Vector3.xAxis, by) end
+	end
+end)
 
 local function knockDown(p: Player, char: Model, from: Vector3)
 	local now = time()
@@ -165,7 +208,26 @@ local function targets(): {Target}
 	return list
 end
 
-local function avoidFire(pos: Vector3): Vector3
+-- факелы в руках игроков: волки держатся от них чуть дальше укуса
+local TORCH_FEAR = Config.Cargo.Items.Torch.WolfFear
+local function heldTorches(): {Vector3}
+	local list = {}
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:IsA("Model") and m:GetAttribute("ItemId") == "Torch" and m:GetAttribute("Holder") and m.PrimaryPart then
+			table.insert(list, m.PrimaryPart.Position)
+		end
+	end
+	return list
+end
+
+local function avoidFire(pos: Vector3, torches: {Vector3}): Vector3
+	for _, t in torches do
+		local d = (pos - t) * Vector3.new(1, 0, 1)
+		if d.Magnitude < TORCH_FEAR then
+			local out = if d.Magnitude > 0.1 then d.Unit else Vector3.xAxis
+			pos = Vector3.new(t.X, pos.Y, t.Z) + out * TORCH_FEAR
+		end
+	end
 	for _, f in CollectionService:GetTagged("Campfire") do
 		if f:IsA("BasePart") then
 			local d = (pos - f.Position) * Vector3.new(1, 0, 1)
@@ -210,6 +272,7 @@ RunService.Heartbeat:Connect(function(dt)
 
 	local list = if fleeing then {} else targets()
 	local sled = RunState.sled()
+	local torches = heldTorches()
 	for _, w in pack do
 		local goal: Target? = nil
 		local best = math.huge
@@ -232,7 +295,9 @@ RunService.Heartbeat:Connect(function(dt)
 			-- убегают в лес
 			move = look * packSpeed * 1.3 * dt
 		end
-		local np = avoidFire(w.pos + move)
+		local stunned = now < w.stunTo
+		if stunned then move *= 0.2 end
+		local np = avoidFire(w.pos + move, torches)
 		np = Vector3.new(np.X, groundY(np, w.pos.Y - HEIGHT) + HEIGHT, np.Z)
 		w.pos = np
 		local moving = move.Magnitude > 0.01
@@ -241,7 +306,7 @@ RunService.Heartbeat:Connect(function(dt)
 		w.root.CFrame = CFrame.lookAt(np + Vector3.yAxis * bob, np + Vector3.yAxis * bob + look) * CFrame.Angles(pitch, 0, 0)
 
 		-- атака
-		if goal and not fleeing then
+		if goal and not fleeing and not stunned then
 			local dist = ((goal.pos - np) * Vector3.new(1, 0, 1)).Magnitude
 			local dy = math.abs(goal.pos.Y - np.Y)
 			if goal.player and goal.char then

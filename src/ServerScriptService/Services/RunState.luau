@@ -21,6 +21,8 @@ RunState.RunReset = Instance.new("BindableEvent")
 RunState.SledCrashed = Instance.new("BindableEvent") -- (impact, velocity)
 RunState.CrateOpened = Instance.new("BindableEvent") -- (player, crate)
 RunState.ForceCrash = Instance.new("BindableEvent") -- (impact, velocity): авария от ивента (лавина)
+RunState.WolfShot = Instance.new("BindableEvent") -- (player, wolfModel, damage, dir): попадание по волку
+RunState.Blast = Instance.new("BindableEvent") -- (player, pos, radius, damage): взрыв динамита
 RunState.section = nil :: any -- текущий участок трассы (ставит RunManager)
 
 function RunState.get(key: string): any return info:GetAttribute(key) end

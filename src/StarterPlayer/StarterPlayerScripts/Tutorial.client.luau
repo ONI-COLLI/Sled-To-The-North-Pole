@@ -159,7 +159,7 @@ local STEPS: {Step} = {
 		if os.clock() - howledAt > 7 then return nil end
 		if not timedStep("wolves", 7) then return nil end
 		local wolf = workspace:FindFirstChild("Wolves") and workspace.Wolves:FindFirstChild("Wolf")
-		return "🐺 Wolves! Don't stop: ride fast downhill. They are afraid of fire!", wolf and (wolf :: Model).PrimaryPart
+		return "🐺 Wolves! Take the 🔫 pistol from the sled and shoot, or ride fast. They are afraid of fire!", wolf and (wolf :: Model).PrimaryPart
 	end },
 	-- события и новые механики: всем, один раз за заход, когда игрок впервые с ними сталкивается
 	{ id = "avalanche", newbieOnly = false, check = function()

@@ -1,5 +1,7 @@
 --!strict
--- Физические предметы (как в The Long Drive): кирка, топор, суп, дрова, ремкомплект.
+-- Физические предметы (как в The Long Drive): кирка, топор, суп, дрова, ремкомплект,
+-- пистолет, дробовик, коробка патронов, факел, динамит.
+-- Патроны физические: пока коробка рядом (хоть в багажнике), оружие перезаряжается из неё.
 -- Их можно схватить (предмет висит в руках перед камерой), использовать, бросить
 -- или прикрепить к саням в любом месте. При сильной аварии прикреплённое отрывается.
 -- Предмет в руках двигает клиент держащего (он владеет физикой предмета) через AlignPosition/AlignOrientation.
@@ -15,6 +17,12 @@ local C = Config.Cargo
 local ITEMS = C.Items :: {[string]: any}
 local Remotes = ReplicatedStorage.Remotes
 local rng = Random.new()
+-- эффекты стрельбы для остальных игроков (стрелок рисует их сам)
+local gunFx = Remotes:FindFirstChild("GunFx") :: RemoteEvent?
+if not gunFx then
+	gunFx = Instance.new("RemoteEvent");(gunFx :: RemoteEvent).Name = "GunFx";(gunFx :: RemoteEvent).Parent = Remotes
+end
+local GunFx = gunFx :: RemoteEvent
 
 -- где лежат стартовые вещи в багажнике (относительно Base саней)
 local START_POS = {
@@ -55,6 +63,45 @@ local function buildItem(id: string, parent: Instance): BasePart
 		h = bit(parent, "Handle", Vector3.new(2.2, 0.6, 0.6), CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0), WOODC, Enum.Material.Wood, Enum.PartType.Cylinder)
 		bit(parent, "Log", Vector3.new(2.2, 0.55, 0.55), CFrame.new(0.5, 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(96, 62, 38), Enum.Material.Wood, Enum.PartType.Cylinder)
 		bit(parent, "Log", Vector3.new(2.2, 0.55, 0.55), CFrame.new(0.25, 0.75, 0) * CFrame.Angles(0, math.pi / 2, 0), WOODC, Enum.Material.Wood, Enum.PartType.Cylinder)
+	elseif id == "Pistol" then
+		local dark = Color3.fromRGB(58, 62, 70)
+		h = bit(parent, "Handle", Vector3.new(0.45, 1.3, 2), CFrame.new(0, 0.65, 0), dark); h.Transparency = 1
+		bit(parent, "Slide", Vector3.new(0.36, 0.42, 1.9), CFrame.new(0, 1.05, 0), dark, Enum.Material.Metal)
+		bit(parent, "Barrel", Vector3.new(0.3, 0.22, 0.22), CFrame.new(0, 1.07, -1.05) * CFrame.Angles(0, math.pi / 2, 0), METALC, Enum.Material.Metal, Enum.PartType.Cylinder)
+		bit(parent, "Frame", Vector3.new(0.32, 0.2, 1.5), CFrame.new(0, 0.75, 0.1), METALC, Enum.Material.Metal)
+		bit(parent, "Grip", Vector3.new(0.34, 0.85, 0.5), CFrame.new(0, 0.4, 0.62) * CFrame.Angles(math.rad(-14), 0, 0), WOODC, Enum.Material.Wood)
+		bit(parent, "Guard", Vector3.new(0.12, 0.08, 0.5), CFrame.new(0, 0.45, 0.1), dark, Enum.Material.Metal)
+		bit(parent, "Sight", Vector3.new(0.08, 0.12, 0.12), CFrame.new(0, 1.3, -0.8), Color3.fromRGB(255, 120, 40), Enum.Material.Neon)
+	elseif id == "Shotgun" then
+		local dark = Color3.fromRGB(70, 74, 82)
+		h = bit(parent, "Handle", Vector3.new(0.6, 0.9, 4.4), CFrame.new(0, 0.45, 0), dark); h.Transparency = 1
+		for _, x in {-0.13, 0.13} do
+			bit(parent, "Barrel", Vector3.new(2.6, 0.26, 0.26), CFrame.new(x, 0.72, -0.9) * CFrame.Angles(0, math.pi / 2, 0), dark, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+		bit(parent, "Forend", Vector3.new(0.42, 0.26, 1.3), CFrame.new(0, 0.5, -0.5), WOODC, Enum.Material.Wood)
+		bit(parent, "Receiver", Vector3.new(0.46, 0.5, 0.8), CFrame.new(0, 0.62, 0.7), METALC, Enum.Material.Metal)
+		bit(parent, "Stock", Vector3.new(0.36, 0.6, 1.4), CFrame.new(0, 0.38, 1.6) * CFrame.Angles(math.rad(12), 0, 0), WOODC, Enum.Material.Wood)
+	elseif id == "Ammo" then
+		local green = Color3.fromRGB(86, 104, 62)
+		h = bit(parent, "Handle", Vector3.new(1.5, 0.95, 0.95), CFrame.new(0, 0.48, 0), green, Enum.Material.Metal)
+		bit(parent, "Lid", Vector3.new(1.6, 0.18, 1.05), CFrame.new(0, 1, 0), Color3.fromRGB(70, 86, 50), Enum.Material.Metal)
+		bit(parent, "Label", Vector3.new(0.8, 0.4, 0.04), CFrame.new(0, 0.48, -0.49), Color3.fromRGB(240, 200, 80))
+		for _, x in {-0.25, 0, 0.25} do
+			bit(parent, "Round", Vector3.new(0.45, 0.16, 0.16), CFrame.new(x, 1.14, 0) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(214, 160, 62), Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+	elseif id == "Torch" then
+		h = bit(parent, "Handle", Vector3.new(0.35, 2.4, 0.35), CFrame.new(0, 1.2, 0), WOODC, Enum.Material.Wood)
+		local rag = bit(parent, "Rag", Vector3.new(0.6, 0.7, 0.6), CFrame.new(0, 2.5, 0), Color3.fromRGB(70, 48, 34), Enum.Material.Fabric)
+		local f = Instance.new("Fire"); f.Name = "Flame"; f.Size = 3; f.Heat = 6; f.Enabled = false; f.Parent = rag
+		local l = Instance.new("PointLight"); l.Name = "Glow"; l.Color = Color3.fromRGB(255, 170, 80); l.Range = 34; l.Brightness = 2; l.Enabled = false; l.Parent = rag
+	elseif id == "Dynamite" then
+		local red = Color3.fromRGB(196, 44, 38)
+		h = bit(parent, "Handle", Vector3.new(0.95, 0.9, 1.7), CFrame.new(0, 0.45, 0), red); h.Transparency = 1
+		for _, o in {Vector3.new(-0.24, 0.24, 0), Vector3.new(0.24, 0.24, 0), Vector3.new(0, 0.64, 0)} do
+			bit(parent, "Stick", Vector3.new(1.6, 0.46, 0.46), CFrame.new(o) * CFrame.Angles(0, math.pi / 2, 0), red, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		end
+		bit(parent, "Band", Vector3.new(1, 0.95, 0.3), CFrame.new(0, 0.46, 0), Color3.fromRGB(60, 60, 60), Enum.Material.Fabric)
+		bit(parent, "Fuse", Vector3.new(0.08, 0.6, 0.08), CFrame.new(0, 0.9, -0.95) * CFrame.Angles(math.rad(35), 0, 0), Color3.fromRGB(235, 225, 200), Enum.Material.Fabric)
 	else -- Kit
 		h = bit(parent, "Handle", Vector3.new(1.4, 0.9, 1), CFrame.new(0, 0.45, 0), Color3.fromRGB(229, 57, 53))
 		bit(parent, "CrossA", Vector3.new(0.7, 0.2, 0.92), CFrame.new(0, 0.91, 0), Color3.new(1, 1, 1))
@@ -97,6 +144,18 @@ local function makeProp(id: string, cf: CFrame): Model
 	t.Font = Enum.Font.FredokaOne; t.Text = ITEMS[id].Icon; t.Parent = bb
 	local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(1, 0); uc.Parent = t
 	m:SetAttribute("ItemId", id)
+	local def = ITEMS[id]
+	if def.Gun then m:SetAttribute("Ammo", def.Mag) end
+	if def.Rounds then m:SetAttribute("Rounds", def.Rounds) end
+	if id == "Torch" then
+		-- факел горит только в руках
+		m:SetAttribute("Burn", def.BurnTime)
+		m:GetAttributeChangedSignal("Holder"):Connect(function()
+			local lit = m:GetAttribute("Holder") ~= nil
+			local rag = m:FindFirstChild("Rag")
+			if rag then (rag :: any).Flame.Enabled = lit; (rag :: any).Glow.Enabled = lit end
+		end)
+	end
 	CollectionService:AddTag(m, "Prop")
 	return m
 end
@@ -278,17 +337,156 @@ local function consume(p: Player)
 	if m then m:Destroy() end
 end
 
-local function use(p: Player)
+---------------------------------------------------------------- оружие
+local function goodVector(v: any, max: number): boolean
+	return typeof(v) == "Vector3" and v.Magnitude == v.Magnitude and v.Magnitude <= max
+end
+
+local function nearestAmmo(pos: Vector3): Model?
+	local best, bestD = nil, C.AmmoRange
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:IsA("Model") and m:GetAttribute("ItemId") == "Ammo" and m.PrimaryPart and m:IsDescendantOf(workspace) then
+			local d = (m.PrimaryPart.Position - pos).Magnitude
+			if d < bestD then best, bestD = m, d end
+		end
+	end
+	return best
+end
+
+local function reload(p: Player)
+	local m = held[p]
+	local root = rootOf(p)
+	if not m or not root or m:GetAttribute("Reloading") then return end
+	local def = ITEMS[m:GetAttribute("ItemId") :: string]
+	if not def.Gun or (m:GetAttribute("Ammo") :: number) >= def.Mag then return end
+	if not nearestAmmo(root.Position) then
+		notify(p, "No 📦 Ammo Box nearby! Look for ammo in crates", "warn")
+		return
+	end
+	m:SetAttribute("Reloading", true)
+	GunFx:FireAllClients("reload", p, root.Position, def.Reload)
+	task.delay(def.Reload, function()
+		if not m.Parent then return end
+		m:SetAttribute("Reloading", nil)
+		local r = rootOf(p)
+		local box = r and held[p] == m and nearestAmmo(r.Position)
+		if not box then return end
+		local rounds = box:GetAttribute("Rounds") :: number
+		local ammo = m:GetAttribute("Ammo") :: number
+		-- последняя неполная порция тоже заряжает один выстрел
+		local n = math.min(def.Mag - ammo, math.ceil(rounds / def.RoundCost))
+		m:SetAttribute("Ammo", ammo + n)
+		rounds -= n * def.RoundCost
+		box:SetAttribute("Rounds", math.max(0, rounds))
+		if rounds <= 0 then
+			for q, hm in held do if hm == box then release(q) end end
+			box:Destroy()
+			notify(p, "The 📦 Ammo Box is empty", "warn")
+		end
+	end)
+end
+
+-- arg = { Dir, Ends = {точки попадания}, Hits = {волки} }: попадания считает клиент стрелка (у него волки там, где он их видит),
+-- сервер проверяет дальность, направление и число дробинок
+local function shoot(p: Player, m: Model, def: any, root: BasePart, arg: any)
+	if m:GetAttribute("Reloading") then return end
+	local ammo = m:GetAttribute("Ammo") :: number
+	if ammo <= 0 then reload(p) return end
+	if typeof(arg) ~= "table" or not goodVector(arg.Dir, 2) or arg.Dir.Magnitude < 0.5 then return end
+	m:SetAttribute("Ammo", ammo - 1)
+	local dir = arg.Dir.Unit
+	local ends = {}
+	if typeof(arg.Ends) == "table" then
+		for i = 1, def.Pellets do
+			local e = arg.Ends[i]
+			if goodVector(e, 1e6) and (e - root.Position).Magnitude < def.Range + 40 then table.insert(ends, e) end
+		end
+	end
+	for _, q in Players:GetPlayers() do
+		if q ~= p then GunFx:FireClient(q, "shot", m:GetAttribute("ItemId"), (m.PrimaryPart :: BasePart).Position, ends) end
+	end
+	if typeof(arg.Hits) ~= "table" then return end
+	local damage: {[Model]: number} = {}
+	for i = 1, def.Pellets do
+		local w = arg.Hits[i]
+		if typeof(w) == "Instance" and w:IsA("Model") and w.PrimaryPart and w.Parent == workspace:FindFirstChild("Wolves") then
+			local d = w.PrimaryPart.Position - root.Position
+			if d.Magnitude < def.Range + 25 and (d.Magnitude < 20 or d.Unit:Dot(dir) > 0.85) then
+				damage[w] = (damage[w] or 0) + def.Damage
+			end
+		end
+	end
+	for w, n in damage do RunState.WolfShot:Fire(p, w, n, dir) end
+end
+
+local function explode(m: Model, by: Player, def: any)
+	local h = m.PrimaryPart
+	if not m.Parent or not h then return end
+	local pos = h.Position
+	m:Destroy()
+	GunFx:FireAllClients("boom", pos)
+	for _ = 1, 3 do
+		local b = nearestBarrier(pos, def.Radius)
+		if not b then break end
+		breakBarrier(b, by)
+	end
+	RunState.Blast:Fire(by, pos, def.Radius, def.Damage)
+	local s = RunState.sled()
+	if s and s.PrimaryPart and not s:GetAttribute("Broken") and (s.PrimaryPart.Position - pos).Magnitude < def.Radius then
+		s:SetAttribute("HP", math.max(0, ((s:GetAttribute("HP") :: number?) or 0) - def.SledDamage))
+	end
+	for _, q in Players:GetPlayers() do
+		local char = q.Character
+		local r = rootOf(q)
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if char and r and hum and not hum.SeatPart and not char:GetAttribute("Frozen") and (r.Position - pos).Magnitude < def.Radius then
+			local away = (r.Position - pos) * Vector3.new(1, 0, 1)
+			away = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis
+			Ragdoll.enable(char, away * 50 + Vector3.yAxis * 45)
+			Ragdoll.recover(char, 2, 5)
+		end
+	end
+	for _, o in CollectionService:GetTagged("Prop") do
+		local oh = o:IsA("Model") and o.PrimaryPart
+		if oh and not o:GetAttribute("Attached") and not o:GetAttribute("Holder") and (oh.Position - pos).Magnitude < def.Radius then
+			oh.AssemblyLinearVelocity = (oh.Position - pos + Vector3.yAxis * 4).Unit * 45
+		end
+	end
+end
+
+local function lightDynamite(p: Player, m: Model, def: any, vel: any)
+	drop(p, if goodVector(vel, 1000) then vel else nil)
+	setLoose(m, false)
+	CollectionService:RemoveTag(m, "Prop") -- зажжённый уже не поднять
+	local fuse = m:FindFirstChild("Fuse")
+	if fuse then
+		local s = Instance.new("Sparkles"); s.SparkleColor = Color3.fromRGB(255, 190, 80); s.Parent = fuse
+		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 60); l.Range = 12; l.Parent = fuse
+	end
+	task.delay(def.Fuse, explode, m, p, def)
+end
+
+local function use(p: Player, arg: any)
 	local now = os.clock()
 	if (lastUse[p] or 0) > now then return end
-	lastUse[p] = now + 0.45
 	local m = held[p]
+	local gun = m and ITEMS[m:GetAttribute("ItemId") :: string]
+	-- запас 20%: пакеты приходят неровно, честный выстрел не должен пропасть
+	lastUse[p] = now + (if gun and gun.Cooldown then gun.Cooldown * 0.8 else 0.45)
 	local char = p.Character
 	local root = rootOf(p)
 	if not m or not char or not root or char:GetAttribute("Frozen") then return end
 	local id = m:GetAttribute("ItemId") :: string
 	local def = ITEMS[id]
-	if def.Breaks then
+	if def.Gun then
+		shoot(p, m, def, root, arg)
+	elseif id == "Dynamite" then
+		lightDynamite(p, m, def, arg)
+	elseif id == "Ammo" then
+		notify(p, "📦 Keep it on the sled. Guns reload from it when it is near")
+	elseif id == "Torch" then
+		notify(p, "🕯 Wolves keep away while you hold it")
+	elseif def.Breaks then
 		local b = nearestBarrier(root.Position, 9)
 		if not b then
 			notify(p, ("%s Walk up to a %s and click to hit it"):format(def.Icon, if def.Breaks == "Boulder" then "rock pile" else "log pile"))
@@ -344,7 +542,9 @@ Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: a
 	elseif action == "attach" then
 		attach(p)
 	elseif action == "use" then
-		use(p)
+		use(p, arg)
+	elseif action == "reload" then
+		reload(p)
 	end
 end)
 
@@ -417,6 +617,13 @@ task.spawn(function()
 				release(p)
 			elseif Ragdoll.isRagdolled(char :: Model) or (char :: Model):GetAttribute("Frozen") or (h.Position - root.Position).Magnitude > 30 then
 				drop(p, root.AssemblyLinearVelocity + Vector3.new(0, 15, 0))
+			elseif m:GetAttribute("Burn") then
+				local left = (m:GetAttribute("Burn") :: number) - 0.25
+				m:SetAttribute("Burn", left)
+				if left <= 0 then
+					consume(p)
+					notify(p, "Your 🕯 torch burned out", "warn")
+				end
 			end
 		end
 	end
