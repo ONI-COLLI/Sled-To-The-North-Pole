@@ -41,6 +41,19 @@ function Dress.put(name: string, cf: CFrame, parent: Instance, scale: number?, s
 	return m
 end
 
+-- исходная модель (не менять, только клонировать)
+function Dress.source(name: string): Model? return find(name) end
+
+-- место, в которое можно войти: столкновения остаются такими, как настроены у модели в Models.Places
+function Dress.place(name: string, cf: CFrame, parent: Instance): Model?
+	local src = find(name)
+	if not src then return nil end
+	local m = src:Clone()
+	m:PivotTo(cf)
+	m.Parent = parent
+	return m
+end
+
 -- спрятать старые детали (сама деталь и её прямые дети-детали; names — только с этими именами)
 function Dress.hide(inst: Instance, names: {string}?)
 	if inst:IsA("BasePart") then inst.Transparency = 1; inst.CastShadow = false end

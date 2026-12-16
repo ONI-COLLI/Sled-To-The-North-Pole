@@ -25,6 +25,7 @@ end
 
 -- вид ящика: модель закрытого или открытого ящика внутри детали-ящика (без модели ящик просто бледнеет)
 local function setLook(crate: BasePart, opened: boolean)
+	if crate:GetAttribute("NoLook") then return end -- ящик нарисован моделью места (груз с парашютом)
 	local want = if opened then "LootCrateOpen" else "LootCrate"
 	local look = crate:FindFirstChild("LootCrate") or crate:FindFirstChild("LootCrateOpen")
 	if not look or not look:IsA("Model") then crate.Transparency = if opened then 0.55 else 0 return end
@@ -40,7 +41,7 @@ local function setupCrate(crate: Instance)
 	if not prompt then
 		local np = Instance.new("ProximityPrompt")
 		np.Name = "OpenPrompt"; np.ActionText = "Open"; np.ObjectText = "Crate"
-		np.HoldDuration = 1; np.MaxActivationDistance = 10; np.RequiresLineOfSight = false
+		np.HoldDuration = 1; np.MaxActivationDistance = math.max(10, crate.Size.X / 2 + 7); np.RequiresLineOfSight = false
 		np.Parent = crate
 		prompt = np
 		-- заметная метка над ящиком
@@ -58,15 +59,19 @@ local function setupCrate(crate: Instance)
 			np.Enabled = false
 			bb.Enabled = false
 			setLook(crate :: BasePart, true)
-			local scrap = rng:NextInteger(L.CrateScrap[1], L.CrateScrap[2])
+			-- у больших ящиков своя добыча (атрибуты ставит PlaceGen)
+			local scrap = rng:NextInteger((crate:GetAttribute("ScrapMin") :: number?) or L.CrateScrap[1], (crate:GetAttribute("ScrapMax") :: number?) or L.CrateScrap[2])
 			local scav = player:GetAttribute("Class") == "Scavenger"
 			if scav then scrap = math.floor(scrap * Config.ClassBonus.ScavengerScrap + 0.5) end
 			RunState.addScrap(scrap)
 			local text = ("+%d ⚙ scrap%s"):format(scrap, if scav then " (Scavenger)" else "")
-			if rng:NextNumber() < L.CrateGiftChance then
-				RunState.addGift()
-				giftBonus()
-				text ..= (" and a gift! +%d snowflakes"):format(giftValue())
+			local gifts = (crate:GetAttribute("Gifts") :: number?) or (if rng:NextNumber() < L.CrateGiftChance then 1 else 0)
+			if gifts > 0 then
+				for _ = 1, gifts do
+					RunState.addGift()
+					giftBonus()
+				end
+				text ..= (if gifts == 1 then " and a gift! +%d snowflakes" else " and " .. gifts .. " gifts! +%d snowflakes"):format(giftValue() * gifts)
 			end
 			Remotes.Notify:FireAllClients(player.DisplayName .. ": " .. text, "good")
 			RunState.CrateOpened:Fire(player, crate)

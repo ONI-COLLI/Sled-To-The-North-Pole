@@ -109,9 +109,10 @@ end
 
 -- как держать предмет в руках
 local GRIP: {[string]: CFrame} = {
-	Pickaxe = CFrame.Angles(math.rad(65), math.rad(-15), 0),
-	Axe = CFrame.Angles(math.rad(65), math.rad(-15), 0),
-	Food = CFrame.Angles(0, 0, math.rad(90)), -- миска стоит ровно
+	-- инструмент повёрнут ребром: лезвие смотрит вперёд, по удару
+	Pickaxe = CFrame.Angles(math.rad(65), math.rad(-15), 0) * CFrame.Angles(0, 0, math.rad(90)),
+	Axe = CFrame.Angles(math.rad(65), math.rad(-15), 0) * CFrame.Angles(0, 0, math.rad(90)),
+	Fish = CFrame.Angles(0, math.rad(60), 0),
 	Firewood = CFrame.Angles(0, math.rad(20), 0),
 	Kit = CFrame.Angles(0, math.rad(-20), 0),
 	Ammo = CFrame.Angles(0, math.rad(-20), 0),
@@ -119,7 +120,7 @@ local GRIP: {[string]: CFrame} = {
 	Dynamite = CFrame.Angles(math.rad(25), math.rad(-20), 0),
 }
 local USE_TEXT: {[string]: string} = {
-	Food = "eat", Firewood = "make a fire", Kit = "repair the sled", Dynamite = "light and throw",
+	Food = "eat", Fish = "eat", Firewood = "make a fire", Kit = "repair the sled", Dynamite = "light and throw",
 }
 
 ---------------------------------------------------------------- стрельба

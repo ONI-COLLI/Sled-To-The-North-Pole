@@ -126,6 +126,7 @@ Cargo = {
 		Pickaxe  = { Title = "Pickaxe", Icon = "⛏", Text = "Breaks rock piles", Breaks = "Boulder" },
 		Axe      = { Title = "Axe", Icon = "🪓", Text = "Chops log piles", Breaks = "LogPile" },
 		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
+		Fish     = { Title = "Fresh Fish", Icon = "🐟", Text = "+35 warmth", Warmth = 35 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
 		Kit      = { Title = "Repair Kit", Icon = "🔧", Text = "+30 sled HP", Repair = 30 },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
@@ -135,6 +136,29 @@ Cargo = {
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
 		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20 },
 	},
+},
+-- места у дороги: изба, пещера, лунка, вышка, груз, самолёт, заправка. Без знаков: игрок замечает их сам
+Places = {
+	Enabled = true,
+	First = {260, 480},  -- первое место от начала дороги
+	Gap = {600, 950},    -- между местами
+	EndMargin = 320,     -- не ближе к концу дороги (там лагерь)
+	MaxSlope = 9,        -- перепад снега под местом, studs
+	MaxSide = 195,       -- дальше от оси дороги снега уже нет
+	-- Weight — как часто, Side — расстояние от оси дороги до центра, Wolves — шанс стаи на дороге рядом
+	Types = {
+		Hut     = { Title = "Hunter's Hut", Icon = "🏚", Model = "HunterHut", Weight = 26, Side = {70, 105} },
+		Cave    = { Title = "Ice Cave", Icon = "💎", Model = "IceCave", Weight = 16, Side = {80, 120} },
+		Fishing = { Title = "Fishing Hole", Icon = "🎣", Model = "FishingHole", Weight = 14, Side = {60, 95} },
+		Tower   = { Title = "Watchtower", Icon = "🔭", Model = "Watchtower", Weight = 12, Side = {65, 110} },
+		Airdrop = { Title = "Airdrop", Icon = "🪂", Model = "Airdrop", Weight = 12, Side = {120, 150}, Wolves = 0.5 },
+		Plane   = { Title = "Crashed Plane", Icon = "🛩", Model = "CrashedPlane", Weight = 10, Side = {85, 125}, Wolves = 0.4 },
+		Gas     = { Title = "Gas Station", Icon = "⛽", Model = "GasStation", Weight = 14, Side = {70, 95} },
+	},
+	CrystalHits = 2, CrystalFlakes = {3, 5}, -- кристалл в пещере: ударов киркой и ❄ всем
+	FishTime = 5, FishCount = 2,             -- держать E у лунки; рыбы в одной лунке
+	AirdropScrap = {15, 30}, AirdropGifts = {1, 3},
+	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
 },
 -- бесконечная трасса: участки генерируются на ходу, в конце каждого лагерь
 Track = {

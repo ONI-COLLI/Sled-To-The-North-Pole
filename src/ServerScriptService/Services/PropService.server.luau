@@ -13,6 +13,7 @@ local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
+local Dress = require(game:GetService("ServerStorage").Dress)
 local C = Config.Cargo
 local ITEMS = C.Items :: {[string]: any}
 local Remotes = ReplicatedStorage.Remotes
@@ -34,84 +35,48 @@ local START_POS = {
 local held: {[Player]: Model} = {}
 
 ---------------------------------------------------------------- модели
-local WOODC = Color3.fromRGB(120, 78, 46)
-local METALC = Color3.fromRGB(150, 158, 168)
-local CYL = CFrame.Angles(0, 0, math.pi / 2)
-local function bit(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): BasePart
-	local p = Instance.new("Part"); p.Name = name; p.Size = size; p.CFrame = cf; p.Color = color
-	p.Material = mat or Enum.Material.SmoothPlastic
-	if shape then p.Shape = shape end
-	p.Anchored = false; p.CanCollide = false; p.CanTouch = false; p.CanQuery = true
-	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = parent
-	return p
-end
+-- Предмет = невидимая коробка Handle (физика и захват) и приваренные к ней детали модели из ServerStorage.Models.
+-- Size — коробка, стоит на земле; At — где внутри неё модель (её точка опоры на земле); вперёд -Z
+local LIE = CFrame.Angles(-math.pi / 2, 0, 0) -- стоячий инструмент ложится головой вперёд
+local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3, At: CFrame}} = {
+	Pickaxe  = { Model = "Pickaxe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
+	Axe      = { Model = "Axe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
+	Food     = { Model = "Soup", Scale = 0.65, Size = Vector3.new(1.4, 0.75, 1.3), At = CFrame.new() },
+	Fish     = { Model = "Fish", Scale = 0.85, Size = Vector3.new(0.6, 0.9, 2.1), At = CFrame.new(0, 0.05, -0.2) },
+	Firewood = { Model = "Firewood", Scale = 0.7, Size = Vector3.new(1.6, 1.4, 1.9), At = CFrame.new(0, 0.05, 0) },
+	Pistol   = { Model = "Pistol", Scale = 0.9, Size = Vector3.new(0.45, 1.3, 2), At = CFrame.new(0, 0.03, 0.05) },
+	Shotgun  = { Model = "Shotgun", Scale = 0.8, Size = Vector3.new(0.6, 0.9, 4.4), At = CFrame.new(0, 0, -0.2) },
+	Ammo     = { Model = "AmmoBox", Scale = 0.75, Size = Vector3.new(1.5, 0.95, 0.95), At = CFrame.new() },
+	Torch    = { Model = "Torch", Scale = 0.75, Size = Vector3.new(0.4, 2.6, 0.4), At = CFrame.new() },
+	Dynamite = { Model = "Dynamite", Scale = 0.8, Size = Vector3.new(1.2, 0.8, 1.5), At = CFrame.new(0, 0.05, 0) },
+	Kit      = { Model = "RepairKit", Scale = 0.75, Size = Vector3.new(1.6, 1, 0.9), At = CFrame.new() },
+}
+local RAG_OFF, RAG_ON = Color3.fromRGB(70, 48, 34), Color3.fromRGB(255, 140, 40)
 
--- модель стоит на (0,0,0); все части приварены к Handle
+-- модель стоит на (0,0,0)
 local function buildItem(id: string, parent: Instance): BasePart
-	local h: BasePart
-	if id == "Pickaxe" then
-		h = bit(parent, "Handle", Vector3.new(0.4, 0.4, 3), CFrame.new(0, 0.2, 0), WOODC, Enum.Material.Wood)
-		bit(parent, "Head", Vector3.new(2.4, 0.45, 0.5), CFrame.new(0, 0.2, -1.3), METALC, Enum.Material.Metal)
-	elseif id == "Axe" then
-		h = bit(parent, "Handle", Vector3.new(0.4, 0.4, 3), CFrame.new(0, 0.2, 0), WOODC, Enum.Material.Wood)
-		bit(parent, "Blade", Vector3.new(0.3, 1.2, 1.1), CFrame.new(0, 0.6, -1.2), METALC, Enum.Material.Metal)
-	elseif id == "Food" then
-		h = bit(parent, "Handle", Vector3.new(0.7, 1.3, 1.3), CFrame.new(0, 0.35, 0) * CYL, Color3.fromRGB(198, 40, 40), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-		bit(parent, "Soup", Vector3.new(0.1, 1.1, 1.1), CFrame.new(0, 0.71, 0) * CYL, Color3.fromRGB(255, 167, 38), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-	elseif id == "Firewood" then
-		h = bit(parent, "Handle", Vector3.new(2.2, 0.6, 0.6), CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0), WOODC, Enum.Material.Wood, Enum.PartType.Cylinder)
-		bit(parent, "Log", Vector3.new(2.2, 0.55, 0.55), CFrame.new(0.5, 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(96, 62, 38), Enum.Material.Wood, Enum.PartType.Cylinder)
-		bit(parent, "Log", Vector3.new(2.2, 0.55, 0.55), CFrame.new(0.25, 0.75, 0) * CFrame.Angles(0, math.pi / 2, 0), WOODC, Enum.Material.Wood, Enum.PartType.Cylinder)
-	elseif id == "Pistol" then
-		local dark = Color3.fromRGB(58, 62, 70)
-		h = bit(parent, "Handle", Vector3.new(0.45, 1.3, 2), CFrame.new(0, 0.65, 0), dark); h.Transparency = 1
-		bit(parent, "Slide", Vector3.new(0.36, 0.42, 1.9), CFrame.new(0, 1.05, 0), dark, Enum.Material.Metal)
-		bit(parent, "Barrel", Vector3.new(0.3, 0.22, 0.22), CFrame.new(0, 1.07, -1.05) * CFrame.Angles(0, math.pi / 2, 0), METALC, Enum.Material.Metal, Enum.PartType.Cylinder)
-		bit(parent, "Frame", Vector3.new(0.32, 0.2, 1.5), CFrame.new(0, 0.75, 0.1), METALC, Enum.Material.Metal)
-		bit(parent, "Grip", Vector3.new(0.34, 0.85, 0.5), CFrame.new(0, 0.4, 0.62) * CFrame.Angles(math.rad(-14), 0, 0), WOODC, Enum.Material.Wood)
-		bit(parent, "Guard", Vector3.new(0.12, 0.08, 0.5), CFrame.new(0, 0.45, 0.1), dark, Enum.Material.Metal)
-		bit(parent, "Sight", Vector3.new(0.08, 0.12, 0.12), CFrame.new(0, 1.3, -0.8), Color3.fromRGB(255, 120, 40), Enum.Material.Neon)
-	elseif id == "Shotgun" then
-		local dark = Color3.fromRGB(70, 74, 82)
-		h = bit(parent, "Handle", Vector3.new(0.6, 0.9, 4.4), CFrame.new(0, 0.45, 0), dark); h.Transparency = 1
-		for _, x in {-0.13, 0.13} do
-			bit(parent, "Barrel", Vector3.new(2.6, 0.26, 0.26), CFrame.new(x, 0.72, -0.9) * CFrame.Angles(0, math.pi / 2, 0), dark, Enum.Material.Metal, Enum.PartType.Cylinder)
-		end
-		bit(parent, "Forend", Vector3.new(0.42, 0.26, 1.3), CFrame.new(0, 0.5, -0.5), WOODC, Enum.Material.Wood)
-		bit(parent, "Receiver", Vector3.new(0.46, 0.5, 0.8), CFrame.new(0, 0.62, 0.7), METALC, Enum.Material.Metal)
-		bit(parent, "Stock", Vector3.new(0.36, 0.6, 1.4), CFrame.new(0, 0.38, 1.6) * CFrame.Angles(math.rad(12), 0, 0), WOODC, Enum.Material.Wood)
-	elseif id == "Ammo" then
-		local green = Color3.fromRGB(86, 104, 62)
-		h = bit(parent, "Handle", Vector3.new(1.5, 0.95, 0.95), CFrame.new(0, 0.48, 0), green, Enum.Material.Metal)
-		bit(parent, "Lid", Vector3.new(1.6, 0.18, 1.05), CFrame.new(0, 1, 0), Color3.fromRGB(70, 86, 50), Enum.Material.Metal)
-		bit(parent, "Label", Vector3.new(0.8, 0.4, 0.04), CFrame.new(0, 0.48, -0.49), Color3.fromRGB(240, 200, 80))
-		for _, x in {-0.25, 0, 0.25} do
-			bit(parent, "Round", Vector3.new(0.45, 0.16, 0.16), CFrame.new(x, 1.14, 0) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(214, 160, 62), Enum.Material.Metal, Enum.PartType.Cylinder)
-		end
-	elseif id == "Torch" then
-		h = bit(parent, "Handle", Vector3.new(0.35, 2.4, 0.35), CFrame.new(0, 1.2, 0), WOODC, Enum.Material.Wood)
-		local rag = bit(parent, "Rag", Vector3.new(0.6, 0.7, 0.6), CFrame.new(0, 2.5, 0), Color3.fromRGB(70, 48, 34), Enum.Material.Fabric)
-		local f = Instance.new("Fire"); f.Name = "Flame"; f.Size = 3; f.Heat = 6; f.Enabled = false; f.Parent = rag
-		local l = Instance.new("PointLight"); l.Name = "Glow"; l.Color = Color3.fromRGB(255, 170, 80); l.Range = 34; l.Brightness = 2; l.Enabled = false; l.Parent = rag
-	elseif id == "Dynamite" then
-		local red = Color3.fromRGB(196, 44, 38)
-		h = bit(parent, "Handle", Vector3.new(0.95, 0.9, 1.7), CFrame.new(0, 0.45, 0), red); h.Transparency = 1
-		for _, o in {Vector3.new(-0.24, 0.24, 0), Vector3.new(0.24, 0.24, 0), Vector3.new(0, 0.64, 0)} do
-			bit(parent, "Stick", Vector3.new(1.6, 0.46, 0.46), CFrame.new(o) * CFrame.Angles(0, math.pi / 2, 0), red, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-		end
-		bit(parent, "Band", Vector3.new(1, 0.95, 0.3), CFrame.new(0, 0.46, 0), Color3.fromRGB(60, 60, 60), Enum.Material.Fabric)
-		bit(parent, "Fuse", Vector3.new(0.08, 0.6, 0.08), CFrame.new(0, 0.9, -0.95) * CFrame.Angles(math.rad(35), 0, 0), Color3.fromRGB(235, 225, 200), Enum.Material.Fabric)
-	else -- Kit
-		h = bit(parent, "Handle", Vector3.new(1.4, 0.9, 1), CFrame.new(0, 0.45, 0), Color3.fromRGB(229, 57, 53))
-		bit(parent, "CrossA", Vector3.new(0.7, 0.2, 0.92), CFrame.new(0, 0.91, 0), Color3.new(1, 1, 1))
-		bit(parent, "CrossB", Vector3.new(0.2, 0.2, 0.7), CFrame.new(0, 0.91, 0) * CFrame.Angles(0, math.pi / 2, 0), Color3.new(1, 1, 1))
-	end
-	h.CanCollide = true
-	for _, p in parent:GetChildren() do
-		if p:IsA("BasePart") and p ~= h then
+	local def = LOOK[id]
+	local h = Instance.new("Part"); h.Name = "Handle"; h.Size = def.Size; h.CFrame = CFrame.new(0, def.Size.Y / 2, 0)
+	h.Transparency = 1; h.CanTouch = false; h.CanCollide = true; h.Parent = parent
+	local src = Dress.source(def.Model)
+	if not src then h.Transparency = 0 warn("[PropService] no model " .. def.Model) return h end
+	local look = src:Clone()
+	look:ScaleTo(def.Scale)
+	look:PivotTo(def.At)
+	for _, p in look:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = false; p.CanCollide = false; p.CanTouch = false; p.CanQuery = true; p.Massless = true
 			local w = Instance.new("WeldConstraint"); w.Part0 = h; w.Part1 = p; w.Parent = p
+			p.Parent = parent
 		end
+	end
+	look:Destroy()
+	local ember = parent:FindFirstChild("Ember")
+	if ember and id == "Dynamite" then ember.Name = "Fuse"
+	elseif ember and ember:IsA("BasePart") and id == "Torch" then
+		ember.Name = "Rag"; ember.Material = Enum.Material.Fabric; ember.Color = RAG_OFF
+		local f = Instance.new("Fire"); f.Name = "Flame"; f.Size = 3; f.Heat = 6; f.Enabled = false; f.Parent = ember
+		local l = Instance.new("PointLight"); l.Name = "Glow"; l.Color = Color3.fromRGB(255, 170, 80); l.Range = 34; l.Brightness = 2; l.Enabled = false; l.Parent = ember
 	end
 	return h
 end
@@ -153,7 +118,11 @@ local function makeProp(id: string, cf: CFrame): Model
 		m:GetAttributeChangedSignal("Holder"):Connect(function()
 			local lit = m:GetAttribute("Holder") ~= nil
 			local rag = m:FindFirstChild("Rag")
-			if rag then (rag :: any).Flame.Enabled = lit; (rag :: any).Glow.Enabled = lit end
+			if rag and rag:IsA("BasePart") then
+				(rag :: any).Flame.Enabled = lit; (rag :: any).Glow.Enabled = lit
+				rag.Material = if lit then Enum.Material.Neon else Enum.Material.Fabric
+				rag.Color = if lit then RAG_ON else RAG_OFF
+			end
 		end)
 	end
 	CollectionService:AddTag(m, "Prop")
@@ -301,6 +270,48 @@ local function breakBarrier(b: Model, who: Player)
 		;(m.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, 20, 0)
 		Remotes.Notify:FireAllClients(who.DisplayName .. " chopped the logs! Free 🔥 firewood", "good")
 	end
+end
+
+---------------------------------------------------------------- места у дороги
+-- предметы лежат в местах с самого начала (неподвижно, пока не взяли); Pop — выпрыгивает (рыба)
+local function onPropSpawn(g: Instance)
+	if not g:IsA("BasePart") or g:GetAttribute("Used") or not g:IsDescendantOf(workspace) then return end
+	local id = g:GetAttribute("ItemId") :: string
+	if not ITEMS[id] then return end
+	g:SetAttribute("Used", true)
+	local place = g.Parent :: Instance
+	local m = makeProp(id, CFrame.new())
+	local h = m.PrimaryPart :: BasePart
+	m:PivotTo(g.CFrame * CFrame.new(0, h.Size.Y / 2, 0))
+	local pop = g:GetAttribute("Pop")
+	h.Anchored = not pop
+	m.Parent = place.Parent -- папка участка: предмет исчезнет вместе с ним
+	setLoose(m, true)
+	if pop then h.AssemblyLinearVelocity = g.CFrame.LookVector * 10 + Vector3.new(0, 26, 0) end
+	g:Destroy()
+end
+CollectionService:GetInstanceAddedSignal("PropSpawn"):Connect(onPropSpawn)
+for _, g in CollectionService:GetTagged("PropSpawn") do onPropSpawn(g) end
+
+-- кристалл в ледяной пещере: бьют киркой
+local function hitCrystal(p: Player, pos: Vector3): boolean
+	local best: Model?, bestD = nil, 9
+	for _, k in CollectionService:GetTagged("CrystalNode") do
+		if k:IsA("Model") and k:IsDescendantOf(workspace) then
+			local d = (k:GetPivot().Position - pos).Magnitude
+			if d < bestD then best, bestD = k, d end
+		end
+	end
+	if not best then return false end
+	local hp = ((best:GetAttribute("HP") :: number?) or 1) - 1
+	best:SetAttribute("HP", hp)
+	Remotes.WolfAlert:FireAllClients("hit", pos)
+	if hp > 0 then notify(p, (if hp == 1 then "⛏ 1 more hit" else ("⛏ %d more hits"):format(hp))) return true end
+	best:Destroy()
+	local n = rng:NextInteger(Config.Places.CrystalFlakes[1], Config.Places.CrystalFlakes[2])
+	for _, q in Players:GetPlayers() do RunState.give(q, n) end
+	Remotes.Notify:FireAllClients(("%s mined an ice crystal! +%d snowflakes"):format(p.DisplayName, n), "good")
+	return true
 end
 
 ---------------------------------------------------------------- использование
@@ -486,6 +497,8 @@ local function use(p: Player, arg: any)
 		notify(p, "📦 Keep it on the sled. Guns reload from it when it is near")
 	elseif id == "Torch" then
 		notify(p, "🕯 Wolves keep away while you hold it")
+	elseif id == "Pickaxe" and hitCrystal(p, root.Position) then
+		return
 	elseif def.Breaks then
 		local b = nearestBarrier(root.Position, 9)
 		if not b then
@@ -500,10 +513,10 @@ local function use(p: Player, arg: any)
 		b:SetAttribute("HP", hp)
 		Remotes.WolfAlert:FireAllClients("hit", root.Position)
 		if hp <= 0 then breakBarrier(b, p) else notify(p, ("%s %d more hits"):format(def.Icon, hp)) end
-	elseif id == "Food" then
+	elseif def.Warmth then
 		p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + def.Warmth))
 		consume(p)
-		Remotes.Notify:FireAllClients(p.DisplayName .. " ate hot soup 🍲 +warmth", "good")
+		Remotes.Notify:FireAllClients(("%s ate %s %s +warmth"):format(p.DisplayName, def.Title, def.Icon), "good")
 	elseif id == "Firewood" then
 		local ahead = root.Position + root.CFrame.LookVector * 5
 		local params = RaycastParams.new(); params.FilterType = Enum.RaycastFilterType.Exclude
@@ -595,13 +608,24 @@ local function weightedPick(tbl: {[string]: number}): string
 	return next(tbl) :: string
 end
 RunState.CrateOpened.Event:Connect(function(p: Player, crate: BasePart)
-	if rng:NextNumber() > C.CrateItemChance then return end
-	local id = weightedPick(C.CrateItems)
-	local m = makeProp(id, crate.CFrame + Vector3.new(0, crate.Size.Y / 2 + 1.5, 0))
-	m.Parent = sectionFolder()
-	setLoose(m, true)
-	;(m.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, 18, 0)
-	Remotes.Notify:FireAllClients(("%s found %s %s!"):format(p.DisplayName, ITEMS[id].Icon, ITEMS[id].Title), "good")
+	-- Items — сколько предметов в ящике точно есть (груз с парашютом)
+	local sure = crate:GetAttribute("Items") :: number?
+	if not sure and rng:NextNumber() > C.CrateItemChance then return end
+	local root = rootOf(p)
+	for i = 1, sure or 1 do
+		local id = weightedPick(C.CrateItems)
+		local at = crate.Position + Vector3.new(0, crate.Size.Y / 2 + 1.5, 0)
+		if sure and root then
+			-- большой ящик выше человека: предметы вылетают сбоку, к тому, кто открыл
+			local dir = ((root.Position - crate.Position) * Vector3.new(1, 0, 1)).Unit
+			at = crate.Position + dir * (crate.Size.X / 2 + 2) + dir:Cross(Vector3.yAxis) * (i - (sure + 1) / 2) * 3
+		end
+		local m = makeProp(id, CFrame.new(at))
+		m.Parent = sectionFolder()
+		setLoose(m, true)
+		;(m.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, 18, 0)
+		Remotes.Notify:FireAllClients(("%s found %s %s!"):format(p.DisplayName, ITEMS[id].Icon, ITEMS[id].Title), "good")
+	end
 end)
 
 -- упавший, замёрзший или ушедший далеко игрок роняет предмет

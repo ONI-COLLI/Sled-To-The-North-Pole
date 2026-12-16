@@ -5,6 +5,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
+local PlaceGen = require(script.Parent.PlaceGen)
 
 local TrackGen = {}
 
@@ -253,7 +254,7 @@ function TrackGen.new(seed: number)
 		local Stops = Instance.new("Folder"); Stops.Name = "Stops"; Stops.Parent = folder
 		folder.Parent = o.parent
 
-		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, sinceGift: number, spine: boolean, slope: number?, side: {{pos: Vector3, dist: number}}?, cps: {any}? }
+		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, sinceGift: number, spine: boolean, slope: number?, side: {{pos: Vector3, dist: number}}?, cps: {any}?, w: number? }
 		local yaw0 = o.yaw or 0
 		local function newCursor(p: Vector3): Cursor
 			return { P = p, yaw = yaw0, planePos = p, planeUp = Vector3.yAxis, dist = o.startDist, sinceCp = 1e9, sinceGift = 0, spine = true,
@@ -297,7 +298,13 @@ function TrackGen.new(seed: number)
 			end
 			part({Name = "BackWall", Size = Vector3.new(90, 8, 6), CFrame = flatCF(o.origin, 0) * CFrame.new(0, 2, 113), Color = SNOW, Material = Enum.Material.Snow}, Road)
 		end
+		-- оси дорог с шириной: по ним PlaceGen ставит места за бортом
+		local mainRoad: PlaceGen.Road = {rows = {}}
+		local roadOf: {[any]: PlaceGen.Road} = {}
+		local placeRoads: {PlaceGen.Road} = {mainRoad}
 		local function addSpine(c: Cursor)
+			local road = if c.side then roadOf[c.side] else mainRoad
+			if road then table.insert(road.rows, {p = c.P, dist = c.dist, w = c.w or biome.width}) end
 			if c.side then table.insert(c.side, {pos = c.P, dist = c.dist})
 			elseif c.spine then table.insert(spine, {pos = c.P, dist = c.dist}) end
 		end
@@ -494,6 +501,7 @@ function TrackGen.new(seed: number)
 			c.P = c.P + dir * len
 			c.dist += len
 			c.sinceCp += len
+			c.w = w
 			addSpine(c)
 			if c.sinceCp >= 250 and not opts.camp then
 				c.sinceCp = 0
@@ -521,6 +529,7 @@ function TrackGen.new(seed: number)
 			local padH = 2.1 + 7
 			part({Name = "Pad", Size = Vector3.new(40, padH, 36), CFrame = L * CFrame.new(0, -padH / 2, 0), Color = SNOW, Material = Enum.Material.Snow}, m)
 			if kind == "Cabin" then cabin(m, L, stageIdx) else truck(m, L, stageIdx) end
+			PlaceGen.mark(if kind == "Cabin" then "Cabin" else "Abandoned Truck", "⚙", center + Vector3.new(0, 22, 0), cur.dist, Obst)
 			local stepPos = cf.Position + away * (w / 2 + 8 + 3)
 			part({Name = "Step", Size = Vector3.new(6, 3, 12), CFrame = CFrame.lookAt(Vector3.new(stepPos.X, roadY + 1.5, stepPos.Z), Vector3.new(stepPos.X, roadY + 1.5, stepPos.Z) + fwd), Color = SNOW, Material = Enum.Material.Snow}, m)
 			-- знак за 70 studs, на борту
@@ -597,6 +606,9 @@ function TrackGen.new(seed: number)
 				bc.P = A + right0 * (m * w / 2)
 				bc.side = {{pos = bc.P, dist = bc.dist}}
 				table.insert(sideRoads, bc.side :: any)
+				local placeRoad: PlaceGen.Road = {rows = {{p = bc.P, dist = bc.dist, w = w}}, side = m}
+				roadOf[bc.side] = placeRoad
+				table.insert(placeRoads, placeRoad)
 				bc.cps = {}
 				bc.sinceCp = 0
 				local env: Env = table.clone(baseEnv)
@@ -877,6 +889,10 @@ function TrackGen.new(seed: number)
 			if o.final then finish() end
 			camp()
 		end
+		PlaceGen.build({
+			rng = rng, roads = placeRoads, folder = folder, persist = Obst, decor = Decor, stops = Stops, terrain = terrainBlocks, stage = stageIdx, crate = crate,
+			margin = Config.Places.EndMargin + (if o.final then 160 else 0),
+		})
 		TrackGen.carveTerrain(terrainBlocks, #terrainBlocks)
 		if forkRoads then
 			-- участок не закончен: RunManager ждёт, куда свернут сани, и достраивает его (o.cursor)
