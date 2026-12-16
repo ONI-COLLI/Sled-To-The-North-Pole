@@ -118,6 +118,40 @@ local function applyEffects(sled: Model, def: any, sign: number)
 	end
 end
 
+-- фары: два луча вперёд из фонарей на носу
+local function addLights(m: Model, base: BasePart, range: number)
+	local lamp = m:FindFirstChild("ClassicLamp")
+	if not lamp or not lamp:IsA("BasePart") then return end
+	for _, x in {-3, 3} do
+		local a = Instance.new("Attachment"); a.Name = "Headlight"; a.Parent = lamp
+		a.WorldCFrame = base.CFrame * CFrame.new(x, 3.2, -8.4) * CFrame.Angles(math.rad(-6), 0, 0)
+		local l = Instance.new("SpotLight"); l.Face = Enum.NormalId.Front; l.Range = math.min(60, 30 * range); l.Angle = 75; l.Brightness = 3
+		l.Color = Color3.fromRGB(255, 220, 140); l.Parent = a
+	end
+end
+
+-- печка: огонь в дверце, свет и дым из трубы; включает StoveService, пока горят дрова
+local function addFire(m: Model, base: BasePart)
+	local ember = m:FindFirstChild("Ember")
+	if not ember or not ember:IsA("BasePart") then return end
+	local f = Instance.new("Fire"); f.Size = 2; f.Heat = 3; f.Enabled = false; f.Parent = ember
+	local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 18; l.Brightness = 2; l.Enabled = false; l.Parent = ember
+	local a = Instance.new("Attachment"); a.Name = "Pipe"; a.Parent = ember
+	a.WorldCFrame = base.CFrame * CFrame.new(0, 6.6, 15.2)
+	local s = Instance.new("Smoke"); s.Color = Color3.fromRGB(190, 195, 202); s.Size = 2; s.RiseVelocity = 6; s.Opacity = 0.25; s.Enabled = false; s.Parent = a
+	ember.Transparency = 0.6
+end
+
+function SledLook.setStoveFire(sled: Model, on: boolean)
+	local m = sled:FindFirstChild(slotName("Rear"))
+	local ember = m and m:FindFirstChild("Ember")
+	if not ember or not ember:IsA("BasePart") then return end
+	ember.Transparency = if on then 0 else 0.6
+	for _, d in ember:GetDescendants() do
+		if d:IsA("Fire") or d:IsA("PointLight") or d:IsA("Smoke") then d.Enabled = on end
+	end
+end
+
 -- снять запчасть из слота; возвращает её id
 function SledLook.remove(sled: Model, slot: string): string?
 	local id = sled:GetAttribute("Slot_" .. slot) :: string?
@@ -142,6 +176,8 @@ function SledLook.install(sled: Model, id: string): (boolean, string)
 	local m = mount(sled, source, slotName(def.Slot))
 	if not m then return false, "No sled base" end
 	tint(m, skinOf(sled))
+	local base = sled.PrimaryPart :: BasePart
+	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) end
 	sled:SetAttribute("Slot_" .. def.Slot, id)
 	applyEffects(sled, def, 1)
 	if def.Slot == "Runners" then syncRunners(sled) end

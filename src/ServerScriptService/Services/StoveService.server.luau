@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
 
 local S = Config.Stove
 if not S or not S.Enabled then return end
@@ -19,13 +20,8 @@ local function notifyAll(text: string)
 	Remotes.Notify:FireAllClients(text, "good")
 end
 
-local function hasStovePart(sled: Model): boolean
-	local p = sled:FindFirstChild("PartStove", true)
-	return p ~= nil
-end
-
 local function stoveAvailable(sled: Model): boolean
-	return not S.RequiresPart or hasStovePart(sled) or sled:GetAttribute("HasStove") == true
+	return not S.RequiresPart or sled:GetAttribute("HasStove") == true
 end
 
 local function burning(sled: Model): boolean
@@ -107,8 +103,9 @@ task.spawn(function()
 		if not sled or not sled.PrimaryPart then continue end
 		local prompt = sled.PrimaryPart:FindFirstChild("StovePrompt") :: ProximityPrompt?
 		if prompt then prompt.Enabled = stoveAvailable(sled) and someoneHoldsFirewood() end
-		local on = burning(sled)
+		local on = burning(sled) and stoveAvailable(sled)
 		sled:SetAttribute("StoveBurning", on)
+		SledLook.setStoveFire(sled, on)
 		if not on then continue end
 		local base = sled.PrimaryPart
 		for _, p in Players:GetPlayers() do

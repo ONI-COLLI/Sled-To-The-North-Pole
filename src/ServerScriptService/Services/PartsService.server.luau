@@ -59,13 +59,36 @@ local function primaryOf(m: Model): BasePart?
 	return nil
 end
 
+-- точка опоры детали — центр саней, а не её собственный: ставим по центру габарита
+local function centerAt(m: Model, target: CFrame)
+	local pivot = m:GetPivot()
+	local bbcf = m:GetBoundingBox()
+	m:PivotTo(target * CFrame.new(-pivot:PointToObjectSpace(bbcf.Position)))
+end
+
 local function placeOnGround(m: Model, pos: Vector3, yaw: number)
-	local hit = workspace:Raycast(pos + Vector3.new(0, 30, 0), Vector3.new(0, -80, 0))
-	local y = if hit then hit.Position.Y else pos.Y
-	m:PivotTo(CFrame.new(pos.X, y, pos.Z) * CFrame.Angles(0, yaw, 0))
-	local bbcf, size = m:GetBoundingBox()
-	local bottom = bbcf.Position.Y - size.Y / 2
-	m:PivotTo(m:GetPivot() + Vector3.new(0, y - bottom + 0.15, 0))
+	-- длинная деталь может лечь поперёк снежного борта: берём самую высокую точку под ней
+	local _, size = m:GetBoundingBox()
+	local flat = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+	local y = -math.huge
+	local sled = RunState.sled()
+	local skip: {Instance} = {m}
+	if sled then table.insert(skip, sled) end
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
+	local rp = RaycastParams.new(); rp.FilterDescendantsInstances = skip
+	for x = -1, 1 do
+		for z = -2, 2 do
+			local p = flat * Vector3.new(x * size.X * 0.45, 10, z * size.Z * 0.24)
+			local hit = workspace:Raycast(p, Vector3.new(0, -60, 0), rp)
+			if hit then y = math.max(y, hit.Position.Y) end
+		end
+	end
+	if y == -math.huge then y = pos.Y end
+	centerAt(m, CFrame.new(pos.X, y + size.Y / 2 + 0.15, pos.Z) * CFrame.Angles(0, yaw, 0))
+	-- рядом с санями деталь не плотная: иначе длинная может заклинить сани
+	if sled and (sled:GetPivot().Position - pos).Magnitude < 24 then
+		for _, d in allParts(m) do d.CanCollide = false end
+	end
 end
 
 local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
@@ -111,19 +134,7 @@ local function installPart(p: Player, m: Model)
 		if oldDef then notifyAll(("%s swapped %s for %s; %s is on the snow"):format(p.DisplayName, oldDef.Title, def.Title, oldDef.Title), "good") end
 	else
 		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "good")
-	end
-	if def.Slot == "Lights" then
-		task.defer(function()
-			local pm = sled:FindFirstChild("Part_Lights")
-			if not pm then return end
-			for _, d in pm:GetDescendants() do
-				if d:IsA("BasePart") and string.find(d.Name, "Lamp") and not d:FindFirstChild("PartSpot") then
-					local l = Instance.new("SpotLight")
-					l.Name = "PartSpot"; l.Face = Enum.NormalId.Front; l.Range = 60; l.Angle = 70; l.Brightness = 2
-					l.Color = Color3.fromRGB(255, 220, 140); l.Parent = d
-				end
-			end
-		end)
+		if def.Text then notifyAll(def.Icon .. " " .. def.Text, "good") end
 	end
 end
 
@@ -164,13 +175,17 @@ local function takePart(p: Player, m: Model)
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
 	end
-	m:PivotTo(root.CFrame * CFrame.new(L.CarryOffset))
+	-- несут над головой
+	local _, size = m:GetBoundingBox()
+	centerAt(m, root.CFrame * CFrame.new(L.CarryOffset + Vector3.new(0, size.Y / 2, 0)))
 	for _, d in parts do
 		local w = Instance.new("WeldConstraint")
 		w.Name = "CarryWeld"; w.Part0 = root; w.Part1 = d; w.Parent = d
 	end
 	m.Parent = char
-	notify(p, "Carrying " .. ((partDef(m:GetAttribute("PartId") :: string) or {}).Title or "part") .. " — bring it to the sled", "info")
+	local def = partDef(m:GetAttribute("PartId") :: string) or {}
+	notify(p, ("%s: bring it to the sled"):format(def.Title or "Sled part"), "info")
+	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end
 end
 
 spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): Model?
@@ -218,6 +233,39 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 	return m
 end
 
+-- какую деталь положить: ту, которой нет на санях и которых рядом лежит меньше; nil — всё уже стоит
+local function pickPart(): string?
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local count: {[string]: number} = {}
+	for m in loose do
+		local prim = primaryOf(m)
+		if prim and (not base or (prim.Position - base.Position).Magnitude < 4000) then
+			local id = m:GetAttribute("PartId") :: string
+			count[id] = (count[id] or 0) + 1
+		end
+	end
+	local best: {string}, bestN = {}, math.huge
+	for _, id in L.LaunchSet do
+		if sled and sled:GetAttribute("Slot_" .. partDef(id).Slot) == id then continue end
+		local n = count[id] or 0
+		if n < bestN then best, bestN = {id}, n elseif n == bestN then table.insert(best, id) end
+	end
+	return if #best > 0 then best[math.random(1, #best)] else nil
+end
+
+-- деталь у заправки, самолёта, избы: метку PartSpawn ставит PlaceGen
+local function onPartSpawn(g: Instance)
+	if not g:IsA("BasePart") or g:GetAttribute("Used") or not g:IsDescendantOf(workspace) then return end
+	g:SetAttribute("Used", true)
+	local id = pickPart()
+	local look = g.CFrame.LookVector
+	if id then spawnLoose(id, g.Position, (g.Parent :: Instance).Parent :: Instance, math.atan2(-look.X, -look.Z)) end
+	g:Destroy()
+end
+CollectionService:GetInstanceAddedSignal("PartSpawn"):Connect(onPartSpawn)
+for _, g in CollectionService:GetTagged("PartSpawn") do task.spawn(onPartSpawn, g) end
+
 local function spawnForSection(sec: any)
 	if not L.Enabled or not sec or not sec.spine or #sec.spine < 2 then return end
 	if RunState.section ~= sec then return end
@@ -225,7 +273,8 @@ local function spawnForSection(sec: any)
 	local parent = workspace.Track:FindFirstChild("Section_" .. tostring(stage)) or workspace.Track
 	local half = if sec.biome and sec.biome.width then sec.biome.width / 2 else 30
 	for k = 1, L.SpawnPerSection do
-		local id = L.LaunchSet[((stage - 1 + k - 1) % #L.LaunchSet) + 1]
+		local id = pickPart()
+		if not id then return end
 		local idx = math.clamp(math.floor(#sec.spine * (0.3 + 0.2 * (k - 1))), 1, #sec.spine - 1)
 		local a, b = sec.spine[idx], sec.spine[idx + 1]
 		local dir = Vector3.new(b.pos.X - a.pos.X, 0, b.pos.Z - a.pos.Z)

@@ -10,7 +10,9 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
 
+local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Plow = require(ReplicatedStorage.Shared.Plow)
 local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
 local Dress = require(game:GetService("ServerStorage").Dress)
@@ -246,7 +248,7 @@ local function nearestBarrier(pos: Vector3, range: number): Model?
 	return best
 end
 
-local function breakBarrier(b: Model, who: Player)
+local function breakBarrier(b: Model, who: string)
 	CollectionService:RemoveTag(b, "Barrier")
 	local hint = b:FindFirstChild("Hint"); if hint then hint:Destroy() end
 	local cf = b:GetBoundingBox()
@@ -262,15 +264,26 @@ local function breakBarrier(b: Model, who: Player)
 	if b:GetAttribute("Kind") == "Boulder" then
 		local scrap = rng:NextInteger(C.BoulderScrap[1], C.BoulderScrap[2])
 		RunState.addScrap(scrap)
-		Remotes.Notify:FireAllClients(("%s smashed the rocks! +%d ⚙ scrap"):format(who.DisplayName, scrap), "good")
+		Remotes.Notify:FireAllClients(("%s smashed the rocks! +%d ⚙ scrap"):format(who, scrap), "good")
 	else
 		local m = makeProp("Firewood", cf + Vector3.new(0, 4, 0))
 		m.Parent = sectionFolder()
 		setLoose(m, true)
 		;(m.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, 20, 0)
-		Remotes.Notify:FireAllClients(who.DisplayName .. " chopped the logs! Free 🔥 firewood", "good")
+		Remotes.Notify:FireAllClients(who .. " broke the log pile! Free 🔥 firewood", "good")
 	end
 end
+
+-- отвал на санях сносит завал на ходу
+RunService.Heartbeat:Connect(function()
+	local sled = RunState.sled()
+	local b = sled and Plow.target(sled)
+	if not sled or not b then return end
+	local hp = (sled:GetAttribute("HP") :: number?) or 0
+	sled:SetAttribute("HP", math.max(1, hp - Config.PartsLoot.PlowHitCost))
+	Remotes.WolfAlert:FireAllClients("hit", b:GetPivot().Position)
+	breakBarrier(b, "The plow")
+end)
 
 ---------------------------------------------------------------- места у дороги
 -- предметы лежат в местах с самого начала (неподвижно, пока не взяли); Pop — выпрыгивает (рыба)
@@ -439,7 +452,7 @@ local function explode(m: Model, by: Player, def: any)
 	for _ = 1, 3 do
 		local b = nearestBarrier(pos, def.Radius)
 		if not b then break end
-		breakBarrier(b, by)
+		breakBarrier(b, by.DisplayName)
 	end
 	RunState.Blast:Fire(by, pos, def.Radius, def.Damage)
 	local s = RunState.sled()
@@ -512,7 +525,7 @@ local function use(p: Player, arg: any)
 		local hp = ((b:GetAttribute("HP") :: number?) or 1) - 1
 		b:SetAttribute("HP", hp)
 		Remotes.WolfAlert:FireAllClients("hit", root.Position)
-		if hp <= 0 then breakBarrier(b, p) else notify(p, ("%s %d more hits"):format(def.Icon, hp)) end
+		if hp <= 0 then breakBarrier(b, p.DisplayName) else notify(p, ("%s %d more hits"):format(def.Icon, hp)) end
 	elseif def.Warmth then
 		p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + def.Warmth))
 		consume(p)

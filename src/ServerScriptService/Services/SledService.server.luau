@@ -140,12 +140,15 @@ local function setupSled(sled: Instance)
 		return true
 	end)
 
-	local function crash(impact: number, preVel: Vector3)
+	local function crash(impact: number, preVel: Vector3, forced: boolean?)
 		settle(C.ImmunityTime)
 		sled:SetAttribute("LastImpact", math.floor(impact + 0.5))
 		local dmg = math.min(impact * C.DamagePerImpact, C.MaxDamage)
 		local driverHum = driverSeat.Occupant
 		if classOf(driverHum and Players:GetPlayerFromCharacter(driverHum.Parent)) == "Stuntman" then dmg *= CB.StuntmanDamage end
+		-- отвал принимает лобовой удар на себя (лавина бьёт сзади — forced)
+		local plow = sled:GetAttribute("PlowDamageMul") :: number?
+		if plow and not forced and preVel:Dot(base.CFrame.LookVector) > preVel.Magnitude * 0.5 then dmg *= plow end
 		local hp = math.max(0, (sled:GetAttribute("HP") :: number) - dmg)
 		sled:SetAttribute("HP", math.floor(hp + 0.5))
 
@@ -179,7 +182,7 @@ local function setupSled(sled: Instance)
 	end
 
 	table.insert(conns, RunState.ForceCrash.Event:Connect(function(impact: number, vel: Vector3)
-		if sled.Parent and not sled:GetAttribute("Broken") then crash(impact, vel) end
+		if sled.Parent and not sled:GetAttribute("Broken") then crash(impact, vel, true) end
 	end))
 	table.insert(conns, RunService.Heartbeat:Connect(function()
 		local now = time()

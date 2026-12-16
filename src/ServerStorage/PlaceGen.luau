@@ -53,7 +53,7 @@ end
 
 ---------------------------------------------------------------- добыча и свет по видам мест
 -- L — начало координат модели (вход смотрит в -Z), m — модель места, look — вставленная модель
-type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> (), item: (string, CFrame, number?) -> () }
+type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> (), item: (string, CFrame, number?) -> (), part: (CFrame, number?) -> () }
 local WARM = Color3.fromRGB(255, 190, 100)
 local CYAN = Color3.fromRGB(110, 215, 255)
 local SIDEWAYS = CFrame.Angles(0, math.pi / 2, 0)
@@ -72,6 +72,7 @@ function FILL.Hut(c: Ctx)
 	end
 	c.item(if gun then "Ammo" else "Food", CFrame.new(-0.7, 3.35, 5.1))
 	c.item("Firewood", CFrame.new(-5, 0, -13), 0.8)
+	c.part(CFrame.new(12, 0, -18.5), 0.4)
 	local ember = c.look:FindFirstChild("Ember")
 	if ember then
 		local f = Instance.new("Fire"); f.Size = 2; f.Heat = 2; f.Parent = ember
@@ -135,6 +136,7 @@ function FILL.Airdrop(c: Ctx)
 end
 
 function FILL.Plane(c: Ctx)
+	c.part(CFrame.new(12, 0, -18.5))
 	c.crate(CFrame.new(-9.5, 0, -6.5) * CFrame.Angles(0, 0.5, 0))
 	c.crate(CFrame.new(9, 0, 7) * CFrame.Angles(0, -0.3, 0))
 	c.item("Kit", CFrame.new(-6.2, 0, 3), 0.7)
@@ -144,6 +146,7 @@ function FILL.Plane(c: Ctx)
 end
 
 function FILL.Gas(c: Ctx)
+	c.part(CFrame.new(12, 0, -19.5))
 	c.crate(CFrame.new(6.2, 0.4, 11))
 	c.item("Food", CFrame.new(3.4, 4.05, 7.9))
 	c.item("Kit", CFrame.new(-4.7, 7.45, 12.3), 0.5)
@@ -270,6 +273,11 @@ function PlaceGen.build(a: Args)
 				local g = ghost("PropSpawn", L * cf, m)
 				g:SetAttribute("ItemId", id)
 				CollectionService:AddTag(g, "PropSpawn")
+			end,
+			-- деталь саней (какая — решает PartsService); длинные лежат вдоль дороги
+			part = function(cf: CFrame, chance: number?)
+				if rng:NextNumber() > (chance or 1) then return end
+				CollectionService:AddTag(ghost("PartSpawn", L * cf * SIDEWAYS, m), "PartSpawn")
 			end,
 		}
 		FILL[kind](ctx)

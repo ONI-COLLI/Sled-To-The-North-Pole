@@ -99,6 +99,7 @@ end
 
 local packCount = W.Count
 local packSpeed = W.Speed
+local guardTold = false -- про решётку пишем один раз за стаю
 local function spawnPack(trigger: BasePart)
 	local base = sledBase()
 	if not base then return end
@@ -123,6 +124,7 @@ local function spawnPack(trigger: BasePart)
 	end
 	packStart = time()
 	fleeing = false
+	guardTold = false
 	Remotes.Notify:FireAllClients("🐺 WOLVES! Shoot them, ride fast or stand by a fire!", "warn")
 	Remotes.WolfAlert:FireAllClients("howl", base.Position)
 end
@@ -313,6 +315,15 @@ RunService.Heartbeat:Connect(function(dt)
 				if dist < W.KnockRange + 1.5 and dy < 8 then knockDown(goal.player, goal.char, np) end
 			elseif sled and base and dist < W.BiteRange and now >= w.nextBite and not sled:GetAttribute("Broken") then
 				w.nextBite = now + W.BiteCooldown
+				if sled:GetAttribute("WolfProof") then
+					-- решётка с шипами: волк укололся и отскочил
+					w.stunTo = now + W.HitStun * 2
+					if not guardTold then
+						guardTold = true
+						Remotes.Notify:FireAllClients("🛡 The wolf guard holds! Wolves can't bite the sled", "good")
+					end
+					continue
+				end
 				local hp = (sled:GetAttribute("HP") :: number?) or 0
 				sled:SetAttribute("HP", math.max(0, hp - W.BiteDamage))
 				Remotes.WolfAlert:FireAllClients("bite", base.Position)

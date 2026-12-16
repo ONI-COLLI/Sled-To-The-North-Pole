@@ -24,6 +24,12 @@ local LOOKS: {[string]: any} = {
 		atmo = { Density = 0.72, Haze = 3, Color = Color3.fromRGB(225, 232, 240), Decay = Color3.fromRGB(200, 210, 225), Glare = 0 },
 		cc = { Saturation = -0.35, TintColor = Color3.fromRGB(225, 235, 255) },
 	},
+	-- та же метель, но рядом сани с фонарями: видно дальше
+	BlizzardLit = {
+		lighting = { Brightness = 1.6, OutdoorAmbient = Color3.fromRGB(190, 200, 215) },
+		atmo = { Density = 0.5, Haze = 1.6, Color = Color3.fromRGB(235, 230, 215), Decay = Color3.fromRGB(215, 212, 210), Glare = 0 },
+		cc = { Saturation = -0.25, TintColor = Color3.fromRGB(240, 238, 245) },
+	},
 	Aurora = {
 		lighting = { ClockTime = 19.4, Brightness = 1.2, Ambient = Color3.fromRGB(110, 120, 170), OutdoorAmbient = Color3.fromRGB(120, 140, 190) },
 		atmo = { Density = 0.28, Haze = 0.6, Color = Color3.fromRGB(110, 100, 190), Decay = Color3.fromRGB(70, 200, 160), Glare = 0.4 },
@@ -88,15 +94,32 @@ local STYLE = {
 
 ---------------------------------------------------------------- смена ивента
 local current = ""
+local lit = false
+local function nearLanterns(): boolean
+	local sled = workspace:FindFirstChild("Sled")
+	if not sled or not sled:IsA("Model") or not sled:GetAttribute("LightRange") then return false end
+	return (sled:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 80
+end
 local function onEvent()
 	local ev = (info:GetAttribute("Event") :: string?) or ""
 	if ev == current then return end
 	current = ev
-	applyLook(LOOKS[ev], if ev == "" then 4 else 3)
+	lit = ev == "Blizzard" and nearLanterns()
+	applyLook(LOOKS[if lit then "BlizzardLit" else ev], if ev == "" then 4 else 3)
 	snow.Rate = if ev == "Blizzard" then 1100 else 0
 end
 info:GetAttributeChangedSignal("Event"):Connect(onEvent)
 onEvent()
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if current == "Blizzard" and nearLanterns() ~= lit then
+			lit = not lit
+			applyLook(LOOKS[if lit then "BlizzardLit" else "Blizzard"], 1.5)
+		end
+	end
+end)
 
 local shakeT = 0
 RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, function(dt)

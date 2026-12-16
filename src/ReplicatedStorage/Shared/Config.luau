@@ -204,8 +204,8 @@ Wolves = {
 		FarFromSled = 600,
 	},
 	-- запчасти саней (ТЗ, раздел 5А). Slot — в слоте стоит одна запчасть; Model — имя в ServerStorage.Models.Sled.
-	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. Сейчас в игре работают SpeedMul, SteerMul и MaxHP;
-	-- остальные атрибуты (Set) ждут своих механик.
+	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. В игре работают SpeedMul, SteerMul, MaxHP
+	-- и всё у пяти деталей с Icon и Text (их находят по дороге); атрибуты остальных (Set) ждут своих механик.
 	Parts = {
 		Enabled = true,
 		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Model = "PartRunnersSteel", Mul = { SpeedMul = 1.1 } },
@@ -219,12 +219,17 @@ Wolves = {
 		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" } },
 		EMotor       = { Slot = "Engine", Title = "Electric motor",  Model = "PartEMotor",   Set = { Engine = "EMotor" } },
 		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets", Rockets = 3 } },
-		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 } },
-		WolfGuard = { Slot = "Sides",  Title = "Wolf guard", Model = "PartWolfGuard", Set = { WolfProof = true } },
-		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy",    Set = { BlizzardColdMul = 0.5 } },
-		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true } },
+		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
+			Icon = "🚜", Text = "Smashes log and rock piles at speed" },
+		WolfGuard = { Slot = "Sides",  Title = "Wolf guard", Model = "PartWolfGuard", Set = { WolfProof = true },
+			Icon = "🛡", Text = "Wolves can't bite the sled" },
+		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy",    Set = { BlizzardColdMul = 0.5 },
+			Icon = "⛺", Text = "Blizzards are half as cold" },
+		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true },
+			Icon = "🔥", Text = "Add firewood to warm everyone" },
 		Trailer   = { Slot = "Hitch",  Title = "Trailer",    Model = "PartTrailer",   Mul = { SteerMul = 0.85 }, Set = { CargoMul = 2 } },
-		Lanterns  = { Slot = "Lights", Title = "Lanterns",   Model = "PartLanterns",  Set = { LightRange = 2 } },
+		Lanterns  = { Slot = "Lights", Title = "Lanterns",   Model = "PartLanterns",  Set = { LightRange = 2 },
+			Icon = "💡", Text = "See further in blizzards" },
 	},
 	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
@@ -261,7 +266,7 @@ Wolves = {
 	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.
 	Stove = {
 		Enabled = true,
-		RequiresPart = false, -- M9 включит: печка должна стоять в слоте «корма»
+		RequiresPart = true, -- печка должна стоять на санях (слот Rear)
 		BurnTime = 60,
 		WarmthPerSec = 4,
 		Radius = 12,
@@ -287,7 +292,8 @@ Wolves = {
 		SideOffset = 7,
 		TakeRange = 14,
 		InstallRange = 15,
-		CarryOffset = Vector3.new(0, 2.5, 3.5),
+		CarryOffset = Vector3.new(0, 2.8, 0),
 		CrashMinImpact = 45,
+		PlowMinSpeed = 28, PlowHitCost = 4, -- отвал сносит завал на этой скорости; сколько HP это стоит
 	},
 }

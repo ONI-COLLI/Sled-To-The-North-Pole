@@ -90,8 +90,14 @@ while true do
 			if nearFire(root.Position) then
 				delta = W.GainAtFire * (if fk then CB.FirekeeperGain else 1)
 			elseif state == "Riding" then
-				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1)
-					* ((RunState.get("ColdMul") :: number?) or 1) -- метель
+				local cold = (RunState.get("ColdMul") :: number?) or 1 -- метель
+				if cold > 1 and hum.SeatPart then
+					-- под тентом метель слабее
+					local sled = RunState.sled()
+					local canopy = sled and hum.SeatPart:IsDescendantOf(sled) and sled:GetAttribute("BlizzardColdMul") :: number?
+					if canopy then cold = math.max(1, cold * canopy) end
+				end
+				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1) * cold
 			end
 			warmth = math.clamp(warmth + delta * DT, 0, W.Max)
 			p:SetAttribute("Warmth", warmth)
