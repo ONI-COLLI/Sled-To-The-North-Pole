@@ -1,13 +1,18 @@
 --!strict
 -- Эффекты погодных ивентов: метель (туман + снег), северное сияние (небо),
 -- лавина (тряска камеры, отрыв в метрах). Данные — атрибуты RunInfo от EventService.
+-- День и ночь: часы из RunInfo (ClockBase, ClockAt, ClockRate от DayNightService) двигают Lighting.ClockTime,
+-- свет каждый кадр = смесь дня и ночи + поверх неё вид ивента (плавный переход за time секунд).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 
-local O = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")).OffRoad
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local O = Config.OffRoad
+local DN = Config.DayNight
+local CollectionService = game:GetService("CollectionService")
 local player = Players.LocalPlayer
 local info = ReplicatedStorage:WaitForChild("RunInfo")
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
@@ -15,7 +20,7 @@ local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 
 -- исходная погода, чтобы вернуть после ивента
 local BASE = {
-	lighting = { ClockTime = Lighting.ClockTime, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness },
+	lighting = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness },
 	atmo = atmo and { Density = atmo.Density, Haze = atmo.Haze, Color = atmo.Color, Decay = atmo.Decay, Glare = atmo.Glare } or nil,
 	cc = cc and { Saturation = cc.Saturation, TintColor = cc.TintColor } or nil,
 }
@@ -32,24 +37,137 @@ local LOOKS: {[string]: any} = {
 		cc = { Saturation = -0.25, TintColor = Color3.fromRGB(240, 238, 245) },
 	},
 	Aurora = {
-		lighting = { ClockTime = 19.4, Brightness = 1.2, Ambient = Color3.fromRGB(110, 120, 170), OutdoorAmbient = Color3.fromRGB(120, 140, 190) },
+		night = true, -- сияние бывает только ночью: его цвета ночью не притемняются
+		lighting = { Brightness = 1.2, Ambient = Color3.fromRGB(110, 120, 170), OutdoorAmbient = Color3.fromRGB(120, 140, 190) },
 		atmo = { Density = 0.28, Haze = 0.6, Color = Color3.fromRGB(110, 100, 190), Decay = Color3.fromRGB(70, 200, 160), Glare = 0.4 },
 		cc = { Saturation = 0.15, TintColor = Color3.fromRGB(225, 235, 255) },
 	},
 }
 
-local function applyLook(look: any, time: number)
-	local ti = TweenInfo.new(time, Enum.EasingStyle.Sine)
-	local function to(inst: Instance?, base: any, over: any)
-		if not inst or not base then return end
-		local goal = table.clone(base)
-		if over then for k, v in over do goal[k] = v end end
-		TweenService:Create(inst, ti, goal):Play()
-	end
-	to(Lighting, BASE.lighting, look and look.lighting)
-	to(atmo, BASE.atmo, look and look.atmo)
-	to(cc, BASE.cc, look and look.cc)
+-- ночь: свет и туман, к которым день плавно переходит в сумерках
+local NIGHT = {
+	lighting = { Brightness = 1.0, Ambient = Color3.fromRGB(48, 58, 88), OutdoorAmbient = Color3.fromRGB(66, 82, 124) },
+	atmo = { Density = 0.4, Haze = 1.2, Color = Color3.fromRGB(64, 78, 122), Decay = Color3.fromRGB(36, 48, 92), Glare = 0 },
+	cc = { Saturation = -0.1, TintColor = Color3.fromRGB(205, 218, 255) },
+}
+local NIGHT_LIT_DENSITY = 0.26 -- ночью рядом с фонарями (деталь Lanterns) туман реже
+
+local function clockNow(): number
+	local base = (info:GetAttribute("ClockBase") :: number?) or DN.StartClock
+	local at = (info:GetAttribute("ClockAt") :: number?) or workspace:GetServerTimeNow()
+	local rate = (info:GetAttribute("ClockRate") :: number?) or 0
+	return (base + rate * (workspace:GetServerTimeNow() - at)) % 24
 end
+-- 0 днём, 1 ночью, плавно за DN.Fade часов вокруг заката и рассвета
+local function nightFactor(c: number): number
+	if not DN.Enabled then return 0 end
+	local f = DN.Fade
+	local len = (DN.NightTo - DN.NightFrom) % 24
+	local h = (c - (DN.NightFrom - f / 2)) % 24
+	local n
+	if h < f then n = h / f
+	elseif h < len then n = 1
+	elseif h < len + f then n = 1 - (h - len) / f
+	else n = 0 end
+	return n * n * (3 - 2 * n)
+end
+
+local function mix(a: any, b: any, t: number): any
+	if typeof(a) == "Color3" then return (a :: Color3):Lerp(b, t) end
+	return a + (b - a) * t
+end
+local function dim(c: Color3): Color3 return Color3.new(c.R * 0.32, c.G * 0.36, c.B * 0.5) end
+
+local INST = { lighting = Lighting, atmo = atmo, cc = cc }
+local look: any = nil
+local fromVals: any = nil
+local fadeT, fadeDur = 1, 1
+local nightLit = false -- рядом сани с фонарями (проверка раз в 0,5 с)
+
+local function snapshot(): any
+	local snap = {}
+	for key, inst in INST do
+		local b = (BASE :: any)[key]
+		if inst and b then
+			snap[key] = {}
+			for prop in b do snap[key][prop] = (inst :: any)[prop] end
+		end
+	end
+	return snap
+end
+
+-- цель на этот кадр: смесь дня и ночи, поверх — вид ивента
+local function goal(n: number): any
+	local g = {}
+	for key in INST do
+		local b = (BASE :: any)[key]
+		if b then
+			g[key] = {}
+			for prop, v in b do
+				local nv = NIGHT[key][prop]
+				if key == "atmo" and prop == "Density" and nightLit then nv = NIGHT_LIT_DENSITY end
+				g[key][prop] = if nv ~= nil then mix(v, nv, n) else v
+				local over = look and look[key] and look[key][prop]
+				if over ~= nil then
+					if look.night then
+						g[key][prop] = over
+					elseif typeof(over) == "Color3" then
+						g[key][prop] = mix(over, dim(over), n)
+					elseif prop == "Brightness" then
+						g[key][prop] = mix(over, NIGHT.lighting.Brightness, n)
+					else
+						g[key][prop] = over
+					end
+				end
+			end
+		end
+	end
+	return g
+end
+
+local function applyLook(l: any, time: number)
+	fromVals = snapshot()
+	look = l
+	fadeT = 0
+	fadeDur = math.max(time, 0.01)
+end
+
+-- подарки ночью светятся сильнее
+local function giftLight(l: Instance, night: boolean)
+	if l:IsA("PointLight") then
+		l.Range = if night then DN.GiftLight.Range else 10
+		l.Brightness = if night then DN.GiftLight.Brightness else 1.5
+	end
+end
+local lastNight = false
+CollectionService:GetInstanceAddedSignal("GiftLight"):Connect(function(l) giftLight(l, lastNight) end)
+
+local lightAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	local c = clockNow()
+	Lighting.ClockTime = c
+	local n = nightFactor(c)
+	local night = n > 0.5
+	if night ~= lastNight then
+		lastNight = night
+		for _, l in CollectionService:GetTagged("GiftLight") do giftLight(l, night) end
+	end
+	lightAcc += dt
+	if lightAcc < 0.05 then return end -- свет 20 раз в секунду хватает
+	fadeT = math.min(1, fadeT + lightAcc / fadeDur)
+	lightAcc = 0
+	local g = goal(n)
+	local t = fadeT * fadeT * (3 - 2 * fadeT)
+	for key, inst in INST do
+		if inst and g[key] then
+			local target: any = inst
+			for prop, v in g[key] do
+				local from = fromVals and fromVals[key] and fromVals[key][prop]
+				target[prop] = if from ~= nil and t < 1 then mix(from, v, t) else v
+			end
+		end
+	end
+end)
 
 ---------------------------------------------------------------- снег метели
 local snowPart = Instance.new("Part")
@@ -122,7 +240,8 @@ local function refresh(time: number)
 	end
 	snow.Rate = math.max(if current == "Blizzard" then 1100 else 0, 4000 * wild)
 	snow.Size = NumberSequence.new(0.4 + 0.5 * wild)
-	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - 0.65 * wild ^ 1.5}):Play()
+	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - 0.65 * wild ^ 1.5,
+		BackgroundColor3 = if lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
 end
 player:GetAttributeChangedSignal("RoadDist"):Connect(function()
 	local d = (player:GetAttribute("RoadDist") :: number?) or 0
@@ -144,6 +263,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.5)
 		if wild == 0 and current == "Blizzard" and nearLanterns() ~= lit then refresh(1.5) end
+		nightLit = nearLanterns()
 	end
 end)
 

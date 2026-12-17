@@ -102,6 +102,8 @@ local packCount = W.Count
 local packSpeed = W.Speed
 local guardTold = false -- про решётку пишем один раз за стаю
 local noise = 0 -- сколько секунд проработал мотор: на шум приходит лишняя стая
+local nightRide = 0 -- секунд ночной езды без стаи: потом приходит ночная стая
+local nightPackStage = 0 -- на каком участке уже была ночная стая
 local function spawnPack(trigger: BasePart)
 	local base = sledBase()
 	if not base then return end
@@ -113,7 +115,7 @@ local function spawnPack(trigger: BasePart)
 	local D = Config.Difficulty
 	local st = (game.ReplicatedStorage.RunInfo:GetAttribute("Stage") :: number?) or 1
 	local diff = math.clamp((st - 1) / (D.FullAt - 1), 0, 1)
-	packCount = W.Count + math.floor(D.WolfCountAdd * diff + 0.5)
+	packCount = W.Count + math.floor(D.WolfCountAdd * diff + 0.5) + (if RunState.get("Night") then Config.DayNight.PackAdd else 0)
 	packSpeed = W.Speed + D.WolfSpeedAdd * diff
 	for i = 1, packCount do
 		local side = if i % 2 == 0 then 1 else -1
@@ -259,6 +261,19 @@ RunService.Heartbeat:Connect(function(dt)
 				spawnPack(base)
 				return
 			end
+		end
+		local stage = (RunState.get("Stage") :: number?) or 1
+		if RunState.get("Night") and nightPackStage ~= stage then
+			nightRide += dt
+			if nightRide > Config.DayNight.NightPackAfter then
+				nightRide = 0
+				nightPackStage = stage
+				Remotes.Notify:FireAllClients("🌙 Night wolves are hunting!", "warn")
+				spawnPack(base)
+				return
+			end
+		else
+			nightRide = 0
 		end
 		for _, t in CollectionService:GetTagged("WolfTrigger") do
 			if t:IsA("BasePart") and not t:GetAttribute("Fired") and (t.Position - base.Position).Magnitude < W.TriggerRadius then

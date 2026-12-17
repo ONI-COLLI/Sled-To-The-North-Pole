@@ -100,6 +100,25 @@ Difficulty = {
 	EventChanceAdd = 0.25,
 	AvalancheSpeedAdd = 5, AvalancheMaxAdd = 3,
 },
+-- день и ночь (TZ_Stages, этап 1): часы забега ведёт DayNightService, свет рисует WeatherFX.
+-- Ночь — время, когда солнце Roblox за горизонтом; часы ночью идут быстрее, чтобы ночь заняла NightShare дня.
+DayNight = {
+	Enabled = true,
+	DayLength = 780,      -- секунд на полные сутки
+	NightShare = 0.3,     -- доля суток, которая приходится на ночь (~4 мин)
+	NightFrom = 18.4, NightTo = 5.6, -- часы (Lighting.ClockTime), когда ночь
+	Fade = 1.2,           -- часов на сумерки и рассвет
+	StartClock = 9,       -- время на старте забега и в лобби
+	Warn = 30,            -- за сколько секунд до темноты сообщение
+	ColdMul = 1.5,        -- холод ночью (умножается вместе с метелью)
+	FireGainMul = 1.3,    -- у костра ночью греет быстрее
+	PackAdd = 1,          -- волков в стае ночью больше
+	NightPackAfter = 35,  -- секунд ночной езды без стаи — и приходит ночная стая (одна на участок)
+	HeadlightRange = 50,  -- фара саней ночью (SpotLight, предел Roblox 60)
+	LanternBrightness = 5, -- фонари (деталь Lanterns) ночью ярче, днём 3
+	GiftLight = { Range = 24, Brightness = 3 }, -- подарки ночью светятся сильнее (днём 10 и 1,5)
+	SurviveReward = 15,   -- снежинок каждому, кто пережил ночь в забеге
+},
 -- погодные ивенты: не больше одного на участок, со второго участка
 Events = {
 	FirstSection = 2,

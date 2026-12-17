@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local W = Config.Warmth
 local CB = Config.ClassBonus
+local DN = Config.DayNight
 local Remotes = ReplicatedStorage.Remotes
 
 local function isFirekeeper(p: Player): boolean return p:GetAttribute("Class") == "Firekeeper" end
@@ -88,9 +89,9 @@ while true do
 			local delta = 0
 			local fk = isFirekeeper(p)
 			if nearFire(root.Position) then
-				delta = W.GainAtFire * (if fk then CB.FirekeeperGain else 1)
+				delta = W.GainAtFire * (if fk then CB.FirekeeperGain else 1) * (if RunState.get("Night") then DN.FireGainMul else 1)
 			elseif state == "Riding" then
-				local cold = (RunState.get("ColdMul") :: number?) or 1 -- метель
+				local cold = ((RunState.get("ColdMul") :: number?) or 1) * (if RunState.get("Night") then DN.ColdMul else 1) -- метель и ночь
 				if cold > 1 and hum.SeatPart then
 					-- под тентом метель слабее
 					local sled = RunState.sled()

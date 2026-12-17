@@ -267,6 +267,11 @@ while true do
 		if plannedKind and not active and dist >= plannedAt then
 			local kind = plannedKind
 			plannedKind = nil
+			-- северное сияние бывает только ночью: днём вместо него другой ивент
+			if kind == "Aurora" and Config.DayNight.Enabled and not RunState.get("Night") then
+				local w = table.clone(E.Weights); w.Aurora = nil
+				kind = weightedPick(w)
+			end
 			startEvent(kind)
 		end
 		if active and os.clock() >= activeEnd then stopEvent(true) end

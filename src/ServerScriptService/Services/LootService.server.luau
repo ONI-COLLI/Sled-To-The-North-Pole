@@ -105,6 +105,7 @@ local function makeGift(cf: CFrame, parent: Instance): Model
 		r.Anchored = true; r.CanCollide = false; r.CanQuery = false; r.CanTouch = false; r.Parent = m
 	end
 	local light = Instance.new("PointLight"); light.Color = Color3.fromRGB(255, 200, 80); light.Range = 10; light.Brightness = 1.5; light.Parent = box
+	CollectionService:AddTag(light, "GiftLight") -- ночью WeatherFX делает свет ярче
 	if Dress.put("Gift", cf * CFrame.new(0, -1.5, 0), m, 1.1) then Dress.hide(m) end
 	m.PrimaryPart = box
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
