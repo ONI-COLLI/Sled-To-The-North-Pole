@@ -53,15 +53,26 @@ local PAD_NAMES: {[Enum.KeyCode]: string} = {
 	[Enum.KeyCode.Thumbstick2Right] = "R-Stick →",
 }
 
+local KEY_NAMES: {[Enum.KeyCode]: string} = {
+	[Enum.KeyCode.LeftShift] = "Shift",
+	[Enum.KeyCode.RightShift] = "Shift",
+	[Enum.KeyCode.LeftControl] = "Ctrl",
+	[Enum.KeyCode.LeftAlt] = "Alt",
+	[Enum.KeyCode.MouseLeftButton] = "LMB",
+	[Enum.KeyCode.MouseRightButton] = "RMB",
+}
+
 local function keyLabel(actionName: string, ctx: Instance, gamepad: boolean, fallback: string): string
 	local a = ctx:FindFirstChild(actionName)
 	if a and a:IsA("InputAction") then
 		local b = a:FindFirstChild(if gamepad then "GamepadBinding" else "KeyboardBinding")
 		if b and b:IsA("InputBinding") then
 			local code = b.KeyCode
-			if code == Enum.KeyCode.MouseLeftButton then return "LMB" end
 			if gamepad then
 				local mapped = PAD_NAMES[code]
+				if mapped then return mapped end
+			else
+				local mapped = KEY_NAMES[code]
 				if mapped then return mapped end
 			end
 			local s = UserInputService:GetStringForKeyCode(code)
