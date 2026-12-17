@@ -1,11 +1,12 @@
 --!strict
 -- M7: «Waiting for <name>», стрелка к саням и затемнение при возврате.
 -- Только показывает; расстояния считает клиент по своим персонажам.
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local S = Config.OnFoot
@@ -14,28 +15,35 @@ if not S or not S.Enabled then return end
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local returnRemote = Remotes:WaitForChild("OnFootReturn") :: RemoteEvent
-local callRemote = Remotes:WaitForChild("CallSled") :: RemoteEvent
-local hornRemote = Remotes:WaitForChild("SledHorn") :: RemoteEvent
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
+
+---------------------------------------------------------------- гудок саней: H, на геймпаде вниз на крестовине
+local horn = Remotes:WaitForChild("SledHorn") :: RemoteEvent
 local hornUntil = 0
-
-local inputs = ReplicatedStorage:WaitForChild("Inputs")
-local ctx = inputs:WaitForChild("PlayerContext")
-local callAction = ctx:FindFirstChild("CallSled")
-if not callAction or not callAction:IsA("InputAction") then
-	callAction = Instance.new("InputAction")
-	callAction.Name = "CallSled"
-	callAction.Parent = ctx
-	local kb = Instance.new("InputBinding")
-	kb.Name = "KeyboardBinding"
-	kb.KeyCode = Enum.KeyCode.H
-	kb.Parent = callAction
+local ctx = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext")
+local hornAction = (ctx:FindFirstChild("SledHorn") or ctx:WaitForChild("DropItem"):Clone()) :: InputAction
+if not hornAction.Parent then
+	hornAction.Name = "SledHorn"
+	;(hornAction:FindFirstChild("KeyboardBinding") :: InputBinding).KeyCode = Enum.KeyCode.H
+	;(hornAction:FindFirstChild("GamepadBinding") :: InputBinding).KeyCode = Enum.KeyCode.DPadDown
+	hornAction.Parent = ctx
 end
-;(callAction :: InputAction).Pressed:Connect(function()
-	callRemote:FireServer()
+-- H занята, пока на экране подсказка починки
+local fixShown: {[ProximityPrompt]: boolean} = {}
+ProximityPromptService.PromptShown:Connect(function(pr)
+	if pr.KeyboardKeyCode == Enum.KeyCode.H then fixShown[pr] = true end
+	-- «Help carry» на детали в своих руках не нужна
+	if pr.Name == "HelpPrompt" and player.Character and pr:IsDescendantOf(player.Character) then pr.Enabled = false end
 end)
+ProximityPromptService.PromptHidden:Connect(function(pr) fixShown[pr] = nil end)
+hornAction.Pressed:Connect(function()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum and hum.SeatPart and not next(fixShown) then horn:FireServer() end
+end)
+horn.OnClientEvent:Connect(function() hornUntil = os.clock() + 3 end)
 
+local GOLD, COLD = Color3.fromRGB(255, 193, 7), Color3.fromRGB(150, 215, 255)
 local gui = Instance.new("ScreenGui")
 gui.Name = "OnFootHud"
 gui.ResetOnSpawn = false
@@ -127,55 +135,28 @@ RunService.Heartbeat:Connect(function()
 			table.insert(waiting, p.DisplayName)
 		end
 	end
-	local myRoot = rootOf(player)
-	local now = os.clock()
-	if now < hornUntil then
-		waitLabel.Text = "HORN! The sled is here"
-		waitLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
+	local aboard = seatedIn(player, sled)
+	waitLabel.TextColor3 = GOLD
+	if os.clock() < hornUntil and not aboard then
+		waitLabel.Text = "📯 The sled is calling you back!"
+		waitLabel.Visible = true
+	elseif not aboard and player:GetAttribute("InWild") then
+		waitLabel.Text = "❄ Too cold out here: head back to the road"
+		waitLabel.TextColor3 = COLD
 		waitLabel.Visible = true
 	elseif #waiting > 0 then
 		local names = table.concat(waiting, ", ")
 		if #names > 42 then names = #waiting .. " players" end
-		waitLabel.Text = ("Waiting for %s"):format(names)
-		waitLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
-		waitLabel.Visible = true
-	elseif player:GetAttribute("InWild") then
-		waitLabel.Text = "Too cold out here — head back to the road"
-		waitLabel.TextColor3 = Color3.fromRGB(150, 215, 255)
+		local key = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "D-Pad Down" else "H"
+		waitLabel.Text = if aboard then ("Waiting for %s  ·  %s horn"):format(names, key) else ("Waiting for %s"):format(names)
 		waitLabel.Visible = true
 	else
-		local nearHut = false
-		if myRoot then
-			for _, stop in CollectionService:GetTagged("LootStop") do
-				if stop:IsA("Model") and stop:GetAttribute("Kind") == "Cabin"
-					and (stop:GetPivot().Position - myRoot.Position).Magnitude <= 60
-				then
-					nearHut = true
-					break
-				end
-			end
-			if not nearHut then
-				for _, mark in CollectionService:GetTagged("PlaceMark") do
-					if mark:IsA("BasePart")
-						and string.find(tostring(mark:GetAttribute("Title") or ""), "Hunter")
-						and (mark.Position - myRoot.Position).Magnitude <= 60
-					then
-						nearHut = true
-						break
-					end
-				end
-			end
-		end
-		if nearHut then
-			waitLabel.Text = "Hunter's Hut — warm up, search the crates"
-			waitLabel.TextColor3 = Color3.fromRGB(160, 230, 150)
-			waitLabel.Visible = true
-		else
-			waitLabel.Visible = false
-		end
+		waitLabel.Visible = false
 	end
 
-	if myRoot and not seatedIn(player, sled) then
+	local myRoot = rootOf(player)
+	arrow.TextColor3 = if os.clock() < hornUntil then GOLD else Color3.new(1, 1, 1)
+	if myRoot and not aboard then
 		local d = (myRoot.Position - base.Position).Magnitude
 		arrow.Text = ("Sled %d m  %s"):format(math.floor(d + 0.5), arrowFor(myRoot.Position, base.Position))
 		arrow.Visible = true
@@ -187,8 +168,4 @@ end)
 returnRemote.OnClientEvent:Connect(function()
 	fade.BackgroundTransparency = 0
 	TweenService:Create(fade, TweenInfo.new(0.45), {BackgroundTransparency = 1}):Play()
-end)
-
-hornRemote.OnClientEvent:Connect(function()
-	hornUntil = os.clock() + 1.5
 end)

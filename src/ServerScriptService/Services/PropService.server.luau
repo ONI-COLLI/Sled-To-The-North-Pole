@@ -406,6 +406,34 @@ local function chopTree(p: Player, root: BasePart): boolean
 	return true
 end
 
+-- камень или льдина у дороги: лом команде, иногда кристалл
+local function mineRock(p: Player, root: BasePart): boolean
+	local t = Trees.target(root.Position, root.CFrame.LookVector, "MineRock")
+	if not t then return false end
+	local M = Config.Mining
+	local r = (t:GetAttribute("R") :: number?) or 4
+	local hits = M.Hits[if r < M.Sizes[1] then 1 elseif r < M.Sizes[2] then 2 else 3]
+	local hp = ((t:GetAttribute("HP") :: number?) or hits) - 1
+	t:SetAttribute("HP", hp)
+	Remotes.WolfAlert:FireAllClients("hit", root.Position)
+	GunFx:FireAllClients("mine", t:GetPivot().Position, r, hp <= 0)
+	if hp > 0 then
+		notify(p, if hp == 1 then "⛏ 1 more hit" else ("⛏ %d more hits"):format(hp))
+		return true
+	end
+	local what = if t:GetAttribute("Ice") then "the ice" else "a rock"
+	t:Destroy()
+	if rng:NextNumber() < M.CrystalChance then
+		for _, q in Players:GetPlayers() do RunState.give(q, M.CrystalFlakes) end
+		Remotes.Notify:FireAllClients(("%s found a crystal in %s! +%d ❄"):format(p.DisplayName, what, M.CrystalFlakes), "good")
+	else
+		local scrap = rng:NextInteger(M.Scrap[1], M.Scrap[2])
+		RunState.addScrap(scrap)
+		Remotes.Notify:FireAllClients(("%s broke %s: +%d ⚙ scrap"):format(p.DisplayName, what, scrap), "good")
+	end
+	return true
+end
+
 ---------------------------------------------------------------- использование
 local lastUse: {[Player]: number} = {}
 local fires: {[Player]: Model} = {}
@@ -594,8 +622,9 @@ local function use(p: Player, arg: any)
 	elseif def.Breaks then
 		local b = nearestBarrier(root.Position, 9)
 		if id == "Axe" and not (b and b:GetAttribute("Kind") == def.Breaks) and chopTree(p, root) then return end
+		if id == "Pickaxe" and not (b and b:GetAttribute("Kind") == def.Breaks) and mineRock(p, root) then return end
 		if not b then
-			notify(p, ("%s Walk up to a %s and click to hit it"):format(def.Icon, if def.Breaks == "Boulder" then "rock pile" else "tree or log pile"))
+			notify(p, ("%s Walk up to a %s and click to hit it"):format(def.Icon, if def.Breaks == "Boulder" then "rock, ice block or rock pile" else "tree or log pile"))
 			return
 		end
 		if b:GetAttribute("Kind") ~= def.Breaks then

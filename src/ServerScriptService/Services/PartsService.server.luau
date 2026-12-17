@@ -23,9 +23,9 @@ local loose: {[Model]: boolean} = {}
 local carried: {[Player]: Model} = {}
 -- подсказка установки: пока запчасть несут, она висит на санях (запчасть за спиной и в кадр не попадает)
 local installPrompts: {[Model]: ProximityPrompt} = {}
+-- кто помогает нести тяжёлую деталь
 local helpPrompts: {[Model]: ProximityPrompt} = {}
-local helpers: {[Model]: {[Player]: boolean}} = {}
-local helpedBy: {[Player]: Model} = {}
+local helperOf: {[Model]: Player} = {}
 local lastSection: any = nil
 local spawnClock = 0
 
@@ -95,56 +95,41 @@ local function placeOnGround(m: Model, pos: Vector3, yaw: number)
 end
 
 local function isHeavy(m: Model): boolean
-	local id = m:GetAttribute("PartId") :: string?
-	return id ~= nil and (L.Heavy :: {[string]: boolean})[id] == true
+	return (L.Heavy :: {[string]: boolean})[m:GetAttribute("PartId") :: string] == true
 end
 
-local function refreshDragging(p: Player, m: Model)
-	if not isHeavy(m) then p:SetAttribute("Dragging", nil); return end
-	local hs = helpers[m]
-	p:SetAttribute("Dragging", hs == nil or next(hs) == nil)
-end
-
-local function clearHelpers(m: Model)
-	local hs = helpers[m]
-	if not hs then return end
-	for h in hs do
-		helpedBy[h] = nil
-		h:SetAttribute("Helping", nil)
-	end
-	helpers[m] = nil
-end
-
-local function stopHelping(h: Player)
-	local m = helpedBy[h]
-	if not m then return end
-	helpedBy[h] = nil
-	h:SetAttribute("Helping", nil)
-	local hs = helpers[m]
-	if hs then
-		hs[h] = nil
-		if next(hs) == nil then helpers[m] = nil end
-	end
-	local cid = m:GetAttribute("Carrier") :: number?
-	local cp = if cid then Players:GetPlayerByUserId(cid) else nil
-	if cp then refreshDragging(cp, m) end
+local function standing(p: Player): BasePart?
+	local c = p.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	if not c or not hum or hum.SeatPart or c:GetAttribute("Frozen") or c:GetAttribute("Ragdolled") then return nil end
+	return rootOf(p)
 end
 
 local function helpCarry(h: Player, m: Model)
-	local cid = m:GetAttribute("Carrier") :: number?
-	if not cid or h.UserId == cid or not isHeavy(m) then return end
-	local carrier = Players:GetPlayerByUserId(cid)
-	local cr = carrier and rootOf(carrier)
-	local hr = rootOf(h)
-	if not cr or not hr or (cr.Position - hr.Position).Magnitude > 14 then return end
-	if helpedBy[h] and helpedBy[h] ~= m then stopHelping(h) end
-	local hs = helpers[m]
-	if not hs then hs = {}; helpers[m] = hs end
-	hs[h] = true
-	helpedBy[h] = m
-	h:SetAttribute("Helping", true)
-	if carrier then refreshDragging(carrier, m) end
-	notifyAll(("%s helps carry %s"):format(h.DisplayName, (partDef(m:GetAttribute("PartId") :: string) or {}).Title or "part"), "info")
+	local cp = Players:GetPlayerByUserId((m:GetAttribute("Carrier") :: number?) or 0)
+	local cr, hr = cp and rootOf(cp), standing(h)
+	if not cp or cp == h or not cr or not hr or helperOf[m] or carried[h] or not isHeavy(m) then return end
+	if (cr.Position - hr.Position).Magnitude > L.HelpRange + 4 then return end
+	helperOf[m] = h
+	notifyAll(("%s helps %s carry the %s: stay close"):format(h.DisplayName, cp.DisplayName, partDef(m:GetAttribute("PartId") :: string).Title), "info")
+end
+
+-- Dragging на игроке: несёт тяжёлое один (замедляет OnFootService)
+local function tickCarriers()
+	for _, p in Players:GetPlayers() do
+		local m = carried[p]
+		local slow = m ~= nil and isHeavy(m)
+		if m and slow then
+			local h = helperOf[m]
+			if h then
+				local hr, r = standing(h), rootOf(p)
+				if h.Parent and hr and r and (hr.Position - r.Position).Magnitude <= L.HelpKeep then slow = false
+				else helperOf[m] = nil; notify(p, "You carry it alone again", "warn") end
+			end
+		end
+		local v = if slow then true else nil
+		if p:GetAttribute("Dragging") ~= v then p:SetAttribute("Dragging", v) end
+	end
 end
 
 local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
@@ -152,10 +137,10 @@ local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	if not primary then return end
 	local take = primary:FindFirstChild("TakePrompt") :: ProximityPrompt?
 	local install = installPrompts[m]
-	local help = helpPrompts[m]
 	if take then take.Enabled = canTake end
 	if install then install.Enabled = canInstall end
-	if help then help.Enabled = m:GetAttribute("Carrier") ~= nil and isHeavy(m) end
+	local help = helpPrompts[m]
+	if help then help.Enabled = m:GetAttribute("Carrier") ~= nil and helperOf[m] == nil and #Players:GetPlayers() > 1 end
 end
 
 local spawnLoose: (string, Vector3, Instance, number) -> Model?
@@ -164,36 +149,16 @@ local function keepState(m: Model?, state: SledLook.State?)
 	if m and state then m:SetAttribute("Wear", state.Wear); m:SetAttribute("Fuel", state.Fuel) end
 end
 
-local function installPart(p: Player, m: Model)
-	local id = m:GetAttribute("PartId") :: string?
-	if not id then return end
+-- поставить деталь на сани; та, что стояла в слоте, ложится рядом с ними
+local function mountPart(p: Player, id: string, state: SledLook.State): (boolean, string)
 	local def = partDef(id)
-	if not def then return end
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
-	local root = rootOf(p)
-	local primary = primaryOf(m)
-	if not sled or not base or not root or not primary then return end
-	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
-		notify(p, "Bring it closer to the sled", "warn")
-		return
-	end
+	if not def or not sled or not base then return false, "No sled" end
 	local oldId = sled:GetAttribute("Slot_" .. def.Slot) :: string?
 	local oldState: SledLook.State = { Wear = sled:GetAttribute("Wear_" .. def.Slot) :: number?, Fuel = if def.Slot == "Engine" then sled:GetAttribute("Fuel") :: number? else nil }
-	local ok, reason = SledLook.install(sled, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number? })
-	if not ok then
-		notify(p, reason, "warn")
-		return
-	end
-	clearHelpers(m)
-	for cp, cm in carried do
-		if cm == m then
-			carried[cp] = nil
-			cp:SetAttribute("Dragging", nil)
-		end
-	end
-	loose[m] = nil
-	m:Destroy()
+	local ok, reason = SledLook.install(sled, id, state)
+	if not ok then return false, reason end
 	if oldId and oldId ~= id then
 		local oldDef = partDef(oldId)
 		local oldPos = base.Position + base.CFrame.RightVector * 8 + Vector3.new(0, 0, 2)
@@ -203,13 +168,37 @@ local function installPart(p: Player, m: Model)
 		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "good")
 		if def.Text then notifyAll(def.Icon .. " " .. def.Text, "good") end
 	end
+	return true, "Installed"
+end
+
+local function installPart(p: Player, m: Model)
+	local id = m:GetAttribute("PartId") :: string?
+	if not id then return end
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local root = rootOf(p)
+	local primary = primaryOf(m)
+	if not sled or not base or not root or not primary then return end
+	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
+		notify(p, "Bring it closer to the sled", "warn")
+		return
+	end
+	local ok, reason = mountPart(p, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number? })
+	if not ok then
+		notify(p, reason, "warn")
+		return
+	end
+	if carried[p] == m then
+		carried[p] = nil
+	end
+	loose[m] = nil
+	m:Destroy()
 end
 
 local function dropCarried(p: Player)
 	local m = carried[p]
 	carried[p] = nil
-	if m then clearHelpers(m) end
-	p:SetAttribute("Dragging", nil)
+	if m then helperOf[m] = nil end
 	if not m or not m.Parent then return end
 	local root = rootOf(p)
 	local pos = if root then root.Position else Vector3.zero
@@ -240,9 +229,6 @@ local function takePart(p: Player, m: Model)
 	setPrompts(m, false, false)
 	local ip, sled = installPrompts[m], RunState.sled()
 	if ip and sled and sled.PrimaryPart then ip.Parent = sled.PrimaryPart end
-	local pid = m:GetAttribute("PartId") :: string?
-	local heavy = pid ~= nil and (L.Heavy :: {[string]: boolean})[pid] == true
-	refreshDragging(p, m)
 	local parts = allParts(m)
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
@@ -293,31 +279,25 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 		installPrompts[m] = install
 		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
 
-		local help = Instance.new("ProximityPrompt")
-		help.Name = "HelpPrompt"; help.ActionText = "Help carry"; help.ObjectText = def.Title
-		help.HoldDuration = 0; help.MaxActivationDistance = 14; help.RequiresLineOfSight = false
-		help.Enabled = false
-		help.Parent = primary
-		helpPrompts[m] = help
-		help.Triggered:Connect(function(h: Player) helpCarry(h, m) end)
+		if isHeavy(m) then
+			local help = Instance.new("ProximityPrompt")
+			help.Name = "HelpPrompt"; help.ActionText = "Help carry"; help.ObjectText = def.Title
+			help.HoldDuration = 0; help.MaxActivationDistance = L.HelpRange; help.RequiresLineOfSight = false
+			help.Enabled = false
+			help.Parent = primary
+			helpPrompts[m] = help
+			help.Triggered:Connect(function(h: Player) helpCarry(h, m) end)
+		end
 	end
 	CollectionService:AddTag(m, "SledPartLoose")
 	loose[m] = true
 	m.Destroying:Connect(function()
 		loose[m] = nil
-		clearHelpers(m)
+		helpPrompts[m] = nil; helperOf[m] = nil
 		local ip = installPrompts[m]
 		installPrompts[m] = nil
 		if ip then ip:Destroy() end
-		local hp = helpPrompts[m]
-		helpPrompts[m] = nil
-		if hp then hp:Destroy() end
-		for p, cm in carried do
-			if cm == m then
-				carried[p] = nil
-				p:SetAttribute("Dragging", nil)
-			end
-		end
+		for p, cm in carried do if cm == m then carried[p] = nil end end
 	end)
 	return m
 end
@@ -408,19 +388,16 @@ RunState.RunReset.Event:Connect(function()
 	for _, m in looseList do if m.Parent then m:Destroy() end end
 	table.clear(carried)
 	table.clear(loose)
-	table.clear(helpers)
-	table.clear(helpedBy)
-	for _, p in Players:GetPlayers() do
-		p:SetAttribute("Dragging", nil)
-		p:SetAttribute("Helping", nil)
-	end
 	lastSection = nil
 end)
 
 Players.PlayerRemoving:Connect(function(p)
-	stopHelping(p)
 	dropCarried(p)
 end)
+
+-- магазин в лагере (PartsShopService) ставит купленную деталь тем же путём
+local api = Instance.new("BindableFunction"); api.Name = "MountPart"; api.Parent = script
+api.OnInvoke = function(p: Player, id: string) return mountPart(p, id, {}) end
 
 RunService.Heartbeat:Connect(function(dt)
 	local sec = RunState.section
@@ -432,23 +409,9 @@ RunService.Heartbeat:Connect(function(dt)
 	spawnClock += dt
 	if spawnClock >= 0.25 then
 		spawnClock = 0
+		tickCarriers()
 		local sled = RunState.sled()
 		local base = sled and sled.PrimaryPart
-		local helperModels = {}
-		for m in helpers do table.insert(helperModels, m) end
-		for _, m in helperModels do
-			local hs = helpers[m]
-			if not hs then continue end
-			local cid = m:GetAttribute("Carrier") :: number?
-			local cp = if cid then Players:GetPlayerByUserId(cid) else nil
-			local cr = cp and rootOf(cp)
-			local far: {Player} = {}
-			for h in hs do
-				local hr = rootOf(h)
-				if not cr or not hr or (cr.Position - hr.Position).Magnitude > 22 then table.insert(far, h) end
-			end
-			for _, h in far do stopHelping(h) end
-		end
 		for m in loose do
 			if not m.Parent then
 				loose[m] = nil
@@ -471,14 +434,3 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
-
--- M9: другие серверные модули (например, магазин) могут положить запчасть рядом с санями.
-local api = Instance.new("BindableFunction")
-api.Name = "SledPartsApi"
-api.Parent = ServerStorage
-api.OnInvoke = function(action: any, id: any, pos: any, parent: any, yaw: any)
-	if action == "spawn" and type(id) == "string" and typeof(pos) == "Vector3" and typeof(parent) == "Instance" then
-		return spawnLoose(id, pos, parent, if type(yaw) == "number" then yaw else 0)
-	end
-	return nil
-end

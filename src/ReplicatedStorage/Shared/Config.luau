@@ -147,6 +147,13 @@ Trees = {
 	FallTime = 1.5,
 	SledDamage = 10,       -- дерево упало на сани
 },
+-- камни и льдины у дороги: киркой, как деревья топором. R — половина ширины камня
+Mining = {
+	Sizes = {5, 8},        -- R меньше Sizes[1], меньше Sizes[2], больше
+	Hits = {4, 5, 6},
+	Scrap = {2, 6},
+	CrystalChance = 0.3, CrystalFlakes = 2, -- вместо лома: снежинки каждому
+},
 -- места у дороги: изба, пещера, лунка, вышка, груз, самолёт, заправка. Без знаков: игрок замечает их сам
 Places = {
 	Enabled = true,
@@ -295,19 +302,9 @@ Wolves = {
 		OnFootMul = 1.5,
 		WildMul = 3,
 		TorchBonus = 0.5,
-		ChopHits = { 4, 6 },
-		ChopRange = 9,
-		TreeNames = { "Pine" },
-		MineHits = { 4, 6 },
-		MineRange = 9,
-		MineNames = { "Rock", "IceBlockA", "IceBlockB" },
-		ScrapReward = { 2, 6 },
-		CrystalChance = 0.3,
-		CrystalReward = 2,
-		IceSlide = true,
-		IceWalkSpeed = 17,
-		IceAccel = 20,
-		IceFriction = 3.5,
+		-- пешком по ледяной дороге: разгон и торможение с инерцией (IceSlide на клиенте)
+		IceSlide = true, IceSpeed = 17, IceAccel = 20, IceFriction = 5,
+		HornCooldown = 3, -- гудок саней (H)
 	},
 
 	-- мотор с винтом: тянет, пока водитель держит кнопку и есть топливо
@@ -360,11 +357,12 @@ Wolves = {
 		TakeRange = 14,
 		InstallRange = 15,
 		CarryOffset = Vector3.new(0, 2.8, 0),
-		DragOffset = Vector3.new(0, 1.2, 3.5),
-		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true },
-		DragSpeedMul = 0.55,
 		CrashMinImpact = 45,
-		PlowMinSpeed = 28, PlowHitCost = 4, -- отвал сносит завал на этой скорости; сколько HP это стоит
+		-- тяжёлую деталь один несёт медленно, с помощником рядом — обычным шагом
+		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true, Propeller = true },
+		HeavySpeedMul = 0.7, HelpRange = 14, HelpKeep = 22,
+		-- цены в лагере, ⚙; мотора в продаже нет, его находят
 		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35 },
+		PlowMinSpeed = 28, PlowHitCost = 4, -- отвал сносит завал на этой скорости; сколько HP это стоит
 	},
 }

@@ -101,8 +101,9 @@ end
 Remotes.Notify.OnClientEvent:Connect(notify)
 
 ---------------------------------------------------------------- верстак
-local wbWin = frame(gui, {Size = UDim2.fromOffset(420, 330), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.05})
+local wbWin = frame(gui, {Size = UDim2.fromOffset(420, 384), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.05})
 corner(wbWin, 0.06)
+wbWin.Name = "Workbench" -- кнопку магазина деталей добавляет PartsShopHud
 wbWin:SetAttribute("Menu", true) -- от первого лица освобождает курсор (ViewCamera)
 label(wbWin, "WORKBENCH", 26, {Size = UDim2.new(1, 0, 0, 44)})
 local wbScrap = label(wbWin, "", 16, {Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 40), TextColor3 = Color3.fromRGB(176, 190, 197)})

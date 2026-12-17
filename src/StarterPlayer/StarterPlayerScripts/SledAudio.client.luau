@@ -18,6 +18,7 @@ local SFX = {
 	Howl   = "rbxassetid://9120789309", -- вой стаи
 	Bite   = "rbxassetid://133566103090841", -- рык и укус
 	Engine = "rbxassetid://9112787518", -- ровная работа мотора
+	Horn   = "rbxassetid://9120287545", -- гудок саней (буксир)
 }
 
 local folder = Instance.new("Folder"); folder.Name = "SledAudio"; folder.Parent = SoundService
@@ -76,6 +77,13 @@ Remotes:WaitForChild("WolfAlert").OnClientEvent:Connect(function(kind: string, p
 	if kind == "howl" then howl.TimePosition = 0; howl:Play()
 	elseif kind == "bite" and os.clock() - lastBite > 0.4 then lastBite = os.clock(); play3D(SFX.Bite, pos, 1)
 	elseif kind == "hit" then play3D(SFX.Crash, pos, 0.45) end
+end)
+
+-- гудок зовёт издалека: тише, но слышен на любом расстоянии
+local horn = player2D("Horn", SFX.Horn, 0, false)
+;(Remotes:WaitForChild("SledHorn") :: RemoteEvent).OnClientEvent:Connect(function(pos: Vector3)
+	horn.Volume = 0.6 * math.clamp(1 - (pos - workspace.CurrentCamera.CFrame.Position).Magnitude / 700, 0.25, 1)
+	horn.TimePosition = 0; horn:Play()
 end)
 
 -- мотор с винтом слышно всем, чем дальше сани, тем тише

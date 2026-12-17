@@ -206,11 +206,15 @@ local function onGunFx(kind: string, a: any, b: any, c: any)
 	elseif kind == "boom" then WeaponFx.boom(a)
 	elseif kind == "chop" then Trees.chop(a, b)
 	elseif kind == "fall" then Trees.fall(a, b, c)
+	elseif kind == "mine" then
+		-- a — место камня, b — половина его ширины, c — раскололся
+		WeaponFx.puff(a + Vector3.new(0, b * 0.6, 0), if c then 14 else 5, if c then b * 0.4 else 0.6, Color3.fromRGB(190, 200, 214))
+		if c then WeaponFx.sound("Debris", a, 1.2) end
 	elseif kind == "reload" then WeaponFx.sound("Reload", if a == player then nil else b, 1, c) end
 end
 task.spawn(function() (Remotes:WaitForChild("GunFx") :: RemoteEvent).OnClientEvent:Connect(onGunFx) end)
 
--- дерево, которое сейчас ударит топор: ищем не каждый кадр, деревьев сотни
+-- дерево или камень, по которому придётся удар: ищем не каждый кадр, деревьев сотни
 local tree: Model? = nil
 local treeAt = 0
 -- вблизи крона закрывает весь вид: ветки дерева, которое рубишь, только для себя полупрозрачные
@@ -226,12 +230,12 @@ local function setSeeThrough(t: Model?)
 	end
 	seeThrough = t
 end
-local function findTree(root: BasePart): Model?
+local function findTree(root: BasePart, tag: string): Model?
 	if os.clock() > treeAt then
 		treeAt = os.clock() + 0.15
-		tree = Trees.target(root.Position, root.CFrame.LookVector)
+		tree = Trees.target(root.Position, root.CFrame.LookVector, tag)
 	end
-	return if tree and CollectionService:HasTag(tree, "ChopTree") then tree else nil
+	return if tree and CollectionService:HasTag(tree, tag) then tree else nil
 end
 
 RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, function(dt)
@@ -243,11 +247,12 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	dot.BackgroundColor3 = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 70, 50), math.min(1, hitFlash * 2))
 	dot.Size = UDim2.fromOffset(6 + 8 * hitFlash, 6 + 8 * hitFlash)
 	holding = nil
-	local chop: Model? = nil
+	local chop: Model?, mine: Model? = nil, nil
 	for _, m in CollectionService:GetTagged("Prop") do
 		if m:GetAttribute("Holder") == player.UserId then holding = m break end
 	end
-	if root and holding and holding:GetAttribute("ItemId") == "Axe" then chop = findTree(root) end
+	if root and holding and holding:GetAttribute("ItemId") == "Axe" then chop = findTree(root, "ChopTree")
+	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
 	setSeeThrough(chop)
 	if not root or not char or char:GetAttribute("Ragdolled") then
 		highlight.Adornee = nil; hovered = nil; hint.Text = ""
@@ -285,7 +290,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		end
 		local title = def.Icon .. " " .. def.Title
 		local useText = if def.Breaks then "hit" else USE_TEXT[id]
-		if chop then useText = "chop the tree" end
+		if chop then useText = "chop the tree" elseif mine then useText = "break it" end
 		if def.Gun then
 			title ..= (" %d/%d"):format((holding:GetAttribute("Ammo") :: number?) or 0, def.Mag)
 			useText = if holding:GetAttribute("Reloading") then "reloading..." else ("shoot  ·  %s reload"):format(keyName(reloadAction))
@@ -297,7 +302,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		local useHint = if useText then ("  ·  %s %s"):format(keyName(grabAction), useText) else ""
 		local attachText = if inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "bring to sled to attach"
 		hint.Text = ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction))
-		highlight.Adornee = chop
+		highlight.Adornee = chop or mine
 		return
 	end
 

@@ -15,22 +15,24 @@ local S = Config.OnFoot
 if not S or not S.Enabled then return end
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local function remote(name: string): RemoteEvent
-	local r = Remotes:FindFirstChild(name)
-	if r and r:IsA("RemoteEvent") then return r end
-	local n = Instance.new("RemoteEvent"); n.Name = name; n.Parent = Remotes
-	return n
+local returnRemote = Remotes:FindFirstChild("OnFootReturn")
+if not returnRemote or not returnRemote:IsA("RemoteEvent") then
+	returnRemote = Instance.new("RemoteEvent")
+	returnRemote.Name = "OnFootReturn"
+	returnRemote.Parent = Remotes
 end
-local returnRemote = remote("OnFootReturn")
-local callRemote = remote("CallSled")
-local hornRemote = remote("SledHorn")
 
-callRemote.OnServerEvent:Connect(function(p: Player)
+-- гудок: сигналят из саней, слышат и видят все, кто вышел
+local horn = Instance.new("RemoteEvent"); horn.Name = "SledHorn"; horn.Parent = Remotes
+local hornAt = 0
+horn.OnServerEvent:Connect(function(p: Player)
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-	if not base or not hum or hum.SeatPart then return end
-	hornRemote:FireAllClients(base.Position)
+	if not sled or not base or not hum or not hum.SeatPart or not hum.SeatPart:IsDescendantOf(sled) then return end
+	if os.clock() < hornAt then return end
+	hornAt = os.clock() + S.HornCooldown
+	horn:FireAllClients(base.Position)
 end)
 
 local rayParams = RaycastParams.new()
@@ -146,7 +148,6 @@ local function updateOne(p: Player, sled: Model, now: number)
 	if seated then
 		if touched[p] then hum.WalkSpeed = S.WalkSpeed; touched[p] = nil end
 		p:SetAttribute("InWild", nil)
-		p:SetAttribute("OnIce", nil)
 		farSince[p], bestDist[p] = nil, nil
 		return
 	end
@@ -157,13 +158,15 @@ local function updateOne(p: Player, sled: Model, now: number)
 	local wild = d > S.ShoulderDistance
 	local want = if onRoad then S.WalkSpeed else S.WalkSpeed * S.ShoulderMul
 	if RunState.get("State") ~= "Riding" then want = S.WalkSpeed end
-	if onIce(root) then want = S.WalkSpeed end
-	if p:GetAttribute("Dragging") then want *= Config.PartsLoot.DragSpeedMul end
+	if onIce(root) then want = if S.IceSlide then S.IceSpeed else S.WalkSpeed end
+	if p:GetAttribute("Dragging") then want *= Config.PartsLoot.HeavySpeedMul end
 	if not char:GetAttribute("Frozen") and not Ragdoll.isRagdolled(char) then
 		if hum.WalkSpeed ~= want then hum.WalkSpeed = want; touched[p] = true end
 	end
 
-	if RunState.get("State") == "Riding" and not nearFire(root.Position) then
+	local cold = RunState.get("State") == "Riding" and not nearFire(root.Position)
+	p:SetAttribute("InWild", if cold and wild then true else nil)
+	if cold then
 		local mul = if wild then S.WildMul else S.OnFootMul
 		local target = S.DrainRiding * mul
 		if hasTorch(p) then target /= (1 + S.TorchBonus) end

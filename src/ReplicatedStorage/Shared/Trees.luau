@@ -1,7 +1,7 @@
 --!strict
 -- Рубка деревьев. Метку ChopTree и высоту (атрибут H) ставит TrackGen; точка опоры дерева — низ ствола.
 -- target — какое дерево ударит топор (одинаково на сервере и в подсказке у игрока),
--- chop и fall — движение дерева, только на клиенте.
+-- chop и fall — движение дерева, только на клиенте. target ищет и камни для кирки (метка MineRock, атрибут R — половина ширины).
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local T = require(script.Parent.Config).Trees
@@ -10,13 +10,13 @@ local WeaponFx = require(script.Parent.WeaponFx)
 local Trees = {}
 local FLAT = Vector3.new(1, 0, 1)
 
-function Trees.target(pos: Vector3, look: Vector3): Model?
+function Trees.target(pos: Vector3, look: Vector3, tag: string?): Model?
 	local best: Model?, bestD = nil, T.Range
 	look = look * FLAT
-	for _, t in CollectionService:GetTagged("ChopTree") do
+	for _, t in CollectionService:GetTagged(tag or "ChopTree") do
 		if not t:IsA("Model") then continue end
 		local off = t:GetPivot().Position - pos
-		local d = (off * FLAT).Magnitude
+		local d = math.max(0, (off * FLAT).Magnitude - ((t:GetAttribute("R") :: number?) or 0))
 		if d < bestD and math.abs(off.Y) < 10 and (d < 2.5 or (off * FLAT).Unit:Dot(look) > 0.5) and t:IsDescendantOf(workspace) then
 			best, bestD = t, d
 		end

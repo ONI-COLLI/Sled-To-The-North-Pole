@@ -119,6 +119,8 @@ function TrackGen.new(seed: number)
 		local r = part({Name = "Stone", Size = sz, CFrame = CFrame.new(base + Vector3.new(0, sz.Y * 0.3, 0)) * rot, Color = ROCK, Material = Enum.Material.Slate}, m)
 		part({Name = "Cap", Size = Vector3.new(sz.X * 0.8, 0.8, sz.Z * 0.8), CFrame = r.CFrame * CFrame.new(0, sz.Y / 2 + 0.2, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false, CanQuery = false}, m)
 		if Dress.put(ROCKS[rng:NextInteger(1, #ROCKS)], flatCF(base - Vector3.new(0, 0.4 * scale, 0), rng:NextNumber(0, 6.28)), m, sz.X * 1.25 / 10.5) then Dress.hide(m) end
+		m.WorldPivot = CFrame.new(base); m:SetAttribute("R", sz.X / 2)
+		tag(m, "MineRock") -- разбивают киркой (PropService)
 		m.Parent = parent
 		return m
 	end
@@ -326,9 +328,13 @@ function TrackGen.new(seed: number)
 				if r < 0.35 then tree(base, rng:NextNumber(1, 2), false, Decor)
 				elseif r < 0.6 then
 					local s = rng:NextNumber(4, 10)
+					local im = Instance.new("Model"); im.Name = "Ice"
 					local ic = part({Name = "IceChunk", Size = Vector3.new(s, s * 0.7, s * 1.2), CFrame = CFrame.new(base + Vector3.new(0, s * 0.2, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
-						Color = ICE, Material = Enum.Material.Glacier, Transparency = 0.15, CanQuery = false}, Decor)
-					if Dress.put(if s > 7 then "IceBlockA" else "IceBlockB", flatCF(base - Vector3.new(0, 0.5, 0), rng:NextNumber(0, 6.28)), Decor, s / 8) then ic.Transparency = 1 end
+						Color = ICE, Material = Enum.Material.Glacier, Transparency = 0.15, CanQuery = false}, im)
+					if Dress.put(if s > 7 then "IceBlockA" else "IceBlockB", flatCF(base - Vector3.new(0, 0.5, 0), rng:NextNumber(0, 6.28)), im, s / 8) then ic.Transparency = 1 end
+					im.WorldPivot = CFrame.new(base); im:SetAttribute("R", s / 2); im:SetAttribute("Ice", true)
+					tag(im, "MineRock")
+					im.Parent = Decor
 				end
 			elseif d == "dense" then
 				if r < 0.95 then tree(base, rng:NextNumber(1.4, 2.8), false, Decor) else rock(base, rng:NextNumber(1, 2), Decor) end
