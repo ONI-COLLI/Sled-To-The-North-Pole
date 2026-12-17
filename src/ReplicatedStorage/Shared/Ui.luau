@@ -288,4 +288,139 @@ function Ui.window(gui: ScreenGui, title: string, opts: {[string]: any}?): Frame
 	return win
 end
 
+---------------------------------------------------------------- стиль «мультяшный толстый»
+-- Общий вид для всех экранов: плотные синие плашки, толстая тёмная обводка у плашек и текста,
+-- лёгкий объём (светлее сверху), кнопки пружинят. Экраны строятся как раньше, а Ui.skin
+-- (его вызывает StarterPlayerScripts.UiSkin для каждого ScreenGui) доводит их до стиля.
+-- Отказаться: атрибут NoSkin = true у ScreenGui или у элемента (тогда и у всех внутри).
+local T = {
+	Panel = Color3.fromRGB(32, 74, 138), -- вместо старого тёмно-серого
+	Well = Color3.fromRGB(16, 34, 66), -- подложка полосок
+	Ink = Color3.fromRGB(10, 22, 44), -- обводка
+}
+Ui.Theme = T
+
+-- старые тёмно-серые плашки (тёмный и почти без цвета) становятся синими:
+-- крупные — плашкой, тонкие (подложки полосок) — тёмной канавкой
+local function restyle(c: Color3, big: boolean): Color3?
+	local hi = math.max(c.R, c.G, c.B)
+	local lo = math.min(c.R, c.G, c.B)
+	if hi > 0.4 or hi - lo > 0.16 then return nil end
+	if not big then return T.Well end
+	return if hi > 0.26 then Color3.fromRGB(44, 92, 160) else T.Panel
+end
+
+local function shade(c: Color3, k: number): Color3
+	return Color3.new(c.R * k, c.G * k, c.B * k)
+end
+
+local function optedOut(obj: Instance): boolean
+	local at: Instance? = obj
+	while at and not at:IsA("PlayerGui") do
+		if at:GetAttribute("NoSkin") == true then return true end
+		at = at.Parent
+	end
+	return false
+end
+
+local function fullScreen(g: GuiObject): boolean
+	return g.Size.X.Scale >= 0.9 and g.Size.Y.Scale >= 0.9
+end
+
+-- обводка повторяет прозрачность своего элемента (иначе при затухании остаётся рамка)
+local function follow(obj: GuiObject, stroke: UIStroke, prop: string)
+	local function upd()
+		local t = (obj :: any)[prop] :: number
+		stroke.Transparency = if t >= 0.95 then 1 else t
+	end
+	upd()
+	obj:GetPropertyChangedSignal(prop :: any):Connect(upd)
+end
+
+local function bounce(b: GuiButton)
+	if b:FindFirstChildOfClass("UIScale") then return end
+	local sc = Instance.new("UIScale")
+	sc.Name = "Bounce"
+	sc.Parent = b
+	local TweenService = game:GetService("TweenService")
+	local function to(v: number, t: number)
+		TweenService:Create(sc, TweenInfo.new(t, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = v}):Play()
+	end
+	b.MouseEnter:Connect(function() to(1.06, 0.15) end)
+	b.MouseLeave:Connect(function() to(1, 0.15) end)
+	b.MouseButton1Down:Connect(function() to(0.92, 0.08) end)
+	b.MouseButton1Up:Connect(function() to(1.06, 0.2) end)
+end
+
+local function skinOne(obj: Instance)
+	if obj:GetAttribute("Skinned") then return end
+	if not obj:IsA("GuiObject") then return end
+	if optedOut(obj) then return end
+	local g = obj :: GuiObject
+	obj:SetAttribute("Skinned", true)
+
+	-- плашка: видимый фон, не на весь экран
+	if not g:IsA("ImageLabel") and not g:IsA("ImageButton") and not g:IsA("ScrollingFrame") and not fullScreen(g) then
+		local big = g.AbsoluteSize.Y >= 18 or g.Size.Y.Offset >= 18
+		local new = if g.BackgroundTransparency < 0.95 then restyle(g.BackgroundColor3, big) else nil
+		if new then
+			g.BackgroundColor3 = new
+			if g.BackgroundTransparency > 0 and g.BackgroundTransparency <= 0.25 then g.BackgroundTransparency = 0.04 end
+		end
+		local isText = g:IsA("TextLabel") or g:IsA("TextButton") or g:IsA("TextBox")
+		-- у текста без фона UIStroke обводит буквы; у плашки — края. Свою обводку не трогаем
+		if (not isText or g.BackgroundTransparency < 0.95) and not g:FindFirstChildOfClass("UIStroke") then
+			local st = Instance.new("UIStroke")
+			st.Name = "SkinEdge"
+			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			st.LineJoinMode = Enum.LineJoinMode.Round
+			st.Thickness = if big then 3 else 2
+			st.Color = if new == T.Well then T.Ink else shade(g.BackgroundColor3, 0.4)
+			st.Parent = g
+			follow(g, st, "BackgroundTransparency")
+			if big and not g:FindFirstChildOfClass("UIGradient") then
+				local gr = Instance.new("UIGradient")
+				gr.Name = "SkinShade"
+				gr.Rotation = 90
+				gr.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 186, 206))
+				gr.Parent = g
+			end
+		end
+	end
+
+	-- текст: толстая тёмная обводка букв
+	if g:IsA("TextLabel") or g:IsA("TextButton") then
+		local tl = g :: any
+		if g.BackgroundTransparency >= 0.95 and not g:FindFirstChildOfClass("UIStroke") then
+			local st = Instance.new("UIStroke")
+			st.Name = "SkinInk"
+			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+			st.LineJoinMode = Enum.LineJoinMode.Round
+			st.Color = if tl.TextStrokeTransparency < 1 then tl.TextStrokeColor3 else T.Ink
+			if st.Color == Color3.new(0, 0, 0) then st.Color = T.Ink end
+			st.Thickness = math.clamp(tl.TextSize / 8, 2, 4)
+			tl.TextStrokeTransparency = 1
+			st.Parent = g
+			follow(g, st, "TextTransparency")
+			g:GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
+				if tl.TextStrokeTransparency < 1 then tl.TextStrokeTransparency = 1 end
+			end)
+		elseif tl.TextStrokeTransparency >= 1 then
+			tl.TextStrokeColor3 = T.Ink
+			tl.TextStrokeTransparency = 0.2
+		end
+	end
+
+	if g:IsA("GuiButton") and g.BackgroundTransparency < 0.95 then bounce(g :: GuiButton) end
+end
+
+function Ui.skin(gui: LayerCollector)
+	if gui:GetAttribute("NoSkin") == true or gui:GetAttribute("SkinBound") then return end
+	gui:SetAttribute("SkinBound", true)
+	-- свойства и UICorner часто ставят сразу после Parent: смотрим на кадр позже
+	local function later(d: Instance) task.defer(skinOne, d) end
+	for _, d in gui:GetDescendants() do later(d) end
+	gui.DescendantAdded:Connect(later)
+end
+
 return Ui
