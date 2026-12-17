@@ -89,15 +89,38 @@ Position = UDim2.new(1, -16, 0, 104)
 	msgLabel.Visible = not Ui.isMenuOpen()
 ```
 
-## Проверка
+## Проверка в Studio (17.12)
 
-- В Play не проверялось.
-- Скриншоты 1280×720 и 1920×1080 не сняты: нужна смена в Studio.
-- Не проверено, что `Ui.openWindow` не конфликтует с `RunHud` при одновременном открытии верстака и нового окна.
-- Не проверено, что `Ui.isMenuOpen()` не вызывает просадку: он обходит `PlayerGui` раз в кадр из `OnFootHUD`; при необходимости заменить на кэш.
+- `Ui.luau` загружен в `ReplicatedStorage.Shared.Ui`; `Ui.window`, `Ui.button`, `Ui.label`, `Ui.autoScale`, `Ui.openWindow`, `Ui.closeAll`, `Ui.isMenuOpen` отработали без ошибок консоли.
+- Создано тестовое окно `MENU` с кнопками `Resume`, `Controls`, `Settings`, `Invite friends`: открылось, `Ui.isMenuOpen() == true`.
+- Открыт настоящий `RunHud.Workbench`: `Ui.isMenuOpen() == true`, `OnFootHUD` скрыл `Sled N m` и подсказки, `SledController` очистил строку подсказки (`[0][SLED][100]` без `Run back...`).
+- Открыт настоящий `RunHud.PartsShop` (`SLED PARTS`): `Ui.isMenuOpen() == true`, `OnFootHUD` скрыт.
+- После `Ui.closeAll()`: `Ui.isMenuOpen() == false`, `OnFootHUD` снова показывает `Sled 9 m ←` и подсказку о холоде.
+- Консоль сервера/клиента: ошибок нет.
+- В `RunHud` и `SledController` правки внесены в Studio и в репозиторий (владелец разрешил правку этих файлов).
+
+## Скриншоты
+
+Сняты в Studio, device simulator `hd_720` / `hd_1080` (`FitToWindow`), обрезаны по viewport и приведены к целевому размеру:
+
+- `handoff/deepseek/GUI-1/screenshots/1280x720_workbench.png`
+- `handoff/deepseek/GUI-1/screenshots/1920x1080_workbench.png`
+- `handoff/deepseek/GUI-1/screenshots/1280x720_parts_shop.png`
+- `handoff/deepseek/GUI-1/screenshots/1920x1080_parts_shop.png`
+- `handoff/deepseek/GUI-1/screenshots/1280x720_closed.png`
+
+## Что не проверено
+
+- Не проверялись реальные клики мышью по кнопкам тестового окна и настоящий ввод `M` (GUI-2 ещё нет).
+- Не проверено поведение на 2+ игроках.
+- Не проверено, что `Ui.isMenuOpen()` не вызывает просадку: он обходит `PlayerGui` раз в кадр из `OnFootHUD`.
+- Файл места через MCP не сохранялся: в доступных инструментах нет `save_place`; изменения скриптов внесены в Studio, сохранить их должен владелец/Opus.
 
 ## Файлы
 
 - `src/ReplicatedStorage/Shared/Ui.luau`
 - `src/StarterPlayer/StarterPlayerScripts/OnFootHUD.client.luau`
+- `src/StarterPlayer/StarterPlayerScripts/RunHud.client.luau`
+- `src/StarterPlayer/StarterPlayerScripts/SledController.client.luau`
 - `handoff/deepseek/GUI-1/REPORT.md`
+- `handoff/deepseek/GUI-1/screenshots/`
