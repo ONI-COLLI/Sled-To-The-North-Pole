@@ -1,7 +1,7 @@
 # GUI-2 — меню на M
 
 Дата: 17.12.2026, DeepSeek 4.1
-Ветка: `deepseek/GUI-2` (поверх `deepseek/GUI-1`, пока PR #19 не влит)
+Ветка: `deepseek/GUI-2` (обновлена на актуальную `main` 18.12, `7ca634c`; стиль `Ui.skin` ложится на окно автоматически)
 Статус: **проверено в Play (один игрок); 2+ игрока не проверялись.**
 
 ## Что сделано
@@ -46,3 +46,12 @@
 - `src/StarterPlayer/StarterPlayerScripts/Menu.client.luau`
 - `handoff/deepseek/GUI-2/REPORT.md`
 - `handoff/deepseek/GUI-2/screenshots/`
+
+## Обновление 17.12 под новую main
+
+- Ветка перебазирована на `main` (`7ca634c`): учтены `Ui.icon` / `Ui.setText`, `Ui.skin` и обновлённый `Ui.openWindow`.
+- Кнопки и плашка получили понятные имена: `MenuWindow`, `ResumeButton`, `ControlsButton`, `SettingsButton`, `InviteButton`.
+- Заглушки `ControlsStub` / `SettingsStub` используются только пока нет настоящих окон. Если в `PlayerGui` уже есть `ControlsWindow` (GUI-3) или `SettingsWindow` (GUI-4) с атрибутом `Menu`, меню открывает настоящее окно в его `ScreenGui`.
+- `M` / `D-Pad →`: если меню открыто — закрывает; если открыто другое окно — заменяет его меню (одно окно за раз).
+- На новой main в Play не перепроверялось: Studio был отключён. Предыдущая проверка Play — на ветке от GUI-1 (см. выше).
+

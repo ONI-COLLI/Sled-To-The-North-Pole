@@ -18,7 +18,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local pill = Ui.pill(gui, UDim2.fromOffset(126, 34), UDim2.new(0, 16, 1, -16), Vector2.new(0, 1))
 pill.Name = "MenuPill"
-local pillLabel = Ui.label(pill, "[M] Menu", 16, {Name = "MenuLabel"})
+local pillLabel = Ui.label(pill, "", 16, {Name = "MenuLabel"})
 local function refreshPillText()
 	local key = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "D-Pad →" else "M"
 	pillLabel.Text = ("[%s] Menu"):format(key)
@@ -27,13 +27,45 @@ refreshPillText()
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshPillText)
 
 local win = Ui.window(gui, "MENU", {Name = "MenuWindow", Width = 360, Height = 360})
-local controlsWin = Ui.window(gui, "CONTROLS", {Name = "ControlsWindow", Width = 420, Height = 360})
-Ui.label(controlsWin, "Controls window (GUI-3)", 16, {Position = UDim2.fromOffset(0, 70), TextColor3 = Ui.Colors.Grey})
-local settingsWin = Ui.window(gui, "SETTINGS", {Name = "SettingsWindow", Width = 420, Height = 360})
-Ui.label(settingsWin, "Settings window (GUI-4)", 16, {Position = UDim2.fromOffset(0, 70), TextColor3 = Ui.Colors.Grey})
 
-local function addButton(text: string, color: Color3, y: number, fn: () -> ()): TextButton
+-- Заглушки нужны, пока GUI-3/GUI-4 не добавлены. Если настоящее окно с таким
+-- именем уже есть в PlayerGui, меню открывает его, а не заглушку.
+local function makeStub(name: string, title: string, note: string): Frame
+	local stub = Ui.window(gui, title, {Name = name, Width = 420, Height = 360})
+	Ui.label(stub, note, 16, {Position = UDim2.fromOffset(0, 72), TextColor3 = Ui.Colors.Grey})
+	return stub
+end
+local controlsStub = makeStub("ControlsStub", "CONTROLS", "Controls window (GUI-3)")
+local settingsStub = makeStub("SettingsStub", "SETTINGS", "Settings window (GUI-4)")
+
+local function findWindow(name: string): Frame?
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then return nil end
+	for _, d in playerGui:GetDescendants() do
+		if d:IsA("Frame") and d.Name == name and d:GetAttribute("Menu") == true then
+			return d
+		end
+	end
+	return nil
+end
+
+local function openReplacement(name: string, stub: Frame)
+	local real = findWindow(name)
+	if real then
+		local parent = real.Parent
+		if parent and parent:IsA("ScreenGui") then
+			Ui.openWindow(parent, real)
+		else
+			Ui.openWindow(gui, real)
+		end
+	else
+		Ui.openWindow(gui, stub)
+	end
+end
+
+local function addButton(name: string, text: string, color: Color3, y: number, fn: () -> ()): TextButton
 	local b = Ui.button(win, text, color, {
+		Name = name,
 		Size = UDim2.fromOffset(280, 48),
 		Position = UDim2.fromOffset(40, y),
 	})
@@ -41,21 +73,20 @@ local function addButton(text: string, color: Color3, y: number, fn: () -> ()): 
 	return b
 end
 
-addButton("Resume", Ui.Colors.Green, 64, function()
+addButton("ResumeButton", "Resume", Ui.Colors.Green, 64, function()
 	win.Visible = false
 end)
-addButton("Controls", Ui.Colors.Blue, 120, function()
-	Ui.openWindow(gui, controlsWin)
+addButton("ControlsButton", "Controls", Ui.Colors.Blue, 120, function()
+	openReplacement("ControlsWindow", controlsStub)
 end)
-addButton("Settings", Ui.Colors.Blue, 176, function()
-	Ui.openWindow(gui, settingsWin)
+addButton("SettingsButton", "Settings", Ui.Colors.Blue, 176, function()
+	openReplacement("SettingsWindow", settingsStub)
 end)
-local inviteBtn = addButton("Invite friends", Ui.Colors.Gold, 232, function()
+local inviteBtn = addButton("InviteButton", "Invite friends", Ui.Colors.Gold, 232, function()
 	pcall(function()
 		SocialService:PromptGameInvite(player)
 	end)
 end)
-inviteBtn.Name = "InviteButton"
 
 task.spawn(function()
 	local ok, can = pcall(function()
@@ -83,8 +114,9 @@ if not action or not action:IsA("InputAction") then
 	gp.Parent = action
 end
 ;(action :: InputAction).Pressed:Connect(function()
-	if win.Visible or controlsWin.Visible or settingsWin.Visible then
-		Ui.closeAll()
+	-- M всегда приводит к меню: закрывает открытое меню или заменяет им другое окно.
+	if win.Visible then
+		win.Visible = false
 	else
 		Ui.openWindow(gui, win)
 	end
