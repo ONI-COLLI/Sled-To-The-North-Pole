@@ -365,3 +365,14 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
+
+-- M9: другие серверные модули (например, магазин) могут положить запчасть рядом с санями.
+local api = Instance.new("BindableFunction")
+api.Name = "SledPartsApi"
+api.Parent = ServerStorage
+api.OnInvoke = function(action: any, id: any, pos: any, parent: any, yaw: any)
+	if action == "spawn" and type(id) == "string" and typeof(pos) == "Vector3" and typeof(parent) == "Instance" then
+		return spawnLoose(id, pos, parent, if type(yaw) == "number" then yaw else 0)
+	end
+	return nil
+end

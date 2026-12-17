@@ -349,5 +349,6 @@ Wolves = {
 		CarryOffset = Vector3.new(0, 2.8, 0),
 		CrashMinImpact = 45,
 		PlowMinSpeed = 28, PlowHitCost = 4, -- отвал сносит завал на этой скорости; сколько HP это стоит
+		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35 },
 	},
 }
