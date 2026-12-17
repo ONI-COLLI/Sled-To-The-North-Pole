@@ -169,7 +169,7 @@ Remotes.RunResult.OnClientEvent:Connect(function(r)
 	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nGifts: %d\nSnowflakes earned: ❄ %d\nTime: %d:%02d"):format(
 		fmtNum(r.distance or 0), fmtNum(r.totalDistance or 100000), r.stages, r.gifts, r.earned, r.time // 60, r.time % 60)
 	restartAt = os.clock() + r.restartIn
-	result.Visible = true
+	result.Visible = false -- GUI-7: итоги показывает ResultsScreen
 end)
 
 ---------------------------------------------------------------- обновление

@@ -192,6 +192,15 @@ x: 0…………………………………319   x: 320……………………�
 | `star` | Звезда | рейтинг, избранное, достижения |
 | `lock` | Замок | закрытый контент, премиум-доступ |
 
+### Roblox
+
+Роблокс не поддерживает CSS `border-image`; используйте отдельные `cells/*.png`:
+
+- текстовые кнопки: загрузить `cells/button_<роль>_<состояние>.png` (80×40) как Image/Decal, поставить в `ImageLabel` с `ScaleType = Enum.ScaleType.Slice`, `SliceCenter = Rect.new(20, 12, 60, 28)`, `ImageRectOffset = Vector2.zero`, `ImageRectSize = Vector2.zero`; подпись — отдельный `TextLabel` поверх с отступом `14/12/14/12` (при нажатии сдвиг на 1 px вниз);
+- иконки: `cells/icon_<иконка>_<состояние>.png` (40×40), `ScaleType = Enum.ScaleType.Fit`, без 9-slice;
+- состояния переключать сменой `Image` на `hover`/`pressed`/`disabled`;
+- загрузка PNG в Roblox требует Creator Dashboard / Open Cloud API (`asset:write`) или `ROBOSECURITY`; MCP `upload_asset` без ключа отвечает `No auth configured`.
+
 ## Соответствие кнопкам `TZ_GUI.md`
 
 16 иконок закрывают все кнопки GUI-1…GUI-9; отдельные `pause` и `home` не нужны.

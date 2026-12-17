@@ -27,10 +27,21 @@ refreshPillText()
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshPillText)
 
 local win = Ui.window(gui, "MENU", {Name = "MenuWindow", Width = 360, Height = 360})
-local controlsWin = Ui.window(gui, "CONTROLS", {Name = "ControlsWindow", Width = 420, Height = 360})
-Ui.label(controlsWin, "Controls window (GUI-3)", 16, {Position = UDim2.fromOffset(0, 70), TextColor3 = Ui.Colors.Grey})
-local settingsWin = Ui.window(gui, "SETTINGS", {Name = "SettingsWindow", Width = 420, Height = 360})
-Ui.label(settingsWin, "Settings window (GUI-4)", 16, {Position = UDim2.fromOffset(0, 70), TextColor3 = Ui.Colors.Grey})
+
+local function openNamed(name: string): boolean
+	local pg = player:FindFirstChild("PlayerGui")
+	if not pg then return false end
+	for _, g in pg:GetChildren() do
+		if g:IsA("ScreenGui") then
+			local w = g:FindFirstChild(name, true)
+			if w and w:IsA("GuiObject") then
+				Ui.openWindow(g, w)
+				return true
+			end
+		end
+	end
+	return false
+end
 
 local function addButton(text: string, color: Color3, y: number, fn: () -> ()): TextButton
 	local b = Ui.button(win, text, color, {
@@ -45,10 +56,10 @@ addButton("Resume", Ui.Colors.Green, 64, function()
 	win.Visible = false
 end)
 addButton("Controls", Ui.Colors.Blue, 120, function()
-	Ui.openWindow(gui, controlsWin)
+	openNamed("ControlsWindow")
 end)
 addButton("Settings", Ui.Colors.Blue, 176, function()
-	Ui.openWindow(gui, settingsWin)
+	openNamed("SettingsWindow")
 end)
 local inviteBtn = addButton("Invite friends", Ui.Colors.Gold, 232, function()
 	pcall(function()
@@ -83,7 +94,7 @@ if not action or not action:IsA("InputAction") then
 	gp.Parent = action
 end
 ;(action :: InputAction).Pressed:Connect(function()
-	if win.Visible or controlsWin.Visible or settingsWin.Visible then
+	if Ui.isMenuOpen() then
 		Ui.closeAll()
 	else
 		Ui.openWindow(gui, win)
