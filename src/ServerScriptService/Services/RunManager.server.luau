@@ -49,6 +49,15 @@ local runStart = 0
 local prevTriggerZ: number? = nil
 local ending = false
 local launchAt: number? = nil
+-- водитель нажал «вперёд» на старте (os.clock)
+local wantGo: number? = nil
+local startRun = Instance.new("RemoteEvent"); startRun.Name = "StartRun"; startRun.Parent = Remotes
+startRun.OnServerEvent:Connect(function(p: Player)
+	local c = p.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	if seat and seat:IsA("VehicleSeat") and seat.Name == "DriverSeat" then wantGo = os.clock() end
+end)
 local startStage = 1 -- с какого участка начинается забег (1 или базовый лагерь)
 local lens: {[number]: number} = {}
 local CAMP_MSG = "Camp: warm up, open crates, upgrade the sled at the workbench"
@@ -309,7 +318,7 @@ local function reset()
 	nextMilestone = T.Milestone
 	for i, p in Players:GetPlayers() do task.delay(0.5, teleportNearSled, p, i) end
 	RunState.RunReset:Fire()
-	RunState.set("Message", "Get in the sled!")
+	RunState.set("Message", if Config.Kit.Enabled then "Build the sled: carry the runners and seats to it" else "Get in the sled!")
 	task.spawn(buildSection, startStage)
 end
 
@@ -517,40 +526,16 @@ local function tick()
 			if sec then notifyAll(("Section %d: %s"):format(RunState.get("Stage"), sec.biome.Title), "stage") end
 		end
 	elseif state == "Waiting" then
-		local seated, total = 0, 0
-		for _, p in players do
-			local c = p.Character
-			local hum = c and c:FindFirstChildOfClass("Humanoid")
-			if hum and hum.Health > 0 then
-				total += 1
-				if hum.SeatPart and hum.SeatPart:IsDescendantOf(sled) then seated += 1 end
-			end
-		end
-		if total > 0 and seated >= total then
-			-- все сели: 5 с, чтобы можно было выйти (случайно сел)
-			if not launchAt then
-				launchAt = now + R.LaunchDelay
-				RunState.set("Deadline", workspace:GetServerTimeNow() + R.LaunchDelay)
-				RunState.set("Message", "Leaving soon! Jump out of the sled to stay")
-			elseif now >= launchAt then
-				launchAt = nil
-				depart()
-			end
-		elseif launchAt then
-			launchAt = nil
-			boardStart = nil
-			RunState.set("Deadline", 0)
-			RunState.set("Message", "Get in the sled!")
-		elseif seated > 0 then
-			if not boardStart then
-				boardStart = now
-				RunState.set("Deadline", workspace:GetServerTimeNow() + R.BoardTimeout)
-			elseif now - boardStart >= R.BoardTimeout then
-				depart()
-			end
-		elseif boardStart then
-			boardStart = nil
-			RunState.set("Deadline", 0)
+		-- без отсчёта: сани собраны, водитель сел и нажал «вперёд» — едем (StartRun шлёт SledController)
+		local built = not Config.Kit.Enabled or sled:GetAttribute("Built") == true
+		local driver = sled:FindFirstChild("DriverSeat") :: VehicleSeat?
+		local msg = if not built then "Build the sled: carry the runners and seats to it"
+			elseif not (driver and driver.Occupant) then "Get in the sled! Press E at a seat"
+			else "Driver: press W to go!"
+		if not launchAt and RunState.get("Message") ~= msg then RunState.set("Message", msg) end
+		if built and driver and driver.Occupant and wantGo and now - wantGo < 1 and not launchAt then
+			wantGo = nil
+			depart()
 		end
 
 	elseif state == "Riding" and sec then

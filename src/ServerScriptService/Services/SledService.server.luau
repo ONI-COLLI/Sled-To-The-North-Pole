@@ -90,6 +90,32 @@ local function setupSled(sled: Instance)
 	end
 	updateOwner()
 
+	-- посадка по E, а не касанием: иначе толкающий сзади сам садится в заднее сиденье.
+	-- пока сиденья не поставлены (сборка на старте, Kit_Seats = false), сесть нельзя
+	for _, seat in seatsOf(sled) do
+		seat.CanTouch = false
+		local pr = Instance.new("ProximityPrompt")
+		pr.Name = "SitPrompt"; pr.ActionText = if seat == driverSeat then "Drive" else "Sit"; pr.ObjectText = "Sled"
+		pr.HoldDuration = 0; pr.MaxActivationDistance = 7; pr.RequiresLineOfSight = false
+		pr.KeyboardKeyCode = Enum.KeyCode.E; pr.Style = Enum.ProximityPromptStyle.Default
+		pr.Parent = seat
+		local function sync()
+			pr.Enabled = seat.Occupant == nil and sled:GetAttribute("Kit_Seats") ~= false and not sled:GetAttribute("Broken")
+		end
+		sync()
+		table.insert(conns, seat:GetPropertyChangedSignal("Occupant"):Connect(sync))
+		table.insert(conns, sled:GetAttributeChangedSignal("Kit_Seats"):Connect(sync))
+		table.insert(conns, sled:GetAttributeChangedSignal("Broken"):Connect(sync))
+		table.insert(conns, pr.Triggered:Connect(function(p: Player)
+			local c = p.Character
+			local hum = c and c:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 or hum.SeatPart or seat.Occupant then return end
+			if sled:GetAttribute("Kit_Seats") == false or sled:GetAttribute("Broken") then return end
+			if c:GetAttribute("Frozen") or Ragdoll.isRagdolled(c) then return end
+			seat:Sit(hum)
+		end))
+	end
+
 	---------------------------------------------------------------- поломки, как в The Long Drive
 	-- Урон не «общий»: каждый удар оставляет трещину там, куда пришёлся (спереди, сбоку, сзади).
 	-- HP саней = сумма целого. Чинят каждую трещину руками: подойти и держать H у неё.

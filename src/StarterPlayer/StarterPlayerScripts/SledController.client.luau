@@ -21,6 +21,7 @@ local seat: VehicleSeat? = nil
 local drive: VectorForce? = nil
 local turn: Torque? = nil
 local isDriver = false
+local goSent = 0
 local humanoid: Humanoid? = nil
 local lastJump, lastReset = 0, 0
 local grounded = false
@@ -358,6 +359,12 @@ RunService.PreSimulation:Connect(function()
 
 	local st, dr, tq = seat, drive, turn
 	if not (isDriver and st and dr and tq) then return end
+	-- старт без отсчёта: на стоянке «вперёд» отправляет сани в путь
+	if b.Anchored and st.ThrottleFloat > 0 and os.clock() - goSent > 0.5 and ReplicatedStorage.RunInfo:GetAttribute("State") == "Waiting" then
+		goSent = os.clock()
+		local r = Remotes:FindFirstChild("StartRun") :: RemoteEvent?
+		if r then r:FireServer() end
+	end
 	if b.Anchored or (sled and sled:GetAttribute("Broken")) then dr.Force = Vector3.zero; tq.Torque = Vector3.zero; return end
 
 	-- отвал: завал впереди больше не преграда (ломает его сервер)

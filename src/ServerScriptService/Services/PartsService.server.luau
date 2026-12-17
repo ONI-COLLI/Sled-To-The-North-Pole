@@ -94,8 +94,23 @@ local function placeOnGround(m: Model, pos: Vector3, yaw: number)
 	end
 end
 
+local K = Config.Kit
+local function kitDef(m: Model): any
+	local k = m:GetAttribute("KitPart") :: string?
+	return k and K.Items[k]
+end
+
 local function isHeavy(m: Model): boolean
+	local kd = kitDef(m)
+	if kd then return kd.Heavy == true end
 	return (L.Heavy :: {[string]: boolean})[m:GetAttribute("PartId") :: string] == true
+end
+
+local function titleOf(m: Model): string
+	local kd = kitDef(m)
+	if kd then return kd.Title end
+	local def = partDef((m:GetAttribute("PartId") :: string?) or "")
+	return if def then def.Title else "Sled part"
 end
 
 local function standing(p: Player): BasePart?
@@ -111,7 +126,7 @@ local function helpCarry(h: Player, m: Model)
 	if not cp or cp == h or not cr or not hr or helperOf[m] or carried[h] or not isHeavy(m) then return end
 	if (cr.Position - hr.Position).Magnitude > L.HelpRange + 4 then return end
 	helperOf[m] = h
-	notifyAll(("%s helps %s carry the %s: stay close"):format(h.DisplayName, cp.DisplayName, partDef(m:GetAttribute("PartId") :: string).Title), "info")
+	notifyAll(("%s helps %s carry the %s: stay close"):format(h.DisplayName, cp.DisplayName, titleOf(m)), "info")
 end
 
 -- Dragging на игроке: несёт тяжёлое один (замедляет OnFootService)
@@ -171,7 +186,33 @@ local function mountPart(p: Player, id: string, state: SledLook.State): (boolean
 	return true, "Installed"
 end
 
+-- сборка на старте: деталь кузова встаёт на место, и сани видят её (SledLook.setKit)
+local function installKit(p: Player, m: Model, kind: string)
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local primary = primaryOf(m)
+	if not sled or not base or not primary then return end
+	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
+		notify(p, "Bring it closer to the sled", "warn")
+		return
+	end
+	SledLook.setKit(sled, kind, true)
+	if carried[p] == m then carried[p] = nil end
+	loose[m] = nil
+	m:Destroy()
+	local left = 0
+	for k in K.Items do if sled:GetAttribute("Kit_" .. k) == false then left += 1 end end
+	if left == 0 then
+		sled:SetAttribute("Built", true)
+		notifyAll(("%s put on the %s. The sled is ready! Driver: E at the front seat, then W"):format(p.DisplayName, K.Items[kind].Title), "good")
+	else
+		notifyAll(("%s put on the %s"):format(p.DisplayName, K.Items[kind].Title), "good")
+	end
+end
+
 local function installPart(p: Player, m: Model)
+	local kind = m:GetAttribute("KitPart") :: string?
+	if kind then installKit(p, m, kind) return end
 	local id = m:GetAttribute("PartId") :: string?
 	if not id then return end
 	local sled = RunState.sled()
@@ -241,9 +282,51 @@ local function takePart(p: Player, m: Model)
 		w.Name = "CarryWeld"; w.Part0 = root; w.Part1 = d; w.Parent = d
 	end
 	m.Parent = char
-	local def = partDef(m:GetAttribute("PartId") :: string) or {}
-	notify(p, ("%s: bring it to the sled"):format(def.Title or "Sled part"), "info")
+	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
+	notify(p, ("%s: bring it to the sled, then F"):format(titleOf(m)), "info")
 	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end
+end
+
+-- лежащая деталь: подсказки «взять», «поставить», «помочь нести»
+local function armLoose(m: Model)
+	local title = titleOf(m)
+	local primary = primaryOf(m)
+	if primary then
+		local take = Instance.new("ProximityPrompt")
+		take.Name = "TakePrompt"; take.ActionText = "Take"; take.ObjectText = title
+		take.HoldDuration = 0; take.MaxActivationDistance = L.TakeRange; take.RequiresLineOfSight = false
+		take.Parent = primary
+		take.Triggered:Connect(function(p: Player) takePart(p, m) end)
+
+		local install = Instance.new("ProximityPrompt")
+		install.Name = "InstallPrompt"; install.ActionText = "Install"; install.ObjectText = title
+		install.HoldDuration = 0; install.MaxActivationDistance = L.InstallRange; install.RequiresLineOfSight = false
+		install.Enabled = false
+		install.KeyboardKeyCode = Enum.KeyCode.F -- E занята: «Take» на запчасти и печка на санях
+		install.Parent = primary
+		installPrompts[m] = install
+		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
+
+		if isHeavy(m) then
+			local help = Instance.new("ProximityPrompt")
+			help.Name = "HelpPrompt"; help.ActionText = "Help carry"; help.ObjectText = title
+			help.HoldDuration = 0; help.MaxActivationDistance = L.HelpRange; help.RequiresLineOfSight = false
+			help.Enabled = false
+			help.Parent = primary
+			helpPrompts[m] = help
+			help.Triggered:Connect(function(h: Player) helpCarry(h, m) end)
+		end
+	end
+	CollectionService:AddTag(m, "SledPartLoose")
+	loose[m] = true
+	m.Destroying:Connect(function()
+		loose[m] = nil
+		helpPrompts[m] = nil; helperOf[m] = nil
+		local ip = installPrompts[m]
+		installPrompts[m] = nil
+		if ip then ip:Destroy() end
+		for p, cm in carried do if cm == m then carried[p] = nil end end
+	end)
 end
 
 spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): Model?
@@ -262,44 +345,79 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 	end
 	placeOnGround(m, pos, yaw)
 	m.Parent = parent
-	local primary = primaryOf(m)
-	if primary then
-		local take = Instance.new("ProximityPrompt")
-		take.Name = "TakePrompt"; take.ActionText = "Take"; take.ObjectText = def.Title
-		take.HoldDuration = 0; take.MaxActivationDistance = L.TakeRange; take.RequiresLineOfSight = false
-		take.Parent = primary
-		take.Triggered:Connect(function(p: Player) takePart(p, m) end)
+	armLoose(m)
+	return m
+end
 
-		local install = Instance.new("ProximityPrompt")
-		install.Name = "InstallPrompt"; install.ActionText = "Install"; install.ObjectText = def.Title
-		install.HoldDuration = 0; install.MaxActivationDistance = L.InstallRange; install.RequiresLineOfSight = false
-		install.Enabled = false
-		install.KeyboardKeyCode = Enum.KeyCode.F -- E занята: «Take» на запчасти и печка на санях
-		install.Parent = primary
-		installPrompts[m] = install
-		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
-
-		if isHeavy(m) then
-			local help = Instance.new("ProximityPrompt")
-			help.Name = "HelpPrompt"; help.ActionText = "Help carry"; help.ObjectText = def.Title
-			help.HoldDuration = 0; help.MaxActivationDistance = L.HelpRange; help.RequiresLineOfSight = false
-			help.Enabled = false
-			help.Parent = primary
-			helpPrompts[m] = help
-			help.Triggered:Connect(function(h: Player) helpCarry(h, m) end)
+-- деталь кузова для сборки: копия полозьев или сидений этих саней (скин и украшения), без креплений
+local function spawnKit(sled: Model, kind: string, pos: Vector3, yaw: number): Model?
+	local kd = K.Items[kind]
+	local m = Instance.new("Model"); m.Name = "Kit_" .. kind
+	m:SetAttribute("KitPart", kind)
+	local look = sled:FindFirstChild("Look")
+	local function take(d: BasePart, t: number)
+		local c = d:Clone()
+		for _, x in c:GetDescendants() do
+			if x:IsA("JointInstance") or x:IsA("WeldConstraint") or x:IsA("Constraint") or x:IsA("Attachment") or x:IsA("ProximityPrompt") then x:Destroy() end
+		end
+		c.Transparency = t
+		c.Parent = m
+	end
+	-- украшение вместо штатной детали: несут его, скрытую штатную не берём
+	local dm = sled:FindFirstChild("Decor_" .. kd.Decor)
+	if dm then
+		for _, d in dm:GetDescendants() do
+			if d:IsA("BasePart") then take(d, (d:GetAttribute("T0") :: number?) or d.Transparency) end
+		end
+	elseif look then
+		for _, d in look:GetChildren() do
+			if d:IsA("BasePart") and string.match(d.Name, "^%u%l+(%u%l+)$") == kd.Role then take(d, 0) end
 		end
 	end
-	CollectionService:AddTag(m, "SledPartLoose")
-	loose[m] = true
-	m.Destroying:Connect(function()
-		loose[m] = nil
-		helpPrompts[m] = nil; helperOf[m] = nil
-		local ip = installPrompts[m]
-		installPrompts[m] = nil
-		if ip then ip:Destroy() end
-		for p, cm in carried do if cm == m then carried[p] = nil end end
-	end)
+	local parts = allParts(m)
+	if #parts == 0 then m:Destroy(); return nil end
+	m.PrimaryPart = parts[1]
+	for _, d in parts do
+		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
+	end
+	m.Parent = workspace.Track
+	-- земля только площадка старта и рельеф: на старте рядом бывают игроки и другие детали
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { workspace.Terrain, workspace.Track:FindFirstChild("StartArea") or workspace.Terrain }
+	local hit = workspace:Raycast(pos + Vector3.yAxis * 20, Vector3.yAxis * -80, rp)
+	local _, size = m:GetBoundingBox()
+	centerAt(m, CFrame.new(pos.X, (if hit then hit.Position.Y else pos.Y) + size.Y / 2 + 0.15, pos.Z) * CFrame.Angles(0, yaw, 0))
+	armLoose(m)
 	return m
+end
+
+-- новый забег: голый кузов, детали лежат по бокам
+local function startKit()
+	if not K.Enabled then return end
+	local sled: Model?
+	for _ = 1, 40 do
+		sled = RunState.sled()
+		if sled and sled.PrimaryPart and sled:FindFirstChild("Look") and RunState.get("State") == "Waiting" then break end
+		task.wait(0.25)
+	end
+	if not sled or not sled.PrimaryPart or RunState.get("State") ~= "Waiting" then return end
+	local base = sled.PrimaryPart :: BasePart
+	sled:SetAttribute("Built", false)
+	-- старт и RunReset оба зовут сюда: прежний набор убираем, чтобы детали не лежали дважды
+	for _, m in workspace.Track:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("KitPart") then m:Destroy() end
+	end
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		if c then for _, m in c:GetChildren() do if m:IsA("Model") and m:GetAttribute("KitPart") then m:Destroy() end end end
+	end
+	local yaw = math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)
+	for kind, kd in K.Items do
+		local pos = base.Position + base.CFrame.RightVector * kd.Side * K.Away - base.CFrame.LookVector * K.Back
+		spawnKit(sled, kind, pos, yaw)
+	end
+	for kind in K.Items do SledLook.setKit(sled, kind, false) end
 end
 
 -- какую деталь положить: ту, которой нет на санях и которых рядом лежит меньше; nil — всё уже стоит
@@ -310,8 +428,8 @@ local function pickPart(prefer: string?): string?
 	local count: {[string]: number} = {}
 	for m in loose do
 		local prim = primaryOf(m)
-		if prim and (not base or (prim.Position - base.Position).Magnitude < 4000) then
-			local id = m:GetAttribute("PartId") :: string
+		local id = m:GetAttribute("PartId") :: string?
+		if id and prim and (not base or (prim.Position - base.Position).Magnitude < 4000) then
 			count[id] = (count[id] or 0) + 1
 		end
 	end
@@ -390,7 +508,9 @@ RunState.RunReset.Event:Connect(function()
 	table.clear(carried)
 	table.clear(loose)
 	lastSection = nil
+	task.defer(startKit)
 end)
+task.defer(startKit) -- первый забег уже ждёт на старте
 
 Players.PlayerRemoving:Connect(function(p)
 	dropCarried(p)

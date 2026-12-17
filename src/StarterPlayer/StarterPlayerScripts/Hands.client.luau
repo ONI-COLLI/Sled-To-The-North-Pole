@@ -1,0 +1,137 @@
+--!strict
+-- Руки персонажей через IKControl (R15): несёт деталь — держит её снизу двумя руками,
+-- толкает сани (Pushing) — руки вперёд на сани, работает у подсказки (HandsAt) — тянется к ней.
+-- Позы считает каждый клиент для всех игроков; состояние приходит атрибутами с сервера.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local player = Players.LocalPlayer
+local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HandsWork") :: RemoteEvent
+
+type Arm = { ik: IKControl, target: Attachment }
+type Rig = { char: Model, root: BasePart, hum: Humanoid, left: Arm, right: Arm, weight: number }
+local rigs: {[Model]: Rig} = {}
+
+local function arm(char: Model, hum: Humanoid, side: string): Arm?
+	local upper = char:FindFirstChild(side .. "UpperArm")
+	local hand = char:FindFirstChild(side .. "Hand")
+	if not upper or not hand then return nil end -- R6: рук для IK нет
+	local target = Instance.new("Attachment"); target.Name = "HandsTarget_" .. side
+	target.Parent = workspace.Terrain
+	local ik = Instance.new("IKControl")
+	ik.Name = "Hands" .. side
+	ik.Type = Enum.IKControlType.Position
+	ik.ChainRoot = upper :: Instance
+	ik.EndEffector = hand :: Instance
+	ik.Target = target
+	ik.SmoothTime = 0.08
+	ik.Weight = 0
+	ik.Enabled = false
+	ik.Parent = hum
+	return { ik = ik, target = target }
+end
+
+local function setup(char: Model)
+	if rigs[char] then return end
+	local hum = char:WaitForChild("Humanoid", 10) :: Humanoid?
+	local root = char:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if not hum or not root then return end
+	char:WaitForChild("RightHand", 5)
+	local l, r = arm(char, hum, "Left"), arm(char, hum, "Right")
+	if not l or not r then return end
+	rigs[char] = { char = char, root = root, hum = hum, left = l, right = r, weight = 0 }
+	char.Destroying:Connect(function()
+		local rig = rigs[char]
+		rigs[char] = nil
+		if rig then rig.left.target:Destroy(); rig.right.target:Destroy() end
+	end)
+end
+
+local function watch(p: Player)
+	if p.Character then task.spawn(setup, p.Character) end
+	p.CharacterAdded:Connect(function(c) task.spawn(setup, c) end)
+end
+for _, p in Players:GetPlayers() do watch(p) end
+Players.PlayerAdded:Connect(watch)
+
+-- что персонаж несёт: деталь саней или кузова (PartsService кладёт её в персонажа)
+local function carried(char: Model): Model?
+	for _, c in char:GetChildren() do
+		if c:IsA("Model") and (c:GetAttribute("KitPart") or c:GetAttribute("PartId")) then return c end
+	end
+	return nil
+end
+
+-- куда тянуть руки; nil — руки свободны
+local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
+	local char, root = rig.char, rig.root
+	if rig.hum.Health <= 0 or rig.hum.SeatPart or char:GetAttribute("Ragdolled") then return nil, nil end
+	local cf = root.CFrame
+	local right = cf.RightVector
+	local m = carried(char)
+	if m then
+		-- несёт над головой: ладони под деталью, по краям
+		local bb, size = m:GetBoundingBox()
+		local under = bb.Position - Vector3.yAxis * (size.Y / 2)
+		local w = math.min(math.max(size.X, size.Z) / 2, 1.1)
+		return under - right * w, under + right * w
+	end
+	if char:GetAttribute("Pushing") then
+		-- упирается в сани: руки вперёд на уровне груди, чуть «шагают»
+		local s = math.sin(t * 8) * 0.12
+		local at = cf.Position + cf.LookVector * 1.9 + Vector3.yAxis * 0.35
+		return at - right * 0.75 + cf.LookVector * s, at + right * 0.75 - cf.LookVector * s
+	end
+	local at = char:GetAttribute("HandsAt") :: Vector3?
+	if at then
+		-- работает: руки у точки, понемногу двигаются, будто крутят и стучат
+		local s = math.sin(t * 11) * 0.18
+		return at - right * 0.35 + Vector3.yAxis * s, at + right * 0.35 - Vector3.yAxis * s
+	end
+	return nil, nil
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	local t = os.clock()
+	for _, rig in rigs do
+		local a, b = goals(rig, t)
+		local want = if a then 1 else 0
+		rig.weight += (want - rig.weight) * math.min(1, dt * 10)
+		local on = rig.weight > 0.02
+		for i, side in {rig.left, rig.right} do
+			local g = if i == 1 then a else b
+			if g then side.target.WorldPosition = g end
+			side.ik.Weight = rig.weight
+			if side.ik.Enabled ~= on then side.ik.Enabled = on end
+		end
+	end
+end)
+
+---------------------------------------------------------------- работа у подсказок
+-- держит кнопку (H у трещины, прицеп и т. п.) — руки к подсказке; ставит деталь — короткое движение
+local function promptPoint(prompt: ProximityPrompt): Vector3?
+	local par = prompt.Parent
+	if par and par:IsA("Attachment") then return par.WorldPosition end
+	if par and par:IsA("BasePart") then return par.Position end
+	return nil
+end
+
+ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt)
+	local at = promptPoint(prompt)
+	if at then remote:FireServer(at) end
+end)
+ProximityPromptService.PromptButtonHoldEnded:Connect(function()
+	remote:FireServer(nil)
+end)
+ProximityPromptService.PromptTriggered:Connect(function(prompt)
+	if prompt.HoldDuration > 0 then remote:FireServer(nil) return end
+	if prompt.Name ~= "InstallPrompt" then return end
+	-- «поставить»: руки к саням на полсекунды
+	local c = player.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then return end
+	remote:FireServer(root.Position + root.CFrame.LookVector * 2 + Vector3.yAxis * 0.2)
+	task.delay(0.5, function() remote:FireServer(nil) end)
+end)

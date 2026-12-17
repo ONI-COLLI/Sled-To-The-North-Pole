@@ -99,12 +99,34 @@ local function syncHidden(sled: Model)
 	for slot, role in DHIDE do
 		if decorShown(sled, slot) then hide[role] = true end
 	end
+	-- сборка на старте: ещё не поставленные полозья и сиденья не видны ни у скина, ни у украшений
+	local kitOff: {[string]: boolean} = { Metal = sled:GetAttribute("Kit_Runners") == false, Seat = sled:GetAttribute("Kit_Seats") == false }
 	for _, d in look:GetChildren() do
 		if d:IsA("BasePart") then
 			local role = string.match(d.Name, "^%u%l+(%u%l+)$")
-			if role == "Metal" or role == "Seat" then d.Transparency = if hide[role] then 1 else 0 end
+			if role == "Metal" or role == "Seat" then d.Transparency = if hide[role] or kitOff[role] then 1 else 0 end
 		end
 	end
+	for slot, role in DHIDE do
+		local dm = sled:FindFirstChild("Decor_" .. slot)
+		if not dm then continue end
+		for _, d in dm:GetDescendants() do
+			if not d:IsA("BasePart") then continue end
+			local t0 = d:GetAttribute("T0") :: number?
+			if kitOff[role] then
+				if t0 == nil then d:SetAttribute("T0", d.Transparency) end
+				d.Transparency = 1
+			elseif t0 ~= nil then
+				d.Transparency = t0; d:SetAttribute("T0", nil)
+			end
+		end
+	end
+end
+
+-- сборка на старте: kind = Runners / Seats (Config.Kit), on = поставлено
+function SledLook.setKit(sled: Model, kind: string, on: boolean)
+	sled:SetAttribute("Kit_" .. kind, on)
+	syncHidden(sled)
 end
 
 local function syncDecor(sled: Model)
