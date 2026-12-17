@@ -13,6 +13,7 @@ local buy = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BuyPart") ::
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("RunHud")
 local bench = hud:WaitForChild("Workbench") :: Frame
+local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 
 local WHITE, GREY, ORANGE = Color3.new(1, 1, 1), Color3.fromRGB(176, 190, 197), Color3.fromRGB(255, 160, 0)
 
@@ -57,7 +58,7 @@ local function refresh()
 		local slot = PARTS[id].Slot
 		local cost = (L.ShopCost :: {[string]: number})[id]
 		local has = sled ~= nil and sled:GetAttribute("Slot_" .. slot) == id and ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) >= 100
-		b.Text = if has then "Installed" else ("⚙ %d"):format(cost)
+		Ui.setText(b, if has then "Installed" else ("⚙ %d"):format(cost))
 		b.AutoButtonColor = not has
 		b.BackgroundColor3 = if has then Color3.fromRGB(67, 160, 71) elseif scrap >= cost then ORANGE else Color3.fromRGB(96, 110, 125)
 	end
@@ -69,8 +70,9 @@ for i, id in ids do
 	local row = Instance.new("Frame"); row.BackgroundColor3 = Color3.fromRGB(44, 60, 78); row.BorderSizePixel = 0
 	row.Position = UDim2.fromOffset(16, 70 + (i - 1) * 66); row.Size = UDim2.new(1, -32, 0, 58)
 	corner(row, 10); row.Parent = panel
-	label(row, def.Icon .. " " .. def.Title, 20, WHITE, UDim2.fromOffset(12, 5), UDim2.new(1, -150, 0, 26), true)
-	label(row, def.Text, 14, GREY, UDim2.fromOffset(12, 31), UDim2.new(1, -150, 0, 20), true)
+	Ui.icon(row, def.Icon, {Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 8)})
+	label(row, def.Title, 20, WHITE, UDim2.fromOffset(58, 5), UDim2.new(1, -190, 0, 26), true)
+	label(row, def.Text, 14, GREY, UDim2.fromOffset(58, 31), UDim2.new(1, -190, 0, 20), true)
 	local b = button(row, "", ORANGE, UDim2.new(1, -124, 0.5, -22), UDim2.fromOffset(114, 44))
 	buttons[id] = b
 	b.Activated:Connect(function()

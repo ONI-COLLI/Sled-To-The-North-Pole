@@ -50,15 +50,14 @@ corner(warmFill)
 local res = frame(gui, {Size = UDim2.fromOffset(300, 40), Position = UDim2.new(1, -16, 0, 16), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
 local resList = Instance.new("UIListLayout"); resList.FillDirection = Enum.FillDirection.Horizontal; resList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 resList.Padding = UDim.new(0, 8); resList.Parent = res
-local function counter(icon: string, color: Color3, order: number): TextLabel
+local function counter(icon: string, order: number): TextLabel
 	local f = frame(res, {Size = UDim2.fromOffset(92, 40), LayoutOrder = order}); corner(f)
-	local ic = frame(f, {Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = color, BackgroundTransparency = 0}); corner(ic)
-	label(ic, icon, 16)
+	Ui.icon(f, icon, {Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(6, 5)})
 	return label(f, "0", 20, {Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(38, 0), TextXAlignment = Enum.TextXAlignment.Left})
 end
-local scrapLabel = counter("⚙", Color3.fromRGB(120, 144, 156), 1)
-local giftLabel = counter("🎁", Color3.fromRGB(229, 57, 53), 2)
-local flakeLabel = counter("❄", Color3.fromRGB(41, 182, 246), 3)
+local scrapLabel = counter("⚙", 1)
+local giftLabel = counter("🎁", 2)
+local flakeLabel = counter("❄", 3)
 
 -- этап сверху по центру
 local stagePill = frame(gui, {Size = UDim2.fromOffset(360, 40), Position = UDim2.new(0.5, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0)})
@@ -84,7 +83,8 @@ local function notify(text: string, kind: string?)
 	order += 1
 	local f = frame(feed, {Size = UDim2.fromOffset(380, 34), BackgroundColor3 = KIND_COLOR[kind or "info"] or DARK, LayoutOrder = order})
 	corner(f, 0.3)
-	local l = label(f, text, 16, {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd})
+	local l = label(f, "", 16, {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd})
+	local icon = Ui.setText(l, text)
 	local kids = 0
 	for _, c in feed:GetChildren() do if c:IsA("Frame") then kids += 1 end end
 	if kids > 5 then
@@ -96,6 +96,7 @@ local function notify(text: string, kind: string?)
 		if not f.Parent then return end
 		TweenService:Create(f, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
 		TweenService:Create(l, TweenInfo.new(0.4), {TextTransparency = 1}):Play()
+		if icon then TweenService:Create(icon, TweenInfo.new(0.4), {ImageTransparency = 1}):Play() end
 		task.wait(0.45); f:Destroy()
 	end)
 end
@@ -137,9 +138,9 @@ local function refreshWorkbench()
 		row.Title.Text = ("%s  %d/%d"):format(up.Title, level, #up.Cost)
 		row.Text.Text = up.Text[level + 1] or "Fully upgraded"
 		if not cost then
-			b.Text = "Max"; b.BackgroundColor3 = Color3.fromRGB(67, 160, 71); b.AutoButtonColor = false
+			Ui.setText(b, "Max"); b.BackgroundColor3 = Color3.fromRGB(67, 160, 71); b.AutoButtonColor = false
 		else
-			b.Text = ("⚙ %d"):format(cost); b.AutoButtonColor = true
+			Ui.setText(b, ("⚙ %d"):format(cost)); b.AutoButtonColor = true
 			b.BackgroundColor3 = if scrap >= cost then Color3.fromRGB(255, 160, 0) else Color3.fromRGB(96, 110, 125)
 		end
 	end
@@ -171,7 +172,7 @@ Remotes.RunResult.OnClientEvent:Connect(function(r)
 	rTitle.Text = if r.success then "NORTH POLE REACHED!" else "RUN OVER"
 	rTitle.TextColor3 = if r.success then GOLD else Color3.fromRGB(239, 83, 80)
 	rReason.Text = r.reason or "Great teamwork!"
-	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nGifts: %d\nSnowflakes earned: ❄ %d\nTime: %d:%02d"):format(
+	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nGifts: %d\nSnowflakes earned: %d\nTime: %d:%02d"):format(
 		fmtNum(r.distance or 0), fmtNum(r.totalDistance or 100000), r.stages, r.gifts, r.earned, r.time // 60, r.time % 60)
 	restartAt = os.clock() + r.restartIn
 	result.Visible = true

@@ -29,6 +29,7 @@ local function make(class: string, parent: Instance, props: {[string]: any}): an
 	return i
 end
 
+local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 local gui = make("ScreenGui", player:WaitForChild("PlayerGui"), {Name = "SkinShop", ResetOnSpawn = false, DisplayOrder = 3})
 local scale = make("UIScale", gui, {})
 local win = make("Frame", gui, {Size = UDim2.fromOffset(640, 470), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
@@ -77,18 +78,18 @@ local function hasId(attr: string, id: string): boolean
 	return string.find("," .. ((player:GetAttribute(attr) :: string?) or "") .. ",", "," .. id .. ",", 1, true) ~= nil
 end
 local function flash(b: TextButton, msg: string)
-	b.Text = msg; b.TextSize = 13
+	b.TextSize = 13; Ui.setText(b, msg)
 	task.delay(1.6, function() b.TextSize = 18; refresh() end)
 end
 
 for i, cls in Config.Classes do
 	local row = make("Frame", classList, {Size = UDim2.new(1, -12, 0, 76), BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
 	corner(row, 0.15)
-	make("TextLabel", row, {Size = UDim2.fromOffset(60, 60), Position = UDim2.fromOffset(8, 8), BackgroundTransparency = 1, Font = FONT, TextSize = 40, TextColor3 = WHITE, Text = cls.Icon})
+	Ui.icon(row, cls.Icon, {Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(10, 11)})
 	make("TextLabel", row, {Size = UDim2.new(1, -230, 0, 30), Position = UDim2.fromOffset(74, 6), BackgroundTransparency = 1, Font = FONT, TextSize = 22,
 		TextColor3 = WHITE, Text = cls.Title, TextXAlignment = Enum.TextXAlignment.Left})
 	make("TextLabel", row, {Size = UDim2.new(1, -230, 0, 34), Position = UDim2.fromOffset(74, 36), BackgroundTransparency = 1, Font = FONT, TextSize = 15,
-		TextColor3 = GREY, Text = cls.Text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true})
+		TextColor3 = GREY, Text = select(2, Ui.split(cls.Text)), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true})
 	local b = make("TextButton", row, {Size = UDim2.fromOffset(140, 50), Position = UDim2.new(1, -150, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
 		Font = FONT, TextSize = 18, TextColor3 = WHITE, BackgroundColor3 = LOCKED, Text = ""})
 	corner(b, 0.25)
@@ -125,17 +126,17 @@ end
 
 refresh = function()
 	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
-	balance.Text = ("You have %d ❄  ·  earn more by riding further"):format(flakes)
+	Ui.setText(balance, ("You have %d ❄  ·  earn more by riding further"):format(flakes))
 	local ownedStr = "," .. ((player:GetAttribute("OwnedSkins") :: string?) or "Classic") .. ","
 	local equipped = player:GetAttribute("EquippedSkin") or Config.DefaultSkin
 	for _, skin in Config.Skins do
 		local b = buttons[skin.Id]
 		if equipped == skin.Id then
-			b.Text = "Equipped ✓"; b.BackgroundColor3 = GREEN
+			Ui.setText(b, "Equipped ✓"); b.BackgroundColor3 = GREEN
 		elseif string.find(ownedStr, "," .. skin.Id .. ",", 1, true) or skin.Price == 0 then
-			b.Text = "Equip"; b.BackgroundColor3 = BLUE
+			Ui.setText(b, "Equip"); b.BackgroundColor3 = BLUE
 		else
-			b.Text = ("❄ %d"):format(skin.Price)
+			Ui.setText(b, ("❄ %d"):format(skin.Price))
 			b.BackgroundColor3 = if flakes >= skin.Price then Color3.fromRGB(255, 160, 0) else LOCKED
 		end
 	end
@@ -143,11 +144,11 @@ refresh = function()
 	for _, cls in Config.Classes do
 		local b = classButtons[cls.Id]
 		if current == cls.Id then
-			b.Text = "Selected ✓"; b.BackgroundColor3 = GREEN
+			Ui.setText(b, "Selected ✓"); b.BackgroundColor3 = GREEN
 		elseif cls.Price == 0 or hasId("OwnedClasses", cls.Id) then
-			b.Text = "Select"; b.BackgroundColor3 = BLUE
+			Ui.setText(b, "Select"); b.BackgroundColor3 = BLUE
 		else
-			b.Text = ("❄ %d"):format(cls.Price)
+			Ui.setText(b, ("❄ %d"):format(cls.Price))
 			b.BackgroundColor3 = if flakes >= cls.Price then Color3.fromRGB(255, 160, 0) else LOCKED
 		end
 	end

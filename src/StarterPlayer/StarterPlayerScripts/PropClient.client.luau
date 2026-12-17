@@ -47,6 +47,7 @@ highlight.Parent = camera
 
 local gui = Instance.new("ScreenGui"); gui.Name = "PropHud"; gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
+local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 local hint = Instance.new("TextLabel")
 hint.AnchorPoint = Vector2.new(0.5, 1); hint.Position = UDim2.new(0.5, 0, 1, -112); hint.Size = UDim2.fromOffset(640, 26)
 hint.BackgroundTransparency = 1; hint.Font = Enum.Font.FredokaOne; hint.TextSize = 20
@@ -255,7 +256,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
 	setSeeThrough(chop)
 	if not root or not char or char:GetAttribute("Ragdolled") then
-		highlight.Adornee = nil; hovered = nil; hint.Text = ""
+		highlight.Adornee = nil; hovered = nil; Ui.setText(hint, "")
 		return
 	end
 
@@ -301,7 +302,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		end
 		local useHint = if useText then ("  ·  %s %s"):format(keyName(grabAction), useText) else ""
 		local attachText = if inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "bring to sled to attach"
-		hint.Text = ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction))
+		Ui.setText(hint, ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction)))
 		highlight.Adornee = chop or mine
 		return
 	end
@@ -310,9 +311,9 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	highlight.Adornee = hovered
 	if hovered then
 		local def = ITEMS[hovered:GetAttribute("ItemId") :: string]
-		hint.Text = ("%s take %s %s"):format(keyName(grabAction), def.Icon, def.Title)
+		Ui.setText(hint, ("%s take %s %s"):format(keyName(grabAction), def.Icon, def.Title))
 	else
-		hint.Text = ""
+		Ui.setText(hint, "")
 	end
 end)
 

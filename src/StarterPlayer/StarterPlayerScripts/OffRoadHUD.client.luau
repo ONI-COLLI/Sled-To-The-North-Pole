@@ -47,7 +47,7 @@ RunService.PreRender:Connect(function()
 	local storm = player:GetAttribute("Storm") ~= nil
 	local color = if storm then DANGER else HINT
 	if storm and os.clock() % 0.8 < 0.25 then color = Color3.new(1, 1, 1) end
-	title.Text = if storm then "❄ DEADLY BLIZZARD! Turn back!" else "⚠ You are far from the road"
+	Ui.setText(title, if storm then "❄ DEADLY BLIZZARD! Turn back!" else "⚠ You are far from the road")
 	sub.Text = (if storm then "You are freezing to death  ·  road %d m" else "Follow the arrow back  ·  road %d m"):format(math.floor(to.Magnitude + 0.5))
 	title.TextColor3 = color; arrow.TextColor3 = color; stroke.Color = color
 end)

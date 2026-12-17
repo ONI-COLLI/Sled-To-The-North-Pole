@@ -54,7 +54,7 @@ local shownText = ""
 local function show(msg: string?, target: BasePart?)
 	if msg then
 		if msg ~= shownText then
-			shownText = msg; text.Text = msg; banner.Visible = true
+			shownText = msg; Ui.setText(text, msg); banner.Visible = true
 			bannerScale.Scale = 0.7
 			TweenService:Create(bannerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), {Scale = 1}):Play()
 		end

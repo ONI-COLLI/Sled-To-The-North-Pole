@@ -5,6 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
@@ -30,7 +31,7 @@ local function updateTag(p: Player)
 		nb.Parent = head
 		bb = nb
 	end
-	((bb :: BillboardGui):FindFirstChild("Text") :: TextLabel).Text = cls.Icon .. " " .. cls.Title
+	Ui.setText((bb :: BillboardGui):FindFirstChild("Text") :: TextLabel, cls.Icon .. " " .. cls.Title)
 	;(bb :: BillboardGui).Enabled = cls.Id ~= "Rider"
 end
 

@@ -73,9 +73,21 @@ local hpText = Instance.new("TextLabel"); hpText.Size = UDim2.fromScale(1, 1); h
 hpText.Font = FONT; hpText.TextSize = 13; hpText.TextColor3 = Color3.new(1, 1, 1); hpText.Text = "100"; hpText.Parent = hpBack
 
 -- какие детали стоят на санях: значки справа от полоски HP
-local partsLabel = Instance.new("TextLabel"); partsLabel.Position = UDim2.fromOffset(254, 16); partsLabel.Size = UDim2.fromOffset(150, 34)
-partsLabel.BackgroundTransparency = 1; partsLabel.Font = FONT; partsLabel.TextSize = 22; partsLabel.TextColor3 = Color3.new(1, 1, 1)
-partsLabel.TextXAlignment = Enum.TextXAlignment.Left; partsLabel.Text = ""; partsLabel.Parent = gui
+local partsRow = Instance.new("Frame"); partsRow.Name = "PartsRow"; partsRow.Position = UDim2.fromOffset(254, 16); partsRow.Size = UDim2.fromOffset(190, 34)
+partsRow.BackgroundTransparency = 1; partsRow.Parent = gui
+local partsList = Instance.new("UIListLayout"); partsList.FillDirection = Enum.FillDirection.Horizontal; partsList.VerticalAlignment = Enum.VerticalAlignment.Center
+partsList.SortOrder = Enum.SortOrder.LayoutOrder; partsList.Padding = UDim.new(0, 2); partsList.Parent = partsRow
+local partsShown = ""
+local function showParts(icons: string)
+	if icons == partsShown then return end
+	partsShown = icons
+	for _, c in partsRow:GetChildren() do if c:IsA("ImageLabel") then c:Destroy() end end
+	for i, cp in utf8.codes(icons) do
+		local e = utf8.char(cp)
+		local size = if e == "❌" or e == "⚠" then 14 else 26 -- отметка поломки рядом с деталью
+		if e ~= " " and cp ~= 0xFE0F then Ui.icon(partsRow, e, {Size = UDim2.fromOffset(size, size), LayoutOrder = i}) end
+	end
+end
 local function partIcons(m: Model): string
 	local list = {}
 	for _, id in Config.PartsLoot.LaunchSet do
@@ -286,12 +298,12 @@ RunService.PreSimulation:Connect(function()
 		local hp = hs:GetAttribute("HP") :: number? or 0
 		local maxHp = hs:GetAttribute("MaxHP") :: number? or 100
 		hpPill.Visible = true
-		partsLabel.Text = partIcons(hs)
+		showParts(partIcons(hs))
 		hpFill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
 		hpText.Text = if hs:GetAttribute("Broken") then "BROKEN" else tostring(hp)
 	else
 		hpPill.Visible = false
-		partsLabel.Text = ""
+		showParts("")
 	end
 	local char = player.Character
 	if Ui.isMenuOpen() then
@@ -316,7 +328,7 @@ RunService.PreSimulation:Connect(function()
 	local fuel = sled and sled:GetAttribute("Fuel") :: number?
 	fuelPill.Visible = fuel ~= nil
 	if fuel then
-		fuelLabel.Text = ("⛽ %d%%"):format(math.ceil(fuel / Config.Engine.Tank * 100))
+		Ui.setText(fuelLabel, ("⛽ %d%%"):format(math.ceil(fuel / Config.Engine.Tank * 100)))
 		fuelLabel.TextColor3 = if fuel < 20 then Color3.fromRGB(255, 120, 90) else Color3.new(1, 1, 1)
 	end
 	local boost = boosting()

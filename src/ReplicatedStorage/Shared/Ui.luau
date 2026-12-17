@@ -2,6 +2,7 @@
 -- GUI-1: общий набор цветов и элементов интерфейса под TZ_GUI.
 -- Новые окна строятся на этом модуле; старые экраны не переписываются.
 local Players = game:GetService("Players")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Ui = {}
@@ -86,6 +87,111 @@ function Ui.label(parent: Instance, text: string, size: number?, props: {[string
 	end
 	l.Parent = parent
 	return l
+end
+
+---------------------------------------------------------------- иконки
+-- Лист 8 x 4 по 128 px: assets/icons/icons.png, порядок как в assets/icons/build.py.
+-- В Config и сообщениях сервера иконка записана эмодзи, на экране вместо него картинка.
+local SHEET = "rbxassetid://91459944783926"
+local ICON: {[string]: number} = {}
+for i, e in {
+	"⚙", "🎁", "❄", "🔥", "⚠", "❌", "✨", "💥",
+	"🚜", "🛡", "⛺", "💡", "🚁", "⛽", "🛷", "🔧",
+	"🎒", "🤸", "⛏", "🪓", "🍲", "🐟", "🔫", "📦",
+	"🕯", "🧨", "🐺", "🌲", "🔭", "📯",
+} do ICON[e] = i - 1 end
+
+local function setIcon(img: ImageLabel, emoji: string)
+	local n = ICON[emoji]
+	img.Image = if n then SHEET else ""
+	if n then img.ImageRectOffset = Vector2.new(n % 8 * 128, n // 8 * 128) end
+end
+
+function Ui.icon(parent: Instance, emoji: string, props: {[string]: any}?): ImageLabel
+	local img = Instance.new("ImageLabel")
+	img.Name = "Icon"
+	img.BackgroundTransparency = 1
+	img.ScaleType = Enum.ScaleType.Fit
+	img.ImageRectSize = Vector2.new(128, 128)
+	setIcon(img, emoji)
+	if props then
+		for k, v in props do (img :: any)[k] = v end
+	end
+	img.Parent = parent
+	return img
+end
+
+-- первая иконка из текста и сам текст без иконок
+function Ui.split(text: string): (string?, string)
+	if not text:find("[\xE2\xF0]") then return nil, text end
+	local icon: string? = nil
+	local out = {}
+	local skip = false
+	for _, cp in utf8.codes(text) do
+		local ch = utf8.char(cp)
+		if ICON[ch] then
+			icon = icon or ch
+			skip = true
+		elseif cp ~= 0xFE0F then
+			if not (skip and ch == " ") then table.insert(out, ch) end
+			skip = false
+		end
+	end
+	if not icon then return nil, text end
+	return icon, (table.concat(out):gsub("%s+$", ""))
+end
+
+local function layoutIcon(obj: any, img: ImageLabel, pad: UIPadding)
+	local size = math.round(obj.TextSize * 1.3)
+	local gap = math.round(obj.TextSize * 0.35)
+	pad.PaddingLeft = UDim.new(0, size + gap)
+	local w = TextService:GetTextSize(obj.Text, obj.TextSize, obj.Font, Vector2.new(10000, 10000)).X
+	if obj.AbsoluteSize.X > 0 then
+		local k = 1
+		local at: Instance? = obj
+		while at and at:IsA("GuiObject") or at and at:IsA("LayerCollector") do
+			local s = (at :: Instance):FindFirstChildOfClass("UIScale")
+			if s then k *= s.Scale end
+			at = (at :: Instance).Parent
+		end
+		w = math.min(w, obj.AbsoluteSize.X / math.max(k, 0.01) - size - gap)
+	end
+	img.Size = UDim2.fromOffset(size, size)
+	img.Position = if obj.TextXAlignment == Enum.TextXAlignment.Left then UDim2.new(0, -size - gap, 0.5, 0)
+		elseif obj.TextXAlignment == Enum.TextXAlignment.Right then UDim2.new(1, -w - size - gap, 0.5, 0)
+		else UDim2.new(0.5, -w / 2 - size - gap, 0.5, 0)
+end
+
+-- текст с иконкой: эмодзи из набора заменяется картинкой слева от строки. Вместо obj.Text = text
+local shown: {[Instance]: string} = setmetatable({}, {__mode = "k"}) :: any
+function Ui.setText(obj: TextLabel | TextButton, text: string): ImageLabel?
+	local img = obj:FindFirstChild("Icon") :: ImageLabel?
+	if shown[obj] == text then return img end
+	shown[obj] = text
+	local emoji, clean = Ui.split(text)
+	obj.Text = clean
+	local pad = obj:FindFirstChild("IconPad") :: UIPadding?
+	if not emoji then
+		if img then img.Visible = false end
+		if pad then pad.PaddingLeft = UDim.new() end
+		return nil
+	end
+	if not img or not pad then
+		local p = Instance.new("UIPadding")
+		p.Name = "IconPad"
+		p.Parent = obj
+		local im = Ui.icon(obj, emoji, {AnchorPoint = Vector2.new(0, 0.5), ZIndex = obj.ZIndex})
+		-- шрифт догружается позже текста: ширина строки меняется
+		obj:GetPropertyChangedSignal("TextBounds"):Connect(function()
+			if im.Visible then layoutIcon(obj, im, p) end
+		end)
+		img, pad = im, p
+	end
+	local i = img :: ImageLabel
+	setIcon(i, emoji)
+	i.Visible = true
+	layoutIcon(obj, i, pad :: UIPadding)
+	return i
 end
 
 function Ui.pill(parent: Instance, size: UDim2, pos: UDim2?, anchor: Vector2?): Frame

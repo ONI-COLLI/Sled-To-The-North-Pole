@@ -13,6 +13,7 @@ local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Plow = require(ReplicatedStorage.Shared.Plow)
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local Trees = require(ReplicatedStorage.Shared.Trees)
 local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
@@ -111,7 +112,8 @@ local function makeProp(id: string, cf: CFrame): Model
 	local bb = Instance.new("BillboardGui"); bb.Name = "Marker"; bb.Size = UDim2.fromOffset(34, 34); bb.StudsOffset = Vector3.new(0, 2.5, 0)
 	bb.AlwaysOnTop = true; bb.MaxDistance = 90; bb.Enabled = false; bb.Parent = h
 	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundColor3 = Color3.fromRGB(255, 160, 0); t.TextScaled = true
-	t.Font = Enum.Font.FredokaOne; t.Text = ITEMS[id].Icon; t.Parent = bb
+	t.Font = Enum.Font.FredokaOne; t.Text = ""; t.Parent = bb
+	Ui.icon(t, ITEMS[id].Icon, {Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.1, 0.1)})
 	local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(1, 0); uc.Parent = t
 	m:SetAttribute("ItemId", id)
 	local def = ITEMS[id]
@@ -649,7 +651,7 @@ local function use(p: Player, arg: any)
 		if not hit then notify(p, "No room for a fire here", "warn") return end
 		placeFire(p, hit.Position)
 		consume(p)
-		Remotes.Notify:FireAllClients(p.DisplayName .. " made a campfire 🔥 Wolves stay away!", "good")
+		Remotes.Notify:FireAllClients(p.DisplayName .. " made a campfire! 🔥 Wolves stay away", "good")
 	elseif id == "Kit" then
 		local s = RunState.sled()
 		local base = s and s.PrimaryPart
@@ -665,7 +667,7 @@ local function use(p: Player, arg: any)
 		for slot in SledLook.installed(s) do SledLook.fix(s, slot) end
 		s:SetAttribute("HP", math.min(maxHp, hp + def.Repair))
 		consume(p)
-		Remotes.Notify:FireAllClients(("%s used a repair kit 🔧 %s"):format(p.DisplayName, if worn then "All parts are fixed" else "+" .. def.Repair .. " HP"), "good")
+		Remotes.Notify:FireAllClients(("%s used a repair kit: 🔧 %s"):format(p.DisplayName, if worn then "All parts are fixed" else "+" .. def.Repair .. " HP"), "good")
 	elseif id == "FuelCan" then
 		local s = RunState.sled()
 		local base = s and s.PrimaryPart

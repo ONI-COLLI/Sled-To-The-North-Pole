@@ -51,7 +51,7 @@ local function setupCrate(crate: Instance)
 		local tl = Instance.new("TextLabel"); tl.Size = UDim2.fromScale(1, 1)
 		tl.BackgroundColor3 = Color3.fromRGB(255, 160, 0); tl.BackgroundTransparency = 0.1
 		tl.Font = Enum.Font.FredokaOne; tl.TextSize = 18; tl.TextColor3 = Color3.new(1, 1, 1)
-		tl.Text = "⚙ SCRAP\nhold E"; tl.Parent = bb
+		tl.Parent = bb; require(game:GetService("ReplicatedStorage").Shared.Ui).setText(tl, "⚙ SCRAP\nhold E")
 		local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.3, 0); uc.Parent = tl
 		np.Triggered:Connect(function(player)
 			if crate:GetAttribute("Opened") then return end

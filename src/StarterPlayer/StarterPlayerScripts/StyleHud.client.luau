@@ -19,6 +19,7 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 3
 gui.IgnoreGuiInset = true
 
+local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0.5, 0.5)
 label.Position = UDim2.fromScale(0.5, 0.36)
@@ -42,7 +43,8 @@ local token = 0
 local function show(text: string)
 	token += 1
 	local my = token
-	label.Text = text
+	local icon = Ui.setText(label, text)
+	if icon then icon.ImageTransparency = 0 end
 	label.Visible = true
 	label.TextTransparency = 0
 	label.TextStrokeTransparency = 0
@@ -51,6 +53,7 @@ local function show(text: string)
 	task.delay(1.5, function()
 		if my ~= token then return end
 		TweenService:Create(label, TweenInfo.new(0.45), {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+		if icon then TweenService:Create(icon, TweenInfo.new(0.45), {ImageTransparency = 1}):Play() end
 		task.delay(0.5, function()
 			if my == token then label.Visible = false end
 		end)

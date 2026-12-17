@@ -144,17 +144,17 @@ RunService.Heartbeat:Connect(function()
 	local aboard = seatedIn(player, sled)
 	waitLabel.TextColor3 = GOLD
 	if os.clock() < hornUntil and not aboard then
-		waitLabel.Text = "📯 The sled is calling you back!"
+		Ui.setText(waitLabel, "📯 The sled is calling you back!")
 		waitLabel.Visible = true
 	elseif not aboard and player:GetAttribute("InWild") and not player:GetAttribute("RoadDist") then -- дальше подсказывает OffRoadHUD
-		waitLabel.Text = "❄ Too cold out here: head back to the road"
+		Ui.setText(waitLabel, "❄ Too cold out here: head back to the road")
 		waitLabel.TextColor3 = COLD
 		waitLabel.Visible = true
 	elseif #waiting > 0 then
 		local names = table.concat(waiting, ", ")
 		if #names > 42 then names = #waiting .. " players" end
 		local key = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "D-Pad Down" else "H"
-		waitLabel.Text = if aboard then ("Waiting for %s  ·  %s horn"):format(names, key) else ("Waiting for %s"):format(names)
+		Ui.setText(waitLabel, if aboard then ("Waiting for %s  ·  %s horn"):format(names, key) else ("Waiting for %s"):format(names))
 		waitLabel.Visible = true
 	else
 		waitLabel.Visible = false

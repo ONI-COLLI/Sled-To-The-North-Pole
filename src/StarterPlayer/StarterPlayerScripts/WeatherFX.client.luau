@@ -78,6 +78,7 @@ local auroraAlpha = 0
 ---------------------------------------------------------------- баннер
 local gui = Instance.new("ScreenGui"); gui.Name = "WeatherFX"; gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
+local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 local banner = Instance.new("TextLabel")
 banner.Size = UDim2.fromOffset(420, 32); banner.Position = UDim2.new(0.5, 0, 0, 66); banner.AnchorPoint = Vector2.new(0.5, 0)
 banner.BackgroundColor3 = Color3.fromRGB(30, 41, 54); banner.BackgroundTransparency = 0.15
@@ -194,11 +195,11 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 		local left = math.max(0, math.ceil(((info:GetAttribute("EventEnd") :: number?) or 0) - workspace:GetServerTimeNow()))
 		if current == "Avalanche" then
 			local gap = (info:GetAttribute("AvalancheGap") :: number?) or 0
-			banner.Text = st.text:format(if gap > 0 then ("%d m behind"):format(gap) else "HERE!", left)
+			Ui.setText(banner, st.text:format(if gap > 0 then ("%d m behind"):format(gap) else "HERE!", left))
 		elseif st.text:find("%%d") then
-			banner.Text = st.text:format(left)
+			Ui.setText(banner, st.text:format(left))
 		else
-			banner.Text = st.text
+			Ui.setText(banner, st.text)
 		end
 		stroke.Color = st.color
 		banner.TextColor3 = st.color
