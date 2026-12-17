@@ -2425,7 +2425,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_play_pressed.png",
       "rotated": false,
@@ -2553,7 +2553,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_gamepad_pressed.png",
       "rotated": false,
@@ -2681,7 +2681,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_back_pressed.png",
       "rotated": false,
@@ -2809,7 +2809,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_close_pressed.png",
       "rotated": false,
@@ -2937,7 +2937,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_settings_pressed.png",
       "rotated": false,
@@ -3065,7 +3065,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_users_pressed.png",
       "rotated": false,
@@ -3193,7 +3193,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_sound_on_pressed.png",
       "rotated": false,
@@ -3321,7 +3321,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_sound_off_pressed.png",
       "rotated": false,
@@ -3449,7 +3449,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_music_pressed.png",
       "rotated": false,
@@ -3577,7 +3577,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_info_pressed.png",
       "rotated": false,
@@ -3705,7 +3705,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_check_pressed.png",
       "rotated": false,
@@ -3833,7 +3833,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_plus_pressed.png",
       "rotated": false,
@@ -3961,7 +3961,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_minus_pressed.png",
       "rotated": false,
@@ -4089,7 +4089,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_gift_pressed.png",
       "rotated": false,
@@ -4217,7 +4217,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_star_pressed.png",
       "rotated": false,
@@ -4345,7 +4345,7 @@
       "nineSlice": null,
       "contentOffset": {
         "x": 0,
-        "y": 1
+        "y": 0
       },
       "file": "cells/icon_lock_pressed.png",
       "rotated": false,

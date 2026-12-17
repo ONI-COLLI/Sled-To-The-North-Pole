@@ -126,7 +126,7 @@ def main() -> None:
         if f["group"] == "text_button":
             check(f["contentOffset"] == want, f"contentOffset {f['name']}")
         else:
-            check(f["contentOffset"] == want, f"contentOffset {f['name']}")
+            check(f["contentOffset"] == {"x": 0, "y": 0}, f"icon contentOffset {f['name']}")
 
     # 8. text contrast (WCAG 2.x) for label vs main fill behind the label
     print("Label contrast (color vs main fill behind centred label):")
@@ -182,6 +182,16 @@ def main() -> None:
     check((DIST / "preview.png").exists() and Image.open(DIST / "preview.png").size == (2080, 1280), "preview.png")
     check((DIST / "catalog.png").exists() and Image.open(DIST / "catalog.png").size == (1720, 990), "catalog.png")
     check((DIST / "demo.html").exists() and (DIST / "demo.html").stat().st_size > 20000, "demo.html")
+    # 12. widgets and glyphs
+    wmeta_path = DIST / "widgets_atlas.json"
+    check(wmeta_path.exists(), "widgets_atlas.json missing")
+    if wmeta_path.exists():
+        wm = json.loads(wmeta_path.read_text(encoding="utf-8"))
+        check((DIST / "widgets_atlas.png").exists(), "widgets_atlas.png missing")
+        for f in wm.get("frames", []):
+            check((DIST / f["file"]).exists(), f"widget missing: {f['file']}")
+        check(len(wm.get("frames", [])) == 17, f"widget frames {len(wm.get('frames', []))}")
+    check(len(list((DIST / "glyphs").glob("*.png"))) == 64, "glyphs folder should hold 64 png files")
 
     if errors:
         print("\nFAILED:")

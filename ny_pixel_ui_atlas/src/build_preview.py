@@ -142,7 +142,7 @@ def place_button(
     if label is not None:
         color, shadow = role_label_colors(role_key, state)
         cx = x + frame_w / 2
-        cy = y + frame_h / 2 + label_dy - (1 if state == "pressed" else 0)
+        cy = y + frame_h / 2 + label_dy + (1 if state == "pressed" else 0)
         draw_text(d, cx, cy, label, size=label_size, weight=700, fill=color, shadow=shadow, anchor="mm", shadow_offset=(1, 1))
 
 
