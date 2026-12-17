@@ -1,6 +1,6 @@
 --!strict
 -- Сборка саней на старте: пока игрок несёт деталь набора (KitPart), на её месте на санях
--- светится силуэт этой детали. Видит только тот, кто несёт. Место — атрибут SlotCF детали
+-- светится контур этой детали. Видит только тот, кто несёт. Место — атрибут SlotCF детали
 -- (CFrame её главной части в осях Base, ставит PartsService).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -11,12 +11,14 @@ local player = Players.LocalPlayer
 local ghost: Model? = nil
 local source: Model? = nil
 local offsets: {[BasePart]: CFrame} = {}
-local light: Highlight? = nil
+local lines: {SelectionBox} = {}
+local COLOR = Color3.fromRGB(110, 230, 255)
 
 local function clear()
 	if ghost then ghost:Destroy() end
-	ghost, source, light = nil, nil, nil
+	ghost, source = nil, nil
 	table.clear(offsets)
+	table.clear(lines)
 end
 
 local function carried(): Model?
@@ -45,20 +47,22 @@ local function build(m: Model)
 			local c = d:Clone()
 			for _, x in c:GetChildren() do if not x:IsA("SpecialMesh") then x:Destroy() end end
 			c.Anchored = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false
-			c.Material = Enum.Material.Neon -- на белом снегу бледный силуэт не видно
-			c.Color = Color3.fromRGB(90, 210, 255)
-			c.Transparency = 0.35
+			-- сама деталь невидима, видны только рёбра (SelectionBox); Highlight в Play не рисовался
+			c.Transparency = 1
+			local b = Instance.new("SelectionBox")
+			b.Adornee = c
+			b.LineThickness = 0.06
+			b.Color3 = COLOR
+			b.SurfaceColor3 = COLOR
+			b.SurfaceTransparency = 0.85
+			b.Parent = c
+			lines[#lines + 1] = b
 			c.Parent = g
 			offsets[c] = primary.CFrame:ToObjectSpace(d.CFrame)
 		end
 	end
-	local h = Instance.new("Highlight")
-	h.FillColor = Color3.fromRGB(120, 220, 255)
-	h.OutlineColor = Color3.fromRGB(255, 255, 255)
-	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-	h.Parent = g
-	g.Parent = workspace -- локально, другим не видно; под камерой Highlight не рисуется
-	ghost, source, light = g, m, h
+	g.Parent = workspace -- локально, другим не видно
+	ghost, source = g, m
 end
 
 RunService.RenderStepped:Connect(function()
@@ -72,9 +76,6 @@ RunService.RenderStepped:Connect(function()
 	local sc = m:GetAttribute("SlotCF") :: CFrame
 	local slot = base.CFrame * sc
 	for d, off in offsets do d.CFrame = slot * off end
-	if light then
-		local k = (math.sin(os.clock() * 4) + 1) / 2 -- силуэт мерцает
-		light.FillTransparency = 0.35 + 0.35 * k
-		light.OutlineTransparency = 0.1 * k
-	end
+	local k = (math.sin(os.clock() * 4) + 1) / 2 -- контур мерцает
+	for _, b in lines do b.Transparency = 0.45 * k end
 end)
