@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuletide UI — новогодний пиксельный атлас кнопок</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%231b1536'/%3E%3Crect x='2' y='5' width='12' height='8' fill='%23c92c43'/%3E%3Crect x='2' y='4' width='12' height='1' fill='%23ffe48c'/%3E%3Crect x='2' y='13' width='12' height='1' fill='%23a86626'/%3E%3Crect x='4' y='3' width='3' height='2' fill='%23fffdf8'/%3E%3Crect x='9' y='3' width='3' height='2' fill='%23fffdf8'/%3E%3C/svg%3E">
+<style>
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("fonts/PixelifySans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --ink: #0c091c;
+  --cream: #fff6e3;
+  --gold: #ffd166;
+  --ice: #cfe6ff;
+  --muted: #9fb4dd;
+  --bg: #0d0a1f;
+  --font-pixel: "Pixelify Sans", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", "PT Sans", "DejaVu Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--cream);
+  font-family: var(--font-body);
+  font-weight: 400;
+  background:
+    radial-gradient(circle at 12% 4%, rgba(137, 92, 255, .20), transparent 32%),
+    radial-gradient(circle at 88% 2%, rgba(255, 209, 102, .11), transparent 24%),
+    radial-gradient(circle at 50% 105%, rgba(62, 160, 255, .12), transparent 42%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(#ffffff 1px, transparent 1.6px),
+    radial-gradient(#bcd8ff 1px, transparent 1.6px),
+    radial-gradient(#ffe6a8 1px, transparent 1.6px);
+  background-size: 191px 163px, 263px 211px, 337px 281px;
+  background-position: 17px 29px, 71px 53px, 131px 101px;
+  opacity: .42;
+}
+::selection { background: #ffd166; color: #1b1536; }
+.wrap {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 38px 0 56px;
+}
+
+/* ---------- hero ---------- */
+.hero { margin-bottom: 30px; }
+.eyebrow {
+  font-family: var(--font-pixel);
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .14em;
+  text-shadow: 2px 2px 0 #0a0718;
+  margin-bottom: 10px;
+}
+h1 {
+  margin: 0;
+  max-width: 980px;
+  font-family: var(--font-pixel);
+  font-size: clamp(30px, 4.5vw, 52px);
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--cream);
+  text-shadow: 3px 3px 0 #120a27;
+  text-wrap: balance;
+  text-transform: uppercase;
+}
+h1 span { color: var(--gold); }
+.lead {
+  margin: 16px 0 18px;
+  max-width: 830px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #c2d2ee;
+  font-weight: 400;
+}
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px 5px;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ice);
+  background: #17122f;
+  border: 2px solid #3c2f6b;
+  box-shadow: inset 0 0 0 1px #0c091c;
+  border-radius: 4px;
+  letter-spacing: .02em;
+}
+.badge.gold { color: var(--gold); }
+
+/* ---------- layout + panels ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  gap: 28px;
+  align-items: start;
+}
+.stack { display: grid; gap: 28px; }
+.panel {
+  position: relative;
+  background: linear-gradient(180deg, #2c2153 0, #1b1536 12px, #1b1536 calc(100% - 8px), #15102c 100%);
+  border: 3px solid var(--ink);
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 2px #a9c8f2,
+    inset 0 0 0 4px #0f0c24,
+    0 22px 44px rgba(0, 0, 0, .42);
+  padding: 28px;
+}
+/* pixel snow caps on the panel corners, same motif as the buttons */
+.panel::before, .panel::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  background: #fffdf8;
+  pointer-events: none;
+  z-index: 3;
+  box-shadow:
+    6px -6px 0 0 #fffdf8, 12px -6px 0 0 #fffdf8, 18px -6px 0 0 #fffdf8, 24px -6px 0 0 #fffdf8, 30px -6px 0 0 #fffdf8,
+    6px 0 0 0 #fffdf8, 12px 0 0 0 #fffdf8, 18px 0 0 0 #fffdf8, 24px 0 0 0 #fffdf8, 30px 0 0 0 #e4f3ff, 36px 0 0 0 #e4f3ff,
+    6px 6px 0 0 #9cc4ea, 12px 6px 0 0 #9cc4ea, 18px 6px 0 0 #9cc4ea, 24px 6px 0 0 #9cc4ea, 30px 6px 0 0 #9cc4ea, 36px 6px 0 0 #9cc4ea;
+}
+.panel::before { left: 26px; }
+.panel::after { right: 26px; transform: scaleX(-1); }
+.panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.kicker {
+  font-family: var(--font-pixel);
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #0a0718;
+}
+.hint { color: #8fa8d6; font-size: 13.5px; font-weight: 400; }
+
+/* ---------- pixel buttons / icons ---------- */
+.px-btn {
+  --s: 3;
+  --tc: #fff6e3;
+  --ts: #4a1026;
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: calc(80px * var(--s));
+  height: calc(40px * var(--s));
+  margin: 0;
+  padding: 0 calc(5px * var(--s));
+  border-style: solid;
+  border-color: transparent;
+  border-width: calc(12px * var(--s)) calc(20px * var(--s));
+  border-image-slice: 12 20 12 20 fill;
+  border-image-width: calc(12px * var(--s)) calc(20px * var(--s));
+  border-image-repeat: stretch;
+  border-image-outset: 0;
+  border-image-source: url("cells/button_cranberry_normal.png");
+  background: transparent;
+  color: var(--tc);
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: calc(12px * var(--s));
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: calc(1px * var(--s)) calc(1px * var(--s)) 0 var(--ts);
+  image-rendering: pixelated;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.px-btn .lbl { display: inline-block; pointer-events: none; }
+.px-btn[data-state="pressed"] .lbl { transform: translateY(calc(1px * var(--s))); }
+.px-btn:focus-visible, .px-icon:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 5px;
+}
+.px-btn.is-disabled { cursor: not-allowed; }
+
+.px-icon {
+  display: inline-flex;
+  width: calc(40px * var(--s, 3));
+  height: calc(40px * var(--s, 3));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.px-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- live demo panel ---------- */
+.menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(5px * 3);
+  padding: 4px 0 2px;
+  text-align: center;
+}
+.menu-title {
+  font-family: var(--font-pixel);
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1;
+  font-weight: 700;
+  color: #fff8ea;
+  text-shadow: 3px 3px 0 #120a27;
+  margin-top: 4px;
+}
+.menu-sub {
+  color: #a9c7ef;
+  font-size: 15.5px;
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+.menu .px-btn { min-width: calc(108px * var(--s)); }
+.icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(3px * 3);
+  margin-top: 2px;
+}
+.demo-foot {
+  margin: 14px 0 0;
+  text-align: center;
+  color: #8fa8d6;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* ---------- roles panel ---------- */
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 10px 12px 12px;
+  min-width: 0;
+  background: rgba(12, 9, 28, .46);
+  border: 2px solid #0f0c24;
+  box-shadow: inset 0 0 0 1px #342a62;
+  border-radius: 3px;
+}
+.role-card img {
+  display: block;
+  width: 160px;
+  height: 80px;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+.role-name { font-family: var(--font-pixel); font-size: 19px; font-weight: 700; color: #fff6e3; line-height: 1.1; }
+.role-use { font-size: 14px; font-weight: 400; color: var(--muted); line-height: 1.38; }
+
+/* ---------- 9-slice lab ---------- */
+.lab { margin-top: 28px; }
+.lab-grid {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 22px;
+  align-items: stretch;
+  margin-top: 8px;
+}
+.controls { display: flex; flex-direction: column; gap: 13px; }
+.control { display: flex; flex-direction: column; gap: 4px; }
+.control label, .control .label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #c9d8f2;
+}
+.control output { color: var(--gold); font-weight: 700; font-size: 14px; }
+.control select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  padding: 8px 10px;
+  color: var(--cream);
+  background: #120e28;
+  border: 2px solid #3c2f6b;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.control select:focus-visible, .control input:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.control input[type="range"] {
+  width: 100%;
+  margin: 4px 0 0;
+  accent-color: #ffd166;
+  cursor: pointer;
+}
+.readout {
+  margin-top: 2px;
+  padding: 8px 10px;
+  color: #c4d5f2;
+  background: #120e28;
+  border: 2px solid #32285e;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.readout b { color: var(--gold); font-weight: 700; font-size: 14.5px; }
+.stage {
+  min-height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+  background-color: #0f0c24;
+  background-image:
+    linear-gradient(45deg, #1a1536 25%, transparent 25%),
+    linear-gradient(-45deg, #1a1536 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1a1536 75%),
+    linear-gradient(-45deg, transparent 75%, #1a1536 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+  border: 2px solid #32285e;
+  box-shadow: inset 0 0 0 1px #0c091c;
+  border-radius: 3px;
+}
+#labBtn {
+  --w: 160;
+  --h: 44;
+  --s: 3;
+  width: calc(var(--w) * var(--s) * 1px);
+  height: calc(var(--h) * var(--s) * 1px);
+  min-width: 0;
+  padding: 0;
+  border-image-source: url("cells/button_cranberry_normal.png");
+  cursor: default;
+  flex: 0 0 auto;
+}
+.lab-note { color: #8fa8d6; font-size: 13.5px; line-height: 1.45; margin: 0; }
+
+/* ---------- icons panel ---------- */
+.icons-panel { margin-top: 28px; }
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 18px 8px;
+  margin-top: 12px;
+}
+.icon-cell { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
+.icon-cell .px-icon { --s: 3; }
+.icon-name { margin-top: 2px; color: #e7eefb; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.icon-key { color: #8297c5; font-size: 12px; font-weight: 500; line-height: 1.15; font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+
+/* ---------- footer ---------- */
+.page-foot {
+  margin-top: 30px;
+  padding-top: 16px;
+  border-top: 2px solid #2b214f;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  color: #7f94bf;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.page-foot b { color: #c9d8f2; font-weight: 600; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1080px) {
+  .icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 940px) {
+  .layout { grid-template-columns: 1fr; }
+  .stack { gap: 28px; }
+}
+@media (max-width: 760px) {
+  .lab-grid { grid-template-columns: 1fr; }
+  .stage { min-height: 200px; justify-content: flex-start; }
+  .panel { padding: 24px 20px; }
+}
+@media (max-width: 700px) {
+  .icon-row .px-icon { --s: 2; }
+  .icon-cell .px-icon { --s: 2; }
+  .icon-grid { gap: 16px 6px; }
+}
+@media (max-width: 560px) {
+  .wrap { width: min(100% - 24px, 1180px); padding-top: 26px; }
+  .roles-grid { grid-template-columns: 1fr; }
+  .lead { font-size: 16.5px; }
+  .menu .px-btn { --s: 2; }
+  .icon-row { gap: 0; }
+  .panel { padding: 24px 16px 20px; }
+  .icon-grid { gap: 16px 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">YULETIDE UI  ·  PIXEL BUTTON ATLAS</div>
+    <h1>Новогодние кнопки <span>для твоей игры</span></h1>
+    <p class="lead">Один набор для большей части игрового UI: 8 цветовых ролей, 4 состояния и 16 иконок. Эмаль, металлическая окантовка, снежные шапки на углах и 9-slice, который тянется без потери углов.</p>
+    <div class="badges">
+      <span class="badge gold">640×320 native</span>
+      <span class="badge">96 спрайтов</span>
+      <span class="badge">8 ролей × 4 состояния</span>
+      <span class="badge">16 иконок × 4 состояния</span>
+      <span class="badge">nearest-neighbor</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="layout">
+      <article class="panel demo-panel">
+        <div class="panel-top">
+          <span class="kicker">Живой пример</span>
+          <span class="hint">наведи и нажми</span>
+        </div>
+        <div class="menu">
+          <div class="menu-title">Снежная ночь</div>
+          <div class="menu-sub">новогоднее приключение</div>
+          <button type="button" class="px-btn live" data-role="cranberry" data-state="normal"><span class="lbl">Играть</span></button>
+          <button type="button" class="px-btn live" data-role="pine" data-state="normal"><span class="lbl">Продолжить</span></button>
+          <button type="button" class="px-btn live" data-role="snowdrift" data-state="normal"><span class="lbl">Настройки</span></button>
+          <div class="icon-row" aria-label="Иконки меню">
+            <button type="button" class="px-icon live" data-icon="sound_on" aria-label="Звук"><img src="cells/icon_sound_on_normal.png" width="120" height="120" alt="" draggable="false"></button>
+            <button type="button" class="px-icon live" data-icon="music" aria-label="Музыка"><img src="cells/icon_music_normal.png" width="120" height="120" alt="" draggable="false"></button>
+            <button type="button" class="px-icon live" data-icon="gift" aria-label="Подарки"><img src="cells/icon_gift_normal.png" width="120" height="120" alt="" draggable="false"></button>
+            <button type="button" class="px-icon live" data-icon="lock" aria-label="Закрыто"><img src="cells/icon_lock_normal.png" width="120" height="120" alt="" draggable="false"></button>
+          </div>
+        </div>
+        <p class="demo-foot">Кнопки и иконки меняют кадр на hover и pressed. Состояние disabled — палитра Frost.</p>
+      </article>
+
+      <article class="panel">
+        <div class="panel-top">
+          <span class="kicker">8 ролей</span>
+          <span class="hint">normal · 1×</span>
+        </div>
+        <div class="roles-grid">
+<div class="role-card">
+  <img src="cells/button_cranberry_normal.png" width="160" height="80" alt="Кнопка «Клюква», обычное состояние" draggable="false">
+  <div class="role-name">Клюква</div>
+  <div class="role-use">Главное действие: «Играть», «Начать», подтвердить</div>
+</div>
+<div class="role-card">
+  <img src="cells/button_pine_normal.png" width="160" height="80" alt="Кнопка «Хвоя», обычное состояние" draggable="false">
+  <div class="role-name">Хвоя</div>
+  <div class="role-use">Второстепенное действие и позитивный ответ</div>
+</div>
+<div class="role-card">
+  <img src="cells/button_ice_normal.png" width="160" height="80" alt="Кнопка «Лёд», обычное состояние" draggable="false">
+  <div class="role-name">Лёд</div>
+  <div class="role-use">Информация, альтернатива, холодный акцент</div>
+</div>
+<div class="role-card">
+  <img src="cells/button_gilded_normal.png" width="160" height="80" alt="Кнопка «Золото», обычное состояние" draggable="false">
+  <div class="role-name">Золото</div>
+  <div class="role-use">Награды, магазин, премиум, события</div>
+</div>
+<div class="role-card">
+  <img src="cells/button_snowdrift_normal.png" width="160" height="80" alt="Кнопка «Снег», обычное состояние" draggable="false">
+  <div class="role-name">Снег</div>
+  <div class="role-use">Нейтральное: «Назад», «Отмена», навигация</div>
+</div>
+<div class="role-card">
+  <img src="cells/button_ember_normal.png" width="160" height="80" alt="Кнопка «Угли», обычное состояние" draggable="false">
+  <div class="role-name">Угли</div>
+  <div class="role-use">Опасное действие: выход, удаление, сброс</div>
+</div>
+<div class="role-card">
+  <img src="cells/button_sugarplum_normal.png" width="160" height="80" alt="Кнопка «Слива», обычное состояние" draggable="false">
+  <div class="role-name">Слива</div>
+  <div class="role-use">Сезонное и особенное: бонусы, магия, ивент</div>
+</div>
+<div class="role-card">
+  <img src="cells/button_night_normal.png" width="160" height="80" alt="Кнопка «Ночь», обычное состояние" draggable="false">
+  <div class="role-name">Ночь</div>
+  <div class="role-use">Третичное и тёмный UI; в паре с иконками</div>
+</div>
+        </div>
+      </article>
+    </div>
+
+    <section class="panel lab" aria-labelledby="labTitle">
+      <div class="panel-top">
+        <span class="kicker" id="labTitle">9-slice лаборатория</span>
+        <span class="hint">углы 1:1 · центр тянется</span>
+      </div>
+      <div class="lab-grid">
+        <div class="controls">
+          <div class="control">
+            <label for="labRole">Роль</label>
+            <select id="labRole">
+<option value="cranberry">Клюква</option>
+<option value="pine">Хвоя</option>
+<option value="ice">Лёд</option>
+<option value="gilded">Золото</option>
+<option value="snowdrift">Снег</option>
+<option value="ember">Угли</option>
+<option value="sugarplum">Слива</option>
+<option value="night">Ночь</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="labState">Состояние</label>
+            <select id="labState">
+              <option value="normal">normal</option>
+              <option value="hover">hover</option>
+              <option value="pressed">pressed</option>
+              <option value="disabled">disabled</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="label-row"><label for="labW">Ширина</label><output id="outW" for="labW">160</output></div>
+            <input id="labW" type="range" min="88" max="200" step="2" value="160">
+          </div>
+          <div class="control">
+            <div class="label-row"><label for="labH">Высота</label><output id="outH" for="labH">44</output></div>
+            <input id="labH" type="range" min="40" max="56" step="2" value="44">
+          </div>
+          <div class="control">
+            <div class="label-row"><label for="labS">Масштаб</label><output id="outS" for="labS">×3</output></div>
+            <input id="labS" type="range" min="2" max="4" step="1" value="3">
+          </div>
+          <div class="readout"><b id="labDims">160×44 native</b><br><span id="labPx">×3 = 480×132 px</span></div>
+          <p class="lab-note">Меняй ширину, высоту и масштаб: снег, углы и окантовка остаются 1:1. В pressed подпись опускается на 1 native-пиксель.</p>
+        </div>
+        <div class="stage" id="labStage" aria-live="polite">
+          <button type="button" class="px-btn" id="labBtn" data-role="cranberry" data-state="normal"><span class="lbl">Играть</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel icons-panel" aria-labelledby="iconsTitle">
+      <div class="panel-top">
+        <span class="kicker" id="iconsTitle">16 иконок · 32×32</span>
+        <span class="hint">наведи и нажми · 4 состояния</span>
+      </div>
+      <div class="icon-grid">
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="play" aria-label="Играть">
+    <img src="cells/icon_play_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Играть</div>
+  <div class="icon-key">play</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="pause" aria-label="Пауза">
+    <img src="cells/icon_pause_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Пауза</div>
+  <div class="icon-key">pause</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="back" aria-label="Назад">
+    <img src="cells/icon_back_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Назад</div>
+  <div class="icon-key">back</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="close" aria-label="Закрыть">
+    <img src="cells/icon_close_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Закрыть</div>
+  <div class="icon-key">close</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="settings" aria-label="Настройки">
+    <img src="cells/icon_settings_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Настройки</div>
+  <div class="icon-key">settings</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="home" aria-label="Домой">
+    <img src="cells/icon_home_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Домой</div>
+  <div class="icon-key">home</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="sound_on" aria-label="Звук вкл.">
+    <img src="cells/icon_sound_on_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Звук вкл.</div>
+  <div class="icon-key">sound_on</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="sound_off" aria-label="Звук выкл.">
+    <img src="cells/icon_sound_off_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Звук выкл.</div>
+  <div class="icon-key">sound_off</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="music" aria-label="Музыка">
+    <img src="cells/icon_music_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Музыка</div>
+  <div class="icon-key">music</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="info" aria-label="Инфо">
+    <img src="cells/icon_info_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Инфо</div>
+  <div class="icon-key">info</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="check" aria-label="Подтвердить">
+    <img src="cells/icon_check_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Подтвердить</div>
+  <div class="icon-key">check</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="plus" aria-label="Плюс">
+    <img src="cells/icon_plus_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Плюс</div>
+  <div class="icon-key">plus</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="minus" aria-label="Минус">
+    <img src="cells/icon_minus_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Минус</div>
+  <div class="icon-key">minus</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="gift" aria-label="Подарок">
+    <img src="cells/icon_gift_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Подарок</div>
+  <div class="icon-key">gift</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="star" aria-label="Звезда">
+    <img src="cells/icon_star_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Звезда</div>
+  <div class="icon-key">star</div>
+</div>
+<div class="icon-cell">
+  <button type="button" class="px-icon live" data-icon="lock" aria-label="Замок">
+    <img src="cells/icon_lock_normal.png" width="120" height="120" alt="" draggable="false">
+  </button>
+  <div class="icon-name">Замок</div>
+  <div class="icon-key">lock</div>
+</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">
+    <span><b>Yuletide UI v1.0</b> · native 1×, целочисленный масштаб · CSS border-image 9-slice · шрифт Pixelify Sans (OFL 1.1)</span>
+    <span><b>new_year_ui_atlas.png</b> · @4x.png · .json · cells/</span>
+  </footer>
+</div>
+
+<script>
+const ATLAS = {"roles": {"cranberry": {"titleRu": "Клюква", "label": "Играть", "text": {"normal": {"color": "#fff6e3", "shadow": "#4a1026"}, "hover": {"color": "#fffaf2", "shadow": "#4a1026"}, "pressed": {"color": "#ffe9d6", "shadow": "#4a1026"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_cranberry_normal.png", "hover": "cells/button_cranberry_hover.png", "pressed": "cells/button_cranberry_pressed.png", "disabled": "cells/button_cranberry_disabled.png"}}, "pine": {"titleRu": "Хвоя", "label": "Далее", "text": {"normal": {"color": "#fff6e3", "shadow": "#08291f"}, "hover": {"color": "#fffaf2", "shadow": "#08291f"}, "pressed": {"color": "#ffeede", "shadow": "#08291f"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_pine_normal.png", "hover": "cells/button_pine_hover.png", "pressed": "cells/button_pine_pressed.png", "disabled": "cells/button_pine_disabled.png"}}, "ice": {"titleRu": "Лёд", "label": "Инфо", "text": {"normal": {"color": "#fffaf0", "shadow": "#0c2749"}, "hover": {"color": "#ffffff", "shadow": "#0c2749"}, "pressed": {"color": "#eff8ff", "shadow": "#0c2749"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_ice_normal.png", "hover": "cells/button_ice_hover.png", "pressed": "cells/button_ice_pressed.png", "disabled": "cells/button_ice_disabled.png"}}, "gilded": {"titleRu": "Золото", "label": "Купить", "text": {"normal": {"color": "#2a1535", "shadow": "#ffec9e"}, "hover": {"color": "#1c0d26", "shadow": "#ffec9e"}, "pressed": {"color": "#1c0d26", "shadow": "#ffec9e"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_gilded_normal.png", "hover": "cells/button_gilded_hover.png", "pressed": "cells/button_gilded_pressed.png", "disabled": "cells/button_gilded_disabled.png"}}, "snowdrift": {"titleRu": "Снег", "label": "Назад", "text": {"normal": {"color": "#1b2442", "shadow": "#9bb2d2"}, "hover": {"color": "#111830", "shadow": "#b3c8e4"}, "pressed": {"color": "#1b2442", "shadow": "#7f97b9"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_snowdrift_normal.png", "hover": "cells/button_snowdrift_hover.png", "pressed": "cells/button_snowdrift_pressed.png", "disabled": "cells/button_snowdrift_disabled.png"}}, "ember": {"titleRu": "Угли", "label": "Выйти", "text": {"normal": {"color": "#ffeedf", "shadow": "#1c0712"}, "hover": {"color": "#ffffff", "shadow": "#1c0712"}, "pressed": {"color": "#ffe3d0", "shadow": "#1c0712"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_ember_normal.png", "hover": "cells/button_ember_hover.png", "pressed": "cells/button_ember_pressed.png", "disabled": "cells/button_ember_disabled.png"}}, "sugarplum": {"titleRu": "Слива", "label": "Бонус", "text": {"normal": {"color": "#fff5fb", "shadow": "#2c0f46"}, "hover": {"color": "#ffffff", "shadow": "#2c0f46"}, "pressed": {"color": "#ffe7f8", "shadow": "#2c0f46"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_sugarplum_normal.png", "hover": "cells/button_sugarplum_hover.png", "pressed": "cells/button_sugarplum_pressed.png", "disabled": "cells/button_sugarplum_disabled.png"}}, "night": {"titleRu": "Ночь", "label": "Меню", "text": {"normal": {"color": "#fff4dc", "shadow": "#0a081a"}, "hover": {"color": "#ffffff", "shadow": "#0a081a"}, "pressed": {"color": "#ffebd0", "shadow": "#0a081a"}, "disabled": {"color": "#dfe2ee", "shadow": "#282b3c"}}, "images": {"normal": "cells/button_night_normal.png", "hover": "cells/button_night_hover.png", "pressed": "cells/button_night_pressed.png", "disabled": "cells/button_night_disabled.png"}}}, "icons": {"play": {"images": {"normal": "cells/icon_play_normal.png", "hover": "cells/icon_play_hover.png", "pressed": "cells/icon_play_pressed.png", "disabled": "cells/icon_play_disabled.png"}}, "pause": {"images": {"normal": "cells/icon_pause_normal.png", "hover": "cells/icon_pause_hover.png", "pressed": "cells/icon_pause_pressed.png", "disabled": "cells/icon_pause_disabled.png"}}, "back": {"images": {"normal": "cells/icon_back_normal.png", "hover": "cells/icon_back_hover.png", "pressed": "cells/icon_back_pressed.png", "disabled": "cells/icon_back_disabled.png"}}, "close": {"images": {"normal": "cells/icon_close_normal.png", "hover": "cells/icon_close_hover.png", "pressed": "cells/icon_close_pressed.png", "disabled": "cells/icon_close_disabled.png"}}, "settings": {"images": {"normal": "cells/icon_settings_normal.png", "hover": "cells/icon_settings_hover.png", "pressed": "cells/icon_settings_pressed.png", "disabled": "cells/icon_settings_disabled.png"}}, "home": {"images": {"normal": "cells/icon_home_normal.png", "hover": "cells/icon_home_hover.png", "pressed": "cells/icon_home_pressed.png", "disabled": "cells/icon_home_disabled.png"}}, "sound_on": {"images": {"normal": "cells/icon_sound_on_normal.png", "hover": "cells/icon_sound_on_hover.png", "pressed": "cells/icon_sound_on_pressed.png", "disabled": "cells/icon_sound_on_disabled.png"}}, "sound_off": {"images": {"normal": "cells/icon_sound_off_normal.png", "hover": "cells/icon_sound_off_hover.png", "pressed": "cells/icon_sound_off_pressed.png", "disabled": "cells/icon_sound_off_disabled.png"}}, "music": {"images": {"normal": "cells/icon_music_normal.png", "hover": "cells/icon_music_hover.png", "pressed": "cells/icon_music_pressed.png", "disabled": "cells/icon_music_disabled.png"}}, "info": {"images": {"normal": "cells/icon_info_normal.png", "hover": "cells/icon_info_hover.png", "pressed": "cells/icon_info_pressed.png", "disabled": "cells/icon_info_disabled.png"}}, "check": {"images": {"normal": "cells/icon_check_normal.png", "hover": "cells/icon_check_hover.png", "pressed": "cells/icon_check_pressed.png", "disabled": "cells/icon_check_disabled.png"}}, "plus": {"images": {"normal": "cells/icon_plus_normal.png", "hover": "cells/icon_plus_hover.png", "pressed": "cells/icon_plus_pressed.png", "disabled": "cells/icon_plus_disabled.png"}}, "minus": {"images": {"normal": "cells/icon_minus_normal.png", "hover": "cells/icon_minus_hover.png", "pressed": "cells/icon_minus_pressed.png", "disabled": "cells/icon_minus_disabled.png"}}, "gift": {"images": {"normal": "cells/icon_gift_normal.png", "hover": "cells/icon_gift_hover.png", "pressed": "cells/icon_gift_pressed.png", "disabled": "cells/icon_gift_disabled.png"}}, "star": {"images": {"normal": "cells/icon_star_normal.png", "hover": "cells/icon_star_hover.png", "pressed": "cells/icon_star_pressed.png", "disabled": "cells/icon_star_disabled.png"}}, "lock": {"images": {"normal": "cells/icon_lock_normal.png", "hover": "cells/icon_lock_hover.png", "pressed": "cells/icon_lock_pressed.png", "disabled": "cells/icon_lock_disabled.png"}}}};
+
+function paintButton(el, roleKey, state) {
+  const role = ATLAS.roles[roleKey];
+  const text = role.text[state];
+  el.dataset.role = roleKey;
+  el.dataset.state = state;
+  el.style.borderImageSource = 'url("' + role.images[state] + '")';
+  el.style.setProperty('--tc', text.color);
+  el.style.setProperty('--ts', text.shadow);
+}
+
+function paintIcon(el, state) {
+  const icon = ATLAS.icons[el.dataset.icon];
+  const img = el.querySelector('img');
+  img.src = icon.images[state];
+  el.dataset.state = state;
+}
+
+function bindPressable(el, paint) {
+  let down = false;
+  const getState = () => el.dataset.state;
+  el.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch') return;
+    if (!down) paint('hover');
+  });
+  el.addEventListener('pointerleave', () => {
+    down = false;
+    paint('normal');
+  });
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    down = true;
+    paint('pressed');
+  });
+  const release = (e) => {
+    if (!down) return;
+    down = false;
+    const over = e && e.pointerType === 'touch' ? false : el.matches(':hover');
+    paint(over ? 'hover' : 'normal');
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  el.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (!e.repeat) { down = true; paint('pressed'); }
+    }
+  });
+  el.addEventListener('keyup', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      down = false;
+      paint(el.matches(':hover') ? 'hover' : 'normal');
+    }
+  });
+  el.addEventListener('blur', () => { down = false; paint('normal'); });
+  paint('normal');
+}
+
+document.querySelectorAll('.px-btn.live').forEach((btn) => {
+  bindPressable(btn, (state) => paintButton(btn, btn.dataset.role, state));
+});
+
+document.querySelectorAll('.px-icon.live').forEach((btn) => {
+  bindPressable(btn, (state) => paintIcon(btn, state));
+});
+
+/* ---- 9-slice lab ---- */
+const lab = {
+  btn: document.getElementById('labBtn'),
+  role: document.getElementById('labRole'),
+  state: document.getElementById('labState'),
+  w: document.getElementById('labW'),
+  h: document.getElementById('labH'),
+  s: document.getElementById('labS'),
+  outW: document.getElementById('outW'),
+  outH: document.getElementById('outH'),
+  outS: document.getElementById('outS'),
+  dims: document.getElementById('labDims'),
+  px: document.getElementById('labPx'),
+};
+
+function applyLab() {
+  const roleKey = lab.role.value;
+  const state = lab.state.value;
+  const w = Number(lab.w.value);
+  const h = Number(lab.h.value);
+  const s = Number(lab.s.value);
+  const role = ATLAS.roles[roleKey];
+  lab.btn.style.setProperty('--w', w);
+  lab.btn.style.setProperty('--h', h);
+  lab.btn.style.setProperty('--s', s);
+  paintButton(lab.btn, roleKey, state);
+  lab.btn.querySelector('.lbl').textContent = role.label;
+  lab.outW.textContent = w;
+  lab.outH.textContent = h;
+  lab.outS.textContent = '×' + s;
+  lab.dims.textContent = w + '×' + h + ' native';
+  lab.px.textContent = '×' + s + ' = ' + (w * s) + '×' + (h * s) + ' px';
+}
+[lab.role, lab.state, lab.w, lab.h, lab.s].forEach((el) => {
+  el.addEventListener('input', applyLab);
+  el.addEventListener('change', applyLab);
+});
+applyLab();
+</script>
+</body>
+</html>

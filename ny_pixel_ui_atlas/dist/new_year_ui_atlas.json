@@ -1,0 +1,4393 @@
+{
+  "meta": {
+    "name": "Yuletide UI — New Year Pixel Button Atlas",
+    "version": "1.0.0",
+    "image": "new_year_ui_atlas.png",
+    "image4x": "new_year_ui_atlas@4x.png",
+    "size": {
+      "w": 640,
+      "h": 320
+    },
+    "nativeScale": 1,
+    "recommendedIntegerScales": [
+      2,
+      3,
+      4
+    ],
+    "format": "RGBA8888",
+    "filtering": "nearest",
+    "style": "Yuletide enamel: ink outline, metal trim ring, dark inner seam, banded enamel fill, snow caps on top corners, hover twinkles.",
+    "states": [
+      "normal",
+      "hover",
+      "pressed",
+      "disabled"
+    ],
+    "counts": {
+      "frames": 96,
+      "textButtons": 32,
+      "iconButtons": 64,
+      "roles": 8,
+      "icons": 16
+    },
+    "textButton": {
+      "cell": {
+        "w": 80,
+        "h": 40
+      },
+      "body": {
+        "w": 72,
+        "h": 32
+      },
+      "bodyInset": 4,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "nineSliceMode": "stretch centre, keep corners 1:1",
+      "recommendedMinFrame": {
+        "w": 64,
+        "h": 40
+      },
+      "contentPadding": {
+        "left": 14,
+        "top": 12,
+        "right": 14,
+        "bottom": 12
+      },
+      "contentSizeAtNative": {
+        "w": 52,
+        "h": 16
+      },
+      "labelShiftPressed": {
+        "x": 0,
+        "y": 1
+      },
+      "labelFontNativePx": 12,
+      "note": "Scale border-image/9-slice margins by the same factor as the frame. Stretch only the centre slice. Place the label in the padded content box and shift it down by 1 native pixel when state is pressed."
+    },
+    "iconButton": {
+      "cell": {
+        "w": 40,
+        "h": 40
+      },
+      "body": {
+        "w": 32,
+        "h": 32
+      },
+      "bodyInset": 4,
+      "nineSlice": null,
+      "iconCanvas": {
+        "w": 16,
+        "h": 16
+      },
+      "iconOffsetInCell": {
+        "x": 12,
+        "y": 12
+      },
+      "contentOffsetPressed": {
+        "x": 0,
+        "y": 1
+      },
+      "note": "Do not 9-slice icons. Draw the square cell at an integer scale. Baked glyph shifts down 1 native pixel in pressed state."
+    },
+    "sheetLayout": {
+      "textBlock": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 320,
+        "cell": {
+          "w": 80,
+          "h": 40
+        },
+        "columns": [
+          "normal",
+          "hover",
+          "pressed",
+          "disabled"
+        ],
+        "rows": [
+          "cranberry",
+          "pine",
+          "ice",
+          "gilded",
+          "snowdrift",
+          "ember",
+          "sugarplum",
+          "night"
+        ]
+      },
+      "iconBlock": {
+        "x": 320,
+        "y": 0,
+        "w": 320,
+        "h": 320,
+        "cell": {
+          "w": 40,
+          "h": 40
+        },
+        "columnsPerIcon": 4,
+        "pairsPerRow": 2,
+        "stateOrder": [
+          "normal",
+          "hover",
+          "pressed",
+          "disabled"
+        ],
+        "pairs": [
+          [
+            "play",
+            "pause"
+          ],
+          [
+            "back",
+            "close"
+          ],
+          [
+            "settings",
+            "home"
+          ],
+          [
+            "sound_on",
+            "sound_off"
+          ],
+          [
+            "music",
+            "info"
+          ],
+          [
+            "check",
+            "plus"
+          ],
+          [
+            "minus",
+            "gift"
+          ],
+          [
+            "star",
+            "lock"
+          ]
+        ]
+      }
+    },
+    "shared": {
+      "ink": "#150e24",
+      "snow": {
+        "hi": "#fffdf8",
+        "mid": "#e4f3ff",
+        "sh": "#9cc4ea"
+      },
+      "snowDisabled": {
+        "hi": "#f0f3fa",
+        "mid": "#d4daea",
+        "sh": "#98a1bb"
+      },
+      "sparkle": {
+        "core": "#fffbe2",
+        "arm": "#ffd76a"
+      },
+      "frostDisabled": {
+        "trim_top": "#c2c6d6",
+        "trim_bottom": "#666b82",
+        "inner": "#3b3f54",
+        "spec": "#858aa2",
+        "hi": "#70758c",
+        "main": "#565b70",
+        "lo": "#484c61",
+        "deep": "#3b3f52",
+        "text": "#dfe2ee",
+        "text_hover": "#eef0f8",
+        "text_pressed": "#d5d8e6",
+        "text_shadow": "#282b3c"
+      },
+      "iconButtonBase": "night",
+      "glyphDisabled": {
+        "main": "#c9cdde",
+        "highlight": "#e6e8f2"
+      },
+      "iconAccents": {
+        "normal": "#ff7f6e",
+        "hover": "#ff9a88",
+        "pressed": "#ea6f5f",
+        "disabled": "#b4b9cb"
+      }
+    }
+  },
+  "roles": [
+    {
+      "key": "cranberry",
+      "title": "Cranberry",
+      "titleRu": "Клюква",
+      "use": "Primary CTA: Play, Start, Confirm",
+      "useRu": "Главное действие: «Играть», «Начать», подтверждение",
+      "text": {
+        "normal": {
+          "color": "#fff6e3",
+          "shadow": "#4a1026"
+        },
+        "hover": {
+          "color": "#fffaf2",
+          "shadow": "#4a1026"
+        },
+        "pressed": {
+          "color": "#ffe9d6",
+          "shadow": "#4a1026"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#ffe48c",
+          "trim_bottom": "#a86626",
+          "inner": "#4d142b",
+          "spec": "#ff8d84",
+          "hi": "#f1595f",
+          "main": "#c92c43",
+          "lo": "#9c1d37",
+          "deep": "#71142e"
+        },
+        "hover": {
+          "trim_top": "#fff3b5",
+          "trim_bottom": "#cf8a36",
+          "inner": "#571731",
+          "spec": "#ffb3a6",
+          "hi": "#ff8178",
+          "main": "#d03349",
+          "lo": "#ad2541",
+          "deep": "#821935"
+        },
+        "pressed": {
+          "trim_top": "#b1722d",
+          "trim_bottom": "#ffe48c",
+          "inner": "#4d142b",
+          "p1": "#5f1028",
+          "p2": "#7f1732",
+          "p_main": "#991c38",
+          "p_lip": "#bb2b45",
+          "p_lip_hi": "#d84255"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    },
+    {
+      "key": "pine",
+      "title": "Pine",
+      "titleRu": "Хвоя",
+      "use": "Secondary / confirm / positive action",
+      "useRu": "Второстепенное действие, «Продолжить», позитивный ответ",
+      "text": {
+        "normal": {
+          "color": "#fff6e3",
+          "shadow": "#08291f"
+        },
+        "hover": {
+          "color": "#fffaf2",
+          "shadow": "#08291f"
+        },
+        "pressed": {
+          "color": "#ffeede",
+          "shadow": "#08291f"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#f9e08d",
+          "trim_bottom": "#966a2d",
+          "inner": "#0d3528",
+          "spec": "#6fe3a6",
+          "hi": "#3fbd7e",
+          "main": "#18774d",
+          "lo": "#10593f",
+          "deep": "#0b422f"
+        },
+        "hover": {
+          "trim_top": "#fff1b0",
+          "trim_bottom": "#b9853a",
+          "inner": "#124031",
+          "spec": "#95f2c0",
+          "hi": "#5ad198",
+          "main": "#1b7c51",
+          "lo": "#146348",
+          "deep": "#0e4b36"
+        },
+        "pressed": {
+          "trim_top": "#a7722f",
+          "trim_bottom": "#f9e08d",
+          "inner": "#0d3528",
+          "p1": "#082b20",
+          "p2": "#0c382a",
+          "p_main": "#10543c",
+          "p_lip": "#176a49",
+          "p_lip_hi": "#22875c"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    },
+    {
+      "key": "ice",
+      "title": "Ice",
+      "titleRu": "Лёд",
+      "use": "Info / alternative / cool accent",
+      "useRu": "Информация, альтернатива, холодный акцент",
+      "text": {
+        "normal": {
+          "color": "#fffaf0",
+          "shadow": "#0c2749"
+        },
+        "hover": {
+          "color": "#ffffff",
+          "shadow": "#0c2749"
+        },
+        "pressed": {
+          "color": "#eff8ff",
+          "shadow": "#0c2749"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#f6fcff",
+          "trim_bottom": "#5f8fbf",
+          "inner": "#102b52",
+          "spec": "#9fe7ff",
+          "hi": "#63c5f3",
+          "main": "#2170bb",
+          "lo": "#175696",
+          "deep": "#113f74"
+        },
+        "hover": {
+          "trim_top": "#ffffff",
+          "trim_bottom": "#82b4e0",
+          "inner": "#14335f",
+          "spec": "#c4f2ff",
+          "hi": "#83d6fa",
+          "main": "#2475c0",
+          "lo": "#1b66aa",
+          "deep": "#154a86"
+        },
+        "pressed": {
+          "trim_top": "#6d9dcb",
+          "trim_bottom": "#f6fcff",
+          "inner": "#102b52",
+          "p1": "#0d2b4f",
+          "p2": "#123a66",
+          "p_main": "#175696",
+          "p_lip": "#1f69ad",
+          "p_lip_hi": "#2c86cf"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    },
+    {
+      "key": "gilded",
+      "title": "Gilded",
+      "titleRu": "Золото",
+      "use": "Rewards / shop / premium / event",
+      "useRu": "Награды, магазин, премиум, события",
+      "text": {
+        "normal": {
+          "color": "#2a1535",
+          "shadow": "#ffec9e"
+        },
+        "hover": {
+          "color": "#1c0d26",
+          "shadow": "#ffec9e"
+        },
+        "pressed": {
+          "color": "#1c0d26",
+          "shadow": "#ffec9e"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#fff7d6",
+          "trim_bottom": "#b98532",
+          "inner": "#6a3c15",
+          "spec": "#fff2a8",
+          "hi": "#ffdc6a",
+          "main": "#ecb23a",
+          "lo": "#bd7c20",
+          "deep": "#8a5618"
+        },
+        "hover": {
+          "trim_top": "#fffdf0",
+          "trim_bottom": "#d6a24a",
+          "inner": "#7a471a",
+          "spec": "#fffbd0",
+          "hi": "#ffe98a",
+          "main": "#f4bf46",
+          "lo": "#c98827",
+          "deep": "#99601c"
+        },
+        "pressed": {
+          "trim_top": "#b07a2d",
+          "trim_bottom": "#fff7d6",
+          "inner": "#6a3c15",
+          "p1": "#54300f",
+          "p2": "#6f4016",
+          "p_main": "#b4781f",
+          "p_lip": "#cf9028",
+          "p_lip_hi": "#e7ad3c"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    },
+    {
+      "key": "snowdrift",
+      "title": "Snowdrift",
+      "titleRu": "Снег",
+      "use": "Neutral / cancel / back / navigation",
+      "useRu": "Нейтральное действие: «Назад», «Отмена», навигация",
+      "text": {
+        "normal": {
+          "color": "#1b2442",
+          "shadow": "#9bb2d2"
+        },
+        "hover": {
+          "color": "#111830",
+          "shadow": "#b3c8e4"
+        },
+        "pressed": {
+          "color": "#1b2442",
+          "shadow": "#7f97b9"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#bcd2ef",
+          "trim_bottom": "#51658c",
+          "inner": "#2a3657",
+          "spec": "#ffffff",
+          "hi": "#f4f9ff",
+          "main": "#dbe7f6",
+          "lo": "#b2c4de",
+          "deep": "#8da3c4"
+        },
+        "hover": {
+          "trim_top": "#e1efff",
+          "trim_bottom": "#6f86b0",
+          "inner": "#31406a",
+          "spec": "#ffffff",
+          "hi": "#ffffff",
+          "main": "#e9f2fe",
+          "lo": "#c4d6ed",
+          "deep": "#9fb4d2"
+        },
+        "pressed": {
+          "trim_top": "#5d7198",
+          "trim_bottom": "#c9dcf3",
+          "inner": "#2a3657",
+          "p1": "#748cb0",
+          "p2": "#859dbd",
+          "p_main": "#a9bdd9",
+          "p_lip": "#c4d6ea",
+          "p_lip_hi": "#e0ecfa"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    },
+    {
+      "key": "ember",
+      "title": "Ember",
+      "titleRu": "Угли",
+      "use": "Danger / destructive / quit without saving",
+      "useRu": "Опасное действие: выход, удаление, сброс",
+      "text": {
+        "normal": {
+          "color": "#ffeedf",
+          "shadow": "#1c0712"
+        },
+        "hover": {
+          "color": "#ffffff",
+          "shadow": "#1c0712"
+        },
+        "pressed": {
+          "color": "#ffe3d0",
+          "shadow": "#1c0712"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#ffd08a",
+          "trim_bottom": "#8f3a1c",
+          "inner": "#250b1b",
+          "spec": "#b35572",
+          "hi": "#853652",
+          "main": "#5e233b",
+          "lo": "#42162b",
+          "deep": "#2c0d1d"
+        },
+        "hover": {
+          "trim_top": "#ffe0ad",
+          "trim_bottom": "#b54d23",
+          "inner": "#310d22",
+          "spec": "#cf6e88",
+          "hi": "#a04462",
+          "main": "#7a2d4a",
+          "lo": "#571c37",
+          "deep": "#3b1127"
+        },
+        "pressed": {
+          "trim_top": "#9e4420",
+          "trim_bottom": "#ffd08a",
+          "inner": "#250b1b",
+          "p1": "#1c0713",
+          "p2": "#2a0c1c",
+          "p_main": "#3f1429",
+          "p_lip": "#561d36",
+          "p_lip_hi": "#742c49"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    },
+    {
+      "key": "sugarplum",
+      "title": "Sugarplum",
+      "titleRu": "Слива",
+      "use": "Special / seasonal / magic / bonus",
+      "useRu": "Особое и сезонное: бонусы, магия, ивент",
+      "text": {
+        "normal": {
+          "color": "#fff5fb",
+          "shadow": "#2c0f46"
+        },
+        "hover": {
+          "color": "#ffffff",
+          "shadow": "#2c0f46"
+        },
+        "pressed": {
+          "color": "#ffe7f8",
+          "shadow": "#2c0f46"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#ffd6f5",
+          "trim_bottom": "#8d4a86",
+          "inner": "#2f124d",
+          "spec": "#e59cff",
+          "hi": "#c073f0",
+          "main": "#8a3ed2",
+          "lo": "#682bad",
+          "deep": "#4a1d83"
+        },
+        "hover": {
+          "trim_top": "#ffe7fa",
+          "trim_bottom": "#a862a0",
+          "inner": "#371659",
+          "spec": "#f2b8ff",
+          "hi": "#d18ff7",
+          "main": "#964bdf",
+          "lo": "#7634bc",
+          "deep": "#572393"
+        },
+        "pressed": {
+          "trim_top": "#985293",
+          "trim_bottom": "#ffd6f5",
+          "inner": "#2f124d",
+          "p1": "#270c3f",
+          "p2": "#37145c",
+          "p_main": "#5d279b",
+          "p_lip": "#7736b7",
+          "p_lip_hi": "#984de0"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    },
+    {
+      "key": "night",
+      "title": "Night",
+      "titleRu": "Ночь",
+      "use": "Tertiary / dark UI / quiet actions (matches icon buttons)",
+      "useRu": "Третичное действие, тёмный UI, тихие кнопки; в паре с иконками",
+      "text": {
+        "normal": {
+          "color": "#fff4dc",
+          "shadow": "#0a081a"
+        },
+        "hover": {
+          "color": "#ffffff",
+          "shadow": "#0a081a"
+        },
+        "pressed": {
+          "color": "#ffebd0",
+          "shadow": "#0a081a"
+        },
+        "disabled": {
+          "color": "#dfe2ee",
+          "shadow": "#282b3c"
+        }
+      },
+      "palette": {
+        "normal": {
+          "trim_top": "#cfe6ff",
+          "trim_bottom": "#3d5687",
+          "inner": "#0f0c24",
+          "spec": "#6f6bbd",
+          "hi": "#4d4a97",
+          "main": "#2f2b60",
+          "lo": "#211d48",
+          "deep": "#161334"
+        },
+        "hover": {
+          "trim_top": "#eef8ff",
+          "trim_bottom": "#5877ad",
+          "inner": "#151130",
+          "spec": "#8f8bdb",
+          "hi": "#6460b8",
+          "main": "#3d3878",
+          "lo": "#2a2559",
+          "deep": "#1c1840"
+        },
+        "pressed": {
+          "trim_top": "#486494",
+          "trim_bottom": "#cfe6ff",
+          "inner": "#0f0c24",
+          "p1": "#0a0819",
+          "p2": "#12102b",
+          "p_main": "#211d48",
+          "p_lip": "#2d2860",
+          "p_lip_hi": "#423c80"
+        },
+        "disabled": {
+          "trim_top": "#c2c6d6",
+          "trim_bottom": "#666b82",
+          "inner": "#3b3f54",
+          "spec": "#858aa2",
+          "hi": "#70758c",
+          "main": "#565b70",
+          "lo": "#484c61",
+          "deep": "#3b3f52",
+          "text": "#dfe2ee",
+          "text_hover": "#eef0f8",
+          "text_pressed": "#d5d8e6",
+          "text_shadow": "#282b3c"
+        }
+      }
+    }
+  ],
+  "icons": [
+    {
+      "key": "play",
+      "title": "Play / Start",
+      "titleRu": "Играть",
+      "use": "Primary media / start action",
+      "useRu": "Запуск, старт",
+      "glyphColor": "gold",
+      "glyphPalette": {
+        "normal": [
+          "#ffd166",
+          "#fff4b8"
+        ],
+        "hover": [
+          "#ffde85",
+          "#fffbe0"
+        ],
+        "pressed": [
+          "#eab64e",
+          "#ffd978"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "pause",
+      "title": "Pause",
+      "titleRu": "Пауза",
+      "use": "Pause game or timer",
+      "useRu": "Пауза игры или таймера",
+      "glyphColor": "cream",
+      "glyphPalette": {
+        "normal": [
+          "#fff1d6",
+          "#fffdf5"
+        ],
+        "hover": [
+          "#fff8e8",
+          "#ffffff"
+        ],
+        "pressed": [
+          "#f2dfc0",
+          "#fff3dc"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "back",
+      "title": "Back / Previous",
+      "titleRu": "Назад",
+      "use": "Navigation",
+      "useRu": "Навигация назад",
+      "glyphColor": "cream",
+      "glyphPalette": {
+        "normal": [
+          "#fff1d6",
+          "#fffdf5"
+        ],
+        "hover": [
+          "#fff8e8",
+          "#ffffff"
+        ],
+        "pressed": [
+          "#f2dfc0",
+          "#fff3dc"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "close",
+      "title": "Close / Cancel",
+      "titleRu": "Закрыть",
+      "use": "Window close, dismiss",
+      "useRu": "Закрыть окно, отменить",
+      "glyphColor": "coral",
+      "glyphPalette": {
+        "normal": [
+          "#ff8a78",
+          "#ffd0c6"
+        ],
+        "hover": [
+          "#ffa392",
+          "#ffe3dc"
+        ],
+        "pressed": [
+          "#ed7564",
+          "#ffb3a6"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "settings",
+      "title": "Settings",
+      "titleRu": "Настройки",
+      "use": "Options, configuration",
+      "useRu": "Опции, конфигурация",
+      "glyphColor": "ice",
+      "glyphPalette": {
+        "normal": [
+          "#9fdcff",
+          "#e2f6ff"
+        ],
+        "hover": [
+          "#bce9ff",
+          "#f4fcff"
+        ],
+        "pressed": [
+          "#86c3e8",
+          "#c9edff"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "home",
+      "title": "Home / Menu",
+      "titleRu": "Домой",
+      "use": "Return to main menu",
+      "useRu": "Возврат в главное меню",
+      "glyphColor": "cream",
+      "glyphPalette": {
+        "normal": [
+          "#fff1d6",
+          "#fffdf5"
+        ],
+        "hover": [
+          "#fff8e8",
+          "#ffffff"
+        ],
+        "pressed": [
+          "#f2dfc0",
+          "#fff3dc"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "sound_on",
+      "title": "Sound On",
+      "titleRu": "Звук вкл.",
+      "use": "SFX enabled",
+      "useRu": "Звуковые эффекты включены",
+      "glyphColor": "mint",
+      "glyphPalette": {
+        "normal": [
+          "#8cebb8",
+          "#dcffec"
+        ],
+        "hover": [
+          "#a9f4cb",
+          "#effff6"
+        ],
+        "pressed": [
+          "#74d3a1",
+          "#c1f5d9"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "sound_off",
+      "title": "Sound Off",
+      "titleRu": "Звук выкл.",
+      "use": "SFX muted",
+      "useRu": "Звук выключен",
+      "glyphColor": "coral",
+      "glyphPalette": {
+        "normal": [
+          "#ff8a78",
+          "#ffd0c6"
+        ],
+        "hover": [
+          "#ffa392",
+          "#ffe3dc"
+        ],
+        "pressed": [
+          "#ed7564",
+          "#ffb3a6"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "music",
+      "title": "Music",
+      "titleRu": "Музыка",
+      "use": "Music toggle / track",
+      "useRu": "Переключатель музыки, трек",
+      "glyphColor": "pink",
+      "glyphPalette": {
+        "normal": [
+          "#f3b0ff",
+          "#ffe3ff"
+        ],
+        "hover": [
+          "#f9c8ff",
+          "#fff2ff"
+        ],
+        "pressed": [
+          "#d996e8",
+          "#f7ceff"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "info",
+      "title": "Info / Help",
+      "titleRu": "Инфо",
+      "use": "Tooltip, details, rules",
+      "useRu": "Подсказка, правила, детали",
+      "glyphColor": "ice",
+      "glyphPalette": {
+        "normal": [
+          "#9fdcff",
+          "#e2f6ff"
+        ],
+        "hover": [
+          "#bce9ff",
+          "#f4fcff"
+        ],
+        "pressed": [
+          "#86c3e8",
+          "#c9edff"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "check",
+      "title": "Confirm / Check",
+      "titleRu": "Подтвердить",
+      "use": "Accept, complete, done",
+      "useRu": "Принять, готово, выполнено",
+      "glyphColor": "mint",
+      "glyphPalette": {
+        "normal": [
+          "#8cebb8",
+          "#dcffec"
+        ],
+        "hover": [
+          "#a9f4cb",
+          "#effff6"
+        ],
+        "pressed": [
+          "#74d3a1",
+          "#c1f5d9"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "plus",
+      "title": "Plus / Add",
+      "titleRu": "Плюс",
+      "use": "Increment, add item",
+      "useRu": "Увеличить, добавить",
+      "glyphColor": "mint",
+      "glyphPalette": {
+        "normal": [
+          "#8cebb8",
+          "#dcffec"
+        ],
+        "hover": [
+          "#a9f4cb",
+          "#effff6"
+        ],
+        "pressed": [
+          "#74d3a1",
+          "#c1f5d9"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "minus",
+      "title": "Minus / Remove",
+      "titleRu": "Минус",
+      "use": "Decrement, remove item",
+      "useRu": "Уменьшить, убрать",
+      "glyphColor": "cream",
+      "glyphPalette": {
+        "normal": [
+          "#fff1d6",
+          "#fffdf5"
+        ],
+        "hover": [
+          "#fff8e8",
+          "#ffffff"
+        ],
+        "pressed": [
+          "#f2dfc0",
+          "#fff3dc"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "gift",
+      "title": "Gift / Rewards",
+      "titleRu": "Подарок",
+      "use": "Daily reward, presents, shop",
+      "useRu": "Награда, подарки, магазин",
+      "glyphColor": "gold",
+      "glyphPalette": {
+        "normal": [
+          "#ffd166",
+          "#fff4b8"
+        ],
+        "hover": [
+          "#ffde85",
+          "#fffbe0"
+        ],
+        "pressed": [
+          "#eab64e",
+          "#ffd978"
+        ]
+      },
+      "hasAccent": true
+    },
+    {
+      "key": "star",
+      "title": "Star / Favorite",
+      "titleRu": "Звезда",
+      "use": "Rating, favorites, achievements",
+      "useRu": "Рейтинг, избранное, достижения",
+      "glyphColor": "gold",
+      "glyphPalette": {
+        "normal": [
+          "#ffd166",
+          "#fff4b8"
+        ],
+        "hover": [
+          "#ffde85",
+          "#fffbe0"
+        ],
+        "pressed": [
+          "#eab64e",
+          "#ffd978"
+        ]
+      },
+      "hasAccent": false
+    },
+    {
+      "key": "lock",
+      "title": "Lock",
+      "titleRu": "Замок",
+      "use": "Locked content, premium gate",
+      "useRu": "Закрытый контент, премиум-доступ",
+      "glyphColor": "cream",
+      "glyphPalette": {
+        "normal": [
+          "#fff1d6",
+          "#fffdf5"
+        ],
+        "hover": [
+          "#fff8e8",
+          "#ffffff"
+        ],
+        "pressed": [
+          "#f2dfc0",
+          "#fff3dc"
+        ]
+      },
+      "hasAccent": false
+    }
+  ],
+  "frames": [
+    {
+      "name": "button_cranberry_normal",
+      "group": "text_button",
+      "role": "cranberry",
+      "state": "normal",
+      "x": 0,
+      "y": 0,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_cranberry_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_cranberry_hover",
+      "group": "text_button",
+      "role": "cranberry",
+      "state": "hover",
+      "x": 80,
+      "y": 0,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_cranberry_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_cranberry_pressed",
+      "group": "text_button",
+      "role": "cranberry",
+      "state": "pressed",
+      "x": 160,
+      "y": 0,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_cranberry_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_cranberry_disabled",
+      "group": "text_button",
+      "role": "cranberry",
+      "state": "disabled",
+      "x": 240,
+      "y": 0,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_cranberry_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_pine_normal",
+      "group": "text_button",
+      "role": "pine",
+      "state": "normal",
+      "x": 0,
+      "y": 40,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_pine_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_pine_hover",
+      "group": "text_button",
+      "role": "pine",
+      "state": "hover",
+      "x": 80,
+      "y": 40,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_pine_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_pine_pressed",
+      "group": "text_button",
+      "role": "pine",
+      "state": "pressed",
+      "x": 160,
+      "y": 40,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_pine_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_pine_disabled",
+      "group": "text_button",
+      "role": "pine",
+      "state": "disabled",
+      "x": 240,
+      "y": 40,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_pine_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ice_normal",
+      "group": "text_button",
+      "role": "ice",
+      "state": "normal",
+      "x": 0,
+      "y": 80,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_ice_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ice_hover",
+      "group": "text_button",
+      "role": "ice",
+      "state": "hover",
+      "x": 80,
+      "y": 80,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_ice_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ice_pressed",
+      "group": "text_button",
+      "role": "ice",
+      "state": "pressed",
+      "x": 160,
+      "y": 80,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_ice_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ice_disabled",
+      "group": "text_button",
+      "role": "ice",
+      "state": "disabled",
+      "x": 240,
+      "y": 80,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_ice_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_gilded_normal",
+      "group": "text_button",
+      "role": "gilded",
+      "state": "normal",
+      "x": 0,
+      "y": 120,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_gilded_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_gilded_hover",
+      "group": "text_button",
+      "role": "gilded",
+      "state": "hover",
+      "x": 80,
+      "y": 120,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_gilded_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_gilded_pressed",
+      "group": "text_button",
+      "role": "gilded",
+      "state": "pressed",
+      "x": 160,
+      "y": 120,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_gilded_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_gilded_disabled",
+      "group": "text_button",
+      "role": "gilded",
+      "state": "disabled",
+      "x": 240,
+      "y": 120,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_gilded_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_snowdrift_normal",
+      "group": "text_button",
+      "role": "snowdrift",
+      "state": "normal",
+      "x": 0,
+      "y": 160,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_snowdrift_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_snowdrift_hover",
+      "group": "text_button",
+      "role": "snowdrift",
+      "state": "hover",
+      "x": 80,
+      "y": 160,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_snowdrift_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_snowdrift_pressed",
+      "group": "text_button",
+      "role": "snowdrift",
+      "state": "pressed",
+      "x": 160,
+      "y": 160,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_snowdrift_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_snowdrift_disabled",
+      "group": "text_button",
+      "role": "snowdrift",
+      "state": "disabled",
+      "x": 240,
+      "y": 160,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_snowdrift_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ember_normal",
+      "group": "text_button",
+      "role": "ember",
+      "state": "normal",
+      "x": 0,
+      "y": 200,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_ember_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ember_hover",
+      "group": "text_button",
+      "role": "ember",
+      "state": "hover",
+      "x": 80,
+      "y": 200,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_ember_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ember_pressed",
+      "group": "text_button",
+      "role": "ember",
+      "state": "pressed",
+      "x": 160,
+      "y": 200,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_ember_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_ember_disabled",
+      "group": "text_button",
+      "role": "ember",
+      "state": "disabled",
+      "x": 240,
+      "y": 200,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_ember_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_sugarplum_normal",
+      "group": "text_button",
+      "role": "sugarplum",
+      "state": "normal",
+      "x": 0,
+      "y": 240,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_sugarplum_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_sugarplum_hover",
+      "group": "text_button",
+      "role": "sugarplum",
+      "state": "hover",
+      "x": 80,
+      "y": 240,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_sugarplum_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_sugarplum_pressed",
+      "group": "text_button",
+      "role": "sugarplum",
+      "state": "pressed",
+      "x": 160,
+      "y": 240,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_sugarplum_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_sugarplum_disabled",
+      "group": "text_button",
+      "role": "sugarplum",
+      "state": "disabled",
+      "x": 240,
+      "y": 240,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_sugarplum_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_night_normal",
+      "group": "text_button",
+      "role": "night",
+      "state": "normal",
+      "x": 0,
+      "y": 280,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_night_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_night_hover",
+      "group": "text_button",
+      "role": "night",
+      "state": "hover",
+      "x": 80,
+      "y": 280,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_night_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_night_pressed",
+      "group": "text_button",
+      "role": "night",
+      "state": "pressed",
+      "x": 160,
+      "y": 280,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/button_night_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "button_night_disabled",
+      "group": "text_button",
+      "role": "night",
+      "state": "disabled",
+      "x": 240,
+      "y": 280,
+      "w": 80,
+      "h": 40,
+      "nineSlice": {
+        "left": 20,
+        "top": 12,
+        "right": 20,
+        "bottom": 12
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/button_night_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_play_normal",
+      "group": "icon_button",
+      "icon": "play",
+      "state": "normal",
+      "x": 320,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_play_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_play_hover",
+      "group": "icon_button",
+      "icon": "play",
+      "state": "hover",
+      "x": 360,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_play_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_play_pressed",
+      "group": "icon_button",
+      "icon": "play",
+      "state": "pressed",
+      "x": 400,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_play_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_play_disabled",
+      "group": "icon_button",
+      "icon": "play",
+      "state": "disabled",
+      "x": 440,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_play_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_pause_normal",
+      "group": "icon_button",
+      "icon": "pause",
+      "state": "normal",
+      "x": 480,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_pause_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_pause_hover",
+      "group": "icon_button",
+      "icon": "pause",
+      "state": "hover",
+      "x": 520,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_pause_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_pause_pressed",
+      "group": "icon_button",
+      "icon": "pause",
+      "state": "pressed",
+      "x": 560,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_pause_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_pause_disabled",
+      "group": "icon_button",
+      "icon": "pause",
+      "state": "disabled",
+      "x": 600,
+      "y": 0,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_pause_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_back_normal",
+      "group": "icon_button",
+      "icon": "back",
+      "state": "normal",
+      "x": 320,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_back_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_back_hover",
+      "group": "icon_button",
+      "icon": "back",
+      "state": "hover",
+      "x": 360,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_back_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_back_pressed",
+      "group": "icon_button",
+      "icon": "back",
+      "state": "pressed",
+      "x": 400,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_back_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_back_disabled",
+      "group": "icon_button",
+      "icon": "back",
+      "state": "disabled",
+      "x": 440,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_back_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_close_normal",
+      "group": "icon_button",
+      "icon": "close",
+      "state": "normal",
+      "x": 480,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_close_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_close_hover",
+      "group": "icon_button",
+      "icon": "close",
+      "state": "hover",
+      "x": 520,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_close_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_close_pressed",
+      "group": "icon_button",
+      "icon": "close",
+      "state": "pressed",
+      "x": 560,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_close_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_close_disabled",
+      "group": "icon_button",
+      "icon": "close",
+      "state": "disabled",
+      "x": 600,
+      "y": 40,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_close_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_settings_normal",
+      "group": "icon_button",
+      "icon": "settings",
+      "state": "normal",
+      "x": 320,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_settings_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_settings_hover",
+      "group": "icon_button",
+      "icon": "settings",
+      "state": "hover",
+      "x": 360,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_settings_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_settings_pressed",
+      "group": "icon_button",
+      "icon": "settings",
+      "state": "pressed",
+      "x": 400,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_settings_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_settings_disabled",
+      "group": "icon_button",
+      "icon": "settings",
+      "state": "disabled",
+      "x": 440,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_settings_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_home_normal",
+      "group": "icon_button",
+      "icon": "home",
+      "state": "normal",
+      "x": 480,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_home_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_home_hover",
+      "group": "icon_button",
+      "icon": "home",
+      "state": "hover",
+      "x": 520,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_home_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_home_pressed",
+      "group": "icon_button",
+      "icon": "home",
+      "state": "pressed",
+      "x": 560,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_home_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_home_disabled",
+      "group": "icon_button",
+      "icon": "home",
+      "state": "disabled",
+      "x": 600,
+      "y": 80,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_home_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_on_normal",
+      "group": "icon_button",
+      "icon": "sound_on",
+      "state": "normal",
+      "x": 320,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_sound_on_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_on_hover",
+      "group": "icon_button",
+      "icon": "sound_on",
+      "state": "hover",
+      "x": 360,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_sound_on_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_on_pressed",
+      "group": "icon_button",
+      "icon": "sound_on",
+      "state": "pressed",
+      "x": 400,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_sound_on_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_on_disabled",
+      "group": "icon_button",
+      "icon": "sound_on",
+      "state": "disabled",
+      "x": 440,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_sound_on_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_off_normal",
+      "group": "icon_button",
+      "icon": "sound_off",
+      "state": "normal",
+      "x": 480,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_sound_off_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_off_hover",
+      "group": "icon_button",
+      "icon": "sound_off",
+      "state": "hover",
+      "x": 520,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_sound_off_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_off_pressed",
+      "group": "icon_button",
+      "icon": "sound_off",
+      "state": "pressed",
+      "x": 560,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_sound_off_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_sound_off_disabled",
+      "group": "icon_button",
+      "icon": "sound_off",
+      "state": "disabled",
+      "x": 600,
+      "y": 120,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_sound_off_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_music_normal",
+      "group": "icon_button",
+      "icon": "music",
+      "state": "normal",
+      "x": 320,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_music_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_music_hover",
+      "group": "icon_button",
+      "icon": "music",
+      "state": "hover",
+      "x": 360,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_music_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_music_pressed",
+      "group": "icon_button",
+      "icon": "music",
+      "state": "pressed",
+      "x": 400,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_music_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_music_disabled",
+      "group": "icon_button",
+      "icon": "music",
+      "state": "disabled",
+      "x": 440,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_music_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_info_normal",
+      "group": "icon_button",
+      "icon": "info",
+      "state": "normal",
+      "x": 480,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_info_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_info_hover",
+      "group": "icon_button",
+      "icon": "info",
+      "state": "hover",
+      "x": 520,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_info_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_info_pressed",
+      "group": "icon_button",
+      "icon": "info",
+      "state": "pressed",
+      "x": 560,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_info_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_info_disabled",
+      "group": "icon_button",
+      "icon": "info",
+      "state": "disabled",
+      "x": 600,
+      "y": 160,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_info_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_check_normal",
+      "group": "icon_button",
+      "icon": "check",
+      "state": "normal",
+      "x": 320,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_check_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_check_hover",
+      "group": "icon_button",
+      "icon": "check",
+      "state": "hover",
+      "x": 360,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_check_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_check_pressed",
+      "group": "icon_button",
+      "icon": "check",
+      "state": "pressed",
+      "x": 400,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_check_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_check_disabled",
+      "group": "icon_button",
+      "icon": "check",
+      "state": "disabled",
+      "x": 440,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_check_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_plus_normal",
+      "group": "icon_button",
+      "icon": "plus",
+      "state": "normal",
+      "x": 480,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_plus_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_plus_hover",
+      "group": "icon_button",
+      "icon": "plus",
+      "state": "hover",
+      "x": 520,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_plus_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_plus_pressed",
+      "group": "icon_button",
+      "icon": "plus",
+      "state": "pressed",
+      "x": 560,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_plus_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_plus_disabled",
+      "group": "icon_button",
+      "icon": "plus",
+      "state": "disabled",
+      "x": 600,
+      "y": 200,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_plus_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_minus_normal",
+      "group": "icon_button",
+      "icon": "minus",
+      "state": "normal",
+      "x": 320,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_minus_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_minus_hover",
+      "group": "icon_button",
+      "icon": "minus",
+      "state": "hover",
+      "x": 360,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_minus_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_minus_pressed",
+      "group": "icon_button",
+      "icon": "minus",
+      "state": "pressed",
+      "x": 400,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_minus_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_minus_disabled",
+      "group": "icon_button",
+      "icon": "minus",
+      "state": "disabled",
+      "x": 440,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_minus_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_gift_normal",
+      "group": "icon_button",
+      "icon": "gift",
+      "state": "normal",
+      "x": 480,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_gift_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_gift_hover",
+      "group": "icon_button",
+      "icon": "gift",
+      "state": "hover",
+      "x": 520,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_gift_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_gift_pressed",
+      "group": "icon_button",
+      "icon": "gift",
+      "state": "pressed",
+      "x": 560,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_gift_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_gift_disabled",
+      "group": "icon_button",
+      "icon": "gift",
+      "state": "disabled",
+      "x": 600,
+      "y": 240,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_gift_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_star_normal",
+      "group": "icon_button",
+      "icon": "star",
+      "state": "normal",
+      "x": 320,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_star_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_star_hover",
+      "group": "icon_button",
+      "icon": "star",
+      "state": "hover",
+      "x": 360,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_star_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_star_pressed",
+      "group": "icon_button",
+      "icon": "star",
+      "state": "pressed",
+      "x": 400,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_star_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_star_disabled",
+      "group": "icon_button",
+      "icon": "star",
+      "state": "disabled",
+      "x": 440,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_star_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_lock_normal",
+      "group": "icon_button",
+      "icon": "lock",
+      "state": "normal",
+      "x": 480,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_lock_normal.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_lock_hover",
+      "group": "icon_button",
+      "icon": "lock",
+      "state": "hover",
+      "x": 520,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_lock_hover.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_lock_pressed",
+      "group": "icon_button",
+      "icon": "lock",
+      "state": "pressed",
+      "x": 560,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 1
+      },
+      "file": "cells/icon_lock_pressed.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "icon_lock_disabled",
+      "group": "icon_button",
+      "icon": "lock",
+      "state": "disabled",
+      "x": 600,
+      "y": 280,
+      "w": 40,
+      "h": 40,
+      "nineSlice": null,
+      "contentOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "file": "cells/icon_lock_disabled.png",
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    }
+  ]
+}
