@@ -274,7 +274,7 @@ local STEPS: {Step} = {
 					if c:GetAttribute("Opened") then done.stop = true return nil end
 					local seated = seat()
 					if seated then
-						return ("Loot stop ahead! Brake (%s), jump over the snow bank and open crates. Or keep riding!"):format(if touch() then "pull back" elseif gamepad() then "stick back" else "S"), c
+						return ("Loot stop ahead! Brake (%s), pull off the road and open crates. Or keep riding!"):format(if touch() then "pull back" elseif gamepad() then "stick back" else "S"), c
 					end
 					return ("Open the crates: walk up and %s. Then run back to the sled!"):format(holdE()), c
 				end

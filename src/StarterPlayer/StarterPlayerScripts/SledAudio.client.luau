@@ -6,6 +6,7 @@ local SoundService = game:GetService("SoundService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local O = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")).OffRoad
 local player = Players.LocalPlayer
 
 local SFX = {
@@ -112,13 +113,15 @@ RunService.Heartbeat:Connect(function(dt)
 	if base and CollectionService:HasTag(sled :: Model, "Sled") then
 		speed = base.AssemblyLinearVelocity.Magnitude
 		local track = workspace:FindFirstChild("Track")
-		rayParams.FilterDescendantsInstances = if track then {track} else {}
+		rayParams.FilterDescendantsInstances = if track then {track, workspace.Terrain} else {workspace.Terrain}
 		grounded = workspace:Raycast(base.Position, -base.CFrame.UpVector * 3.4, rayParams) ~= nil
 	end
 	local k = math.clamp(speed / 90, 0, 1)
 	local blend = math.clamp(dt * 4, 0, 1)
-	wind.Volume += ((0.05 + 0.6 * k) - wind.Volume) * blend
-	wind.PlaybackSpeed = 0.85 + 0.35 * k
+	-- вдали от дороги ветер воет и на месте
+	local w = math.max(k, 1.4 * math.clamp((((player:GetAttribute("RoadDist") :: number?) or 0) - O.HintAt) / (O.FullAt - O.HintAt), 0, 1))
+	wind.Volume += ((0.05 + 0.6 * w) - wind.Volume) * blend
+	wind.PlaybackSpeed = 0.85 + 0.35 * w
 	slide.Volume += ((if grounded then 0.8 * math.clamp(speed / 40, 0, 1) else 0) - slide.Volume) * math.clamp(dt * 10, 0, 1)
 	slide.PlaybackSpeed = 0.8 + 0.5 * k
 end)

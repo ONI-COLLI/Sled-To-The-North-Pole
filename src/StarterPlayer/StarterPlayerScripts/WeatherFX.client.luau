@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 
+local O = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")).OffRoad
 local player = Players.LocalPlayer
 local info = ReplicatedStorage:WaitForChild("RunInfo")
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
@@ -100,13 +101,40 @@ local function nearLanterns(): boolean
 	if not sled or not sled:IsA("Model") or not sled:GetAttribute("LightRange") then return false end
 	return (sled:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 80
 end
+-- вдали от дороги (RoadDist от OffRoadService) метель только у этого игрока: нарастает от подсказки до белой мглы
+local wild = 0
+local white = Instance.new("Frame")
+white.Size = UDim2.fromScale(1, 1); white.BackgroundColor3 = Color3.fromRGB(232, 240, 250); white.BackgroundTransparency = 1; white.BorderSizePixel = 0
+local whiteGui = Instance.new("ScreenGui"); whiteGui.Name = "WhiteOut"; whiteGui.ResetOnSpawn = false; whiteGui.IgnoreGuiInset = true; whiteGui.DisplayOrder = -5
+white.Parent = whiteGui; whiteGui.Parent = player:WaitForChild("PlayerGui")
+local function refresh(time: number)
+	lit = current == "Blizzard" and nearLanterns()
+	if wild > 0 then
+		local function mix(a: number, b: number): number return a + (b - a) * wild end
+		applyLook({
+			lighting = { Brightness = 1.6, OutdoorAmbient = Color3.fromRGB(190, 200, 215) },
+			atmo = { Density = mix(0.45, 0.96), Haze = mix(1.4, 10), Color = Color3.fromRGB(225, 232, 240), Decay = Color3.fromRGB(200, 210, 225), Glare = 0 },
+			cc = { Saturation = mix(-0.1, -0.5), TintColor = Color3.fromRGB(225, 235, 255) },
+		}, time)
+	else
+		applyLook(LOOKS[if lit then "BlizzardLit" else current], time)
+	end
+	snow.Rate = math.max(if current == "Blizzard" then 1100 else 0, 4000 * wild)
+	snow.Size = NumberSequence.new(0.4 + 0.5 * wild)
+	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - 0.65 * wild ^ 1.5}):Play()
+end
+player:GetAttributeChangedSignal("RoadDist"):Connect(function()
+	local d = (player:GetAttribute("RoadDist") :: number?) or 0
+	local w = if d > 0 then math.clamp((d - O.HintAt) / (O.FullAt - O.HintAt), 0.05, 1) else 0
+	if w == wild or (w > 0 and w < 1 and wild > 0 and math.abs(w - wild) < 0.03) then return end
+	wild = w
+	refresh(if w == 0 then 2.5 else 0.6)
+end)
 local function onEvent()
 	local ev = (info:GetAttribute("Event") :: string?) or ""
 	if ev == current then return end
 	current = ev
-	lit = ev == "Blizzard" and nearLanterns()
-	applyLook(LOOKS[if lit then "BlizzardLit" else ev], if ev == "" then 4 else 3)
-	snow.Rate = if ev == "Blizzard" then 1100 else 0
+	refresh(if ev == "" then 4 else 3)
 end
 info:GetAttributeChangedSignal("Event"):Connect(onEvent)
 onEvent()
@@ -114,10 +142,7 @@ onEvent()
 task.spawn(function()
 	while true do
 		task.wait(0.5)
-		if current == "Blizzard" and nearLanterns() ~= lit then
-			lit = not lit
-			applyLook(LOOKS[if lit then "BlizzardLit" else "Blizzard"], 1.5)
-		end
+		if wild == 0 and current == "Blizzard" and nearLanterns() ~= lit then refresh(1.5) end
 	end
 end)
 

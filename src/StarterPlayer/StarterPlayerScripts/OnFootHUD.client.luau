@@ -140,7 +140,7 @@ RunService.Heartbeat:Connect(function()
 	if os.clock() < hornUntil and not aboard then
 		waitLabel.Text = "📯 The sled is calling you back!"
 		waitLabel.Visible = true
-	elseif not aboard and player:GetAttribute("InWild") then
+	elseif not aboard and player:GetAttribute("InWild") and not player:GetAttribute("RoadDist") then -- дальше подсказывает OffRoadHUD
 		waitLabel.Text = "❄ Too cold out here: head back to the road"
 		waitLabel.TextColor3 = COLD
 		waitLabel.Visible = true

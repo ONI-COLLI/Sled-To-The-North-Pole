@@ -241,16 +241,13 @@ function PlaceGen.build(a: Args): {Model}
 		m:SetAttribute("Stage", a.stage); m:SetAttribute("Kind", kind)
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		part("Part", "Pad", Vector3.new(hx * 2, 9, hz * 2), padCF * CFrame.new(0, -4.5, 0), m)
-		-- подход от борта к площадке и сама площадка (снег вокруг чуть ниже её края)
-		local from, to = w / 2 + 10, lateral + off.Z - hz
+		-- подход от дороги к площадке и сама площадка (снег вокруг чуть ниже её края)
+		local from, to = w / 2 + 4, lateral + off.Z - hz
 		if to > from then
 			local mid = pos + away * ((from + to) / 2)
 			table.insert(a.relief.flats, {cf = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(mid.X, y, mid.Z) - away), hx = 13, hz = (to - from) / 2, y = low, y2 = y - 1.2, margin = 26})
 		end
 		table.insert(a.relief.flats, {cf = padCF, hx = hx + 5, hz = hz + 5, y = y - 1.2, margin = 30})
-		-- съезд с борта наружу (верх борта на 4 выше дороги, снег на 3 ниже)
-		local rp = pos + away * (w / 2 + 8 + 7) + Vector3.new(0, 0.4, 0)
-		part("WedgePart", "Step", Vector3.new(14, 7.2, 14), CFrame.lookAt(rp, rp + away), m)
 
 		local look = Dress.place(def.Model, L, m)
 		if not look then m:Destroy() return false end

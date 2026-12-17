@@ -30,6 +30,7 @@ type Checkpoint = { cf: CFrame, dist: number, tol: number }
 type Section = { folder: Folder, index: number, biome: any, startCF: CFrame, checkpoints: {Checkpoint}, spine: {{pos: Vector3, dist: number}},
 	startDist: number, endDist: number, endTrigger: BasePart, parking: CFrame, final: boolean }
 local sections: {[number]: Section} = {}
+RunState.sections = sections
 local building: {[number]: boolean} = {}
 local gen: any = nil
 local runRng = Random.new()
@@ -48,7 +49,6 @@ local runStart = 0
 local prevTriggerZ: number? = nil
 local ending = false
 local launchAt: number? = nil
-local farSince: number? = nil
 local startStage = 1 -- с какого участка начинается забег (1 или базовый лагерь)
 local lens: {[number]: number} = {}
 local CAMP_MSG = "Camp: warm up, open crates, upgrade the sled at the workbench"
@@ -262,7 +262,8 @@ local function chooseRoad(sec: any, pos: Vector3)
 			if d < best then best, bestAlong, bestRoad = d, a.dist + (b.dist - a.dist) * t - road.pts[1].dist, road end
 		end
 	end
-	if not bestRoad or best > 80 or bestAlong < 60 then return end
+	-- едут целиной мимо обеих дорог: в конце считаем выбранной ближнюю
+	if not bestRoad or bestAlong < 60 or (best > 80 and bestAlong < 450) then return end
 	fk.chosen = bestRoad
 	for k = 2, #bestRoad.pts do table.insert(sec.spine, bestRoad.pts[k]) end
 	for _, c in bestRoad.cps do table.insert(sec.checkpoints, c) end
@@ -433,14 +434,19 @@ local function failRun(reason: string)
 	task.delay(10, reset)
 end
 
-local function resetToCheckpoint(sled: Model)
+local function resetToCheckpoint(sled: Model, text: string?)
 	local sec = current()
 	local cf = if lastCp then lastCp.cf else (if sec then sec.startCF else sledStart)
 	placeSled(sled, cf + Vector3.new(0, -1.3, 0), false)
 	local hp = math.max(1, (sled:GetAttribute("HP") :: number) - Config.Sled.FallPenalty)
 	sled:SetAttribute("HP", hp)
-	notifyAll(("The sled fell off the track! -%d HP"):format(Config.Sled.FallPenalty), "warn")
+	notifyAll(("%s -%d HP"):format(text or "The sled fell off the track!", Config.Sled.FallPenalty), "warn")
 end
+RunState.ReturnSled.Event:Connect(function(text: string)
+	local sled = getSled()
+	local state = RunState.get("State")
+	if sled and sled.PrimaryPart and (state == "Riding" or state == "Camp") and not sled:GetAttribute("Placing") then resetToCheckpoint(sled, text) end
+end)
 
 -- пройденные метры: проекция саней на осевую линию участка
 local function updateDistance(sec: Section, pos: Vector3)
@@ -472,8 +478,8 @@ local function updateDistance(sec: Section, pos: Vector3)
 	end
 end
 
--- высота дороги рядом с санями и расстояние до неё вбок; nil, если сани за концом участка: там дорога уже другого участка
-local function nearRoad(sec: Section, pos: Vector3): (number?, number)
+-- высота дороги рядом с санями; nil, если сани за концом участка: там дорога уже другого участка
+local function nearRoad(sec: Section, pos: Vector3): number?
 	local sp = sec.spine
 	local best, y = math.huge, nil :: number?
 	for k = 1, #sp - 1 do
@@ -489,7 +495,7 @@ local function nearRoad(sec: Section, pos: Vector3): (number?, number)
 			y = if (k == 1 and raw < 0) or (k == #sp - 1 and raw > 1) then nil else a.Y + (b.Y - a.Y) * t
 		end
 	end
-	return y, best
+	return y
 end
 
 ----------------------------------------------------------------
@@ -581,7 +587,7 @@ local function tick()
 		-- лагерь / финиш (пока на развилке не выбрана дорога, лагеря у участка ещё нет)
 		local trig = sec.endTrigger :: BasePart?
 		local lp = if trig then trig.CFrame:PointToObjectSpace(pos) else Vector3.new(0, 0, 1e6)
-		if prevTriggerZ and prevTriggerZ > 0 and lp.Z <= 0 and math.abs(lp.X) < 90 and math.abs(lp.Y) < 60 then
+		if prevTriggerZ and prevTriggerZ > 0 and lp.Z <= 0 and math.abs(lp.X) < 330 and math.abs(lp.Y) < 200 then -- лагерь можно объехать целиной
 			prevTriggerZ = nil
 			task.spawn(completeStage, stage)
 			return
@@ -600,16 +606,10 @@ local function tick()
 		end
 		local nextCp = cps[nextCpIdx]
 		local refY = if nextCp then nextCp.cf.Position.Y elseif trig then trig.Position.Y else (sec :: any).endPos.Y
-		local RL = Config.Relief
-		-- уехали в горы далеко от дороги
-		local roadY, roadSide = nearRoad(sec, pos)
-		farSince = if roadY and roadSide > RL.FarSide then farSince or now else nil
-		local lost = farSince ~= nil and now - farSince > RL.FarTime
-		local fell = pos.Y < refY - 90 or (roadY ~= nil and pos.Y < (roadY :: number) - RL.FallBelow)
-		if (fell or lost) and not sled:GetAttribute("Placing") then
-			farSince = nil
-			resetToCheckpoint(sled)
-		end
+		-- далеко от дороги не возвращаем: там метель (OffRoadService)
+		local roadY = nearRoad(sec, pos)
+		local fell = pos.Y < refY - 90 or (roadY ~= nil and pos.Y < roadY - Config.Relief.FallBelow)
+		if fell and not sled:GetAttribute("Placing") then resetToCheckpoint(sled) end
 		-- сломанные сани
 		if sled:GetAttribute("Broken") then
 			if not brokenSince then
@@ -631,7 +631,8 @@ local function tick()
 			local c = p.Character
 			if c then
 				alive += 1
-				if c:GetAttribute("Frozen") then frozen += 1 end
+				-- кого убивает метель, тот скоро очнётся у саней: это не конец забега
+				if c:GetAttribute("Frozen") and not p:GetAttribute("Storm") then frozen += 1 end
 			end
 		end
 		if alive > 0 and frozen >= alive then

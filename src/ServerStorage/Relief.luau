@@ -9,7 +9,7 @@ local C = Config.Relief
 
 local Relief = {}
 
--- a — высота склона (меньше нуля — обрыв), run — на сколько растянут, st — где начинается от борта
+-- a — высота склона (меньше нуля — обрыв), run — на сколько растянут, st — где начинается от края дороги
 export type Side = {a: number, run: number, st: number}
 export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?} -- fill: под дорогой тоже земля
 export type Road = {rows: {Row}, side: number?, openStart: boolean?, openEnd: boolean?, startW: number?}
@@ -21,23 +21,24 @@ local STEP = 8          -- шаг точек вдоль дороги
 local SIGMA2 = 2 * 18 ^ 2
 local CELL = 64         -- сторона куска в studs: 16 x 16 столбиков
 local FLAT = Vector3.new(1, 0, 1)
-local NEUTRAL: Side = {a = 85, run = 150, st = 40}
-local INNER: Side = {a = 45, run = 130, st = 40} -- между дорогами развилки
+local LIP = 3.1         -- земля у дороги ниже полотна (воксели рисуются на 2 выше заданного, выходит около 1): обочина уходит под снег
+local NEUTRAL: Side = {a = 60, run = 170, st = 60}
+local INNER: Side = {a = 28, run = 140, st = 50} -- между дорогами развилки
 
 -- виды местности: слева, справа
 local function side(rng: Random, a0: number, a1: number, r0: number, r1: number, s0: number, s1: number): Side
 	return {a = rng:NextNumber(a0, a1), run = rng:NextNumber(r0, r1), st = rng:NextNumber(s0, s1)}
 end
 local KINDS: {[string]: (Random) -> (Side, Side)} = {
-	Valley = function(rng) return side(rng, 70, 135, 120, 190, 34, 55), side(rng, 70, 135, 120, 190, 34, 55) end,
+	Valley = function(rng) return side(rng, 45, 95, 150, 210, 60, 95), side(rng, 45, 95, 150, 210, 60, 95) end,
 	Ledge = function(rng)
-		local wall, drop = side(rng, 90, 150, 45, 80, 26, 40), side(rng, -300, -300, 110, 150, 14, 24)
+		local wall, drop = side(rng, 80, 140, 55, 90, 45, 75), side(rng, -300, -300, 110, 150, 45, 70)
 		if rng:NextNumber() < 0.5 then return wall, drop end
 		return drop, wall
 	end,
-	Ridge = function(rng) return side(rng, -300, -300, 130, 180, 22, 40), side(rng, -300, -300, 130, 180, 22, 40) end,
-	Open = function(rng) return side(rng, 34, 60, 110, 150, 85, 115), side(rng, 34, 60, 110, 150, 85, 115) end,
-	Walls = function(rng) return side(rng, 85, 140, 36, 56, 22, 36), side(rng, 85, 140, 36, 56, 22, 36) end,
+	Ridge = function(rng) return side(rng, -300, -300, 130, 180, 50, 80), side(rng, -300, -300, 130, 180, 50, 80) end,
+	Open = function(rng) return side(rng, 14, 36, 150, 200, 110, 150), side(rng, 14, 36, 150, 200, 110, 150) end,
+	Walls = function(rng) return side(rng, 85, 140, 40, 62, 40, 65), side(rng, 85, 140, 40, 62, 40, 65) end,
 }
 
 local function pickKind(rng: Random, biome: string, last: string): string
@@ -176,18 +177,21 @@ local function eval(x: number, z: number, near: {Sample}): (number?, number)
 	end
 	y /= W; hw /= W; a /= W; run /= W; st /= W; depth /= W
 	if edge < -5 and depth < 12 and not b.fill then return -math.huge, edge end
-	local h = y - 3
+	local h = y - LIP
 	local t = dist - hw - 8
 	if t > 2 then h += math.noise(x / 23, z / 23, 5.5) * 1.1 * smooth((t - 2) / 14) end
 	t -= st
 	if t > 0 then
 		local k = 1 - math.exp(-1.7 * (t / run) ^ 1.5)
 		local n = math.noise(x / 118, z / 118, 1.3) + 0.45 * math.noise(x / 47, z / 47, 7.7) + 0.2 * math.noise(x / 19, z / 19, 3.1)
-		h += a * k + n * (12 + 0.3 * math.min(math.abs(a), 130)) * smooth(t / 80)
+		-- на пологом месте бугры низкие: там ездят
+		h += a * k + n * (3 + 0.3 * math.min(math.abs(a), 130)) * smooth(t / 110)
+		-- край мира закрыт горами
+		if a > 0 then h += 80 * math.min(1, a / 14) * smooth((dist - REACH + 85) / 85) end
 	end
 	if depth > 0 then
 		-- ущелье под мостом прорезает и склоны по бокам
-		h += (y - 3 - C.GorgeDepth + math.max(0, dist - hw) * 0.12 + 5 * math.noise(x / 31, z / 31, 9.1) - h) * depth / C.GorgeDepth
+		h += (y - LIP - C.GorgeDepth + math.max(0, dist - hw) * 0.12 + 5 * math.noise(x / 31, z / 31, 9.1) - h) * depth / C.GorgeDepth
 	end
 	return h, edge
 end

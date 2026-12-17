@@ -1,0 +1,78 @@
+--!strict
+-- Свободная езда: с дороги можно съехать, но далеко от неё метель. Каждому игроку ставим атрибуты:
+-- RoadDist — расстояние до оси ближайшей дороги, RoadPoint — точка на ней (стрелка «назад», оба nil рядом с дорогой),
+-- Storm — сила смертельной метели 0..1 (nil, если её нет). По ним работают OffRoadHUD, WeatherFX, SledAudio и SledController.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RunState = require(script.Parent.RunState)
+local O = Config.OffRoad
+local FLAT = Vector3.new(1, 0, 1)
+
+local function nearestOn(spine: {{pos: Vector3, dist: number}}, pos: Vector3, best: number, point: Vector3?): (number, Vector3?)
+	for i = 1, #spine - 1 do
+		local a, b = spine[i].pos, spine[i + 1].pos
+		local ab = (b - a) * FLAT
+		local L2 = ab:Dot(ab)
+		local t = if L2 > 0.01 then math.clamp((pos - a):Dot(ab) / L2, 0, 1) else 0
+		local d = ((pos - a) * FLAT - ab * t).Magnitude
+		if d < best then best, point = d, a:Lerp(b, t) end
+	end
+	return best, point
+end
+
+local function nearestRoad(pos: Vector3): (number, Vector3?)
+	local best, point = math.huge, nil :: Vector3?
+	for _, sec in RunState.sections do
+		best, point = nearestOn(sec.spine, pos, best, point)
+		for _, side in sec.sideRoads or {} do best, point = nearestOn(side, pos, best, point) end
+	end
+	return best, point
+end
+
+local function stormAt(d: number): number return math.clamp((d - O.StormAt) / (O.FullAt - O.StormAt), 0, 1) end
+
+local function clear(p: Player)
+	p:SetAttribute("RoadDist", nil); p:SetAttribute("RoadPoint", nil); p:SetAttribute("Storm", nil)
+end
+
+-- сани остались в метели, а живых в них нет: возвращаем на дорогу, погибший появится рядом с ними
+local function rescueSled()
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	if not sled or not base then return end
+	if stormAt((nearestRoad(base.Position))) <= 0 then return end
+	for _, p in Players:GetPlayers() do
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and hum.SeatPart and hum.SeatPart:IsDescendantOf(sled) then return end
+	end
+	RunState.ReturnSled:Fire("The blizzard took you! The sled is back on the road.")
+end
+
+local DT = 0.25
+while true do
+	task.wait(DT)
+	local state = RunState.get("State")
+	local active = state == "Riding" or state == "Camp"
+	for _, p in Players:GetPlayers() do
+		local char = p.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not active then clear(p) continue end
+		if not root or not hum or hum.Health <= 0 then continue end -- у погибшего метель видна до возрождения
+		local d, point = nearestRoad(root.Position)
+		if not point or d < O.HintAt then clear(p) continue end
+		p:SetAttribute("RoadDist", math.floor(d + 0.5))
+		p:SetAttribute("RoadPoint", point)
+		local storm = stormAt(d)
+		p:SetAttribute("Storm", if storm > 0 then storm else nil)
+		if storm <= 0 then continue end
+		local warmth = math.max(0, ((p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max) - O.Cold * storm * DT)
+		p:SetAttribute("Warmth", warmth)
+		if warmth <= 0 then
+			hum:TakeDamage(O.Damage * DT)
+			if hum.Health <= 0 then task.delay(1, rescueSled) end
+		end
+	end
+end

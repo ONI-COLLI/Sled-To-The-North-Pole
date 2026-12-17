@@ -145,7 +145,7 @@ local function onSeated()
 	drive = base:FindFirstChild("Drive") :: VectorForce
 	turn = base:FindFirstChild("Turn") :: Torque
 	local track = workspace:FindFirstChild("Track")
-	rayParams.FilterDescendantsInstances = if track then {track} else {}
+	rayParams.FilterDescendantsInstances = if track then {track, workspace.Terrain} else {workspace.Terrain}
 end
 
 local function onCharacter(char: Model)
@@ -359,6 +359,19 @@ RunService.PreSimulation:Connect(function()
 	if boost then
 		local E = Config.Engine
 		force += look * m * E.Thrust * (1 - math.clamp((fwd - E.FadeFrom) / (E.FadeTo - E.FadeFrom), 0, 1))
+	end
+
+	-- целина: глубокий снег тормозит, в гору сани толкают (иначе из низины не вернуться); метель вдали от дороги не даёт разогнаться
+	local O = Config.OffRoad
+	local offRoad = hit ~= nil and (hit.Instance:IsA("Terrain") or hit.Instance.Name == "Shoulder")
+	local storm = (player:GetAttribute("Storm") :: number?) or 0
+	if storm > 0 then force -= v * m * O.WindDrag * storm end
+	if offRoad then
+		if speed > 1 then force -= (v * O.SnowDrag + v.Unit * O.SnowResist) * m end
+		if (throttle > 0 and fwd < S.PushMaxSpeed) or (throttle < 0 and fwd > -S.ReverseMaxSpeed and fwd <= 2) then
+			local rise = look.Y * math.sign(throttle)
+			if rise > 0 then force += look * throttle * m * workspace.Gravity * math.min(rise, O.Climb) end
+		end
 	end
 
 	if grounded then
