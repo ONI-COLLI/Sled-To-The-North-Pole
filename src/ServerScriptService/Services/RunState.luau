@@ -15,7 +15,7 @@ function RunState.give(p: Player, amount: number): number
 	return got
 end
 RunState.info = info
-RunState.upgrades = {} :: {[string]: boolean}
+RunState.upgrades = {} :: {[string]: number} -- улучшение -> уровень
 RunState.StageCompleted = Instance.new("BindableEvent")
 RunState.RunReset = Instance.new("BindableEvent")
 RunState.SledCrashed = Instance.new("BindableEvent") -- (impact, velocity)
@@ -45,7 +45,7 @@ function RunState.resetValues()
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
-	for _, id in {"Armor", "Runners", "Steering"} do RunState.set("Up_" .. id, false) end
+	for _, id in {"Armor", "Runners", "Steering"} do RunState.set("Up_" .. id, 0) end
 end
 
 function RunState.sled(): Model?

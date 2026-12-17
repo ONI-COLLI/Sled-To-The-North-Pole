@@ -40,22 +40,25 @@ Remotes.RequestUpgrade.OnServerInvoke = function(p: Player, id: any)
 	if not up then return false, "Unknown upgrade" end
 	if RunState.get("State") ~= "Camp" then return false, "The sled already left the camp" end
 	if not nearWorkbench(p) then return false, "Go to the workbench" end
-	if RunState.upgrades[id] then return false, "Already installed" end
+	local level = (RunState.upgrades[id] or 0) + 1
+	local cost = up.Cost[level]
+	if not cost then return false, "Already at max level" end
 	local sled = RunState.sled()
 	if not sled then return false, "No sled" end
-	if not RunState.spendScrap(up.Cost) then return false, ("Need %d ⚙ scrap: open the crates in camp"):format(up.Cost) end
-	RunState.upgrades[id] = true
-	RunState.set("Up_" .. id, true)
+	if not RunState.spendScrap(cost) then return false, ("Need %d ⚙ scrap: open the crates in camp"):format(cost) end
+	RunState.upgrades[id] = level
+	RunState.set("Up_" .. id, level)
 	if id == "Armor" then
-		sled:SetAttribute("MaxHP", (sled:GetAttribute("MaxHP") :: number) + 25)
-		sled:SetAttribute("HP", (sled:GetAttribute("HP") :: number) + 25)
+		sled:SetAttribute("MaxHP", (sled:GetAttribute("MaxHP") :: number) + up.Add[level])
+		sled:SetAttribute("HP", (sled:GetAttribute("HP") :: number) + up.Add[level])
 	elseif id == "Runners" then
-		-- стальные полозья: модель на санях и +10% скорости из Config.Parts
-		SledLook.install(sled, "RunnersSteel")
+		-- первый уровень — стальные полозья: модель на санях и +10% скорости из Config.Parts
+		if level == 1 then SledLook.install(sled, "RunnersSteel")
+		else sled:SetAttribute("SpeedMul", (sled:GetAttribute("SpeedMul") :: number) * up.Mul[level]) end
 	elseif id == "Steering" then
-		sled:SetAttribute("SteerMul", (sled:GetAttribute("SteerMul") :: number) * 1.2)
+		sled:SetAttribute("SteerMul", (sled:GetAttribute("SteerMul") :: number) * up.Mul[level])
 	end
-	Remotes.Notify:FireAllClients(("%s installed %s"):format(p.DisplayName, up.Title), "good")
+	Remotes.Notify:FireAllClients(("%s upgraded %s to level %d"):format(p.DisplayName, up.Title, level), "good")
 	return true, "Installed"
 end
 

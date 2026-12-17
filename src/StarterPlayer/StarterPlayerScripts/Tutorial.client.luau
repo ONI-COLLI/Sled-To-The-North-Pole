@@ -128,7 +128,7 @@ local function nearest(tag: string, filter: ((BasePart) -> boolean)?, maxDist: n
 	return best
 end
 local function anyUpgrade(): boolean
-	for _, id in Config.UpgradeOrder do if info:GetAttribute("Up_" .. id) then return true end end
+	for _, id in Config.UpgradeOrder do if ((info:GetAttribute("Up_" .. id) :: number?) or 0) > 0 then return true end end
 	return false
 end
 

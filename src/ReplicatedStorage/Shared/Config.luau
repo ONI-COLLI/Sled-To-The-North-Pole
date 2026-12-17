@@ -49,30 +49,31 @@ return {
 		GiftPickupRadius = 8,
 	},
 	Upgrades = {
-		Armor    = { Cost = 30, Title = "Armor",    Text = "+25 sled HP" },
-		Runners  = { Cost = 40, Title = "Runners",  Text = "+10% top speed" },
-		Steering = { Cost = 35, Title = "Steering", Text = "+20% steering and brakes" },
+		-- по уровням: Cost — цена в ⚙, Add — прибавка к HP, Mul — множитель (полозья первого уровня дают свой из Parts)
+		Armor    = { Title = "Armor",    Cost = {30, 60, 100}, Add = {25, 25, 25}, Text = {"+25 sled HP", "+25 more sled HP", "+25 more sled HP"} },
+		Runners  = { Title = "Runners",  Cost = {40, 80, 130}, Mul = {1.1, 1.04, 1.04}, Text = {"+10% top speed", "+4% top speed", "+4% top speed"} },
+		Steering = { Title = "Steering", Cost = {35, 70, 110}, Mul = {1.2, 1.1, 1.1}, Text = {"+20% steering and brakes", "+10% steering and brakes", "+10% steering and brakes"} },
 	},
 	UpgradeOrder = {"Armor", "Runners", "Steering"},
 
-	-- скины саней за ❄ (навсегда). За полный забег дают ~175 ❄.
+	-- скины саней за ❄ (навсегда). Доход ~2400–3800 ❄ в час с остановками (handoff/ECONOMY.md).
 	-- Body: корпус · Trim: окантовка · Metal: полозья · Seat: сиденья · Lamp: фонарь
 	Skins = {
 		{ Id = "Classic", Title = "Classic", Price = 0,
 		  Body = Color3.fromRGB(196, 40, 28), Trim = Color3.fromRGB(218, 133, 65), Metal = Color3.fromRGB(58, 74, 92), Seat = Color3.fromRGB(105, 64, 40), Lamp = Color3.fromRGB(253, 234, 141) },
-		{ Id = "Candy", Title = "Candy Cane", Price = 100,
+		{ Id = "Candy", Title = "Candy Cane", Price = 150,
 		  Body = Color3.fromRGB(245, 245, 245), Trim = Color3.fromRGB(220, 30, 40), Metal = Color3.fromRGB(190, 195, 200), Seat = Color3.fromRGB(220, 30, 40), Lamp = Color3.fromRGB(255, 90, 90) },
-		{ Id = "Pine", Title = "Pine Forest", Price = 200,
+		{ Id = "Pine", Title = "Pine Forest", Price = 500,
 		  Body = Color3.fromRGB(40, 110, 60), Trim = Color3.fromRGB(240, 240, 230), Metal = Color3.fromRGB(90, 60, 40), Seat = Color3.fromRGB(150, 100, 60), Lamp = Color3.fromRGB(255, 220, 120), BodyMaterial = Enum.Material.Wood },
-		{ Id = "Ice", Title = "Ice Crystal", Price = 350,
+		{ Id = "Ice", Title = "Ice Crystal", Price = 1200,
 		  Body = Color3.fromRGB(150, 215, 255), Trim = Color3.fromRGB(235, 250, 255), Metal = Color3.fromRGB(200, 230, 255), Seat = Color3.fromRGB(80, 150, 220), Lamp = Color3.fromRGB(120, 230, 255), BodyMaterial = Enum.Material.Ice, TrimMaterial = Enum.Material.Neon },
-		{ Id = "Ginger", Title = "Gingerbread", Price = 500,
+		{ Id = "Ginger", Title = "Gingerbread", Price = 2500,
 		  Body = Color3.fromRGB(160, 95, 45), Trim = Color3.fromRGB(255, 250, 240), Metal = Color3.fromRGB(200, 40, 50), Seat = Color3.fromRGB(240, 120, 160), Lamp = Color3.fromRGB(255, 170, 60), BodyMaterial = Enum.Material.Sand },
-		{ Id = "Midnight", Title = "Midnight", Price = 800,
+		{ Id = "Midnight", Title = "Midnight", Price = 5000,
 		  Body = Color3.fromRGB(25, 25, 35), Trim = Color3.fromRGB(170, 70, 255), Metal = Color3.fromRGB(60, 60, 75), Seat = Color3.fromRGB(60, 30, 90), Lamp = Color3.fromRGB(190, 110, 255), TrimMaterial = Enum.Material.Neon },
-		{ Id = "Gold", Title = "Golden Sleigh", Price = 1200,
+		{ Id = "Gold", Title = "Golden Sleigh", Price = 9000,
 		  Body = Color3.fromRGB(230, 180, 40), Trim = Color3.fromRGB(255, 250, 220), Metal = Color3.fromRGB(150, 30, 40), Seat = Color3.fromRGB(150, 30, 40), Lamp = Color3.fromRGB(255, 230, 120), BodyMaterial = Enum.Material.Foil, TrimMaterial = Enum.Material.Neon },
-		{ Id = "Aurora", Title = "Aurora", Price = 2000,
+		{ Id = "Aurora", Title = "Aurora", Price = 15000,
 		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
 	},
 	DefaultSkin = "Classic",
@@ -80,10 +81,10 @@ return {
 	-- классы за ❄ (навсегда, выбирается один на забег; менять можно только на старте)
 	Classes = {
 		{ Id = "Rider", Title = "Rider", Icon = "🛷", Price = 0, Text = "No bonus. Pure skill!" },
-		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 150, Text = "Repairs fix 75% HP (50% without scrap)" },
-		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 250, Text = "+50% ⚙ scrap from crates you open" },
-		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 350, Text = "Warm up 2x faster, freeze 25% slower, thaw friends to 70%" },
-		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 500, Text = "Your crashes hurt the sled 30% less, you get up 2x faster" },
+		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 300, Text = "Repairs fix 75% HP (50% without scrap)" },
+		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 800, Text = "+50% ⚙ scrap from crates you open" },
+		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 1500, Text = "Warm up 2x faster, freeze 25% slower, thaw friends to 70%" },
+		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 2500, Text = "Your crashes hurt the sled 30% less, you get up 2x faster" },
 	},
 	DefaultClass = "Rider",
 -- сложность растёт с номером участка: d = 0 на первом, d = 1 на FullAt и дальше
@@ -208,10 +209,9 @@ Track = {
 	FinishDistance = 100000, -- Северный полюс
 	-- старт с базового лагеря: участки 4, 7, 10, ... (~каждые 10 км), открывается, когда игрок доехал до этого лагеря
 	StartEvery = 3,
-	StartScrapPerStage = 10, -- с собой в дорогу: ⚙ на улучшения за пропущенные лагеря
-	CampFinishMul = 0.5,     -- награда за финиш, если стартовали не с 0 км
+	StartScrapPerStage = 15, -- с собой в дорогу: ⚙ на улучшения за пропущенные лагеря
 	SlotX = 8000, -- участки строятся поочерёдно в двух местах мира
-	SectionReward = {10, 5, 80}, -- ❄ за лагерь: 10 + 5 за каждый следующий, не больше 80
+	SectionReward = {10, 2, 40}, -- ❄ за лагерь: 10 + 2 за каждый следующий, не больше 40
 	Milestone = 10000, MilestoneReward = 25, -- каждые 10 км
 },
 -- волки: стая выбегает на контрольных точках. Быстрее толкания ногами, медленнее спуска
@@ -234,7 +234,7 @@ Wolves = {
 		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,
 		StuntmanDamage = 0.7, StuntmanRagdoll = 0.5,
 	},
-	Rewards = { Stage = {10, 20, 35, 55, 80}, Finish = 100, Gift = 5 },
+	Rewards = { Finish = 1000, Gift = 5 }, -- Finish — за все 100 км; со старта из лагеря — доля пройденного пути
 	Run = {
 		BoardTimeout = 60,
 		LaunchDelay = 5, -- секунд от «все сели» до отъезда      -- через сколько секунд после первого севшего сани уезжают

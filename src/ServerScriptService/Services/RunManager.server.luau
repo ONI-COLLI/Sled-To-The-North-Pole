@@ -387,11 +387,14 @@ local function completeStage(stage: number)
 	if sec and sec.final then
 		-- Северный полюс: большая награда, но забег не кончается
 		local fullRun = startStage == 1
+		-- платим за пройденный путь: иначе выгодно стартовать из последнего лагеря ради одного финиша
+		local share = math.clamp(1 - ((RunState.get("StartDist") :: number?) or 0) / T.FinishDistance, 0, 1)
+		local prize = math.floor(Config.Rewards.Finish * share)
 		for _, p in Players:GetPlayers() do
-			RunState.give(p, math.floor(Config.Rewards.Finish * (if fullRun then 1 else T.CampFinishMul)))
+			RunState.give(p, prize)
 			if fullRun then DataService.recordFinish(p) end
 		end
-		notifyAll("You reached the North Pole! The road goes on...", "stage")
+		notifyAll(("North Pole reached! +%d snowflakes"):format(prize), "stage")
 	end
 	local SR = T.SectionReward
 	local reward = math.min(SR[1] + (stage - 1) * SR[2], SR[3])

@@ -110,16 +110,16 @@ local wbScrap = label(wbWin, "", 16, {Size = UDim2.new(1, 0, 0, 20), Position = 
 local closeBtn = Instance.new("TextButton"); closeBtn.Size = UDim2.fromOffset(46, 46); closeBtn.Position = UDim2.new(1, -54, 0, 6) -- не меньше 44 px: удобно попасть пальцем
 closeBtn.BackgroundColor3 = Color3.fromRGB(198, 40, 40); closeBtn.Text = "X"; closeBtn.Font = FONT; closeBtn.TextSize = 20; closeBtn.TextColor3 = WHITE
 corner(closeBtn); closeBtn.Parent = wbWin
-local rows: {[string]: TextButton} = {}
+local rows: {[string]: {Button: TextButton, Title: TextLabel, Text: TextLabel}} = {}
 for i, id in Config.UpgradeOrder do
 	local up = (Config.Upgrades :: any)[id]
 	local row = frame(wbWin, {Size = UDim2.new(1, -32, 0, 72), Position = UDim2.fromOffset(16, 70 + (i - 1) * 82), BackgroundColor3 = Color3.fromRGB(44, 60, 78), BackgroundTransparency = 0})
 	corner(row, 0.15)
-	label(row, up.Title, 22, {Size = UDim2.new(1, -150, 0, 34), Position = UDim2.fromOffset(14, 6), TextXAlignment = Enum.TextXAlignment.Left})
-	label(row, up.Text, 15, {Size = UDim2.new(1, -150, 0, 24), Position = UDim2.fromOffset(14, 38), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(176, 190, 197)})
+	local title = label(row, up.Title, 22, {Size = UDim2.new(1, -150, 0, 34), Position = UDim2.fromOffset(14, 6), TextXAlignment = Enum.TextXAlignment.Left})
+	local text = label(row, "", 15, {Size = UDim2.new(1, -150, 0, 24), Position = UDim2.fromOffset(14, 38), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(176, 190, 197)})
 	local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(120, 48); b.Position = UDim2.new(1, -132, 0.5, 0); b.AnchorPoint = Vector2.new(0, 0.5)
-	b.Font = FONT; b.TextSize = 20; b.TextColor3 = WHITE; b.Text = ("⚙ %d"):format(up.Cost); corner(b, 0.25); b.Parent = row
-	rows[id] = b
+	b.Font = FONT; b.TextSize = 20; b.TextColor3 = WHITE; corner(b, 0.25); b.Parent = row
+	rows[id] = {Button = b, Title = title, Text = text}
 	b.Activated:Connect(function()
 		local ok, msg = Remotes.RequestUpgrade:InvokeServer(id)
 		if not ok then notify(msg, "warn") end
@@ -128,13 +128,18 @@ end
 local function refreshWorkbench()
 	local scrap = info:GetAttribute("Scrap") or 0
 	wbScrap.Text = ("Team scrap: %d"):format(scrap)
-	for id, b in rows do
+	for id, row in rows do
 		local up = (Config.Upgrades :: any)[id]
-		if info:GetAttribute("Up_" .. id) then
-			b.Text = "Installed"; b.BackgroundColor3 = Color3.fromRGB(67, 160, 71); b.AutoButtonColor = false
+		local b = row.Button
+		local level = (info:GetAttribute("Up_" .. id) :: number?) or 0
+		local cost = up.Cost[level + 1]
+		row.Title.Text = ("%s  %d/%d"):format(up.Title, level, #up.Cost)
+		row.Text.Text = up.Text[level + 1] or "Fully upgraded"
+		if not cost then
+			b.Text = "Max"; b.BackgroundColor3 = Color3.fromRGB(67, 160, 71); b.AutoButtonColor = false
 		else
-			b.Text = ("⚙ %d"):format(up.Cost); b.AutoButtonColor = true
-			b.BackgroundColor3 = if scrap >= up.Cost then Color3.fromRGB(255, 160, 0) else Color3.fromRGB(96, 110, 125)
+			b.Text = ("⚙ %d"):format(cost); b.AutoButtonColor = true
+			b.BackgroundColor3 = if scrap >= cost then Color3.fromRGB(255, 160, 0) else Color3.fromRGB(96, 110, 125)
 		end
 	end
 end
@@ -215,7 +220,8 @@ RunService.Heartbeat:Connect(function()
 	local w = (player:GetAttribute("Warmth") :: number?) or 100
 	warmFill.Size = UDim2.fromScale(math.clamp(w / Config.Warmth.Max, 0, 1), 1)
 	warmFill.BackgroundColor3 = if w < 25 then Color3.fromRGB(41, 182, 246) else Color3.fromRGB(255, 152, 0)
-	flakeLabel.Text = tostring(player:GetAttribute("Snowflakes") or 0)
+	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
+	flakeLabel.Text = if flakes < 100000 then tostring(flakes) else ("%dk"):format(flakes // 1000)
 	local deadline = info:GetAttribute("Deadline") or 0
 	if deadline > 0 then
 		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
