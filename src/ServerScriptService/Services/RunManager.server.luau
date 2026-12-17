@@ -48,6 +48,7 @@ local runStart = 0
 local prevTriggerZ: number? = nil
 local ending = false
 local launchAt: number? = nil
+local farSince: number? = nil
 local startStage = 1 -- с какого участка начинается забег (1 или базовый лагерь)
 local lens: {[number]: number} = {}
 local CAMP_MSG = "Camp: warm up, open crates, upgrade the sled at the workbench"
@@ -163,6 +164,22 @@ local function startOptions(p: Player?): {number}
 	return list
 end
 
+-- Старый участок, который ещё строился при сбросе, сам убирает за собой. Новый забег стартует на том же месте,
+-- поэтому ждёт, пока он закончит: иначе уборка стёрла бы новую землю.
+local working: {[number]: number} = {} -- забег -> сколько участков сейчас строится
+local function enter(myGen: number)
+	local function stale()
+		for g in working do if g ~= myGen then return true end end
+		return false
+	end
+	while stale() do task.wait() end
+	working[myGen] = (working[myGen] or 0) + 1
+end
+local function leave(myGen: number)
+	local n = (working[myGen] or 1) - 1
+	working[myGen] = if n > 0 then n else nil
+end
+
 local function buildSection(i: number)
 	if sections[i] or building[i] then return end
 	local prev = sections[i - 1]
@@ -178,15 +195,22 @@ local function buildSection(i: number)
 	-- новый участок начинается ровно там, где кончился предыдущий (выезд из лагеря)
 	local origin = if prev then (prev :: any).endPos else START
 	local yaw = if prev then (prev :: any).endYaw else 0
+	enter(myGen)
+	if myGen ~= generation then leave(myGen) return end
 	local ok, res = pcall(function()
 		return gen.build({ index = i, origin = origin, yaw = yaw, center = CENTER, ring = RING, continued = prev ~= nil,
 			startDist = startDist, length = len, final = final, biome = biomeFor(i), parent = Track, platform = false,
-			nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width,
+			nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cancelled = function() return myGen ~= generation end,
 			difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
 	end)
+	if myGen ~= generation then
+		if ok then TrackGen.clearTerrain(res); (res :: any).folder:Destroy() end
+		leave(myGen)
+		return
+	end
+	leave(myGen)
 	building[i] = nil
 	if not ok then warn("[RunManager] section build failed: " .. tostring(res)) return end
-	if myGen ~= generation then TrackGen.clearTerrain(res); (res :: any).folder:Destroy() return end
 	sections[i] = res :: any
 end
 
@@ -196,16 +220,19 @@ local function buildTail(sec: any, road: any)
 	local from = road.cursor.dist
 	if road.wolves then table.remove(fk.wolfAts, 1) end
 	for _ = 1, 3 do
+		enter(myGen)
 		local ok, res = pcall(function()
 			return gen.build({ index = i, origin = road.cursor.P, yaw = road.cursor.yaw, center = CENTER, ring = RING, continued = true,
 				startDist = from, length = math.max(700, fk.endAt - from), final = false, biome = biomeFor(i), parent = sec.folder, platform = false,
-				nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cursor = road.cursor, wolfAts = fk.wolfAts,
+				nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cursor = road.cursor, wolfAts = fk.wolfAts, cancelled = function() return myGen ~= generation end,
 				difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
 		end)
 		if myGen ~= generation then
 			if ok then TrackGen.clearTerrain(res); res.folder:Destroy() end
+			leave(myGen)
 			return
 		end
+		leave(myGen)
 		if ok then
 			for _, p in res.spine do table.insert(sec.spine, p) end
 			for _, c in res.checkpoints do table.insert(sec.checkpoints, c) end
@@ -416,7 +443,8 @@ end
 local function updateDistance(sec: Section, pos: Vector3)
 	local sp = sec.spine
 	local best, bestK, bestAlong = math.huge, spineIdx, nil :: number?
-	for k = spineIdx, math.min(spineIdx + 10, #sp - 1) do
+	for k = spineIdx, #sp - 1 do
+		if k > spineIdx + 10 and best < 200 then break end -- рядом не нашли: сани уехали вперёд, пока участок строился
 		local a, b = sp[k], sp[k + 1]
 		local ab = (b.pos - a.pos) * Vector3.new(1, 0, 1)
 		local ap = (pos - a.pos) * Vector3.new(1, 0, 1)
@@ -439,6 +467,26 @@ local function updateDistance(sec: Section, pos: Vector3)
 			end
 		end
 	end
+end
+
+-- высота дороги рядом с санями и расстояние до неё вбок; nil, если сани за концом участка: там дорога уже другого участка
+local function nearRoad(sec: Section, pos: Vector3): (number?, number)
+	local sp = sec.spine
+	local best, y = math.huge, nil :: number?
+	for k = 1, #sp - 1 do
+		local a, b = sp[k].pos, sp[k + 1].pos
+		local ab = (b - a) * Vector3.new(1, 0, 1)
+		local L2 = ab:Dot(ab)
+		if L2 < 0.01 then continue end
+		local raw = (pos - a):Dot(ab) / L2
+		local t = math.clamp(raw, 0, 1)
+		local d = ((pos - a) * Vector3.new(1, 0, 1) - ab * t).Magnitude
+		if d < best then
+			best = d
+			y = if (k == 1 and raw < 0) or (k == #sp - 1 and raw > 1) then nil else a.Y + (b.Y - a.Y) * t
+		end
+	end
+	return y, best
 end
 
 ----------------------------------------------------------------
@@ -523,9 +571,6 @@ local function tick()
 				sections[k] = nil
 				task.spawn(function()
 					TrackGen.clearTerrain(old)
-					-- снег на стыке перекрывается со следующим участком: возвращаем его начало
-					local nxt = sections[k + 1]
-					if nxt then TrackGen.refillTerrain(nxt, 6) end
 					old.folder:Destroy()
 				end)
 			end
@@ -541,7 +586,7 @@ local function tick()
 		prevTriggerZ = if trig then lp.Z else nil
 		-- контрольные точки (после развилки — только выбранной дороги)
 		local cps = sec.checkpoints
-		for k = math.min(nextCpIdx + 5, #cps), nextCpIdx, -1 do
+		for k = #cps, nextCpIdx, -1 do
 			local cp = cps[k]
 			local l = cp.cf:PointToObjectSpace(pos)
 			if l.Z <= 0 and l.Z > -250 and math.abs(l.X) < cp.tol and math.abs(l.Y) < 90 then
@@ -552,7 +597,16 @@ local function tick()
 		end
 		local nextCp = cps[nextCpIdx]
 		local refY = if nextCp then nextCp.cf.Position.Y elseif trig then trig.Position.Y else (sec :: any).endPos.Y
-		if pos.Y < refY - 90 and not sled:GetAttribute("Placing") then resetToCheckpoint(sled) end
+		local RL = Config.Relief
+		-- уехали в горы далеко от дороги
+		local roadY, roadSide = nearRoad(sec, pos)
+		farSince = if roadY and roadSide > RL.FarSide then farSince or now else nil
+		local lost = farSince ~= nil and now - farSince > RL.FarTime
+		local fell = pos.Y < refY - 90 or (roadY ~= nil and pos.Y < (roadY :: number) - RL.FallBelow)
+		if (fell or lost) and not sled:GetAttribute("Placing") then
+			farSince = nil
+			resetToCheckpoint(sled)
+		end
 		-- сломанные сани
 		if sled:GetAttribute("Broken") then
 			if not brokenSince then

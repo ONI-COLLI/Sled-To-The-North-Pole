@@ -6,37 +6,16 @@ local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
 local PlaceGen = require(script.Parent.PlaceGen)
+local Relief = require(script.Parent.Relief)
 
 local TrackGen = {}
 
--- убрать снег Terrain участка (на его месте потом строится другой участок)
+-- убрать землю участка (рельеф строит Relief)
 function TrackGen.clearTerrain(sec: any)
-	local blocks = sec and sec.terrain
-	if not blocks then return end
+	local chunks = sec and sec.terrain
+	if not chunks then return end
 	sec.terrain = nil
-	for i, b in blocks do
-		workspace.Terrain:FillBlock(b.cf, b.size + Vector3.new(4, 16, 4), Enum.Material.Air)
-		if i % 40 == 0 then task.wait() end
-	end
-end
-
--- убрать снег из-под дороги: издалека Terrain рисуется грубее и выступал бы сквозь неё полосами
-function TrackGen.carveTerrain(blocks: {any}, n: number)
-	for i = 1, math.min(n, #blocks) do
-		local h = blocks[i].hole
-		if h then workspace.Terrain:FillBlock(h.cf, h.size, Enum.Material.Air) end
-		if i % 40 == 0 then task.wait() end
-	end
-end
-
--- заново насыпать снег первых n блоков участка (после удаления предыдущего, чей снег заходил на стык)
-function TrackGen.refillTerrain(sec: any, n: number)
-	local blocks = sec.terrain
-	if not blocks then return end
-	for i = 1, math.min(n, #blocks) do
-		workspace.Terrain:FillBlock(blocks[i].cf, blocks[i].size, Enum.Material.Snow)
-	end
-	TrackGen.carveTerrain(blocks, n + 1)
+	Relief.clear(chunks)
 end
 
 export type Biome = {
@@ -246,7 +225,7 @@ function TrackGen.new(seed: number)
 
 	---------------------------------------------------------------- участок
 	-- o.yaw: курс на старте (продолжение предыдущего участка), o.center: центр большого кольца, по которому идёт бесконечная дорога
-	function G.build(o: {index: number, origin: Vector3, startDist: number, length: number, final: boolean, biome: string, parent: Instance, platform: boolean, difficulty: number?, yaw: number?, center: Vector3?, ring: number?, continued: boolean?, nextWidth: number?})
+	function G.build(o: {index: number, origin: Vector3, startDist: number, length: number, final: boolean, biome: string, parent: Instance, platform: boolean, difficulty: number?, yaw: number?, center: Vector3?, ring: number?, continued: boolean?, nextWidth: number?, cancelled: (() -> boolean)?})
 		local biome = TrackGen.BIOMES[o.biome]
 		local stageIdx = o.index
 		local folder = Instance.new("Folder"); folder.Name = "Section_" .. stageIdx
@@ -285,7 +264,9 @@ function TrackGen.new(seed: number)
 		local function copy(c: Cursor): Cursor return table.clone(c) end
 
 		local checkpoints: {{cf: CFrame, dist: number, tol: number}} = {}
-		local terrainBlocks: {{cf: CFrame, size: Vector3, hole: {cf: CFrame, size: Vector3}?}} = {}
+		-- деревья и камни за бортом ставим после рельефа: до него не известна высота земли
+		local decorQueue: {{p: Vector3, env: any}} = {}
+		local stopPads: {{cf: CFrame, hx: number, hz: number, y: number, margin: number}} = {}
 		local spine: {{pos: Vector3, dist: number}} = {}
 		-- оси двух дорог после развилки; основная ось (spine) на развилке кончается, выбранную дорогу к ней добавит RunManager
 		local sideRoads: {{{pos: Vector3, dist: number}}} = {}
@@ -306,13 +287,13 @@ function TrackGen.new(seed: number)
 		local mainRoad: PlaceGen.Road = {rows = {}}
 		local roadOf: {[any]: PlaceGen.Road} = {}
 		local placeRoads: {PlaceGen.Road} = {mainRoad}
-		local function addSpine(c: Cursor)
+		local function addSpine(c: Cursor, bridge: boolean?)
 			local road = if c.side then roadOf[c.side] else mainRoad
-			if road then table.insert(road.rows, {p = c.P, dist = c.dist, w = c.w or biome.width}) end
+			if road then table.insert(road.rows, {p = c.P, dist = c.dist, w = c.w or biome.width, up = c.planeUp, bridge = bridge}) end
 			if c.side then table.insert(c.side, {pos = c.P, dist = c.dist})
 			elseif c.spine then table.insert(spine, {pos = c.P, dist = c.dist}) end
 		end
-		addSpine(cur)
+		addSpine(cur, false)
 
 		type Env = { width: number, ice: boolean, canyon: boolean, density: number, decor: string, giftEvery: number, giftChance: number, side: number?, cpTol: number, bank: boolean?, axis: {p: Vector3, right: Vector3}? }
 		-- сложность участка (0..1): больше деревьев и завалов, меньше подарков и стоянок
@@ -406,30 +387,11 @@ function TrackGen.new(seed: number)
 			local road = part({Name = "Road", Size = Vector3.new(w, 4, len + OVERLAP), CFrame = cf * CFrame.new(0, -2, 0),
 				Color = if ice then ICE else SNOW, Material = if ice then Enum.Material.Glacier else Enum.Material.Snow}, Road)
 			if ice then road:SetAttribute("Surface", "Ice") end
-			if not opts.bridge then
-				-- снег по бокам дороги — Terrain: соседние блоки сливаются в ровный склон без ступеней (верх на 2 studs ниже дороги)
-				-- в развилке снег ветки доходит только до середины между дорогами, иначе он накрыл бы вторую дорогу
-				local full = len + OVERLAP
-				local chunks = if env.axis then math.ceil(full / 30) else 1
-				for k = 1, chunks do
-					local z = ((k - 0.5) / chunks - 0.5) * full
-					local inner = 210
-					if env.axis then
-						local lat = ((cf * CFrame.new(0, 0, z)).Position - env.axis.p):Dot(env.axis.right)
-						inner = math.clamp(math.abs(lat / right:Dot(env.axis.right)), w / 2, 210)
-					end
-					local tcf = cf * CFrame.new((env.side or 1) * (210 - inner) / 2, -7, z) -- -7: при -6 снег местами выступал поверх дороги
-					local tsize = Vector3.new(210 + inner, 8, full / chunks + 8)
-					workspace.Terrain:FillBlock(tcf, tsize, Enum.Material.Snow)
-					table.insert(terrainBlocks, {cf = tcf, size = tsize,
-						hole = {cf = cf * CFrame.new(0, -2, z), size = Vector3.new(w - 8, 8, full / chunks + 16)}})
-				end
-			else
+			if opts.bridge then
 				for _, sx in {-1, 1} do
 					part({Name = "BridgeRail", Size = Vector3.new(1.2, 3, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 - 0.6), 1.5, 0), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CustomPhysicalProperties = BOUNCY}, Road)
 				end
 				road.Material = Enum.Material.WoodPlanks; road.Color = Color3.fromRGB(150, 104, 66); road:SetAttribute("Surface", nil)
-				part({Name = "CanyonFloor", Size = Vector3.new(500, 6, len + 60), CFrame = CFrame.new(center + Vector3.new(0, -160, 0)) * CFrame.Angles(0, c.yaw, 0), Color = SNOW_SHADE, Material = Enum.Material.Snow, CanQuery = false}, Decor)
 			end
 			local banks = opts.banks or (if opts.bridge or opts.camp then "none" else "normal")
 			if banks == "normal" then
@@ -459,9 +421,9 @@ function TrackGen.new(seed: number)
 				for _ = 1, count do
 					for _, sx in {-1, 1} do
 						local along = rng:NextNumber(-len / 2, len / 2)
-						local lat = sx * rng:NextNumber(w / 2 + 14, 175)
+						local lat = sx * (w / 2 + 14 + 215 * rng:NextNumber() ^ 1.4)
 						local p = (cf * CFrame.new(lat, -2, -along)).Position
-						if not env.axis or (p - env.axis.p):Dot(env.axis.right) * (env.side or 1) > 10 then decorAt(p, env) end
+						if not env.axis or (p - env.axis.p):Dot(env.axis.right) * (env.side or 1) > 10 then table.insert(decorQueue, {p = p, env = env}) end
 					end
 				end
 			end
@@ -508,7 +470,7 @@ function TrackGen.new(seed: number)
 			c.dist += len
 			c.sinceCp += len
 			c.w = w
-			addSpine(c)
+			addSpine(c, opts.bridge)
 			if c.sinceCp >= 250 and not opts.camp then
 				c.sinceCp = 0
 				table.insert(c.cps or checkpoints, {cf = flatCF(c.P + Vector3.new(0, 3, 0), c.yaw), dist = c.dist, tol = env.cpTol})
@@ -528,10 +490,7 @@ function TrackGen.new(seed: number)
 			local m = Instance.new("Model"); m.Name = "Stop_" .. kind
 			m:SetAttribute("Stage", stageIdx); m:SetAttribute("Kind", kind)
 			tag(m, "LootStop")
-			for _, d in Decor:GetChildren() do
-				local pos = if d:IsA("Model") then d:GetPivot().Position elseif d:IsA("BasePart") then d.Position else nil
-				if pos and (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(center.X, 0, center.Z)).Magnitude < 24 then d:Destroy() end
-			end
+			table.insert(stopPads, {cf = L, hx = 24, hz = 22, y = roadY - 3, margin = 26})
 			local padH = 2.1 + 7
 			part({Name = "Pad", Size = Vector3.new(40, padH, 36), CFrame = L * CFrame.new(0, -padH / 2, 0), Color = SNOW, Material = Enum.Material.Snow}, m)
 			if kind == "Cabin" then cabin(m, L, stageIdx) else truck(m, L, stageIdx) end
@@ -895,11 +854,57 @@ function TrackGen.new(seed: number)
 			if o.final then finish() end
 			camp()
 		end
-		PlaceGen.build({
-			rng = rng, roads = placeRoads, folder = folder, persist = Obst, decor = Decor, stops = Stops, terrain = terrainBlocks, stage = stageIdx, crate = crate,
+		---------------------------------------------------------------- рельеф, места и лес
+		local tail = (o :: any).cursor ~= nil
+		local reliefRoads: {Relief.Road} = {}
+		for i, road in placeRoads do
+			local rr: Relief.Road = {rows = road.rows, side = road.side}
+			if i == 1 then
+				rr.openStart = tail or o.continued
+				rr.openEnd = not forkRoads
+				if o.continued and not tail then rr.startW = 170 end -- начинаемся на выезде из лагеря
+				if not rr.openStart then
+					-- старт: за спиной поляна со склонами вокруг
+					rr.rows = table.clone(road.rows)
+					local back = -CFrame.Angles(0, yaw0, 0).LookVector
+					table.insert(rr.rows, 1, {p = o.origin + back * 230, dist = o.startDist - 230, w = 180, fill = true})
+					rr.rows[2] = {p = o.origin, dist = o.startDist, w = 180, up = Vector3.yAxis}
+				end
+			else
+				rr.openEnd = true
+			end
+			table.insert(reliefRoads, rr)
+		end
+		local relief = Relief.new({roads = reliefRoads, rng = rng, biome = biome.Id, steep = if biome.ice then Enum.Material.Glacier else Enum.Material.Rock, cancelled = o.cancelled,
+			budget = if o.continued then nil else Config.Relief.StartBudget})
+		for _, f in stopPads do table.insert(relief.flats, f) end
+		local places = PlaceGen.build({
+			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate,
 			margin = Config.Places.EndMargin + (if o.final then 160 else 0),
 		})
-		TrackGen.carveTerrain(terrainBlocks, #terrainBlocks)
+		local terrainBlocks = relief.build()
+		for _, m in places do m.Parent = folder end
+		for i, d in decorQueue do
+			if o.cancelled and o.cancelled() then break end
+			local y = relief.ground(d.p.X, d.p.Z)
+			local big = d.env.decor == "cliffs"
+			local clear = y ~= nil
+			if clear then
+				for _, f in relief.flats do
+					local lp = f.cf:PointToObjectSpace(Vector3.new(d.p.X, f.cf.Position.Y, d.p.Z))
+					local mg = if big then 22 else 7
+					if math.abs(lp.X) < f.hx + mg and math.abs(lp.Z) < f.hz + mg then clear = false break end
+				end
+			end
+			if clear then
+				-- на отвесных местах ничего не растёт
+				local a, b = relief.ground(d.p.X + 6, d.p.Z), relief.ground(d.p.X, d.p.Z + 6)
+				local tilt = if a and b then math.max(math.abs(a - y :: number), math.abs(b - y :: number)) / 6 else 0
+				if tilt < 1.1 then decorAt(Vector3.new(d.p.X, (y :: number) + 0.6 - tilt * 2, d.p.Z), d.env) end
+			end
+			if i % 60 == 0 then task.wait() end
+		end
+		folder:SetAttribute("Places", #places) -- участок готов
 		if forkRoads then
 			-- участок не закончен: RunManager ждёт, куда свернут сани, и достраивает его (o.cursor)
 			local left = table.move(wolfAts, wolfIdx, #wolfAts, 1, {})

@@ -1,0 +1,29 @@
+{
+ "models": {
+  "Ring": {
+   "parts": {
+    "Ring_Rock": {
+     "color": "#66707F",
+     "material": "Slate",
+     "tris": 2984
+    },
+    "Ring_Snow": {
+     "color": "#F3F9FF",
+     "material": "Snow",
+     "tris": 6873
+    },
+    "Ring_Cloud": {
+     "color": "#E2EEFA",
+     "material": "SmoothPlastic",
+     "tris": 1804
+    }
+   },
+   "bounds": {
+    "R": 300,
+    "Z0": -12,
+    "Z1": 90
+   },
+   "studs_per_unit": 20
+  }
+ }
+}

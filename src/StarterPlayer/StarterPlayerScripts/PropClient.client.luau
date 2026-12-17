@@ -91,7 +91,7 @@ local function findHover(root: BasePart): Model?
 	castParams.FilterDescendantsInstances = list
 	local ray = aimRay()
 	local camDist = (camera.CFrame.Position - root.Position).Magnitude
-	local hit = workspace:Spherecast(ray.Origin, 0.6, ray.Direction * (C.GrabRange + camDist), castParams)
+	local hit = workspace:Spherecast(ray.Origin, 0.6, ray.Direction * math.min(C.GrabRange + camDist, 500), castParams)
 	if not hit then return nil end
 	local m = hit.Instance:FindFirstAncestorOfClass("Model")
 	if not m or not CollectionService:HasTag(m, "Prop") then return nil end

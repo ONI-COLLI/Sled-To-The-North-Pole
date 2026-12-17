@@ -1,27 +1,27 @@
 --!strict
 -- Места у дороги: TrackGen вызывает PlaceGen.build в конце постройки куска участка, когда известны все дороги.
--- Место стоит на ровной площадке за бортом, входом к дороге; деревья перед ним убраны, через борт ведёт снежный съезд.
+-- Место стоит на ровной площадке за бортом, входом к дороге; через борт ведёт снежный съезд.
+-- Площадку и подход к ней в склоне вырезает Relief (a.relief.flats), поэтому сами места TrackGen ставит в мир после земли:
+-- build возвращает их список.
 -- Добыча: ящики (LootService), предметы по меткам PropSpawn (PropService), кристаллы CrystalNode (PropService),
 -- лунка FishSpot и подзорная труба Lookout (PlaceService).
 local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
+local Relief = require(script.Parent.Relief)
 local P = Config.Places
 
 local PlaceGen = {}
 
-export type Row = {p: Vector3, dist: number, w: number}
-export type Road = {rows: {Row}, side: number?}
+export type Row = Relief.Row
+export type Road = Relief.Road
 type Args = {
-	rng: Random, roads: {Road}, folder: Folder, persist: Instance, decor: Instance, stops: Instance, terrain: {any}, stage: number, margin: number,
+	rng: Random, roads: {Road}, folder: Folder, persist: Instance, stops: Instance, relief: any, stage: number, margin: number,
 	crate: (Instance, CFrame, number, boolean) -> (),
 }
 
 local SNOW = Color3.fromRGB(245, 250, 255)
 local FLAT = Vector3.new(1, 0, 1)
-local ray = RaycastParams.new()
-ray.FilterType = Enum.RaycastFilterType.Include
-ray.FilterDescendantsInstances = {workspace.Terrain}
 
 local function part(cls: string, name: string, size: Vector3, cf: CFrame, parent: Instance): BasePart
 	local p = Instance.new(cls) :: BasePart
@@ -160,8 +160,9 @@ function FILL.Gas(c: Ctx)
 end
 
 ---------------------------------------------------------------- расстановка
-function PlaceGen.build(a: Args)
-	if not P.Enabled then return end
+function PlaceGen.build(a: Args): {Model}
+	local made: {Model} = {}
+	if not P.Enabled then return made end
 	local rng = a.rng
 	local total = 0
 	local kinds: {string} = {}
@@ -189,11 +190,6 @@ function PlaceGen.build(a: Args)
 			local n = math.max(1, math.ceil((r1.dist - r0.dist) / 30))
 			for k = 0, n do table.insert(near, {p = r0.p:Lerp(r1.p, k / n), half = math.max(r0.w, r1.w) / 2 + 8}) end
 		end
-	end
-	local deco: {{inst: Instance, p: Vector3, big: boolean}} = {}
-	for _, d in a.decor:GetChildren() do
-		local pos = if d:IsA("Model") then d:GetPivot().Position elseif d:IsA("BasePart") then d.Position else nil
-		if pos then table.insert(deco, {inst = d, p = pos, big = d.Name == "CliffRock" or string.sub(d.Name, 1, 6) == "Pillar"}) end
 	end
 	local taken: {Vector3} = {}
 	for _, s in a.stops:GetChildren() do
@@ -229,18 +225,15 @@ function PlaceGen.build(a: Args)
 			local dx, dz = math.max(math.abs(lp.X) - hx, 0), math.max(math.abs(lp.Z) - hz, 0)
 			if dx * dx + dz * dz < (q.half + 8) ^ 2 then return false end
 		end
-		-- снег под местом: должен быть везде и почти ровный
-		local lo, hi, sum = math.huge, -math.huge, 0
-		for ix = -1, 1 do
-			for iz = -1, 1 do
-				local q = (padCF * CFrame.new(ix * hx, 0, iz * hz)).Position
-				local hit = workspace:Raycast(q + Vector3.new(0, 40, 0), Vector3.new(0, -90, 0), ray)
-				if not hit then return false end
-				lo = math.min(lo, hit.Position.Y); hi = math.max(hi, hit.Position.Y); sum += hit.Position.Y
-			end
+		-- место врезается в склон, но не в отвесную стену и не висит над обрывом
+		local sum, low = 0, pos.Y - 3
+		for _, q in {Vector3.zero, Vector3.new(-hx, 0, -hz), Vector3.new(hx, 0, -hz), Vector3.new(-hx, 0, hz), Vector3.new(hx, 0, hz)} do
+			local v = padCF * q
+			local h = a.relief.rough(v.X, v.Z)
+			if not h or h - low > P.MaxCut or low - h > P.MaxFill then return false end
+			sum += h
 		end
-		if hi - lo > P.MaxSlope then return false end
-		local y = sum / 9
+		local y = math.clamp(sum / 5, low - 2, low + P.MaxRise)
 		local L = flatL + Vector3.new(0, y - o.Y, 0)
 		padCF += Vector3.new(0, y - o.Y, 0)
 
@@ -248,20 +241,13 @@ function PlaceGen.build(a: Args)
 		m:SetAttribute("Stage", a.stage); m:SetAttribute("Kind", kind)
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		part("Part", "Pad", Vector3.new(hx * 2, 9, hz * 2), padCF * CFrame.new(0, -4.5, 0), m)
-		-- вокруг площадки снег чуть ниже, над ней снег срезан (TrackGen.carveTerrain)
-		local tcf, tsize = padCF * CFrame.new(0, -6.2, 0), Vector3.new(hx * 2 + 16, 10, hz * 2 + 16)
-		workspace.Terrain:FillBlock(tcf, tsize, Enum.Material.Snow)
-		table.insert(a.terrain, {cf = tcf, size = tsize, hole = {cf = padCF * CFrame.new(0, 7, 0), size = Vector3.new(hx * 2 + 1, 24, hz * 2 + 1)}})
-		for _, d in deco do
-			if d.inst.Parent then
-				local mg = if d.big then 26 else 9
-				local a1, a2 = padCF:PointToObjectSpace(d.p), L:PointToObjectSpace(d.p)
-				if (math.abs(a1.X) < hx + mg and math.abs(a1.Z) < hz + mg)
-					or (math.abs(a2.X) < 14 + mg and a2.Z < 0 and a2.Z > -lateral) then
-					d.inst:Destroy()
-				end
-			end
+		-- подход от борта к площадке и сама площадка (снег вокруг чуть ниже её края)
+		local from, to = w / 2 + 10, lateral + off.Z - hz
+		if to > from then
+			local mid = pos + away * ((from + to) / 2)
+			table.insert(a.relief.flats, {cf = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(mid.X, y, mid.Z) - away), hx = 13, hz = (to - from) / 2, y = low, y2 = y - 1.2, margin = 26})
 		end
+		table.insert(a.relief.flats, {cf = padCF, hx = hx + 5, hz = hz + 5, y = y - 1.2, margin = 30})
 		-- съезд с борта наружу (верх борта на 4 выше дороги, снег на 3 ниже)
 		local rp = pos + away * (w / 2 + 8 + 7) + Vector3.new(0, 0.4, 0)
 		part("WedgePart", "Step", Vector3.new(14, 7.2, 14), CFrame.lookAt(rp, rp + away), m)
@@ -291,7 +277,7 @@ function PlaceGen.build(a: Args)
 			local wm = ghost("WolfTrigger", CFrame.lookAt(pos, pos + fwd) + Vector3.new(0, 3, 0), m)
 			CollectionService:AddTag(wm, "WolfTrigger")
 		end
-		m.Parent = a.folder
+		table.insert(made, m)
 		table.insert(taken, padCF.Position)
 		last = kind
 		return true
@@ -315,7 +301,8 @@ function PlaceGen.build(a: Args)
 			task.wait()
 		end
 	end
-	a.folder:SetAttribute("Places", count)
+	a.folder:SetAttribute("PlaceCount", count)
+	return made
 end
 
 return PlaceGen
