@@ -72,22 +72,6 @@ Instance.new("UICorner", hpFill).CornerRadius = UDim.new(1, 0)
 local hpText = Instance.new("TextLabel"); hpText.Size = UDim2.fromScale(1, 1); hpText.BackgroundTransparency = 1
 hpText.Font = FONT; hpText.TextSize = 13; hpText.TextColor3 = Color3.new(1, 1, 1); hpText.Text = "100"; hpText.Parent = hpBack
 
--- какие детали стоят на санях: значки справа от полоски HP
-local partsLabel = Instance.new("TextLabel"); partsLabel.Position = UDim2.fromOffset(254, 16); partsLabel.Size = UDim2.fromOffset(150, 34)
-partsLabel.BackgroundTransparency = 1; partsLabel.Font = FONT; partsLabel.TextSize = 22; partsLabel.TextColor3 = Color3.new(1, 1, 1)
-partsLabel.TextXAlignment = Enum.TextXAlignment.Left; partsLabel.Text = ""; partsLabel.Parent = gui
-local function partIcons(m: Model): string
-	local list = {}
-	for _, id in Config.PartsLoot.LaunchSet do
-		local def = (Config.Parts :: any)[id]
-		if m:GetAttribute("Slot_" .. def.Slot) == id then
-			local wear = (m:GetAttribute("Wear_" .. def.Slot) :: number?) or 100
-			table.insert(list, def.Icon .. (if m:GetAttribute("Broke_" .. def.Slot) then "❌" elseif wear < Config.Care.Warn then "⚠" else ""))
-		end
-	end
-	return table.concat(list, " ")
-end
-
 local hint = Instance.new("TextLabel"); hint.AnchorPoint = Vector2.new(0.5, 1); hint.Position = UDim2.new(0.5, 0, 1, -74)
 hint.Size = UDim2.fromOffset(640, 28); hint.BackgroundTransparency = 1; hint.Font = FONT; hint.TextSize = 22
 hint.TextColor3 = Color3.new(1, 1, 1); hint.TextStrokeTransparency = 0.5; hint.Text = ""; hint.Parent = gui
@@ -286,12 +270,10 @@ RunService.PreSimulation:Connect(function()
 		local hp = hs:GetAttribute("HP") :: number? or 0
 		local maxHp = hs:GetAttribute("MaxHP") :: number? or 100
 		hpPill.Visible = true
-		partsLabel.Text = partIcons(hs)
 		hpFill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
 		hpText.Text = if hs:GetAttribute("Broken") then "BROKEN" else tostring(hp)
 	else
 		hpPill.Visible = false
-		partsLabel.Text = ""
 	end
 	local char = player.Character
 	if Ui.isMenuOpen() then
