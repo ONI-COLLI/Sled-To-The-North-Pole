@@ -219,22 +219,23 @@
   "roles": [
     {
       "key": "cranberry",
-      "title": "Cranberry",
-      "titleRu": "Клюква",
-      "use": "Primary CTA: Play, Start, Confirm",
-      "useRu": "Главное действие: «Играть», «Начать», подтверждение",
+      "guiRole": "red",
+      "title": "Red",
+      "titleRu": "Красная",
+      "use": "Primary action / confirm (TZ_GUI red 198,40,40)",
+      "useRu": "Главное действие, подтверждение; цвет ТЗ 198,40,40",
       "text": {
         "normal": {
-          "color": "#fff6e3",
-          "shadow": "#4a1026"
+          "color": "#fff5f5",
+          "shadow": "#4a1010"
         },
         "hover": {
-          "color": "#fffaf2",
-          "shadow": "#4a1026"
+          "color": "#ffffff",
+          "shadow": "#4a1010"
         },
         "pressed": {
-          "color": "#ffe9d6",
-          "shadow": "#4a1026"
+          "color": "#ffe3e3",
+          "shadow": "#4a1010"
         },
         "disabled": {
           "color": "#dfe2ee",
@@ -243,34 +244,34 @@
       },
       "palette": {
         "normal": {
-          "trim_top": "#ffe48c",
+          "trim_top": "#ffd6c9",
           "trim_bottom": "#a86626",
           "inner": "#4d142b",
           "spec": "#ff8d84",
-          "hi": "#f1595f",
-          "main": "#c92c43",
+          "hi": "#e53935",
+          "main": "#c62828",
           "lo": "#9c1d37",
           "deep": "#71142e"
         },
         "hover": {
-          "trim_top": "#fff3b5",
+          "trim_top": "#ffe9df",
           "trim_bottom": "#cf8a36",
           "inner": "#571731",
           "spec": "#ffb3a6",
-          "hi": "#ff8178",
-          "main": "#d03349",
-          "lo": "#ad2541",
-          "deep": "#821935"
+          "hi": "#ef5350",
+          "main": "#d32f2f",
+          "lo": "#ad2525",
+          "deep": "#821919"
         },
         "pressed": {
           "trim_top": "#b1722d",
-          "trim_bottom": "#ffe48c",
+          "trim_bottom": "#ffd6c9",
           "inner": "#4d142b",
-          "p1": "#5f1028",
-          "p2": "#7f1732",
-          "p_main": "#991c38",
-          "p_lip": "#bb2b45",
-          "p_lip_hi": "#d84255"
+          "p1": "#5f1020",
+          "p2": "#7f1720",
+          "p_main": "#9f1c1c",
+          "p_lip": "#bb2b2b",
+          "p_lip_hi": "#d84242"
         },
         "disabled": {
           "trim_top": "#c2c6d6",
@@ -290,22 +291,23 @@
     },
     {
       "key": "pine",
-      "title": "Pine",
-      "titleRu": "Хвоя",
-      "use": "Secondary / confirm / positive action",
-      "useRu": "Второстепенное действие, «Продолжить», позитивный ответ",
+      "guiRole": "green",
+      "title": "Green",
+      "titleRu": "Зелёная",
+      "use": "Secondary / positive action (TZ_GUI green 67,160,71)",
+      "useRu": "Позитивное действие, «Продолжить»; цвет ТЗ 67,160,71",
       "text": {
         "normal": {
-          "color": "#fff6e3",
-          "shadow": "#08291f"
+          "color": "#0e2414",
+          "shadow": "#a5d6a7"
         },
         "hover": {
-          "color": "#fffaf2",
-          "shadow": "#08291f"
+          "color": "#08180c",
+          "shadow": "#a5d6a7"
         },
         "pressed": {
-          "color": "#ffeede",
-          "shadow": "#08291f"
+          "color": "#f5fff6",
+          "shadow": "#103a18"
         },
         "disabled": {
           "color": "#dfe2ee",
@@ -317,31 +319,31 @@
           "trim_top": "#f9e08d",
           "trim_bottom": "#966a2d",
           "inner": "#0d3528",
-          "spec": "#6fe3a6",
-          "hi": "#3fbd7e",
-          "main": "#18774d",
-          "lo": "#10593f",
-          "deep": "#0b422f"
+          "spec": "#a5d6a7",
+          "hi": "#66bb6a",
+          "main": "#43a047",
+          "lo": "#2e7d32",
+          "deep": "#1b5e20"
         },
         "hover": {
           "trim_top": "#fff1b0",
           "trim_bottom": "#b9853a",
           "inner": "#124031",
-          "spec": "#95f2c0",
-          "hi": "#5ad198",
-          "main": "#1b7c51",
-          "lo": "#146348",
-          "deep": "#0e4b36"
+          "spec": "#c8e6c9",
+          "hi": "#81c784",
+          "main": "#4caf50",
+          "lo": "#388e3c",
+          "deep": "#2e7d32"
         },
         "pressed": {
           "trim_top": "#a7722f",
           "trim_bottom": "#f9e08d",
           "inner": "#0d3528",
-          "p1": "#082b20",
-          "p2": "#0c382a",
-          "p_main": "#10543c",
-          "p_lip": "#176a49",
-          "p_lip_hi": "#22875c"
+          "p1": "#173d22",
+          "p2": "#1f4d2a",
+          "p_main": "#2e7d32",
+          "p_lip": "#3f9142",
+          "p_lip_hi": "#5bb85e"
         },
         "disabled": {
           "trim_top": "#c2c6d6",
@@ -361,22 +363,23 @@
     },
     {
       "key": "ice",
-      "title": "Ice",
-      "titleRu": "Лёд",
-      "use": "Info / alternative / cool accent",
-      "useRu": "Информация, альтернатива, холодный акцент",
+      "guiRole": "blue",
+      "title": "Blue",
+      "titleRu": "Синяя",
+      "use": "Info / alternative / cool accent (TZ_GUI blue 21,101,192)",
+      "useRu": "Информация, альтернатива; цвет ТЗ 21,101,192",
       "text": {
         "normal": {
-          "color": "#fffaf0",
-          "shadow": "#0c2749"
+          "color": "#f5faff",
+          "shadow": "#082447"
         },
         "hover": {
           "color": "#ffffff",
-          "shadow": "#0c2749"
+          "shadow": "#082447"
         },
         "pressed": {
-          "color": "#eff8ff",
-          "shadow": "#0c2749"
+          "color": "#e3f2fd",
+          "shadow": "#082447"
         },
         "disabled": {
           "color": "#dfe2ee",
@@ -387,32 +390,32 @@
         "normal": {
           "trim_top": "#f6fcff",
           "trim_bottom": "#5f8fbf",
-          "inner": "#102b52",
+          "inner": "#0d2b52",
           "spec": "#9fe7ff",
-          "hi": "#63c5f3",
-          "main": "#2170bb",
-          "lo": "#175696",
-          "deep": "#113f74"
+          "hi": "#42a5f5",
+          "main": "#1565c0",
+          "lo": "#0d47a1",
+          "deep": "#0a3578"
         },
         "hover": {
           "trim_top": "#ffffff",
           "trim_bottom": "#82b4e0",
-          "inner": "#14335f",
+          "inner": "#10335f",
           "spec": "#c4f2ff",
-          "hi": "#83d6fa",
-          "main": "#2475c0",
-          "lo": "#1b66aa",
-          "deep": "#154a86"
+          "hi": "#64b5f6",
+          "main": "#1976d2",
+          "lo": "#1565c0",
+          "deep": "#0d47a1"
         },
         "pressed": {
           "trim_top": "#6d9dcb",
           "trim_bottom": "#f6fcff",
-          "inner": "#102b52",
-          "p1": "#0d2b4f",
-          "p2": "#123a66",
-          "p_main": "#175696",
-          "p_lip": "#1f69ad",
-          "p_lip_hi": "#2c86cf"
+          "inner": "#0d2b52",
+          "p1": "#082447",
+          "p2": "#0b2e5a",
+          "p_main": "#0d47a1",
+          "p_lip": "#1565c0",
+          "p_lip_hi": "#42a5f5"
         },
         "disabled": {
           "trim_top": "#c2c6d6",
@@ -432,22 +435,23 @@
     },
     {
       "key": "gilded",
-      "title": "Gilded",
+      "guiRole": "gold",
+      "title": "Gold",
       "titleRu": "Золото",
-      "use": "Rewards / shop / premium / event",
-      "useRu": "Награды, магазин, премиум, события",
+      "use": "Rewards / shop / premium (TZ_GUI gold 255,193,7)",
+      "useRu": "Награды, магазин, премиум; цвет ТЗ 255,193,7",
       "text": {
         "normal": {
           "color": "#2a1535",
-          "shadow": "#ffec9e"
+          "shadow": "#fff3c4"
         },
         "hover": {
           "color": "#1c0d26",
-          "shadow": "#ffec9e"
+          "shadow": "#fff3c4"
         },
         "pressed": {
           "color": "#1c0d26",
-          "shadow": "#ffec9e"
+          "shadow": "#fff3c4"
         },
         "disabled": {
           "color": "#dfe2ee",
@@ -460,30 +464,30 @@
           "trim_bottom": "#b98532",
           "inner": "#6a3c15",
           "spec": "#fff2a8",
-          "hi": "#ffdc6a",
-          "main": "#ecb23a",
-          "lo": "#bd7c20",
-          "deep": "#8a5618"
+          "hi": "#ffd54f",
+          "main": "#ffc107",
+          "lo": "#e0a800",
+          "deep": "#b88600"
         },
         "hover": {
           "trim_top": "#fffdf0",
           "trim_bottom": "#d6a24a",
           "inner": "#7a471a",
           "spec": "#fffbd0",
-          "hi": "#ffe98a",
-          "main": "#f4bf46",
-          "lo": "#c98827",
-          "deep": "#99601c"
+          "hi": "#ffe082",
+          "main": "#ffca28",
+          "lo": "#ffb300",
+          "deep": "#cc8f00"
         },
         "pressed": {
           "trim_top": "#b07a2d",
           "trim_bottom": "#fff7d6",
           "inner": "#6a3c15",
-          "p1": "#54300f",
-          "p2": "#6f4016",
-          "p_main": "#b4781f",
-          "p_lip": "#cf9028",
-          "p_lip_hi": "#e7ad3c"
+          "p1": "#8a6500",
+          "p2": "#a67a00",
+          "p_main": "#c79100",
+          "p_lip": "#e0a800",
+          "p_lip_hi": "#ffd54f"
         },
         "disabled": {
           "trim_top": "#c2c6d6",
@@ -503,10 +507,11 @@
     },
     {
       "key": "snowdrift",
-      "title": "Snowdrift",
+      "guiRole": "snow",
+      "title": "Snow",
       "titleRu": "Снег",
       "use": "Neutral / cancel / back / navigation",
-      "useRu": "Нейтральное действие: «Назад», «Отмена», навигация",
+      "useRu": "Нейтральное действие: «Назад», «Отмена»",
       "text": {
         "normal": {
           "color": "#1b2442",
@@ -532,7 +537,7 @@
           "inner": "#2a3657",
           "spec": "#ffffff",
           "hi": "#f4f9ff",
-          "main": "#dbe7f6",
+          "main": "#e8f0fa",
           "lo": "#b2c4de",
           "deep": "#8da3c4"
         },
@@ -542,7 +547,7 @@
           "inner": "#31406a",
           "spec": "#ffffff",
           "hi": "#ffffff",
-          "main": "#e9f2fe",
+          "main": "#f5f9ff",
           "lo": "#c4d6ed",
           "deep": "#9fb4d2"
         },
@@ -552,9 +557,9 @@
           "inner": "#2a3657",
           "p1": "#748cb0",
           "p2": "#859dbd",
-          "p_main": "#a9bdd9",
-          "p_lip": "#c4d6ea",
-          "p_lip_hi": "#e0ecfa"
+          "p_main": "#c4d4ea",
+          "p_lip": "#d4e2f4",
+          "p_lip_hi": "#eef5ff"
         },
         "disabled": {
           "trim_top": "#c2c6d6",
@@ -574,22 +579,23 @@
     },
     {
       "key": "ember",
-      "title": "Ember",
-      "titleRu": "Угли",
-      "use": "Danger / destructive / quit without saving",
-      "useRu": "Опасное действие: выход, удаление, сброс",
+      "guiRole": "orange",
+      "title": "Orange",
+      "titleRu": "Оранжевая",
+      "use": "Warning / reset / destructive action (TZ_GUI orange 255,160,0)",
+      "useRu": "Предупреждение, сброс; цвет ТЗ 255,160,0",
       "text": {
         "normal": {
-          "color": "#ffeedf",
-          "shadow": "#1c0712"
+          "color": "#2a1535",
+          "shadow": "#ffe8a8"
         },
         "hover": {
-          "color": "#ffffff",
-          "shadow": "#1c0712"
+          "color": "#1c0d26",
+          "shadow": "#ffe8a8"
         },
         "pressed": {
-          "color": "#ffe3d0",
-          "shadow": "#1c0712"
+          "color": "#1c0d26",
+          "shadow": "#ffe8a8"
         },
         "disabled": {
           "color": "#dfe2ee",
@@ -598,34 +604,34 @@
       },
       "palette": {
         "normal": {
-          "trim_top": "#ffd08a",
-          "trim_bottom": "#8f3a1c",
-          "inner": "#250b1b",
-          "spec": "#b35572",
-          "hi": "#853652",
-          "main": "#5e233b",
-          "lo": "#42162b",
-          "deep": "#2c0d1d"
+          "trim_top": "#fff0c2",
+          "trim_bottom": "#a86a1a",
+          "inner": "#4a2c0a",
+          "spec": "#fff3c4",
+          "hi": "#ffd54f",
+          "main": "#ffa000",
+          "lo": "#d48800",
+          "deep": "#a86800"
         },
         "hover": {
-          "trim_top": "#ffe0ad",
-          "trim_bottom": "#b54d23",
-          "inner": "#310d22",
-          "spec": "#cf6e88",
-          "hi": "#a04462",
-          "main": "#7a2d4a",
-          "lo": "#571c37",
-          "deep": "#3b1127"
+          "trim_top": "#fff8d9",
+          "trim_bottom": "#c58a2a",
+          "inner": "#5a360c",
+          "spec": "#fffbe0",
+          "hi": "#ffe082",
+          "main": "#ffb300",
+          "lo": "#e89a00",
+          "deep": "#b87400"
         },
         "pressed": {
-          "trim_top": "#9e4420",
-          "trim_bottom": "#ffd08a",
-          "inner": "#250b1b",
-          "p1": "#1c0713",
-          "p2": "#2a0c1c",
-          "p_main": "#3f1429",
-          "p_lip": "#561d36",
-          "p_lip_hi": "#742c49"
+          "trim_top": "#b87a1a",
+          "trim_bottom": "#fff0c2",
+          "inner": "#4a2c0a",
+          "p1": "#8a5900",
+          "p2": "#a36a00",
+          "p_main": "#cc8000",
+          "p_lip": "#e69500",
+          "p_lip_hi": "#ffc04d"
         },
         "disabled": {
           "trim_top": "#c2c6d6",
@@ -645,10 +651,11 @@
     },
     {
       "key": "sugarplum",
-      "title": "Sugarplum",
-      "titleRu": "Слива",
+      "guiRole": "purple",
+      "title": "Purple",
+      "titleRu": "Фиолетовая",
       "use": "Special / seasonal / magic / bonus",
-      "useRu": "Особое и сезонное: бонусы, магия, ивент",
+      "useRu": "Сезонное и особенное: бонусы, ивент",
       "text": {
         "normal": {
           "color": "#fff5fb",
@@ -716,22 +723,23 @@
     },
     {
       "key": "night",
+      "guiRole": "night",
       "title": "Night",
       "titleRu": "Ночь",
-      "use": "Tertiary / dark UI / quiet actions (matches icon buttons)",
-      "useRu": "Третичное действие, тёмный UI, тихие кнопки; в паре с иконками",
+      "use": "Dark panels / quiet actions (TZ_GUI background 30,42,56)",
+      "useRu": "Тёмные панели и тихие кнопки; фон ТЗ 30,42,56",
       "text": {
         "normal": {
-          "color": "#fff4dc",
-          "shadow": "#0a081a"
+          "color": "#f0f4f8",
+          "shadow": "#060a0e"
         },
         "hover": {
           "color": "#ffffff",
-          "shadow": "#0a081a"
+          "shadow": "#060a0e"
         },
         "pressed": {
-          "color": "#ffebd0",
-          "shadow": "#0a081a"
+          "color": "#e8eef5",
+          "shadow": "#060a0e"
         },
         "disabled": {
           "color": "#dfe2ee",
@@ -740,34 +748,34 @@
       },
       "palette": {
         "normal": {
-          "trim_top": "#cfe6ff",
-          "trim_bottom": "#3d5687",
-          "inner": "#0f0c24",
-          "spec": "#6f6bbd",
-          "hi": "#4d4a97",
-          "main": "#2f2b60",
-          "lo": "#211d48",
-          "deep": "#161334"
+          "trim_top": "#8fa8c0",
+          "trim_bottom": "#3b4d63",
+          "inner": "#0b1118",
+          "spec": "#6f8aa6",
+          "hi": "#455a72",
+          "main": "#1e2a38",
+          "lo": "#17212c",
+          "deep": "#101820"
         },
         "hover": {
-          "trim_top": "#eef8ff",
-          "trim_bottom": "#5877ad",
-          "inner": "#151130",
-          "spec": "#8f8bdb",
-          "hi": "#6460b8",
-          "main": "#3d3878",
-          "lo": "#2a2559",
-          "deep": "#1c1840"
+          "trim_top": "#b3c9de",
+          "trim_bottom": "#526a84",
+          "inner": "#0f1720",
+          "spec": "#90aac4",
+          "hi": "#5c7894",
+          "main": "#2a3a4d",
+          "lo": "#223142",
+          "deep": "#192530"
         },
         "pressed": {
-          "trim_top": "#486494",
-          "trim_bottom": "#cfe6ff",
-          "inner": "#0f0c24",
-          "p1": "#0a0819",
-          "p2": "#12102b",
-          "p_main": "#211d48",
-          "p_lip": "#2d2860",
-          "p_lip_hi": "#423c80"
+          "trim_top": "#3b4d63",
+          "trim_bottom": "#8fa8c0",
+          "inner": "#0b1118",
+          "p1": "#0a1016",
+          "p2": "#121b24",
+          "p_main": "#151f2b",
+          "p_lip": "#1e2a38",
+          "p_lip_hi": "#34465b"
         },
         "disabled": {
           "trim_top": "#c2c6d6",

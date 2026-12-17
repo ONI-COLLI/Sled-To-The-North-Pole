@@ -405,13 +405,13 @@ def render_preview() -> Image.Image:
     # -- right bottom panel: 8 roles --------------------------------------
     draw_text(d, 274, 214.5, "8 РОЛЕЙ  ·  8 ЦВЕТОВ", size=7, weight=700, fill="#ffd166", shadow="#150e24", anchor="lm", tracking=0.7)
     chip_specs = [
-        ("cranberry", "Клюква"),
-        ("pine", "Хвоя"),
-        ("ice", "Лёд"),
+        ("cranberry", "Красная"),
+        ("pine", "Зелёная"),
+        ("ice", "Синяя"),
         ("gilded", "Золото"),
         ("snowdrift", "Снег"),
-        ("ember", "Угли"),
-        ("sugarplum", "Слива"),
+        ("ember", "Оранжевая"),
+        ("sugarplum", "Фиолетовая"),
         ("night", "Ночь"),
     ]
     for i, (rkey, name) in enumerate(chip_specs):
@@ -493,14 +493,14 @@ def render_catalog() -> Image.Image:
 
     # row labels (left) and icon pairs (right)
     short_use = {
-        "cranberry": "cranberry · CTA",
-        "pine": "pine · secondary",
-        "ice": "ice · info",
-        "gilded": "gilded · reward",
-        "snowdrift": "snowdrift · neutral",
-        "ember": "ember · danger",
-        "sugarplum": "sugarplum · special",
-        "night": "night · tertiary",
+        "cranberry": "red · CTA",
+        "pine": "green · positive",
+        "ice": "blue · info",
+        "gilded": "gold · reward",
+        "snowdrift": "snow · neutral",
+        "ember": "orange · warning",
+        "sugarplum": "purple · special",
+        "night": "night · panels",
     }
     for i, role in enumerate(ROLES):
         key = role["key"]
