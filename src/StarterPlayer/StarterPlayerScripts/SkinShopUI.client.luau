@@ -52,7 +52,7 @@ local function selectTab(name: string)
 		pages[n].Visible = n == name
 	end
 end
-for i, name in {"SLEDS", "CLASSES"} do
+for i, name in {"SLEDS", "GARAGE", "CLASSES"} do
 	local b = make("TextButton", win, {Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(12 + (i - 1) * 160, 68), BackgroundColor3 = CARD,
 		Font = FONT, TextSize = 20, TextColor3 = WHITE, Text = name})
 	corner(b, 0.3)
@@ -80,6 +80,82 @@ end
 local function flash(b: TextButton, msg: string)
 	b.TextSize = 13; Ui.setText(b, msg)
 	task.delay(1.6, function() b.TextSize = 18; refresh() end)
+end
+
+-- гараж: украшения саней по слотам, превью модели в ViewportFrame
+local garage = make("Frame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, Visible = false})
+pages.GARAGE = garage :: any
+local slotBar = make("Frame", garage, {Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1})
+make("UIListLayout", slotBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder})
+local decorList = make("ScrollingFrame", garage, {Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42), BackgroundTransparency = 1, BorderSizePixel = 0,
+	ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y})
+make("UIGridLayout", decorList, {CellSize = UDim2.fromOffset(142, 150), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder})
+local decorButtons: {[string]: TextButton} = {}
+local decorCards: {[string]: Frame} = {}
+local slotButtons: {[string]: TextButton} = {}
+local builtView: {[string]: boolean} = {}
+local currentSlot = "Paint"
+local decorStore = ReplicatedStorage:WaitForChild("SledDecor", 10)
+
+local function fillView(vp: ViewportFrame, id: string)
+	local src = decorStore and decorStore:FindFirstChild(id)
+	if not src or not src:IsA("Model") then return end
+	local m = src:Clone()
+	m:PivotTo(CFrame.identity)
+	m.Parent = vp
+	local cf, size = m:GetBoundingBox()
+	local cam = Instance.new("Camera"); cam.FieldOfView = 30; cam.Parent = vp
+	-- вписать по ширине окна (126x72): длинные вещи смотрим сбоку
+	local span = math.max(size.X, size.Z, size.Y * 1.75)
+	local dir = if size.Z > size.X * 1.5 then Vector3.new(-1, 0.55, -0.4) else Vector3.new(-0.7, 0.45, -1)
+	cam.CFrame = CFrame.lookAt(cf.Position + dir.Unit * (span / 2 / 0.469 * 1.1 + math.min(size.X, size.Z) / 2), cf.Position)
+	vp.CurrentCamera = cam
+end
+
+local function showSlot(slot: string)
+	currentSlot = slot
+	for id, c in decorCards do
+		local on = c:GetAttribute("Slot") == slot
+		c.Visible = on
+		if on and not builtView[id] then
+			builtView[id] = true
+			local vp = c:FindFirstChild("View")
+			if vp then fillView(vp :: ViewportFrame, id) end
+		end
+	end
+	for sid, b in slotButtons do b.BackgroundColor3 = if sid == slot then Color3.fromRGB(255, 160, 0) else CARD end
+end
+
+for i, sl in Config.Decor.Slots do
+	local b = make("TextButton", slotBar, {Size = UDim2.fromOffset(80, 34), BackgroundColor3 = CARD, Font = FONT, TextSize = 16, TextColor3 = WHITE, Text = sl.Title, LayoutOrder = i})
+	corner(b, 0.3)
+	slotButtons[sl.Id] = b
+	b.Activated:Connect(function() showSlot(sl.Id) end)
+end
+for i, it in Config.Decor.Items do
+	local card = make("Frame", decorList, {BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i, Visible = false})
+	card:SetAttribute("Slot", it.Slot)
+	corner(card, 0.1)
+	decorCards[it.Id] = card
+	if it.Slot == "Paint" then
+		local pic = make("Frame", card, {Size = UDim2.fromOffset(110, 56), Position = UDim2.fromOffset(16, 12), BackgroundTransparency = 1})
+		local body = make("Frame", pic, {Size = UDim2.fromOffset(96, 34), Position = UDim2.fromOffset(7, 4), BackgroundColor3 = it.Body, BorderSizePixel = 0}); corner(body, 0.25)
+		make("Frame", body, {Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = it.Trim, BorderSizePixel = 0})
+		local run = make("Frame", pic, {Size = UDim2.fromOffset(110, 8), Position = UDim2.fromOffset(0, 44), BackgroundColor3 = it.Trim, BorderSizePixel = 0}); corner(run, 1)
+	else
+		make("ViewportFrame", card, {Name = "View", Size = UDim2.fromOffset(126, 72), Position = UDim2.fromOffset(8, 4), BackgroundTransparency = 1,
+			Ambient = Color3.fromRGB(170, 170, 180), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, -0.5)})
+	end
+	make("TextLabel", card, {Size = UDim2.new(1, -8, 0, 22), Position = UDim2.fromOffset(4, 76), BackgroundTransparency = 1, Font = FONT, TextSize = 16,
+		TextColor3 = WHITE, Text = it.Title, TextTruncate = Enum.TextTruncate.AtEnd})
+	local b = make("TextButton", card, {Size = UDim2.new(1, -20, 0, 40), Position = UDim2.new(0, 10, 1, -48), Font = FONT, TextSize = 18, TextColor3 = WHITE,
+		BackgroundColor3 = LOCKED, Text = ""})
+	corner(b, 0.25)
+	decorButtons[it.Id] = b
+	b.Activated:Connect(function()
+		local ok, msg = RequestSkin:InvokeServer(if hasId("OwnedDecor", it.Id) then "equipDecor" else "buyDecor", it.Id)
+		if not ok then flash(b, msg) end
+	end)
 end
 
 for i, cls in Config.Classes do
@@ -140,6 +216,18 @@ refresh = function()
 			b.BackgroundColor3 = if flakes >= skin.Price then Color3.fromRGB(255, 160, 0) else LOCKED
 		end
 	end
+	local worn = "," .. ((player:GetAttribute("Decor") :: string?) or "") .. ","
+	for _, it in Config.Decor.Items do
+		local b = decorButtons[it.Id]
+		if string.find(worn, "," .. it.Slot .. ":" .. it.Id .. ",", 1, true) then
+			Ui.setText(b, "On ✓"); b.BackgroundColor3 = GREEN
+		elseif hasId("OwnedDecor", it.Id) then
+			Ui.setText(b, "Equip"); b.BackgroundColor3 = BLUE
+		else
+			Ui.setText(b, ("❄ %d"):format(it.Price))
+			b.BackgroundColor3 = if flakes >= it.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+		end
+	end
 	local current = player:GetAttribute("Class") or Config.DefaultClass
 	for _, cls in Config.Classes do
 		local b = classButtons[cls.Id]
@@ -154,7 +242,8 @@ refresh = function()
 	end
 end
 selectTab("SLEDS")
-for _, a in {"Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
+showSlot("Paint")
+for _, a in {"Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedDecor", "Decor"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
 refresh()
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt)

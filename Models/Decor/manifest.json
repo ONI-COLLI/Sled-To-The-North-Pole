@@ -1,0 +1,1735 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "RunSwan": {
+      "tris": 1168,
+      "size_studs": [
+        5.8,
+        27.8,
+        4.3
+      ],
+      "note": "Украшение саней, слот «Runners»: Swan Neck. Тонкие полозья с высокой шеей спереди и завитком сзади. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunSwan_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "RunSwan_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RunTwin": {
+      "tris": 1936,
+      "size_studs": [
+        6.5,
+        26.0,
+        4.0
+      ],
+      "note": "Украшение саней, слот «Runners»: Twin Blades. По два тонких лезвия с каждой стороны, сходятся к носу. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunTwin_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "RunTwin_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        }
+      }
+    },
+    "RunRacer": {
+      "tris": 672,
+      "size_studs": [
+        5.9,
+        25.0,
+        4.0
+      ],
+      "note": "Украшение саней, слот «Runners»: Racing Blades. Низкие гоночные полозья с хромом, прямой стойкой на нос и килями сзади. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunRacer_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "RunRacer_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "RunRacer_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RunSkis": {
+      "tris": 1000,
+      "size_studs": [
+        6.7,
+        26.5,
+        4.1
+      ],
+      "note": "Украшение саней, слот «Runners»: Wooden Skis. Широкие деревянные лыжи с красной полосой и стальными стойками. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunSkis_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "RunSkis_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "RunSkis_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "RunSkis_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
+        }
+      }
+    },
+    "RunCandy": {
+      "tris": 2016,
+      "size_studs": [
+        5.9,
+        25.0,
+        4.2
+      ],
+      "note": "Украшение саней, слот «Runners»: Candy Cane. Круглые полозья в красно-белую полоску, как леденец. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunCandy_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "RunCandy_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RunFrost": {
+      "tris": 1000,
+      "size_studs": [
+        7.4,
+        25.5,
+        4.7
+      ],
+      "note": "Украшение саней, слот «Runners»: Frost Blades. Ледяные полозья с кристаллами, торчащими наружу. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunFrost_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "RunFrost_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "RunRoyal": {
+      "tris": 2360,
+      "size_studs": [
+        6.3,
+        26.0,
+        4.0
+      ],
+      "note": "Украшение саней, слот «Runners»: Royal Gold. Золотые полозья с завитками и рубинами по бокам. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunRoyal_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "RunRoyal_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        }
+      }
+    },
+    "RunTruss": {
+      "tris": 2728,
+      "size_studs": [
+        5.7,
+        25.0,
+        4.0
+      ],
+      "note": "Украшение саней, слот «Runners»: Truss Runners. Лёгкие решётчатые полозья: нижняя и верхняя балка с раскосами. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunTruss_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "RunTruss_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        }
+      }
+    },
+    "RunTube": {
+      "tris": 552,
+      "size_studs": [
+        5.8,
+        26.0,
+        4.2
+      ],
+      "note": "Украшение саней, слот «Runners»: Chrome Tube. Хромированная труба, загнутая петлёй сзади и завитком спереди. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunTube_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "RunSkate": {
+      "tris": 608,
+      "size_studs": [
+        5.6,
+        25.0,
+        4.0
+      ],
+      "note": "Украшение саней, слот «Runners»: Ice Skates. Тонкие коньковые лезвия на держателях, как у фигурных коньков. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RunSkate_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "RunSkate_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        }
+      }
+    },
+    "SeatSofa": {
+      "tris": 1968,
+      "size_studs": [
+        3.2,
+        13.5,
+        3.6
+      ],
+      "note": "Украшение саней, слот «Seats»: Plush Sofa. Пухлые диванные подушки с валиками-подлокотниками и пуговицами. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatSofa_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SeatSofa_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SeatThrone": {
+      "tris": 1452,
+      "size_studs": [
+        2.9,
+        13.4,
+        3.5
+      ],
+      "note": "Украшение саней, слот «Seats»: Royal Throne. Высокие троны с золотой рамой и рубином на спинке. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatThrone_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SeatThrone_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "SeatThrone_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        }
+      }
+    },
+    "SeatBucket": {
+      "tris": 1328,
+      "size_studs": [
+        3.0,
+        13.3,
+        2.6
+      ],
+      "note": "Украшение саней, слот «Seats»: Racing Buckets. Гоночные ковши с боковой поддержкой и полосой посередине. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatBucket_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SeatBucket_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SeatBench": {
+      "tris": 1420,
+      "size_studs": [
+        2.9,
+        13.2,
+        1.9
+      ],
+      "note": "Украшение саней, слот «Seats»: Wooden Benches. Деревянные скамейки из реек с решётчатой спинкой. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatBench_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SeatBench_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        }
+      }
+    },
+    "SeatFur": {
+      "tris": 1624,
+      "size_studs": [
+        3.2,
+        13.3,
+        1.9
+      ],
+      "note": "Украшение саней, слот «Seats»: Fur Pelts. Мягкие меховые шкуры, серые и белые через одну. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatFur_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SeatFur_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        }
+      }
+    },
+    "SeatGifts": {
+      "tris": 1424,
+      "size_studs": [
+        2.9,
+        13.3,
+        2.4
+      ],
+      "note": "Украшение саней, слот «Seats»: Gift Cushions. Подушки-подарки в обёртке с золотой лентой и бантом. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatGifts_GiftPaper": {
+          "color": "#C8282E",
+          "material": "SmoothPlastic",
+          "colorMap": "T_GiftPaper_Color.png",
+          "normalMap": "T_GiftPaper_Normal.png"
+        },
+        "SeatGifts_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "SeatGifts_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "SeatGifts_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SeatKnit": {
+      "tris": 1552,
+      "size_studs": [
+        2.7,
+        13.4,
+        1.9
+      ],
+      "note": "Украшение саней, слот «Seats»: Cozy Knit. Подушки с вязаным пледом в красно-белую полоску. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatKnit_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SeatKnit_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "SeatKnit_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SeatSaddle": {
+      "tris": 2168,
+      "size_studs": [
+        2.4,
+        13.6,
+        1.5
+      ],
+      "note": "Украшение саней, слот «Seats»: Saddles. Кожаные сёдла с луками и стременами, без спинок. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatSaddle_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
+        },
+        "SeatSaddle_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        }
+      }
+    },
+    "SeatSnow": {
+      "tris": 1704,
+      "size_studs": [
+        2.7,
+        13.4,
+        2.2
+      ],
+      "note": "Украшение саней, слот «Seats»: Snow Cushions. Сиденья-сугробы, на спинках — рожицы снеговика. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SeatSnow_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "SeatSnow_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SeatSnow_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "NoseStar": {
+      "tris": 132,
+      "size_studs": [
+        2.4,
+        0.5,
+        2.8
+      ],
+      "note": "Украшение саней, слот «Nose»: North Star. Золотая звезда, смотрит вперёд. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseStar_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "NoseBell": {
+      "tris": 508,
+      "size_studs": [
+        1.6,
+        1.4,
+        2.3
+      ],
+      "note": "Украшение саней, слот «Nose»: Big Bell. Большой золотой колокол на красном банте, висит под перекладиной. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseBell_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "NoseBell_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "NoseDeer": {
+      "tris": 924,
+      "size_studs": [
+        2.4,
+        2.4,
+        3.5
+      ],
+      "note": "Украшение саней, слот «Nose»: Reindeer Head. Голова оленя с рогами и красным светящимся носом. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseDeer_DeerFur": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "NoseDeer_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "NoseDeer_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "NoseDeer_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "NoseSnowman": {
+      "tris": 860,
+      "size_studs": [
+        1.2,
+        1.7,
+        2.3
+      ],
+      "note": "Украшение саней, слот «Nose»: Little Snowman. Снеговик в цилиндре и красном шарфе. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseSnowman_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "NoseSnowman_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        },
+        "NoseSnowman_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "NoseSnowman_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "NoseCrystal": {
+      "tris": 80,
+      "size_studs": [
+        2.0,
+        0.9,
+        2.3
+      ],
+      "note": "Украшение саней, слот «Nose»: Ice Crystal. Ледяная снежинка-кристалл со светящимся сердцем. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseCrystal_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "NoseCrystal_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "NoseBow": {
+      "tris": 524,
+      "size_studs": [
+        2.3,
+        0.6,
+        2.0
+      ],
+      "note": "Украшение саней, слот «Nose»: Red Bow. Большой красный бант с хвостиками. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseBow_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "NoseCandle": {
+      "tris": 384,
+      "size_studs": [
+        1.2,
+        1.0,
+        2.0
+      ],
+      "note": "Украшение саней, слот «Nose»: Candle. Свеча в золотой подставке, огонёк светится. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseCandle_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "NoseCandle_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "NoseCandle_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "NoseCandle_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "NoseCandle_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "NosePenguin": {
+      "tris": 964,
+      "size_studs": [
+        1.3,
+        1.2,
+        2.1
+      ],
+      "note": "Украшение саней, слот «Nose»: Penguin. Пингвин стоит на перекладине и смотрит вперёд. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NosePenguin_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "NosePenguin_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "NosePenguin_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "NoseHorn": {
+      "tris": 312,
+      "size_studs": [
+        1.3,
+        2.6,
+        1.4
+      ],
+      "note": "Украшение саней, слот «Nose»: Brass Horn. Золотая труба-рожок раструбом вперёд. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseHorn_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "NoseHorn_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "NoseWreath": {
+      "tris": 768,
+      "size_studs": [
+        2.4,
+        0.8,
+        2.4
+      ],
+      "note": "Украшение саней, слот «Nose»: Wreath. Хвойный венок с красными шарами и бантом. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "NoseWreath_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "NoseWreath_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "NoseWreath_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RearSpoiler": {
+      "tris": 208,
+      "size_studs": [
+        6.8,
+        2.1,
+        1.9
+      ],
+      "note": "Украшение саней, слот «Rear»: Spoiler. Гоночное антикрыло на двух стойках. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearSpoiler_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "RearSpoiler_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RearTree": {
+      "tris": 1160,
+      "size_studs": [
+        2.6,
+        2.6,
+        3.7
+      ],
+      "note": "Украшение саней, слот «Rear»: Christmas Tree. Маленькая ёлка с огоньками и звездой. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearTree_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "RearTree_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "RearTree_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "RearTree_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "RearTree_BulbBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        },
+        "RearTree_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "RearGifts": {
+      "tris": 740,
+      "size_studs": [
+        5.0,
+        1.6,
+        2.3
+      ],
+      "note": "Украшение саней, слот «Rear»: Gift Stack. Горка подарков с золотыми лентами. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearGifts_GiftPaper": {
+          "color": "#C8282E",
+          "material": "SmoothPlastic",
+          "colorMap": "T_GiftPaper_Color.png",
+          "normalMap": "T_GiftPaper_Normal.png"
+        },
+        "RearGifts_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "RearGifts_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "RearGifts_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "RearGifts_Pink": {
+          "color": "#F68CB4",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RearAntlers": {
+      "tris": 264,
+      "size_studs": [
+        7.2,
+        1.6,
+        3.0
+      ],
+      "note": "Украшение саней, слот «Rear»: Antlers. Оленьи рога по углам задней стенки. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearAntlers_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RearFins": {
+      "tris": 80,
+      "size_studs": [
+        6.0,
+        2.2,
+        2.6
+      ],
+      "note": "Украшение саней, слот «Rear»: Rocket Fins. Три стабилизатора, как у ракеты. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearFins_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "RearFins_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RearBells": {
+      "tris": 1664,
+      "size_studs": [
+        5.6,
+        0.6,
+        1.5
+      ],
+      "note": "Украшение саней, слот «Rear»: Bell Row. Ряд из пяти колокольчиков на перекладине. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearBells_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "RearBells_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "RearBells_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "RearBells_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "RearFlags": {
+      "tris": 192,
+      "size_studs": [
+        5.6,
+        2.0,
+        3.4
+      ],
+      "note": "Украшение саней, слот «Rear»: Twin Pennants. Два вымпела, красный и зелёный, развеваются назад. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearFlags_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "RearFlags_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "RearFlags_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "RearFlags_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RearCanes": {
+      "tris": 852,
+      "size_studs": [
+        2.6,
+        0.6,
+        2.7
+      ],
+      "note": "Украшение саней, слот «Rear»: Candy Canes. Два больших леденца крест-накрест с зелёным бантом. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "RearCanes_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "RearCanes_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "RearCanes_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SideLights": {
+      "tris": 1452,
+      "size_studs": [
+        6.4,
+        15.0,
+        0.8
+      ],
+      "note": "Украшение саней, слот «Sides»: Garland Lights. Гирлянда разноцветных лампочек вдоль бортов. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideLights_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SideLights_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "SideLights_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "SideLights_BulbGreen": {
+          "color": "#5AE682",
+          "material": "Neon"
+        },
+        "SideLights_BulbBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        }
+      }
+    },
+    "SideBells": {
+      "tris": 1880,
+      "size_studs": [
+        7.0,
+        15.0,
+        0.7
+      ],
+      "note": "Украшение саней, слот «Sides»: Jingle Bells. Кожаный ремень с бубенцами на каждом борту. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideBells_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
+        },
+        "SideBells_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "SideBells_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SideWings": {
+      "tris": 1328,
+      "size_studs": [
+        6.8,
+        4.0,
+        3.2
+      ],
+      "note": "Украшение саней, слот «Sides»: Angel Wings. Белые крылья из перьев на бортах. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideWings_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SideWings_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "SideFlames": {
+      "tris": 152,
+      "size_studs": [
+        6.3,
+        7.0,
+        1.3
+      ],
+      "note": "Украшение саней, слот «Sides»: Hot Flames. Нарисованное пламя от носа назад, красное с жёлтым. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideFlames_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "SideFlames_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SideStripes": {
+      "tris": 80,
+      "size_studs": [
+        6.2,
+        15.2,
+        0.6
+      ],
+      "note": "Украшение саней, слот «Sides»: Racing Stripes. Две белые гоночные полосы по бортам. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideStripes_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SideFlakes": {
+      "tris": 5112,
+      "size_studs": [
+        6.4,
+        11.6,
+        1.2
+      ],
+      "note": "Украшение саней, слот «Sides»: Snowflakes. Три ледяные снежинки на каждом борту. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideFlakes_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "SideFlakes_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "SideIcicles": {
+      "tris": 632,
+      "size_studs": [
+        6.5,
+        15.4,
+        1.4
+      ],
+      "note": "Украшение саней, слот «Sides»: Icicles. Сосульки свисают с верха бортов. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideIcicles_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        }
+      }
+    },
+    "SideGarland": {
+      "tris": 1984,
+      "size_studs": [
+        6.8,
+        15.4,
+        1.1
+      ],
+      "note": "Украшение саней, слот «Sides»: Pine Garland. Хвойная гирлянда провисает волнами, с красными шарами. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideGarland_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "SideGarland_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "SideGarland_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "SideGold": {
+      "tris": 2512,
+      "size_studs": [
+        6.3,
+        15.4,
+        1.3
+      ],
+      "note": "Украшение саней, слот «Sides»: Gold Studs. Золотые заклёпки, накладки по углам и ромб посередине. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "SideGold_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "TopSnowFlag": {
+      "tris": 256,
+      "size_studs": [
+        0.4,
+        2.5,
+        6.3
+      ],
+      "note": "Украшение саней, слот «Topper»: Snowflake Flag. Синий флаг со снежинкой на шесте. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopSnowFlag_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "TopSnowFlag_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "TopSnowFlag_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "TopSnowFlag_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "TopChecker": {
+      "tris": 292,
+      "size_studs": [
+        0.4,
+        2.5,
+        6.3
+      ],
+      "note": "Украшение саней, слот «Topper»: Checkered Flag. Клетчатый финишный флаг. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopChecker_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "TopChecker_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "TopChecker_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "TopChecker_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "TopCandyFlag": {
+      "tris": 172,
+      "size_studs": [
+        0.4,
+        2.5,
+        6.3
+      ],
+      "note": "Украшение саней, слот «Topper»: Candy Flag. Флаг в красно-белую полоску на белом шесте. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopCandyFlag_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "TopCandyFlag_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "TopCandyFlag_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "TopBalloon": {
+      "tris": 372,
+      "size_studs": [
+        2.0,
+        2.3,
+        8.7
+      ],
+      "note": "Украшение саней, слот «Topper»: Red Balloon. Красный светящийся шарик на нитке. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopBalloon_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "TopBalloon_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "TopBalloon_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        }
+      }
+    },
+    "TopStar": {
+      "tris": 216,
+      "size_studs": [
+        1.6,
+        0.4,
+        7.2
+      ],
+      "note": "Украшение саней, слот «Topper»: Star Pole. Золотая звезда на шесте, светится посередине. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopStar_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "TopStar_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "TopStar_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "TopWindsock": {
+      "tris": 384,
+      "size_studs": [
+        0.9,
+        3.0,
+        6.0
+      ],
+      "note": "Украшение саней, слот «Topper»: Windsock. Полосатый конус-ветроуказатель. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopWindsock_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "TopWindsock_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "TopWindsock_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "TopWindsock_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "TopPennants": {
+      "tris": 232,
+      "size_studs": [
+        5.9,
+        0.2,
+        4.0
+      ],
+      "note": "Украшение саней, слот «Topper»: Pennant String. Два шеста и верёвка с цветными флажками поперёк саней. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopPennants_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "TopPennants_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "TopPennants_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "TopPennants_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "TopPennants_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "TopPennants_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "TopPennants_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "TopLantern": {
+      "tris": 352,
+      "size_studs": [
+        0.8,
+        1.7,
+        5.4
+      ],
+      "note": "Украшение саней, слот «Topper»: Lantern Pole. Шест с крюком и висящим фонарём. Ставится в систему координат саней (опора = центр Base).",
+      "parts": {
+        "TopLantern_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "TopLantern_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "TopLantern_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "ShowA": {
+      "tris": 7868,
+      "size_studs": [
+        8.0,
+        30.0,
+        11.0
+      ],
+      "note": "Превью (не импортировать): RunSwan, SeatSofa, NoseStar, RearTree, SideLights, TopSnowFlag",
+      "parts": {
+        "ShowA_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ShowA_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "ShowA_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "ShowA_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "ShowA_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "ShowA_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "ShowA_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowA_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "ShowA_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "ShowA_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "ShowA_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "ShowA_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "ShowA_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
+        "ShowA_BulbBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        },
+        "ShowA_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowA_BulbGreen": {
+          "color": "#5AE682",
+          "material": "Neon"
+        },
+        "ShowA_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "ShowA_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "ShowA_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "ShowB": {
+      "tris": 4696,
+      "size_studs": [
+        8.0,
+        30.0,
+        11.0
+      ],
+      "note": "Превью (не импортировать): RunRacer, SeatBucket, NoseHorn, RearSpoiler, SideFlames, TopChecker",
+      "parts": {
+        "ShowB_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ShowB_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "ShowB_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "ShowB_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "ShowB_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "ShowB_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "ShowB_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowB_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "ShowB_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "ShowB_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "ShowB_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "ShowB_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "ShowB_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "ShowB_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "ShowB_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "ShowC": {
+      "tris": 6856,
+      "size_studs": [
+        8.0,
+        30.0,
+        11.0
+      ],
+      "note": "Превью (не импортировать): RunCandy, SeatGifts, NoseBow, RearCanes, SideStripes, TopCandyFlag",
+      "parts": {
+        "ShowC_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ShowC_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "ShowC_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "ShowC_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "ShowC_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "ShowC_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "ShowC_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowC_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "ShowC_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "ShowC_GiftPaper": {
+          "color": "#C8282E",
+          "material": "SmoothPlastic",
+          "colorMap": "T_GiftPaper_Color.png",
+          "normalMap": "T_GiftPaper_Normal.png"
+        },
+        "ShowC_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "ShowC_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "ShowC_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "ShowD": {
+      "tris": 5740,
+      "size_studs": [
+        8.0,
+        30.0,
+        11.0
+      ],
+      "note": "Превью (не импортировать): RunFrost, SeatFur, NoseCrystal, RearAntlers, SideIcicles, TopLantern",
+      "parts": {
+        "ShowD_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ShowD_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "ShowD_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "ShowD_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "ShowD_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "ShowD_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "ShowD_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowD_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "ShowD_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        },
+        "ShowD_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "ShowD_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "ShowD_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        },
+        "ShowD_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "ShowD_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "ShowD_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "ShowE": {
+      "tris": 8220,
+      "size_studs": [
+        8.0,
+        30.0,
+        11.0
+      ],
+      "note": "Превью (не импортировать): RunSkis, SeatKnit, NoseDeer, RearGifts, SideGarland, TopPennants",
+      "parts": {
+        "ShowE_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ShowE_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "ShowE_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "ShowE_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "ShowE_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowE_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
+        "ShowE_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
+        },
+        "ShowE_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_DeerFur": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "ShowE_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "ShowE_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_GiftPaper": {
+          "color": "#C8282E",
+          "material": "SmoothPlastic",
+          "colorMap": "T_GiftPaper_Color.png",
+          "normalMap": "T_GiftPaper_Normal.png"
+        },
+        "ShowE_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "ShowE_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_Pink": {
+          "color": "#F68CB4",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "ShowE_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "ShowE_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "ShowE_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "ShowF": {
+      "tris": 10500,
+      "size_studs": [
+        8.0,
+        30.0,
+        11.0
+      ],
+      "note": "Превью (не импортировать): RunRoyal, SeatThrone, NoseBell, RearBells, SideGold, TopStar",
+      "parts": {
+        "ShowF_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ShowF_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "ShowF_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "ShowF_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "ShowF_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "ShowF_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "ShowF_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowF_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "ShowF_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "ShowF_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "ShowF_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "ShowF_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        }
+      }
+    }
+  }
+}

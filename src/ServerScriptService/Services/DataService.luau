@@ -18,6 +18,12 @@ local function syncSkins(p: Player, data: {[string]: any})
 	for id in data.OwnedClasses do table.insert(cls, id) end
 	p:SetAttribute("OwnedClasses", table.concat(cls, ","))
 	p:SetAttribute("Class", data.Class)
+	local dec = {}
+	for id in data.OwnedDecor do table.insert(dec, id) end
+	p:SetAttribute("OwnedDecor", table.concat(dec, ","))
+	local eq = {}
+	for slot, id in data.Decor do table.insert(eq, slot .. ":" .. id) end
+	p:SetAttribute("Decor", table.concat(eq, ","))
 end
 
 local DataService = {}
@@ -70,6 +76,12 @@ local function load(p: Player)
 	data.OwnedClasses = if type(data.OwnedClasses) == "table" then table.clone(data.OwnedClasses) else {}
 	data.OwnedClasses.Rider = true
 	if type(data.Class) ~= "string" or not data.OwnedClasses[data.Class] then data.Class = "Rider" end
+	-- украшения саней: OwnedDecor {[id] = true}, Decor {[слот] = id}
+	data.OwnedDecor = if type(data.OwnedDecor) == "table" then table.clone(data.OwnedDecor) else {}
+	data.Decor = if type(data.Decor) == "table" then table.clone(data.Decor) else {}
+	for slot, id in data.Decor do
+		if type(slot) ~= "string" or type(id) ~= "string" or not data.OwnedDecor[id] then data.Decor[slot] = nil end
+	end
 	profiles[p] = { data = data, loaded = loaded, dirty = false }
 	syncSkins(p, data)
 	makeLeaderstats(p, data)
@@ -86,6 +98,8 @@ local function save(p: Player)
 	local snapshot = table.clone(prof.data)
 	snapshot.OwnedSkins = table.clone(prof.data.OwnedSkins)
 	snapshot.OwnedClasses = table.clone(prof.data.OwnedClasses)
+	snapshot.OwnedDecor = table.clone(prof.data.OwnedDecor)
+	snapshot.Decor = table.clone(prof.data.Decor)
 	local ok, err = pcall(function()
 		(store :: DataStore):UpdateAsync(key(p), function(old)
 			local merged = if type(old) == "table" then old else {}
@@ -175,6 +189,35 @@ function DataService.buySkin(p: Player, id: string, price: number): (boolean, st
 function DataService.equipSkin(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedSkins", "EquippedSkin", id) end
 function DataService.buyClass(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedClasses", "Class", id, price) end
 function DataService.equipClass(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedClasses", "Class", id) end
+
+-- украшения: покупка сразу ставит в слот; повторное нажатие на надетое снимает
+function DataService.decorOf(p: Player): {[string]: string}
+	local prof = profiles[p]
+	return if prof then table.clone(prof.data.Decor) else {}
+end
+function DataService.buyDecor(p: Player, id: string, slot: string, price: number): (boolean, string)
+	local prof = profiles[p]
+	if not prof or not prof.loaded then return false, "Progress isn't loaded, try again later" end
+	if prof.data.OwnedDecor[id] then return false, "Already owned" end
+	if prof.data.Snowflakes < price then return false, ("Need %d ❄ (you have %d)"):format(price, prof.data.Snowflakes) end
+	prof.data.Snowflakes -= price
+	prof.data.OwnedDecor[id] = true
+	prof.data.Decor[slot] = id
+	prof.dirty = true
+	syncLeaderstats(p)
+	syncSkins(p, prof.data)
+	task.spawn(save, p)
+	return true, "Bought"
+end
+function DataService.equipDecor(p: Player, id: string?, slot: string): (boolean, string)
+	local prof = profiles[p]
+	if not prof then return false, "Progress isn't loaded" end
+	if id and not prof.data.OwnedDecor[id] then return false, "You don't own this yet" end
+	prof.data.Decor[slot] = id
+	prof.dirty = true
+	syncSkins(p, prof.data)
+	return true, if id then "Equipped" else "Removed"
+end
 
 Players.PlayerAdded:Connect(load)
 for _, p in Players:GetPlayers() do task.spawn(load, p) end

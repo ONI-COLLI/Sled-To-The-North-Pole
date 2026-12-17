@@ -60,19 +60,71 @@ local function hideBody(sled: Model)
 	sled:SetAttribute("BodyHidden", true)
 end
 
-local function skinOf(sled: Model): any
-	return SKINS[(sled:GetAttribute("Skin") :: string?) or Config.DefaultSkin] or SKINS[Config.DefaultSkin]
+-- украшения (гараж): модели в ReplicatedStorage.SledDecor, атрибуты саней Decor_<слот> = id
+local DECOR: {[string]: any} = {}
+for _, it in Config.Decor.Items do DECOR[it.Id] = it end
+local DSLOTS = Config.Decor.Slots :: {any}
+local DHIDE = Config.Decor.Hide :: {[string]: string}
+
+local function paintOf(sled: Model): any
+	local id = sled:GetAttribute("Decor_Paint") :: string?
+	local def = id and DECOR[id]
+	return if def and def.Slot == "Paint" then def else nil
 end
 
--- штатные полозья входят в деталь <Skin>Metal: с запчастью в слоте Runners её не видно
-local function syncRunners(sled: Model)
+-- скин с учётом окраски: Body и Trim от окраски, остальное от скина
+local function skinOf(sled: Model): any
+	local skin = SKINS[(sled:GetAttribute("Skin") :: string?) or Config.DefaultSkin] or SKINS[Config.DefaultSkin]
+	local paint = paintOf(sled)
+	if not paint then return skin end
+	local eff = table.clone(skin)
+	eff.Body = paint.Body; eff.Trim = paint.Trim; eff.BodyMaterial = paint.BodyMaterial; eff.TrimMaterial = nil
+	return eff
+end
+
+local function decorShown(sled: Model, slot: string): string?
+	if sled:GetAttribute("Broken") then return nil end
+	-- деталь-полозья (запчасть) важнее украшения
+	if slot == "Runners" and sled:GetAttribute("Slot_Runners") ~= nil then return nil end
+	local id = sled:GetAttribute("Decor_" .. slot) :: string?
+	return if id and DECOR[id] and DECOR[id].Slot == slot then id else nil
+end
+
+-- какие меши штатного вида скрыты: полозья (<Skin>Metal) под запчастью или украшением, сиденья под украшением
+local function syncHidden(sled: Model)
 	local look = sled:FindFirstChild(LOOK)
 	if not look then return end
-	local hidden = sled:GetAttribute("Slot_Runners") ~= nil
+	local hide: {[string]: boolean} = {}
+	if sled:GetAttribute("Slot_Runners") ~= nil then hide.Metal = true end
+	for slot, role in DHIDE do
+		if decorShown(sled, slot) then hide[role] = true end
+	end
 	for _, d in look:GetChildren() do
-		if d:IsA("BasePart") and string.match(d.Name, "Metal$") then d.Transparency = if hidden then 1 else 0 end
+		if d:IsA("BasePart") then
+			local role = string.match(d.Name, "^%u%l+(%u%l+)$")
+			if role == "Metal" or role == "Seat" then d.Transparency = if hide[role] then 1 else 0 end
+		end
 	end
 end
+
+local function syncDecor(sled: Model)
+	local store2 = ReplicatedStorage:FindFirstChild("SledDecor")
+	local skin = skinOf(sled)
+	for _, sl in DSLOTS do
+		if sl.Id == "Paint" then continue end
+		local name = "Decor_" .. sl.Id
+		local id = decorShown(sled, sl.Id)
+		local cur = sled:FindFirstChild(name)
+		if cur and cur:GetAttribute("Id") ~= id then cur:Destroy(); cur = nil end
+		local src = id and store2 and store2:FindFirstChild(id)
+		if src and not cur then
+			local m = mount(sled, src :: Model, name)
+			if m then m:SetAttribute("Id", id); tint(m, skin) end
+		end
+	end
+	syncHidden(sled)
+end
+local syncRunners = syncDecor
 
 -- пересобрать вид саней по атрибутам Skin и Broken
 function SledLook.refresh(sled: Model)
@@ -80,20 +132,42 @@ function SledLook.refresh(sled: Model)
 	local name = if sled:GetAttribute("Broken") then "SleighBroken" else "Sleigh" .. skin.Id
 	local source = (store:FindFirstChild(name) or store:FindFirstChild("Sleigh" .. Config.DefaultSkin)) :: Model?
 	if not source then return end
+	local paint = paintOf(sled)
+	local paintId = paint and paint.Id or ""
 	local old = sled:FindFirstChild(LOOK)
-	if old and old:GetAttribute("Source") == source.Name then return end
+	if old and old:GetAttribute("Source") == source.Name and old:GetAttribute("Paint") == paintId then syncDecor(sled) return end
 	if old then old:Destroy() end
 	local look = mount(sled, source, LOOK)
 	if not look then return end
 	look:SetAttribute("Source", source.Name)
+	look:SetAttribute("Paint", paintId)
+	if paint then
+		for _, d in look:GetChildren() do
+			if d:IsA("BasePart") then
+				local role = string.match(d.Name, "^%u%l+(%u%l+)$")
+				if role == "Body" then d.Color = paint.Body; d.Material = paint.BodyMaterial
+				elseif role == "Trim" then d.Color = paint.Trim; d.Material = Enum.Material.SmoothPlastic end
+			end
+		end
+	end
 	hideBody(sled)
-	syncRunners(sled)
+	-- украшения перекрашиваются под новый скин: собрать заново
+	for _, c in sled:GetChildren() do
+		if c:IsA("Model") and string.sub(c.Name, 1, 6) == "Decor_" then c:Destroy() end
+	end
+	syncDecor(sled)
 	local lantern = sled:FindFirstChild("Lantern")
 	local light = lantern and lantern:FindFirstChildOfClass("PointLight")
 	if light then light.Color = skin.Lamp end
 	for _, c in sled:GetChildren() do
 		if c:IsA("Model") and string.sub(c.Name, 1, 5) == "Part_" then tint(c, skin) end
 	end
+end
+
+-- украшения игрока: {[слот] = id}; пустой слот снимает украшение
+function SledLook.setDecor(sled: Model, decor: {[string]: string})
+	for _, sl in DSLOTS do sled:SetAttribute("Decor_" .. sl.Id, decor[sl.Id]) end
+	SledLook.refresh(sled)
 end
 
 function SledLook.setSkin(sled: Model, id: string)

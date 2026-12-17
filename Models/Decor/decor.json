@@ -1,0 +1,272 @@
+{
+ "RunSwan": {
+  "slot": "Runners",
+  "title": "Swan Neck",
+  "note": "Тонкие полозья с высокой шеей спереди и завитком сзади."
+ },
+ "RunTwin": {
+  "slot": "Runners",
+  "title": "Twin Blades",
+  "note": "По два тонких лезвия с каждой стороны, сходятся к носу."
+ },
+ "RunRacer": {
+  "slot": "Runners",
+  "title": "Racing Blades",
+  "note": "Низкие гоночные полозья с хромом, прямой стойкой на нос и килями сзади."
+ },
+ "RunSkis": {
+  "slot": "Runners",
+  "title": "Wooden Skis",
+  "note": "Широкие деревянные лыжи с красной полосой и стальными стойками."
+ },
+ "RunCandy": {
+  "slot": "Runners",
+  "title": "Candy Cane",
+  "note": "Круглые полозья в красно-белую полоску, как леденец."
+ },
+ "RunFrost": {
+  "slot": "Runners",
+  "title": "Frost Blades",
+  "note": "Ледяные полозья с кристаллами, торчащими наружу."
+ },
+ "RunRoyal": {
+  "slot": "Runners",
+  "title": "Royal Gold",
+  "note": "Золотые полозья с завитками и рубинами по бокам."
+ },
+ "RunTruss": {
+  "slot": "Runners",
+  "title": "Truss Runners",
+  "note": "Лёгкие решётчатые полозья: нижняя и верхняя балка с раскосами."
+ },
+ "RunTube": {
+  "slot": "Runners",
+  "title": "Chrome Tube",
+  "note": "Хромированная труба, загнутая петлёй сзади и завитком спереди."
+ },
+ "RunSkate": {
+  "slot": "Runners",
+  "title": "Ice Skates",
+  "note": "Тонкие коньковые лезвия на держателях, как у фигурных коньков."
+ },
+ "SeatSofa": {
+  "slot": "Seats",
+  "title": "Plush Sofa",
+  "note": "Пухлые диванные подушки с валиками-подлокотниками и пуговицами."
+ },
+ "SeatThrone": {
+  "slot": "Seats",
+  "title": "Royal Throne",
+  "note": "Высокие троны с золотой рамой и рубином на спинке."
+ },
+ "SeatBucket": {
+  "slot": "Seats",
+  "title": "Racing Buckets",
+  "note": "Гоночные ковши с боковой поддержкой и полосой посередине."
+ },
+ "SeatBench": {
+  "slot": "Seats",
+  "title": "Wooden Benches",
+  "note": "Деревянные скамейки из реек с решётчатой спинкой."
+ },
+ "SeatFur": {
+  "slot": "Seats",
+  "title": "Fur Pelts",
+  "note": "Мягкие меховые шкуры, серые и белые через одну."
+ },
+ "SeatGifts": {
+  "slot": "Seats",
+  "title": "Gift Cushions",
+  "note": "Подушки-подарки в обёртке с золотой лентой и бантом."
+ },
+ "SeatKnit": {
+  "slot": "Seats",
+  "title": "Cozy Knit",
+  "note": "Подушки с вязаным пледом в красно-белую полоску."
+ },
+ "SeatSaddle": {
+  "slot": "Seats",
+  "title": "Saddles",
+  "note": "Кожаные сёдла с луками и стременами, без спинок."
+ },
+ "SeatSnow": {
+  "slot": "Seats",
+  "title": "Snow Cushions",
+  "note": "Сиденья-сугробы, на спинках — рожицы снеговика."
+ },
+ "NoseStar": {
+  "slot": "Nose",
+  "title": "North Star",
+  "note": "Золотая звезда, смотрит вперёд."
+ },
+ "NoseBell": {
+  "slot": "Nose",
+  "title": "Big Bell",
+  "note": "Большой золотой колокол на красном банте, висит под перекладиной."
+ },
+ "NoseDeer": {
+  "slot": "Nose",
+  "title": "Reindeer Head",
+  "note": "Голова оленя с рогами и красным светящимся носом."
+ },
+ "NoseSnowman": {
+  "slot": "Nose",
+  "title": "Little Snowman",
+  "note": "Снеговик в цилиндре и красном шарфе."
+ },
+ "NoseCrystal": {
+  "slot": "Nose",
+  "title": "Ice Crystal",
+  "note": "Ледяная снежинка-кристалл со светящимся сердцем."
+ },
+ "NoseBow": {
+  "slot": "Nose",
+  "title": "Red Bow",
+  "note": "Большой красный бант с хвостиками."
+ },
+ "NoseCandle": {
+  "slot": "Nose",
+  "title": "Candle",
+  "note": "Свеча в золотой подставке, огонёк светится."
+ },
+ "NosePenguin": {
+  "slot": "Nose",
+  "title": "Penguin",
+  "note": "Пингвин стоит на перекладине и смотрит вперёд."
+ },
+ "NoseHorn": {
+  "slot": "Nose",
+  "title": "Brass Horn",
+  "note": "Золотая труба-рожок раструбом вперёд."
+ },
+ "NoseWreath": {
+  "slot": "Nose",
+  "title": "Wreath",
+  "note": "Хвойный венок с красными шарами и бантом."
+ },
+ "RearSpoiler": {
+  "slot": "Rear",
+  "title": "Spoiler",
+  "note": "Гоночное антикрыло на двух стойках."
+ },
+ "RearTree": {
+  "slot": "Rear",
+  "title": "Christmas Tree",
+  "note": "Маленькая ёлка с огоньками и звездой."
+ },
+ "RearGifts": {
+  "slot": "Rear",
+  "title": "Gift Stack",
+  "note": "Горка подарков с золотыми лентами."
+ },
+ "RearAntlers": {
+  "slot": "Rear",
+  "title": "Antlers",
+  "note": "Оленьи рога по углам задней стенки."
+ },
+ "RearFins": {
+  "slot": "Rear",
+  "title": "Rocket Fins",
+  "note": "Три стабилизатора, как у ракеты."
+ },
+ "RearBells": {
+  "slot": "Rear",
+  "title": "Bell Row",
+  "note": "Ряд из пяти колокольчиков на перекладине."
+ },
+ "RearFlags": {
+  "slot": "Rear",
+  "title": "Twin Pennants",
+  "note": "Два вымпела, красный и зелёный, развеваются назад."
+ },
+ "RearCanes": {
+  "slot": "Rear",
+  "title": "Candy Canes",
+  "note": "Два больших леденца крест-накрест с зелёным бантом."
+ },
+ "SideLights": {
+  "slot": "Sides",
+  "title": "Garland Lights",
+  "note": "Гирлянда разноцветных лампочек вдоль бортов."
+ },
+ "SideBells": {
+  "slot": "Sides",
+  "title": "Jingle Bells",
+  "note": "Кожаный ремень с бубенцами на каждом борту."
+ },
+ "SideWings": {
+  "slot": "Sides",
+  "title": "Angel Wings",
+  "note": "Белые крылья из перьев на бортах."
+ },
+ "SideFlames": {
+  "slot": "Sides",
+  "title": "Hot Flames",
+  "note": "Нарисованное пламя от носа назад, красное с жёлтым."
+ },
+ "SideStripes": {
+  "slot": "Sides",
+  "title": "Racing Stripes",
+  "note": "Две белые гоночные полосы по бортам."
+ },
+ "SideFlakes": {
+  "slot": "Sides",
+  "title": "Snowflakes",
+  "note": "Три ледяные снежинки на каждом борту."
+ },
+ "SideIcicles": {
+  "slot": "Sides",
+  "title": "Icicles",
+  "note": "Сосульки свисают с верха бортов."
+ },
+ "SideGarland": {
+  "slot": "Sides",
+  "title": "Pine Garland",
+  "note": "Хвойная гирлянда провисает волнами, с красными шарами."
+ },
+ "SideGold": {
+  "slot": "Sides",
+  "title": "Gold Studs",
+  "note": "Золотые заклёпки, накладки по углам и ромб посередине."
+ },
+ "TopSnowFlag": {
+  "slot": "Topper",
+  "title": "Snowflake Flag",
+  "note": "Синий флаг со снежинкой на шесте."
+ },
+ "TopChecker": {
+  "slot": "Topper",
+  "title": "Checkered Flag",
+  "note": "Клетчатый финишный флаг."
+ },
+ "TopCandyFlag": {
+  "slot": "Topper",
+  "title": "Candy Flag",
+  "note": "Флаг в красно-белую полоску на белом шесте."
+ },
+ "TopBalloon": {
+  "slot": "Topper",
+  "title": "Red Balloon",
+  "note": "Красный светящийся шарик на нитке."
+ },
+ "TopStar": {
+  "slot": "Topper",
+  "title": "Star Pole",
+  "note": "Золотая звезда на шесте, светится посередине."
+ },
+ "TopWindsock": {
+  "slot": "Topper",
+  "title": "Windsock",
+  "note": "Полосатый конус-ветроуказатель."
+ },
+ "TopPennants": {
+  "slot": "Topper",
+  "title": "Pennant String",
+  "note": "Два шеста и верёвка с цветными флажками поперёк саней."
+ },
+ "TopLantern": {
+  "slot": "Topper",
+  "title": "Lantern Pole",
+  "note": "Шест с крюком и висящим фонарём."
+ }
+}

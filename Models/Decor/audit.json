@@ -1,0 +1,1042 @@
+{
+  "RunSwan": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1168,
+      "size": [
+        5.77,
+        27.88,
+        4.05
+      ],
+      "islands": 24
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunTwin": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1936,
+      "size": [
+        6.48,
+        26.36,
+        4.06
+      ],
+      "islands": 44
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunRacer": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 672,
+      "size": [
+        5.9,
+        25.14,
+        3.91
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunSkis": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1000,
+      "size": [
+        6.76,
+        26.36,
+        3.92
+      ],
+      "islands": 30
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunCandy": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2016,
+      "size": [
+        5.84,
+        26.45,
+        4.19
+      ],
+      "islands": 56
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunFrost": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1000,
+      "size": [
+        7.95,
+        26.53,
+        4.75
+      ],
+      "islands": 34
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunRoyal": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2360,
+      "size": [
+        6.37,
+        27.0,
+        4.22
+      ],
+      "islands": 38
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunTruss": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2728,
+      "size": [
+        5.7,
+        26.3,
+        4.04
+      ],
+      "islands": 62
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunTube": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 552,
+      "size": [
+        5.76,
+        26.96,
+        4.08
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RunSkate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 608,
+      "size": [
+        5.8,
+        25.4,
+        3.94
+      ],
+      "islands": 20
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatSofa": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1968,
+      "size": [
+        3.12,
+        13.45,
+        3.44
+      ],
+      "islands": 24
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatThrone": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1452,
+      "size": [
+        2.78,
+        13.47,
+        3.67
+      ],
+      "islands": 31
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatBucket": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.4 studs, в плане 2.6"
+      ],
+      "tris": 1328,
+      "size": [
+        2.87,
+        13.36,
+        3.39
+      ],
+      "islands": 36
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatBench": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.5 studs, в плане 1.9"
+      ],
+      "tris": 1420,
+      "size": [
+        2.8,
+        13.38,
+        3.48
+      ],
+      "islands": 33
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatFur": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.4 studs, в плане 1.9"
+      ],
+      "tris": 1624,
+      "size": [
+        2.9,
+        13.6,
+        3.42
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatGifts": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.4 studs, в плане 2.4"
+      ],
+      "tris": 1424,
+      "size": [
+        2.64,
+        13.47,
+        3.42
+      ],
+      "islands": 26
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatKnit": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.4 studs, в плане 1.9"
+      ],
+      "tris": 1552,
+      "size": [
+        2.7,
+        13.45,
+        3.4
+      ],
+      "islands": 36
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatSaddle": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.8 studs, в плане 1.5"
+      ],
+      "tris": 2168,
+      "size": [
+        2.5,
+        13.5,
+        3.82
+      ],
+      "islands": 30
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SeatSnow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.5 studs, в плане 2.2"
+      ],
+      "tris": 1704,
+      "size": [
+        2.53,
+        13.45,
+        3.47
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseStar": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 132,
+      "size": [
+        2.28,
+        0.57,
+        2.8
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseBell": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 508,
+      "size": [
+        1.48,
+        1.48,
+        2.6
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseDeer": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по X: 3.1 studs, в плане 2.4"
+      ],
+      "tris": 924,
+      "size": [
+        3.05,
+        2.15,
+        3.44
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseSnowman": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 860,
+      "size": [
+        1.17,
+        1.6,
+        2.3
+      ],
+      "islands": 11
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseCrystal": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 80,
+      "size": [
+        1.81,
+        0.68,
+        2.09
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseBow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 524,
+      "size": [
+        2.21,
+        0.5,
+        2.06
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseCandle": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 384,
+      "size": [
+        1.21,
+        1.0,
+        2.1
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NosePenguin": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 964,
+      "size": [
+        1.38,
+        1.19,
+        2.03
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseHorn": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 312,
+      "size": [
+        1.3,
+        2.59,
+        1.63
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "NoseWreath": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 768,
+      "size": [
+        2.3,
+        0.7,
+        2.3
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearSpoiler": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 208,
+      "size": [
+        6.78,
+        2.08,
+        2.0
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearTree": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1160,
+      "size": [
+        2.6,
+        2.6,
+        3.63
+      ],
+      "islands": 20
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearGifts": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 740,
+      "size": [
+        4.68,
+        1.44,
+        2.25
+      ],
+      "islands": 20
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearAntlers": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 264,
+      "size": [
+        8.33,
+        1.29,
+        3.1
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearFins": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 80,
+      "size": [
+        5.94,
+        2.1,
+        2.6
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearBells": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1664,
+      "size": [
+        5.6,
+        0.64,
+        1.44
+      ],
+      "islands": 28
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearFlags": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 192,
+      "size": [
+        5.63,
+        1.96,
+        3.37
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RearCanes": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 852,
+      "size": [
+        2.67,
+        0.6,
+        2.8
+      ],
+      "islands": 23
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideLights": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1452,
+      "size": [
+        6.46,
+        15.01,
+        0.65
+      ],
+      "islands": 32
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideBells": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1880,
+      "size": [
+        7.1,
+        15.0,
+        0.64
+      ],
+      "islands": 34
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideWings": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 2.3 studs, в плане 3.2"
+      ],
+      "tris": 1328,
+      "size": [
+        6.78,
+        3.8,
+        2.33
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideFlames": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 152,
+      "size": [
+        6.3,
+        7.5,
+        1.3
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideStripes": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 80,
+      "size": [
+        6.24,
+        15.3,
+        0.6
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideFlakes": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 5112,
+      "size": [
+        6.43,
+        11.6,
+        0.98
+      ],
+      "islands": 102
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideIcicles": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 632,
+      "size": [
+        6.62,
+        15.49,
+        1.07
+      ],
+      "islands": 36
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideGarland": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1984,
+      "size": [
+        6.8,
+        15.27,
+        1.06
+      ],
+      "islands": 26
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SideGold": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2512,
+      "size": [
+        6.32,
+        15.5,
+        1.2
+      ],
+      "islands": 70
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopSnowFlag": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 256,
+      "size": [
+        0.32,
+        2.46,
+        6.22
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopChecker": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 292,
+      "size": [
+        0.32,
+        2.46,
+        6.22
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopCandyFlag": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 172,
+      "size": [
+        0.32,
+        2.46,
+        6.22
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopBalloon": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 372,
+      "size": [
+        2.0,
+        2.0,
+        8.6
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopStar": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 216,
+      "size": [
+        1.52,
+        0.47,
+        7.06
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopWindsock": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 384,
+      "size": [
+        0.88,
+        2.72,
+        5.72
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopPennants": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 232,
+      "size": [
+        5.82,
+        0.14,
+        4.0
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TopLantern": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 352,
+      "size": [
+        0.76,
+        1.84,
+        5.35
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ShowA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 7868,
+      "size": [
+        6.46,
+        27.88,
+        9.61
+      ],
+      "islands": 156
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ShowB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 4696,
+      "size": [
+        6.78,
+        28.02,
+        9.65
+      ],
+      "islands": 119
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ShowC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 6856,
+      "size": [
+        6.24,
+        26.63,
+        9.67
+      ],
+      "islands": 172
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ShowD": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 5740,
+      "size": [
+        8.33,
+        26.55,
+        8.81
+      ],
+      "islands": 153
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ShowE": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 7.7 studs, в плане 11.0"
+      ],
+      "tris": 8220,
+      "size": [
+        6.8,
+        27.6,
+        7.68
+      ],
+      "islands": 186
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ShowF": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 10500,
+      "size": [
+        6.79,
+        27.12,
+        10.56
+      ],
+      "islands": 227
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

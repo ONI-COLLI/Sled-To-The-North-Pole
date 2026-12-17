@@ -13,6 +13,8 @@ local Remotes = ReplicatedStorage.Remotes
 
 local SKINS: {[string]: any} = {}
 for _, s in Config.Skins do SKINS[s.Id] = s end
+local DECOR: {[string]: any} = {}
+for _, it in Config.Decor.Items do DECOR[it.Id] = it end
 local CLASSES: {[string]: any} = {}
 for _, c in Config.Classes do CLASSES[c.Id] = c end
 
@@ -62,6 +64,7 @@ local function refreshSled()
 	local driver = driverOf(sled)
 	local who = driver or (if lastChooser and lastChooser.Parent then lastChooser else Players:GetPlayers()[1])
 	applySkin(sled, if who then DataService.equippedSkin(who) else Config.DefaultSkin)
+	SledLook.setDecor(sled, if who then DataService.decorOf(who) else {})
 end
 
 local function watchSled(sled: Instance)
@@ -77,12 +80,14 @@ local function watchPlayer(p: Player)
 	p:GetAttributeChangedSignal("Class"):Connect(function() updateTag(p) end)
 	p.CharacterAdded:Connect(function(c) c:WaitForChild("Head", 5); updateTag(p) end)
 	if p.Character then task.spawn(updateTag, p) end
-	p:GetAttributeChangedSignal("EquippedSkin"):Connect(function()
+	local function changed()
 		local sled = getSled()
 		if not sled then return end
 		local d = driverOf(sled)
 		if d == p or (d == nil and RunState.get("State") == "Waiting") then refreshSled() end
-	end)
+	end
+	p:GetAttributeChangedSignal("EquippedSkin"):Connect(changed)
+	p:GetAttributeChangedSignal("Decor"):Connect(changed)
 end
 Players.PlayerAdded:Connect(watchPlayer)
 for _, p in Players:GetPlayers() do watchPlayer(p) end
@@ -118,6 +123,20 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 		else
 			ok, msg = DataService.equipClass(p, id)
 		end
+		return ok, msg
+	end
+	-- украшения саней: покупка надевает; equip на надетом — снять
+	if action == "buyDecor" or action == "equipDecor" then
+		local def = DECOR[id]
+		if not def then return false, "Unknown item" end
+		local ok, msg
+		if action == "buyDecor" then
+			ok, msg = DataService.buyDecor(p, id, def.Slot, def.Price)
+		else
+			local on = DataService.decorOf(p)[def.Slot] == id
+			ok, msg = DataService.equipDecor(p, if on then nil else id, def.Slot)
+		end
+		if ok then lastChooser = p end
 		return ok, msg
 	end
 	local skin = SKINS[id]
