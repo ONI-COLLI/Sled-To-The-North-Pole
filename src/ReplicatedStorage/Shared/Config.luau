@@ -342,6 +342,16 @@ Wolves = {
 	HP = 3, Scrap = 3, -- здоровье волка и лом за убитого
 	HitStun = 0.5,     -- раненый волк спотыкается
 },
+-- новые враги (TZ_Stages, этап 2)
+Enemies = {
+	-- альфа-волк бежит со стаей: с участка From днём с шансом DayChance, ночью всегда.
+	-- пока жив, стая не убегает; убит — стая бежит, команде Scrap ⚙, добившему Flakes ❄
+	Alpha = { Enabled = true, From = 6, DayChance = 0.3, HP = 8, Bite = 6, SpeedAdd = 4, Scrap = 10, Flakes = 5 },
+	-- олени: днём в лесу и тайге стадо переходит дорогу впереди саней, раз за участок с шансом Chance.
+	-- наезд — авария и Damage саням; выстрел пугает стадо, оно убегает с дороги
+	Deer = { Enabled = true, Chance = 0.4, Count = {4, 7}, Damage = 15, Biomes = {"Forest", "Taiga"},
+		AheadTime = 4, Ahead = {100, 260}, Cross = 30, Speed = 9, FleeSpeed = 30, MinSledSpeed = 25, After = {15, 60} },
+},
 	ClassBonus = {
 		ScavengerScrap = 1.5,
 		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,

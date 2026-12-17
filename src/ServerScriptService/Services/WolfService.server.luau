@@ -12,7 +12,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
 local Ragdoll = require(script.Parent.RagdollService)
+local DataService = require(script.Parent.DataService)
 local W = Config.Wolves
+local A = Config.Enemies.Alpha
 local Remotes = ReplicatedStorage.Remotes
 
 local folder = Instance.new("Folder"); folder.Name = "Wolves"; folder.Parent = workspace
@@ -60,6 +62,7 @@ end
 local WOLF_SCALE = 0.85
 local wolfSource = game:GetService("ServerStorage"):FindFirstChild("Models")
 wolfSource = wolfSource and wolfSource:FindFirstChild("Creatures")
+local alphaSource = wolfSource and wolfSource:FindFirstChild("WolfLeader")
 wolfSource = wolfSource and wolfSource:FindFirstChild("Wolf")
 
 local function boxWolf(m: Model, body: BasePart)
@@ -75,12 +78,13 @@ local function boxWolf(m: Model, body: BasePart)
 	body.Transparency = 0
 end
 
-local function buildWolf(): Model
-	local m = Instance.new("Model"); m.Name = "Wolf"
-	local body = part(m, "Body", Vector3.new(1.7, 1.6, 4), CFrame.new(), FUR); body.Anchored = true
+local function buildWolf(alpha: boolean?): Model
+	local m = Instance.new("Model"); m.Name = if alpha then "AlphaWolf" else "Wolf"
+	local body = part(m, "Body", if alpha then Vector3.new(2.2, 2.1, 5.3) else Vector3.new(1.7, 1.6, 4), CFrame.new(), FUR); body.Anchored = true
 	body.Transparency = 1
-	if wolfSource then
-		local look = (wolfSource :: Model):Clone()
+	local src = if alpha and alphaSource then alphaSource else wolfSource
+	if src then
+		local look = (src :: Model):Clone()
 		look:ScaleTo(WOLF_SCALE)
 		look:PivotTo(CFrame.new(0, -HEIGHT, 0)) -- лапы модели на земле
 		for _, d in look:GetChildren() do
@@ -93,6 +97,7 @@ local function buildWolf(): Model
 		look:Destroy()
 	else
 		boxWolf(m, body)
+		if alpha then body.Color = Color3.fromRGB(50, 52, 60) end
 	end
 	for _, p in m:GetChildren() do
 		if p ~= body and p:IsA("BasePart") then
@@ -104,12 +109,17 @@ local function buildWolf(): Model
 end
 
 ---------------------------------------------------------------- стая
-type Wolf = { model: Model, root: BasePart, pos: Vector3, phase: number, slot: number, nextBite: number, hp: number, stunTo: number }
+type Wolf = { model: Model, root: BasePart, pos: Vector3, phase: number, slot: number, nextBite: number, hp: number, stunTo: number, alpha: boolean }
 local pack: {Wolf} = {}
 local packStart = 0
 local fleeing = false
 
 local knockCd: {[Player]: number} = {}
+
+local function hasAlpha(): boolean
+	for _, w in pack do if w.alpha then return true end end
+	return false
+end
 
 local function clearPack()
 	for _, w in pack do w.model:Destroy() end
@@ -141,19 +151,25 @@ local function spawnPack(trigger: BasePart)
 	local diff = math.clamp((st - 1) / (D.FullAt - 1), 0, 1)
 	packCount = W.Count + math.floor(D.WolfCountAdd * diff + 0.5) + (if RunState.get("Night") then Config.DayNight.PackAdd else 0)
 	packSpeed = W.Speed + D.WolfSpeedAdd * diff
-	for i = 1, packCount do
+	-- альфа: последний в стае, бежит в середине и чуть позади
+	local withAlpha = A.Enabled and st >= A.From and (RunState.get("Night") == true or math.random() < A.DayChance)
+	local total = packCount + (if withAlpha then 1 else 0)
+	for i = 1, total do
+		local alpha = withAlpha and i == total
 		local side = if i % 2 == 0 then 1 else -1
-		local p = base.Position - dir * (W.SpawnBack + i * 6) + right * side * (W.SpawnSide + i * 4)
+		local p = base.Position - dir * (W.SpawnBack + i * 6) + right * (if alpha then 0 else side * (W.SpawnSide + i * 4))
 		p = Vector3.new(p.X, groundY(p, base.Position.Y) + HEIGHT, p.Z)
-		local m = buildWolf()
+		local m = buildWolf(alpha)
 		m:PivotTo(CFrame.lookAt(p, Vector3.new(base.Position.X, p.Y, base.Position.Z)))
 		m.Parent = folder
-		table.insert(pack, { model = m, root = m.PrimaryPart :: BasePart, pos = p, phase = math.random() * 6, slot = i, nextBite = 0, hp = W.HP, stunTo = 0 })
+		table.insert(pack, { model = m, root = m.PrimaryPart :: BasePart, pos = p, phase = math.random() * 6, slot = i, nextBite = 0,
+			hp = if alpha then A.HP else W.HP, stunTo = 0, alpha = alpha })
 	end
 	packStart = time()
 	fleeing = false
 	guardTold = false
 	Remotes.Notify:FireAllClients("🐺 WOLVES! Shoot them, ride fast or stand by a fire!", "warn")
+	if withAlpha then task.delay(1.5, function() Remotes.Notify:FireAllClients("🐺 The alpha leads the pack! Take it down", "warn") end) end
 	Remotes.WolfAlert:FireAllClients("howl", base.Position)
 end
 
@@ -176,6 +192,13 @@ local function killWolf(i: number, dir: Vector3, by: Player)
 	w.root.AssemblyLinearVelocity = dir * Vector3.new(1, 0, 1) * 25 + Vector3.yAxis * 16
 	w.root.AssemblyAngularVelocity = w.root.CFrame.LookVector * 6
 	Debris:AddItem(w.model, 8)
+	if w.alpha then
+		RunState.addScrap(A.Scrap)
+		local got = DataService.award(by, A.Flakes)
+		Remotes.Notify:FireAllClients(("%s took down the alpha! +%d ⚙ scrap, +%d ❄ to %s"):format(by.DisplayName, A.Scrap, got, by.DisplayName), "good")
+		if #pack > 0 then startFlee("Without the alpha the pack runs away!") else fleeing = false end
+		return
+	end
 	RunState.addScrap(W.Scrap)
 	if #pack == 0 then
 		fleeing = false
@@ -183,7 +206,7 @@ local function killWolf(i: number, dir: Vector3, by: Player)
 		return
 	end
 	Remotes.Notify:FireAllClients(("%s shot a wolf! +%d ⚙ scrap"):format(by.DisplayName, W.Scrap), "good")
-	if #pack <= math.floor(packCount / 3) then startFlee("The rest of the pack ran away!") end
+	if not hasAlpha() and #pack <= math.floor(packCount / 3) then startFlee("The rest of the pack ran away!") end
 end
 
 local function hurtWolf(i: number, damage: number, dir: Vector3, by: Player)
@@ -337,10 +360,10 @@ RunService.Heartbeat:Connect(function(dt)
 		local move: Vector3
 		if goal then
 			-- заходят с разных сторон, а не в одну точку
-			local ang = (w.slot / packCount) * math.pi * 2
+			local ang = (w.slot / #pack) * math.pi * 2
 			local aim = goal.pos + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (if goal.player then 1.5 else 7)
 			local flat = (aim - w.pos) * Vector3.new(1, 0, 1)
-			local step = math.min(packSpeed * dt, flat.Magnitude)
+			local step = math.min((packSpeed + (if w.alpha then A.SpeedAdd else 0)) * dt, flat.Magnitude)
 			move = if flat.Magnitude > 0.05 then flat.Unit * step else Vector3.zero
 			if flat.Magnitude > 0.5 then look = flat.Unit end
 		else
@@ -377,7 +400,7 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 				local hp = (sled:GetAttribute("HP") :: number?) or 0
 				sled:SetAttribute("HitAt", w.pos) -- трещина там, где кусал
-				sled:SetAttribute("HP", math.max(0, hp - W.BiteDamage))
+				sled:SetAttribute("HP", math.max(0, hp - (if w.alpha then A.Bite else W.BiteDamage)))
 				Remotes.WolfAlert:FireAllClients("bite", base.Position)
 			end
 		end

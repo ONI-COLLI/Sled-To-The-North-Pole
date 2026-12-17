@@ -136,11 +136,12 @@ local function wolfOnRay(origin: Vector3, dir: Vector3, maxDist: number): (Model
 	for _, w in folder:GetChildren() do
 		local body = w:IsA("Model") and w.PrimaryPart
 		if body and not w:GetAttribute("Dead") then
-			local o = body.CFrame:PointToObjectSpace(origin) - WOLF_C
+			local k = body.Size.Z / 4 -- альфа и олени крупнее волка
+			local o = body.CFrame:PointToObjectSpace(origin) - WOLF_C * k
 			local d = body.CFrame:VectorToObjectSpace(dir)
 			local t0, t1 = 0, bestD
 			for _, a in {"X", "Y", "Z"} do
-				local oa, da, ha = (o :: any)[a], (d :: any)[a], (WOLF_H :: any)[a]
+				local oa, da, ha = (o :: any)[a], (d :: any)[a], (WOLF_H :: any)[a] * k
 				if math.abs(da) < 1e-6 then
 					if math.abs(oa) > ha then t1 = -1 end
 				else
