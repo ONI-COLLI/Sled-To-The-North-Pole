@@ -69,6 +69,7 @@ type Deer = { model: Model, root: BasePart, pos: Vector3, dir: Vector3, delay: n
 local herd: {Deer} = {}
 local herdAt = 0
 local scared = false
+local crashed = false -- одна авария на стадо
 local triedStage = 0
 local rollAt = 0 -- когда в этом участке бросаем кубик
 
@@ -76,6 +77,7 @@ local function clearHerd()
 	for _, d in herd do d.model:Destroy() end
 	table.clear(herd)
 	scared = false
+	crashed = false
 end
 
 local function biomeOf(stage: number): string?
@@ -168,10 +170,11 @@ RunService.Heartbeat:Connect(function(dt)
 		d.root.CFrame = CFrame.lookAt(np + Vector3.yAxis * bob, np + Vector3.yAxis * bob + d.dir)
 
 		-- наезд: олень внутри коробки саней
-		if base and sled and not d.hit and not sled:GetAttribute("Broken") then
+		if base and sled and not crashed and not d.hit and not sled:GetAttribute("Broken") then
 			local lp = base.CFrame:PointToObjectSpace(np)
 			if math.abs(lp.X) < 4.5 and math.abs(lp.Z) < 14 and math.abs(lp.Y) < 6 and sledVel.Magnitude > 8 then
 				d.hit = true
+				crashed = true
 				d.jump = 0.8
 				local away = (np - base.Position) * Vector3.new(1, 0, 1)
 				d.dir = if away.Magnitude > 0.1 then away.Unit else base.CFrame.RightVector
