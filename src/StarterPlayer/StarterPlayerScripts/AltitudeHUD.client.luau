@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -125,6 +126,13 @@ end
 
 gui.Parent = player:WaitForChild("PlayerGui")
 
+-- тот же короткий джингл, что у SledAudio.Stage; своего ассета у вехи нет
+local milestoneSound = Instance.new("Sound")
+milestoneSound.Name = "AltitudeMilestone"
+milestoneSound.SoundId = "rbxassetid://1840076509"
+milestoneSound.Volume = 0.55
+milestoneSound.Parent = SoundService
+
 local function fit()
 	local vp = camera.ViewportSize
 	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
@@ -136,6 +144,7 @@ local token = 0
 local function showMilestone(meters: number)
 	token += 1
 	local my = token
+	milestoneSound:Play()
 	local biome = info:GetAttribute("Biome") :: string?
 	milestone.Text = if biome and biome ~= "" then ("%d m — %s"):format(meters, biome) else ("%d m"):format(meters)
 	milestone.Visible = true
