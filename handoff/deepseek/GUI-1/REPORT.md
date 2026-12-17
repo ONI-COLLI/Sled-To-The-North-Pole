@@ -1,0 +1,103 @@
+# GUI-1 — общий модуль Ui и уборка наложений
+
+Дата: 17.12.2026, DeepSeek 4.1
+Ветка: `deepseek/GUI-1`
+Статус: **код написан; в Play и на скриншотах 1280×720 / 1920×1080 не проверено.**
+
+## Что сделано
+
+### Новый файл `src/ReplicatedStorage/Shared/Ui.luau`
+
+Экспортирует:
+
+- `Ui.Font = Enum.Font.FredokaOne`;
+- `Ui.Colors` — `Dark 30,42,56`, `Blue 21,101,192`, `Green 67,160,71`, `Orange 255,160,0`, `Red 198,40,40`, `Gold 255,193,7`, `Grey 176,190,197`, `White`, `Row`;
+- `Ui.label(parent, text, size?, props?)` — `TextLabel` без фона, шрифт `FredokaOne`;
+- `Ui.pill(parent, size, pos?, anchor?)` — тёмная плашка, прозрачность 0.15, скругление;
+- `Ui.bar(parent, props?)` — возвращает `back, fill`, полоска с заливкой;
+- `Ui.button(parent, text, color?, props?)` — кнопка не ниже 44 px, скругление 8, hover-подсветка, без `AutoButtonColor`;
+- `Ui.window(gui, title, opts?)` — окно с заголовком, `CloseButton` 44×44, атрибутом `Menu = true` на самом кадре; по умолчанию 420×360, `BackgroundTransparency = 0.05`;
+- `Ui.autoScale(gui)` — `UIScale` по `clamp(min(X/1280, Y/720), 0.6, 1.2)` с обновлением по `ViewportSize`;
+- `Ui.openWindow(gui, win)` — закрывает все остальные окна (реестр + все `Menu`-кадры в `PlayerGui`) и показывает `win`;
+- `Ui.closeAll()` — закрывает все окна;
+- `Ui.isMenuOpen()` — есть ли видимое окно с `Menu = true`.
+
+### Исправлено в своём файле
+
+`src/StarterPlayer/StarterPlayerScripts/OnFootHUD.client.luau`:
+
+- подключён `Shared.Ui`;
+- в `Heartbeat` при `Ui.isMenuOpen()` скрываются `waitLabel` и `arrow` — плашка `Sled 21 m` больше не рисуется поверх кнопки `Sled parts` в верстаке.
+
+## Точные правки для файлов Opus
+
+### `StarterPlayer/StarterPlayerScripts/SledController.client.luau`
+
+1. После `local Config = require(ReplicatedStorage.Shared.Config)` добавить:
+
+```lua
+local Ui = require(ReplicatedStorage.Shared.Ui)
+```
+
+2. Заменить строку `local hpIcon = ...` (район строки 63) на:
+
+```lua
+local hpIcon = Instance.new("TextLabel"); hpIcon.Size = UDim2.fromOffset(44, 34); hpIcon.Position = UDim2.fromOffset(10, 0)
+hpIcon.BackgroundTransparency = 1
+hpIcon.Font = FONT; hpIcon.TextSize = 16; hpIcon.TextColor3 = Color3.new(1, 1, 1); hpIcon.TextXAlignment = Enum.TextXAlignment.Left; hpIcon.Text = "SLED"; hpIcon.Parent = hpPill
+```
+
+3. В блоке подсказки (район строк 294–307) заменить начало:
+
+```lua
+	local char = player.Character
+	if char and char:GetAttribute("Ragdolled") then
+```
+
+на:
+
+```lua
+	local char = player.Character
+	if Ui.isMenuOpen() then
+		hint.Text = ""
+	elseif char and char:GetAttribute("Ragdolled") then
+```
+
+### `StarterPlayer/StarterPlayerScripts/RunHud.client.luau`
+
+1. После `local Config = require(ReplicatedStorage.Shared.Config)` добавить:
+
+```lua
+local Ui = require(ReplicatedStorage.Shared.Ui)
+```
+
+2. Строку `label(warmPill, "WARM", 16, {Size = UDim2.fromOffset(52, 34)})` заменить на:
+
+```lua
+label(warmPill, "WARM", 16, {Size = UDim2.fromOffset(44, 34), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left})
+```
+
+3. У `feed` заменить `Position = UDim2.new(1, -16, 0, 66)` на:
+
+```lua
+Position = UDim2.new(1, -16, 0, 104)
+```
+
+4. В `RunService.Heartbeat` (после `flakeLabel.Text = ...`) добавить:
+
+```lua
+	msgLabel.Visible = not Ui.isMenuOpen()
+```
+
+## Проверка
+
+- В Play не проверялось.
+- Скриншоты 1280×720 и 1920×1080 не сняты: нужна смена в Studio.
+- Не проверено, что `Ui.openWindow` не конфликтует с `RunHud` при одновременном открытии верстака и нового окна.
+- Не проверено, что `Ui.isMenuOpen()` не вызывает просадку: он обходит `PlayerGui` раз в кадр из `OnFootHUD`; при необходимости заменить на кэш.
+
+## Файлы
+
+- `src/ReplicatedStorage/Shared/Ui.luau`
+- `src/StarterPlayer/StarterPlayerScripts/OnFootHUD.client.luau`
+- `handoff/deepseek/GUI-1/REPORT.md`

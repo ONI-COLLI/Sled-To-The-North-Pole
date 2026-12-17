@@ -9,6 +9,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local S = Config.OnFoot
 if not S or not S.Enabled then return end
 
@@ -119,6 +120,11 @@ local function arrowFor(localPos: Vector3, target: Vector3): string
 end
 
 RunService.Heartbeat:Connect(function()
+	if Ui.isMenuOpen() then
+		waitLabel.Visible = false
+		arrow.Visible = false
+		return
+	end
 	local st = info:GetAttribute("State")
 	local sled = workspace:FindFirstChild("Sled")
 	if st ~= "Riding" or not sled or not sled:IsA("Model") or not sled.PrimaryPart then
