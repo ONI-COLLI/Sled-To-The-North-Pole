@@ -8,13 +8,15 @@ BLENDER = r"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
 LITE = {"Sled"}        # большие разделы выгружаются без нормалей
+SKIN = ["SleighCandy", "SleighPine", "SleighIce", "SleighGinger", "SleighMidnight", "SleighGold", "SleighAurora"]
+SKIP = {"Sled": SKIN}  # скины на сайте не показываем
 mj = json.load(open(os.path.join(WEB, "models.json"), encoding="utf-8"))
 keys = sys.argv[1:] or [s["key"] for s in mj]
 tmp = tempfile.mkdtemp()
 try:
     for k in keys:
         subprocess.run([BLENDER, "--background", os.path.join(ROOT, "Models", k, k + ".blend"), "--python",
-                        os.path.join(ROOT, "blender", "web_export.py"), "--", tmp, k] + (["lite"] if k in LITE else []),
+                        os.path.join(ROOT, "blender", "web_export.py"), "--", tmp, k] + (["lite"] if k in LITE else []) + (["skip=" + ",".join(SKIP[k])] if k in SKIP else []),
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         g = json.load(open(os.path.join(tmp, k + ".gltf"), encoding="utf-8"))
         for b in g["buffers"]:

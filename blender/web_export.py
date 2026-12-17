@@ -6,8 +6,9 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 OUT, SECTION = os.path.abspath(argv[0]), argv[1]
 os.makedirs(OUT, exist_ok=True)
 
+SKIP = set(next((a[5:].split(",") for a in argv if a.startswith("skip=")), []))   # skip=A,B: модели, которых нет на сайте
 for ob in list(bpy.data.objects):
-    if ob.type in {'CAMERA', 'LIGHT'} or ob.name == "Ground":
+    if ob.type in {'CAMERA', 'LIGHT'} or ob.name == "Ground" or ob.name.split("_", 1)[0] in SKIP:
         bpy.data.objects.remove(ob, do_unlink=True)
 
 scene = bpy.context.scene
