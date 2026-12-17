@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[3] / "ny_pixel_ui_atlas" / "dist"
 CELLS = ROOT / "cells"
 WIDGETS = ROOT / "widgets"
-FONT = ROOT / "fonts" / "PixelifySans.ttf"
+FONT = ROOT / "fonts" / "Handjet-Bold.ttf"
 W, H = 1920, 1200
 BG = (16, 24, 34)
 WHITE = (255, 255, 255)

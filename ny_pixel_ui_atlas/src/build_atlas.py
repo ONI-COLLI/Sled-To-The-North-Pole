@@ -249,8 +249,8 @@ def main() -> None:
     (DIST / "new_year_ui_atlas.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # ship the preview font with its license so demo.html / preview stay portable
-    font_src = ROOT / "assets" / "fonts" / "PixelifySans.ttf"
-    shutil.copy2(font_src, FONTS_OUT / "PixelifySans.ttf")
+    font_src = ROOT / "assets" / "fonts" / "Handjet-Bold.ttf"
+    shutil.copy2(font_src, FONTS_OUT / "Handjet-Bold.ttf")
     ofl = ROOT / "assets" / "fonts" / "OFL.txt"
     if ofl.exists():
         shutil.copy2(ofl, FONTS_OUT / "OFL.txt")

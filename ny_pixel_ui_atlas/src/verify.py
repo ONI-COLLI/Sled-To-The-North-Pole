@@ -176,8 +176,8 @@ def main() -> None:
     print(f"Frames checked: {len(frames)} (text {len(text_frames)}, icons {len(icon_frames)})")
 
     # 11. fonts
-    check((ROOT / "assets" / "fonts" / "PixelifySans.ttf").exists(), "preview font missing")
-    check((DIST / "fonts" / "PixelifySans.ttf").exists(), "dist font missing")
+    check((ROOT / "assets" / "fonts" / "Handjet-Bold.ttf").exists(), "preview font missing")
+    check((DIST / "fonts" / "Handjet-Bold.ttf").exists(), "dist font missing")
     check((DIST / "fonts" / "OFL.txt").exists(), "font license missing in dist")
     check((DIST / "preview.png").exists() and Image.open(DIST / "preview.png").size == (2080, 1280), "preview.png")
     check((DIST / "catalog.png").exists() and Image.open(DIST / "catalog.png").size == (1720, 990), "catalog.png")

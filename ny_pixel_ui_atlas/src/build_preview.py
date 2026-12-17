@@ -2,7 +2,7 @@
 
 Everything is drawn on a 4x integer grid for preview.png: the background is
 painted at native 520x320 and upscaled with nearest-neighbour, UI frames are
-9-sliced at native resolution and upscaled by 4, labels use Pixelify Sans.
+9-sliced at native resolution and upscaled by 4, labels use Handjet Bold.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from kit import (
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
-FONT_PATH = ROOT / "assets" / "fonts" / "PixelifySans.ttf"
+FONT_PATH = ROOT / "assets" / "fonts" / "Handjet-Bold.ttf"
 
 S = 4
 NW, NH = 520, 320  # native poster size -> 2080x1280
@@ -64,7 +64,10 @@ def nine_slice(cell: Image.Image, tw: int, th: int, margins: dict) -> Image.Imag
 @lru_cache(maxsize=None)
 def get_font(size_native: float, weight: int = 700) -> ImageFont.FreeTypeFont:
     f = ImageFont.truetype(str(FONT_PATH), int(round(size_native * S)))
-    f.set_variation_by_axes([weight])
+    try:
+        f.set_variation_by_axes([weight])
+    except OSError:
+        pass
     return f
 
 
@@ -558,7 +561,7 @@ def render_catalog() -> Image.Image:
             ct(x0 + 20, card_y0 + 52 + li * 22, line, 14.2, 500, "#c9d6ee", anchor="lm")
 
     # footer
-    ct(44, 958, "Yuletide UI · v1.0 · шрифт подписей: Pixelify Sans (OFL 1.1) · спрайты: оригинальная процедурная графика", 13.5, 500, "#7d91bd", anchor="lm")
+    ct(44, 958, "Yuletide UI · v1.0 · шрифт подписей: Handjet Bold (OFL 1.1) · спрайты: оригинальная процедурная графика", 13.5, 500, "#7d91bd", anchor="lm")
     ct(1676, 958, "640×320 native  ·  96 frames  ·  +1 px pressed offset", 13.5, 500, "#7d91bd", anchor="rm")
 
     return canvas

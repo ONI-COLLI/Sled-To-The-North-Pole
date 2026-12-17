@@ -20,6 +20,8 @@
 
 `ny_pixel_ui_atlas/` (PR #21): 640×320, 96 кадров, 8 ролей × 4 состояния + 16 иконок × 4 состояния; палитра сведена к `TZ_GUI.md`, роли `red/green/blue/gold/snow/orange/purple/night`, иконки `play/gamepad/back/close/settings/users/...`. В `ny_pixel_ui_atlas/README.md` добавлена инструкция для Roblox: `ImageLabel.ScaleType=Slice`, `SliceCenter=Rect.new(20,12,60,28)`, отдельные `cells/*.png`, загрузка через Creator Dashboard / Open Cloud.
 
+**Шрифт:** решением владельца интерфейс переводится на пиксельный шрифт. `FredokaOne` из `TZ_GUI.md` не пиксельный; `PixelifySans` отклонён из-за кривой кириллицы. Выбран **Handjet Bold** (OFL 1.1), полная кириллица/латиница/стрелки; подробности — `handoff/deepseek/GUI-FONT/REPORT.md`.
+
 ## Нужно от Opus
 
 - **GUI-3/4:** ничего обязательного, кроме переноса; для `Set_Volume`, `Set_Shake`, `Set_Fov`, `Set_Tips` нужно чтение атрибутов в `SledAudio`, `SledController`, `Tutorial` (сейчас атрибуты только выставляются).
