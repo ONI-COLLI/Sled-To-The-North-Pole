@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local player = Players.LocalPlayer
@@ -39,8 +40,8 @@ end
 -- тепло (под полоской HP саней)
 local warmPill = frame(gui, {Size = UDim2.fromOffset(230, 34), Position = UDim2.fromOffset(16, 56)})
 corner(warmPill)
-label(warmPill, "WARM", 16, {Size = UDim2.fromOffset(52, 34)})
-local warmBack = frame(warmPill, {Position = UDim2.fromOffset(54, 10), Size = UDim2.new(1, -66, 0, 14), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
+label(warmPill, "WARM", 16, {Size = UDim2.fromOffset(52, 34), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left})
+local warmBack = frame(warmPill, {Position = UDim2.fromOffset(68, 10), Size = UDim2.new(1, -80, 0, 14), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
 corner(warmBack)
 local warmFill = frame(warmBack, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 152, 0), BackgroundTransparency = 0})
 corner(warmFill)
@@ -75,7 +76,7 @@ local msgLabel = label(gui, "", 22, {Size = UDim2.fromOffset(640, 30), Position 
 local timerLabel = label(gui, "", 40, {Size = UDim2.fromOffset(200, 50), Position = UDim2.new(0.5, 0, 0, 96), AnchorPoint = Vector2.new(0.5, 0), TextColor3 = GOLD, TextStrokeTransparency = 0.2})
 
 -- лента уведомлений
-local feed = frame(gui, {Size = UDim2.fromOffset(380, 200), Position = UDim2.new(1, -16, 0, 66), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
+local feed = frame(gui, {Size = UDim2.fromOffset(380, 200), Position = UDim2.new(1, -16, 0, 104), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
 local feedList = Instance.new("UIListLayout"); feedList.Padding = UDim.new(0, 6); feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right; feedList.Parent = feed
 local KIND_COLOR = { good = Color3.fromRGB(67, 160, 71), warn = Color3.fromRGB(245, 124, 0), bad = Color3.fromRGB(198, 40, 40), stage = Color3.fromRGB(21, 101, 192), info = DARK }
 local order = 0
@@ -215,6 +216,7 @@ info.AttributeChanged:Connect(refresh)
 refresh()
 
 RunService.Heartbeat:Connect(function()
+	msgLabel.Visible = not Ui.isMenuOpen()
 	local vp = camera.ViewportSize
 	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
 	local w = (player:GetAttribute("Warmth") :: number?) or 100
@@ -223,6 +225,12 @@ RunService.Heartbeat:Connect(function()
 	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
 	flakeLabel.Text = if flakes < 100000 then tostring(flakes) else ("%dk"):format(flakes // 1000)
 	local deadline = info:GetAttribute("Deadline") or 0
+	-- сообщение и таймер уходят ниже баннера погоды (66), строки «Sled … m» (104) и подсказки о дороге (140)
+	local top = 64
+	if player:GetAttribute("RoadPoint") then top = 208
+	elseif (info:GetAttribute("Event") or "") ~= "" or (deadline > 0 and info:GetAttribute("State") == "Riding") then top = 138 end
+	msgLabel.Position = UDim2.new(0.5, 0, 0, top)
+	timerLabel.Position = UDim2.new(0.5, 0, 0, top + 32)
 	if deadline > 0 then
 		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
 		timerLabel.Text = tostring(left)

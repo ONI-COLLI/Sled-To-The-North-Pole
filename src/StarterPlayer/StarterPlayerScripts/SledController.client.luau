@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local Plow = require(ReplicatedStorage.Shared.Plow)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local S = Config.Sled
@@ -60,9 +61,10 @@ fuelLabel.Font = FONT; fuelLabel.TextSize = 22; fuelLabel.TextColor3 = Color3.ne
 fuelPill.Visible = false
 
 local hpPill = pill(UDim2.fromOffset(230, 34), UDim2.fromOffset(16, 16), Vector2.zero)
-local hpIcon = Instance.new("TextLabel"); hpIcon.Size = UDim2.fromOffset(52, 34); hpIcon.BackgroundTransparency = 1
-hpIcon.Font = FONT; hpIcon.TextSize = 16; hpIcon.TextColor3 = Color3.new(1, 1, 1); hpIcon.Text = "SLED"; hpIcon.Parent = hpPill
-local hpBack = Instance.new("Frame"); hpBack.Position = UDim2.fromOffset(54, 10); hpBack.Size = UDim2.new(1, -66, 0, 14)
+local hpIcon = Instance.new("TextLabel"); hpIcon.Size = UDim2.fromOffset(44, 34); hpIcon.Position = UDim2.fromOffset(10, 0)
+hpIcon.BackgroundTransparency = 1
+hpIcon.Font = FONT; hpIcon.TextSize = 16; hpIcon.TextColor3 = Color3.new(1, 1, 1); hpIcon.TextXAlignment = Enum.TextXAlignment.Left; hpIcon.Text = "SLED"; hpIcon.Parent = hpPill
+local hpBack = Instance.new("Frame"); hpBack.Position = UDim2.fromOffset(68, 10); hpBack.Size = UDim2.new(1, -80, 0, 14)
 hpBack.BackgroundColor3 = Color3.fromRGB(58, 74, 92); hpBack.Parent = hpPill
 Instance.new("UICorner", hpBack).CornerRadius = UDim.new(1, 0)
 local hpFill = Instance.new("Frame"); hpFill.Size = UDim2.fromScale(1, 1); hpFill.BackgroundColor3 = Color3.fromRGB(229, 57, 53); hpFill.Parent = hpBack
@@ -292,7 +294,9 @@ RunService.PreSimulation:Connect(function()
 		partsLabel.Text = ""
 	end
 	local char = player.Character
-	if char and char:GetAttribute("Ragdolled") then
+	if Ui.isMenuOpen() then
+		hint.Text = ""
+	elseif char and char:GetAttribute("Ragdolled") then
 		hint.Text = ""
 	elseif char and char:GetAttribute("Frozen") then
 		hint.Text = "You are frozen! Wait for a friend to warm you up"

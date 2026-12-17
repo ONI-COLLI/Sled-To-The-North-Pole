@@ -3,6 +3,7 @@
 -- Атрибуты RoadDist, RoadPoint и Storm ставит OffRoadService.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 
 local player = Players.LocalPlayer
 local HINT, DANGER = Color3.fromRGB(255, 193, 7), Color3.fromRGB(255, 95, 85)
@@ -34,6 +35,8 @@ RunService.PreRender:Connect(function()
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not point or not root or not hum or hum.Health <= 0 then gui.Enabled = false return end
+	-- под открытым окном остаётся только предупреждение о смертельной метели
+	if Ui.isMenuOpen() and not player:GetAttribute("Storm") then gui.Enabled = false return end
 	gui.Enabled = true
 	local cam = workspace.CurrentCamera
 	scale.Scale = math.clamp(math.min(cam.ViewportSize.X / 1280, cam.ViewportSize.Y / 720), 0.6, 1.2)

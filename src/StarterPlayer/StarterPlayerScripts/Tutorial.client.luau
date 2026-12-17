@@ -9,6 +9,7 @@ local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local player = Players.LocalPlayer
@@ -27,7 +28,7 @@ local FONT = Enum.Font.FredokaOne
 local GOLD = Color3.fromRGB(255, 193, 7)
 local gui = Instance.new("ScreenGui"); gui.Name = "Tutorial"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4
 local scale = Instance.new("UIScale"); scale.Parent = gui
-local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0.5, 1); banner.Position = UDim2.new(0.5, 0, 1, -130)
+local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0.5, 1); banner.Position = UDim2.new(0.5, 0, 1, -192)
 banner.Size = UDim2.fromOffset(600, 60); banner.BackgroundColor3 = Color3.fromRGB(30, 42, 56); banner.BackgroundTransparency = 0.05
 banner.Visible = false; banner.Parent = gui
 do
@@ -330,6 +331,7 @@ local STEPS: {Step} = {
 
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
+	gui.Enabled = not Ui.isMenuOpen() -- подсказка закрывала кнопки окна
 	local vp = camera.ViewportSize
 	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
 	beacon.StudsOffset = Vector3.new(0, 6 + math.sin(os.clock() * 4) * 0.6, 0)

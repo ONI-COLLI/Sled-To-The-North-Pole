@@ -34,6 +34,7 @@ local scale = make("UIScale", gui, {})
 local win = make("Frame", gui, {Size = UDim2.fromOffset(640, 470), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundColor3 = DARK, BackgroundTransparency = 0.05, BorderSizePixel = 0, Visible = false})
 corner(win, 0.05)
+win:SetAttribute("Menu", true)
 make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Font = FONT, TextSize = 28, TextColor3 = WHITE, Text = "SHOP"})
 local balance = make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 40), BackgroundTransparency = 1, Font = FONT, TextSize = 18, TextColor3 = BLUE, Text = ""})
 local close = make("TextButton", win, {Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -54, 0, 6), BackgroundColor3 = Color3.fromRGB(198, 40, 40),
