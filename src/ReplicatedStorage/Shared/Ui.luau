@@ -300,6 +300,40 @@ local T = {
 }
 Ui.Theme = T
 
+-- картинки стиля: assets/ui/build.py
+local SNOWCAP = "rbxassetid://125942101307895" -- 256×64, бесшовная по ширине
+local FLAKES = "rbxassetid://79436393766936" -- 256×256, белые снежинки на прозрачном
+
+-- украшение не должно попасть в раскладку и не обрабатывается само
+local function deco(cls: string, parent: GuiObject, props: {[string]: any}): GuiObject
+	local d = Instance.new(cls) :: any
+	d:SetAttribute("Skinned", true)
+	d.BorderSizePixel = 0
+	d.BackgroundTransparency = 1
+	-- Sibling: 0 — над фоном родителя, под его содержимым. Global: ниже родителя нельзя, ставим вровень
+	local lc = parent:FindFirstAncestorWhichIsA("LayerCollector") :: any
+	d.ZIndex = if lc and lc.ZIndexBehavior == Enum.ZIndexBehavior.Global then parent.ZIndex else 0
+	d.Active = false
+	for k, v in props do d[k] = v end
+	d.Parent = parent
+	return d
+end
+
+-- лежит ли элемент внутри другой видимой плашки (строка окна, карточка)
+local function nested(g: GuiObject): boolean
+	local at = g.Parent
+	while at and at:IsA("GuiObject") do
+		if (at :: GuiObject).BackgroundTransparency < 0.95 then return true end
+		at = at.Parent
+	end
+	return false
+end
+
+local function cornerOf(g: GuiObject): UDim?
+	local c = g:FindFirstChildOfClass("UICorner")
+	return c and c.CornerRadius
+end
+
 -- старые тёмно-серые плашки (тёмный и почти без цвета) становятся синими:
 -- крупные — плашкой, тонкие (подложки полосок) — тёмной канавкой
 local function restyle(c: Color3, big: boolean): Color3?
@@ -380,12 +414,72 @@ local function skinOne(obj: Instance)
 			st.Color = if new == T.Well then T.Ink else shade(g.BackgroundColor3, 0.4)
 			st.Parent = g
 			follow(g, st, "BackgroundTransparency")
+			local isButton = g:IsA("GuiButton")
+			local h = math.max(g.AbsoluteSize.Y, g.Size.Y.Offset)
+			local w = math.max(g.AbsoluteSize.X, g.Size.X.Offset)
+			local layout = g:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil
+			local isWindow = g:GetAttribute("Menu") == true
 			if big and not g:FindFirstChildOfClass("UIGradient") then
 				local gr = Instance.new("UIGradient")
 				gr.Name = "SkinShade"
 				gr.Rotation = 90
-				gr.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 186, 206))
+				-- окно: сверху тёмная полоса заголовка (62 px), ниже обычный объём
+				local f = if isWindow and new and h > 120 then 62 / h else nil
+				gr.Color = if f then ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 160, 186)),
+						ColorSequenceKeypoint.new(f - 0.002, Color3.fromRGB(140, 150, 176)),
+						ColorSequenceKeypoint.new(f, Color3.new(1, 1, 1)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 186, 206)),
+					})
+					elseif isButton
+					-- кнопка: две половины, верхняя светлее — «глянец»
+					then ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+						ColorSequenceKeypoint.new(0.48, Color3.fromRGB(240, 244, 250)),
+						ColorSequenceKeypoint.new(0.52, Color3.fromRGB(200, 206, 218)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 182, 196)),
+					})
+					else ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 186, 206))
 				gr.Parent = g
+			end
+			-- снежная шапка на верхнем крае синих плашек и окон
+			local snow: ImageLabel? = nil
+			-- только у внешних плашек: внутри окна снег на каждой строке — перебор
+			if new and not isButton and not layout and h >= 30 and w >= 80 and not nested(g) then
+				local cap = if isWindow then 30 elseif h >= 60 then 24 else 20
+				local sn = deco("ImageLabel", g, {
+					Name = "SkinSnow",
+					Image = SNOWCAP,
+					ScaleType = Enum.ScaleType.Tile,
+					TileSize = UDim2.fromOffset(cap * 4, cap),
+					Size = UDim2.new(1, 6, 0, cap),
+					-- у окна шапка выше края: не закрывает заголовок и крестик
+					Position = UDim2.fromOffset(-3, -math.round(cap * (if isWindow then 0.5 else 0.4))),
+				}) :: ImageLabel
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0, math.round(cap * 0.45))
+				c.Parent = sn
+				g:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+					sn.ImageTransparency = if g.BackgroundTransparency >= 0.95 then 1 else g.BackgroundTransparency
+				end)
+				snow = sn
+			end
+			-- окно: узор из снежинок под полосой заголовка
+			if isWindow and new and not layout then
+				local r = cornerOf(g)
+				local flakes = deco("ImageLabel", g, {
+					Name = "SkinFlakes",
+					Image = FLAKES,
+					-- в Global-экране узор ложится и поверх содержимого: там бледнее
+					ImageTransparency = if (g:FindFirstAncestorWhichIsA("LayerCollector") :: any).ZIndexBehavior == Enum.ZIndexBehavior.Global then 0.95 else 0.9,
+					ScaleType = Enum.ScaleType.Tile,
+					TileSize = UDim2.fromOffset(160, 160),
+					Size = UDim2.new(1, 0, 1, -62),
+					Position = UDim2.fromOffset(0, 62),
+				})
+				if r then local c = Instance.new("UICorner"); c.CornerRadius = r; c.Parent = flakes end
+				-- шапка поверх узора: последней среди украшений
+				if snow then snow.Parent = nil; snow.Parent = g end
 			end
 		end
 	end
@@ -410,6 +504,17 @@ local function skinOne(obj: Instance)
 		elseif tl.TextStrokeTransparency >= 1 then
 			tl.TextStrokeColor3 = T.Ink
 			tl.TextStrokeTransparency = 0.2
+		end
+		-- белый заголовок окна (крупный текст прямо в окне) — золотой с переливом
+		local win = g.Parent
+		if g:IsA("TextLabel") and tl.TextSize >= 26 and tl.TextColor3 == Color3.new(1, 1, 1)
+			and win and win:IsA("GuiObject") and win:GetAttribute("Menu") == true
+			and g.BackgroundTransparency >= 0.95 and not g:FindFirstChildOfClass("UIGradient") then
+			local gr = Instance.new("UIGradient")
+			gr.Name = "SkinTitle"
+			gr.Rotation = 90
+			gr.Color = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 176, 40))
+			gr.Parent = g
 		end
 	end
 
