@@ -15,12 +15,23 @@ local S = Config.OnFoot
 if not S or not S.Enabled then return end
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local returnRemote = Remotes:FindFirstChild("OnFootReturn")
-if not returnRemote or not returnRemote:IsA("RemoteEvent") then
-	returnRemote = Instance.new("RemoteEvent")
-	returnRemote.Name = "OnFootReturn"
-	returnRemote.Parent = Remotes
+local function remote(name: string): RemoteEvent
+	local r = Remotes:FindFirstChild(name)
+	if r and r:IsA("RemoteEvent") then return r end
+	local n = Instance.new("RemoteEvent"); n.Name = name; n.Parent = Remotes
+	return n
 end
+local returnRemote = remote("OnFootReturn")
+local callRemote = remote("CallSled")
+local hornRemote = remote("SledHorn")
+
+callRemote.OnServerEvent:Connect(function(p: Player)
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+	if not base or not hum or hum.SeatPart then return end
+	hornRemote:FireAllClients(base.Position)
+end)
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
@@ -134,6 +145,8 @@ local function updateOne(p: Player, sled: Model, now: number)
 	local seated = hum.SeatPart ~= nil and hum.SeatPart:IsDescendantOf(sled)
 	if seated then
 		if touched[p] then hum.WalkSpeed = S.WalkSpeed; touched[p] = nil end
+		p:SetAttribute("InWild", nil)
+		p:SetAttribute("OnIce", nil)
 		farSince[p], bestDist[p] = nil, nil
 		return
 	end
