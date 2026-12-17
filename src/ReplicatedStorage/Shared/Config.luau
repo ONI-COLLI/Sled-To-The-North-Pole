@@ -36,8 +36,8 @@ return {
 	},
 	Warmth = {
 		Max = 100,
-		DrainRiding = 0.7,      -- в секунду, когда едешь
-		DrainOnFoot = 0.4,      -- пешком вне лагеря
+		DrainRiding = 0.35,     -- в секунду, когда едешь: 100 тепла на ~4,8 мин (два участка)
+		DrainOnFoot = 0.35,     -- пешком вне лагеря (база; всё вместе считает OnFoot)
 		GainAtFire = 12,
 		FireRadius = 18,
 		ThawTime = 3,           -- сколько держать E, чтобы отогреть товарища
@@ -310,9 +310,9 @@ Wolves = {
 		LeftBehindDistance = 400,
 		LeftBehindTime = 20,
 		ReturnWarmth = 30,
-		DrainRiding = 0.7, -- как Config.Warmth.DrainRiding
-		OnFootMul = 1.5,
-		WildMul = 3,
+		DrainRiding = 0.35, -- как Config.Warmth.DrainRiding
+		OnFootMul = 1.3,    -- пешком у дороги: 0,46 в секунду, ~3,7 мин
+		WildMul = 2,        -- дальше ShoulderDistance (самолёт, груз): 0,7 в секунду, ~2,4 мин
 		TorchBonus = 0.5,
 		-- пешком по ледяной дороге: разгон и торможение с инерцией (IceSlide на клиенте)
 		IceSlide = true, IceSpeed = 17, IceAccel = 20, IceFriction = 5,
