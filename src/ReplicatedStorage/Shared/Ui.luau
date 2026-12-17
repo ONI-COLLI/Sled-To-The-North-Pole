@@ -303,6 +303,8 @@ Ui.Theme = T
 -- картинки стиля: assets/ui/build.py
 local SNOWCAP = "rbxassetid://125942101307895" -- 256×64, бесшовная по ширине
 local FLAKES = "rbxassetid://79436393766936" -- 256×256, белые снежинки на прозрачном
+local KNIT = "rbxassetid://105661980855791" -- 256×48, вязаная полоса, бесшовная по ширине
+local HOLLY = "rbxassetid://78542227929914" -- 128×128, веточка остролиста
 
 -- украшение не должно попасть в раскладку и не обрабатывается само
 local function deco(cls: string, parent: GuiObject, props: {[string]: any}): GuiObject
@@ -332,6 +334,21 @@ end
 local function cornerOf(g: GuiObject): UDim?
 	local c = g:FindFirstChildOfClass("UICorner")
 	return c and c.CornerRadius
+end
+
+-- радиус скругления в пикселях (доля считается от меньшей стороны, не больше её половины)
+local function radiusPx(g: GuiObject, w: number, h: number): number
+	local r = cornerOf(g)
+	if not r then return 0 end
+	local m = math.min(w, h)
+	return math.min(r.Scale * m + r.Offset, m / 2)
+end
+
+local function roundAs(d: Instance, r: number)
+	if r <= 0 then return end
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = d
 end
 
 -- старые тёмно-серые плашки (тёмный и почти без цвета) становятся синими:
@@ -442,44 +459,113 @@ local function skinOne(obj: Instance)
 					else ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 186, 206))
 				gr.Parent = g
 			end
-			-- снежная шапка на верхнем крае синих плашек и окон
-			local snow: ImageLabel? = nil
-			-- только у внешних плашек: внутри окна снег на каждой строке — перебор
-			if new and not isButton and not layout and h >= 30 and w >= 80 and not nested(g) then
+			local outer = new ~= nil and not isButton and not layout and not nested(g)
+			local rpx = radiusPx(g, w, h)
+			local global = (g:FindFirstAncestorWhichIsA("LayerCollector") :: any).ZIndexBehavior == Enum.ZIndexBehavior.Global
+			-- украшение гаснет вместе с плашкой
+			local function hideWith(d: GuiObject, base: number)
+				local img = d :: any
+				local function upd()
+					img.ImageTransparency = if g.BackgroundTransparency >= 0.95 then 1 else math.max(base, g.BackgroundTransparency)
+				end
+				upd()
+				g:GetPropertyChangedSignal("BackgroundTransparency"):Connect(upd)
+			end
+			-- узор снежинок на фоне внешних плашек и окон (у окна — ниже полосы заголовка).
+			-- В Global-экране узор ложится и поверх содержимого: там бледнее
+			if outer and h >= 30 and w >= 80 then
+				local top = if isWindow and h > 120 then 62 else 0
+				local fl = deco("ImageLabel", g, {
+					Name = "SkinFlakes",
+					Image = FLAKES,
+					ScaleType = Enum.ScaleType.Tile,
+					TileSize = if isWindow then UDim2.fromOffset(150, 150) else UDim2.fromOffset(70, 70),
+					Size = UDim2.new(1, 0, 1, -top),
+					Position = UDim2.fromOffset(0, top),
+				}) :: ImageLabel
+				roundAs(fl, rpx)
+				hideWith(fl, if global then 0.93 else 0.86)
+			end
+			-- окно: вязаная полоса по низу заголовка и светлая рамка внутри
+			if outer and isWindow and h > 120 then
+				local inset = math.max(4, math.round(rpx * 0.3))
+				local band = deco("ImageLabel", g, {
+					Name = "SkinKnit",
+					Image = KNIT,
+					ScaleType = Enum.ScaleType.Tile,
+					TileSize = UDim2.fromOffset(74, 14),
+					Size = UDim2.new(1, -inset * 2, 0, 14),
+					Position = UDim2.fromOffset(inset, 46),
+				}) :: ImageLabel
+				hideWith(band, 0)
+				-- полоса ищет свободную щель: под заголовком, иначе внизу окна, иначе прячется
+				local function placeBand()
+					local top, H = g.AbsolutePosition.Y, g.AbsoluteSize.Y
+					local bh = band.AbsoluteSize.Y
+					if H <= 0 or bh <= 0 then return end
+					local spans = {}
+					for _, c in g:GetChildren() do
+						if c:IsA("GuiObject") and c.Visible and string.sub(c.Name, 1, 4) ~= "Skin" then
+							local y0 = c.AbsolutePosition.Y - top
+							table.insert(spans, {y0, y0 + c.AbsoluteSize.Y})
+						end
+					end
+					table.sort(spans, function(x, y) return x[1] < y[1] end)
+					local at: number? = nil
+					local reach = 0
+					for i, sp in spans do
+						if i > 1 and reach > H * 0.04 and reach < H * 0.35 and sp[1] - reach >= bh then
+							at = reach + (sp[1] - reach - bh) / 2
+							break
+						end
+						reach = math.max(reach, sp[2])
+					end
+					if not at and H - 6 - reach >= bh + 4 then
+						at = math.max(reach + 4, H - bh - 14) -- у самого низа, а не посреди пустоты
+					end
+					band.Visible = at ~= nil
+					if at then band.Position = UDim2.new(0, inset, at / H, 0) end
+				end
+				task.delay(0.3, placeBand)
+				g:GetPropertyChangedSignal("Visible"):Connect(function() task.defer(placeBand) end)
+				g:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBand)
+				local rim = deco("Frame", g, {
+					Name = "SkinRim",
+					Size = UDim2.new(1, -12, 1, -12),
+					Position = UDim2.fromOffset(6, 6),
+				})
+				roundAs(rim, math.max(0, rpx - 6))
+				local st2 = Instance.new("UIStroke")
+				st2.Color = Color3.new(1, 1, 1)
+				st2.Thickness = 2
+				st2.Transparency = 0.75
+				st2.Parent = rim
+			end
+			-- снежная шапка по верхнему краю, не дальше скруглений
+			if outer and h >= 30 and w >= 80 then
 				local cap = if isWindow then 30 elseif h >= 60 then 24 else 20
+				local inset = math.round(rpx * 0.7)
 				local sn = deco("ImageLabel", g, {
 					Name = "SkinSnow",
 					Image = SNOWCAP,
 					ScaleType = Enum.ScaleType.Tile,
 					TileSize = UDim2.fromOffset(cap * 4, cap),
-					Size = UDim2.new(1, 6, 0, cap),
+					Size = UDim2.new(1, -inset * 2, 0, cap),
 					-- у окна шапка выше края: не закрывает заголовок и крестик
-					Position = UDim2.fromOffset(-3, -math.round(cap * (if isWindow then 0.5 else 0.4))),
+					Position = UDim2.fromOffset(inset, -math.round(cap * (if isWindow then 0.5 else 0.4))),
 				}) :: ImageLabel
-				local c = Instance.new("UICorner")
-				c.CornerRadius = UDim.new(0, math.round(cap * 0.45))
-				c.Parent = sn
-				g:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
-					sn.ImageTransparency = if g.BackgroundTransparency >= 0.95 then 1 else g.BackgroundTransparency
-				end)
-				snow = sn
+				roundAs(sn, math.round(cap * 0.45))
+				hideWith(sn, 0)
 			end
-			-- окно: узор из снежинок под полосой заголовка
-			if isWindow and new and not layout then
-				local r = cornerOf(g)
-				local flakes = deco("ImageLabel", g, {
-					Name = "SkinFlakes",
-					Image = FLAKES,
-					-- в Global-экране узор ложится и поверх содержимого: там бледнее
-					ImageTransparency = if (g:FindFirstAncestorWhichIsA("LayerCollector") :: any).ZIndexBehavior == Enum.ZIndexBehavior.Global then 0.95 else 0.9,
-					ScaleType = Enum.ScaleType.Tile,
-					TileSize = UDim2.fromOffset(160, 160),
-					Size = UDim2.new(1, 0, 1, -62),
-					Position = UDim2.fromOffset(0, 62),
-				})
-				if r then local c = Instance.new("UICorner"); c.CornerRadius = r; c.Parent = flakes end
-				-- шапка поверх узора: последней среди украшений
-				if snow then snow.Parent = nil; snow.Parent = g end
+			-- окно: веточка остролиста в левом верхнем углу, поверх снега
+			if outer and isWindow and h > 120 then
+				local ho = deco("ImageLabel", g, {
+					Name = "SkinHolly",
+					Image = HOLLY,
+					Size = UDim2.fromOffset(70, 70),
+					Position = UDim2.fromOffset(-22, -30),
+				}) :: ImageLabel
+				hideWith(ho, 0)
 			end
 		end
 	end

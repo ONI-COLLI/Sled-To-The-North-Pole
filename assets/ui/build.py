@@ -75,3 +75,62 @@ def flakes():
 snowcap()
 flakes()
 print("ok")
+
+# --- вязаная полоса (Fair Isle) под заголовком окна: бесшовная по ширине
+def knit():
+    W, H = 128, 24  # клетка 4 px — «петли»
+    C = {"r": (196, 40, 48, 255), "w": (250, 250, 255, 255), "d": (120, 20, 30, 255), "g": (40, 130, 70, 255)}
+    rows = [
+        "dddddddddddddddddddddddddddddddd",
+        "rwrrrwrrrwrrrwrrrwrrrwrrrwrrrwrr",
+        "rrwrwrrrrrwrwrrrrrwrwrrrrrwrwrrr",
+        "rrrwrrrgrrrwrrrgrrrwrrrgrrrwrrrg",
+        "rrwrwrrrrrwrwrrrrrwrwrrrrrwrwrrr",
+        "dddddddddddddddddddddddddddddddd",
+    ]
+    img = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(img)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            px, py = x * 4, y * 4
+            d.rectangle((px, py, px + 3, py + 3), fill=C[ch])
+            # «петля»: светлее сверху слева
+            d.point((px, py), fill=tuple(min(255, v + 30) for v in C[ch][:3]) + (255,))
+    img = img.resize((W * 2, H * 2), Image.NEAREST)
+    img.save(os.path.join(HERE, "knit.png"))
+
+# --- веточка остролиста для угла окна
+def holly():
+    S = 128 * K
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    def leaf(cx, cy, ang, L):
+        pts = []
+        for i in range(0, 361, 10):
+            t = math.radians(i)
+            r = L * (0.5 + 0.12 * math.cos(t * 6) ** 2)
+            x, y = r * math.cos(t), r * 0.62 * math.sin(t)
+            if i % 60 == 30: x *= 1.08; y *= 1.25
+            pts.append((x, y))
+        a = math.radians(ang)
+        P = [(cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a)) for x, y in pts]
+        return P, a
+    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for cx, cy, ang in [(46, 70, -25), (82, 72, 205), (64, 44, 80)]:
+        P, a = leaf(cx * K, cy * K, ang, 34 * K)
+        d.polygon(P, fill=(46, 150, 80, 255), outline=None)
+        # жилка
+        d.line((cx * K - 26 * K * math.cos(a), cy * K - 26 * K * math.sin(a), cx * K + 26 * K * math.cos(a), cy * K + 26 * K * math.sin(a)), fill=(120, 210, 140, 255), width=2 * K)
+    for bx, by in [(58, 74), (72, 78), (64, 88)]:
+        d.ellipse((bx * K - 10 * K, by * K - 10 * K, bx * K + 10 * K, by * K + 10 * K), fill=(220, 36, 48, 255))
+        d.ellipse((bx * K - 6 * K, by * K - 7 * K, bx * K - 1 * K, by * K - 2 * K), fill=(255, 170, 170, 255))
+    a = layer.getchannel("A")
+    outline = a.filter(ImageFilter.MaxFilter(K * 3 * 2 + 1))
+    img.paste(Image.new("RGBA", (S, S), INK), (0, 0), outline)
+    img.alpha_composite(layer)
+    img = img.resize((128, 128), Image.LANCZOS)
+    img.save(os.path.join(HERE, "holly.png"))
+
+knit()
+holly()
+print("ok2")
