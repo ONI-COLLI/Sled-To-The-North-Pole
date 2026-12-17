@@ -1,0 +1,53 @@
+{
+  "Yeti": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 5792,
+      "size": [
+        11.4,
+        6.55,
+        14.11
+      ],
+      "islands": 42
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "YetiSnowball": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 100,
+      "size": [
+        3.13,
+        3.07,
+        3.37
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Crow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1532,
+      "size": [
+        7.2,
+        3.64,
+        2.07
+      ],
+      "islands": 24
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

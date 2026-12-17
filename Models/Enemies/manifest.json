@@ -1,0 +1,114 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "Yeti": {
+      "tris": 5792,
+      "size_studs": [
+        10.8,
+        5.8,
+        13.9
+      ],
+      "note": "Йети ~14 studs, стоит. Руки — отдельные детали ArmL/ArmR (+ HandL/HandR приварить к ним); плечо = (∓3.3, 9.7, 0.2) в координатах модели Studio. Бросок: рука назад-вверх на 120°. Глаза EyeGlow — Neon.",
+      "parts": {
+        "Yeti_YetiFur": {
+          "color": "#E8EEF6",
+          "material": "Fabric"
+        },
+        "Yeti_YetiSkin": {
+          "color": "#607A9E",
+          "material": "SmoothPlastic"
+        },
+        "Yeti_Horn": {
+          "color": "#464A56",
+          "material": "SmoothPlastic"
+        },
+        "Yeti_EyeGlow": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
+        "Yeti_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Yeti_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Yeti_ArmL": {
+          "color": "#E8EEF6",
+          "material": "Fabric"
+        },
+        "Yeti_HandL": {
+          "color": "#607A9E",
+          "material": "SmoothPlastic"
+        },
+        "Yeti_ArmR": {
+          "color": "#E8EEF6",
+          "material": "Fabric"
+        },
+        "Yeti_HandR": {
+          "color": "#607A9E",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "YetiSnowball": {
+      "tris": 100,
+      "size_studs": [
+        3.8,
+        3.8,
+        3.4
+      ],
+      "note": "Снежная глыба, которую бросает йети (без анимации, летит целиком).",
+      "parts": {
+        "YetiSnowball_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "YetiSnowball_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        }
+      }
+    },
+    "Crow": {
+      "tris": 1532,
+      "size_studs": [
+        7.2,
+        3.9,
+        1.9
+      ],
+      "note": "Ворона в полёте, начало координат — центр тела (на земле не стоит). Крылья WingL/WingR: корень (∓0.5, 0.15, 0) в координатах Studio, взмах — поворот вокруг оси вдоль тела ±35°. Груз висит под лапами, точка (0, -1.3, -0.3).",
+      "parts": {
+        "Crow_CrowBlack": {
+          "color": "#22242C",
+          "material": "Fabric"
+        },
+        "Crow_Beak": {
+          "color": "#565860",
+          "material": "SmoothPlastic"
+        },
+        "Crow_EyeGlow": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
+        "Crow_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Crow_WingL": {
+          "color": "#1A1C24",
+          "material": "Fabric"
+        },
+        "Crow_WingR": {
+          "color": "#1A1C24",
+          "material": "Fabric"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,305 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "WeatherStation": {
+      "tris": 7928,
+      "size_studs": [
+        72,
+        56,
+        61.2
+      ],
+      "note": "Метеостанция на снежном холме справа от дороги (вершина холма z = 8). Мачта с маяком (Beacon — Neon, мигает кодом). Генератор (деталь Generator) под навесом — на неё тег LandmarkGenerator. Вход в домик со стороны дороги.",
+      "parts": {
+        "WeatherStation_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "WeatherStation_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "WeatherStation_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "WeatherStation_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_DoorGreen": {
+          "color": "#287846",
+          "material": "WoodPlanks"
+        },
+        "WeatherStation_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "WeatherStation_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "WeatherStation_Board": {
+          "color": "#222E3C",
+          "material": "SmoothPlastic",
+          "colorMap": "T_Board_Color.png",
+          "normalMap": "T_Board_Normal.png"
+        },
+        "WeatherStation_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "WeatherStation_Beacon": {
+          "color": "#FF3C3C",
+          "material": "Neon"
+        },
+        "WeatherStation_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "WeatherStation_Generator": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "WeatherStation_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "WeatherStation_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        }
+      }
+    },
+    "FrozenFalls": {
+      "tris": 5440,
+      "size_studs": [
+        127,
+        186,
+        71
+      ],
+      "note": "Ледяной водопад: дорога идёт между скалами под ледяной аркой (низ арки над осью дороги z ≈ 40, кончики сосулек выше 36). Ширина прохода между скалами ≥ 76. Crystal — 6 гнёзд кристаллов у скал (тег CrystalNode). Скалы и стена водопада — твёрдые; арка с сосульками (IceArch, ArchSnow) без столкновений.",
+      "parts": {
+        "FrozenFalls_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "FrozenFalls_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "FrozenFalls_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "FrozenFalls_IceArch": {
+          "color": "#A8D6F0",
+          "material": "Ice"
+        },
+        "FrozenFalls_ArchSnow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "FrozenFalls_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "HerdersVillage": {
+      "tris": 10088,
+      "size_studs": [
+        72,
+        72,
+        25.4
+      ],
+      "note": "Деревня оленеводов справа от дороги: 3 чума, костёр в центре (Ember — тег Campfire), тотем с рогами у дороги, загон (центр (96, -22) в Blender, 3 модели Deer ставит код), прилавок (TraderCounter — тег LandmarkTrader), вешала с рыбой.",
+      "parts": {
+        "HerdersVillage_Hide": {
+          "color": "#9E8060",
+          "material": "Fabric"
+        },
+        "HerdersVillage_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "HerdersVillage_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "HerdersVillage_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "HerdersVillage_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Stone": {
+          "color": "#787C88",
+          "material": "Slate",
+          "colorMap": "T_Stone_Color.png",
+          "normalMap": "T_Stone_Normal.png"
+        },
+        "HerdersVillage_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "HerdersVillage_Ash": {
+          "color": "#3A3632",
+          "material": "Slate"
+        },
+        "HerdersVillage_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Straw": {
+          "color": "#DEBA60",
+          "material": "Fabric"
+        },
+        "HerdersVillage_TraderCounter": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks"
+        },
+        "HerdersVillage_FishSilver": {
+          "color": "#B0BAC6",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "HerdersVillage_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        }
+      }
+    },
+    "Icebreaker": {
+      "tris": 6220,
+      "size_studs": [
+        90,
+        150,
+        50
+      ],
+      "note": "Ледокол, вмёрзший справа от дороги (ось корабля x = 64 в Blender, нос к -Y задран). Посередине разлом корпуса: груз на льду и сорванная палуба навесом — сюда код ставит 3–4 ящика LootCrate (вокруг (64, 0)). Волчье логово (DenDark — вход) у носа, около (52, -70): отсюда выбегает стая с альфа-волком. Beacon на мачте.",
+      "parts": {
+        "Icebreaker_HullRed": {
+          "color": "#A82622",
+          "material": "Metal"
+        },
+        "Icebreaker_Deck": {
+          "color": "#785438",
+          "material": "WoodPlanks"
+        },
+        "Icebreaker_HullDark": {
+          "color": "#24262E",
+          "material": "Metal"
+        },
+        "Icebreaker_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Icebreaker_DenDark": {
+          "color": "#12141C",
+          "material": "SmoothPlastic"
+        },
+        "Icebreaker_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Icebreaker_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Icebreaker_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "Icebreaker_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "Icebreaker_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Icebreaker_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Icebreaker_Beacon": {
+          "color": "#FF3C3C",
+          "material": "Neon"
+        },
+        "Icebreaker_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "Icebreaker_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "Icebreaker_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice",
+          "colorMap": "T_Ice_Color.png",
+          "normalMap": "T_Ice_Normal.png"
+        },
+        "Icebreaker_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "Icebreaker_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        }
+      }
+    }
+  }
+}

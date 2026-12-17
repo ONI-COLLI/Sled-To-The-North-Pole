@@ -1,0 +1,72 @@
+{
+  "WeatherStation": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 7928,
+      "size": [
+        68.31,
+        60.0,
+        63.04
+      ],
+      "islands": 115
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FrozenFalls": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 5440,
+      "size": [
+        157.4,
+        200.1,
+        72.28
+      ],
+      "islands": 140
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HerdersVillage": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 10088,
+      "size": [
+        70.29,
+        77.38,
+        26.14
+      ],
+      "islands": 160
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Icebreaker": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по X: 52.4 studs, в плане 90.0"
+      ],
+      "tris": 6220,
+      "size": [
+        52.39,
+        153.02,
+        55.27
+      ],
+      "islands": 76
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}
