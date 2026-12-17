@@ -1,0 +1,206 @@
+{
+  "size": {
+    "w": 256,
+    "h": 144
+  },
+  "frames": [
+    {
+      "name": "window",
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 16,
+        "top": 16,
+        "right": 16,
+        "bottom": 16
+      },
+      "file": "widgets/window.png"
+    },
+    {
+      "name": "row",
+      "x": 64,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "nineSlice": {
+        "left": 10,
+        "top": 8,
+        "right": 10,
+        "bottom": 8
+      },
+      "file": "widgets/row.png"
+    },
+    {
+      "name": "pill",
+      "x": 112,
+      "y": 0,
+      "w": 48,
+      "h": 24,
+      "nineSlice": {
+        "left": 10,
+        "top": 8,
+        "right": 10,
+        "bottom": 8
+      },
+      "file": "widgets/pill.png"
+    },
+    {
+      "name": "bar_track",
+      "x": 160,
+      "y": 0,
+      "w": 48,
+      "h": 16,
+      "nineSlice": {
+        "left": 6,
+        "top": 4,
+        "right": 6,
+        "bottom": 4
+      },
+      "file": "widgets/bar_track.png"
+    },
+    {
+      "name": "bar_gold",
+      "x": 208,
+      "y": 0,
+      "w": 48,
+      "h": 16,
+      "nineSlice": {
+        "left": 6,
+        "top": 4,
+        "right": 6,
+        "bottom": 4
+      },
+      "file": "widgets/bar_gold.png"
+    },
+    {
+      "name": "bar_green",
+      "x": 160,
+      "y": 16,
+      "w": 48,
+      "h": 16,
+      "nineSlice": {
+        "left": 6,
+        "top": 4,
+        "right": 6,
+        "bottom": 4
+      },
+      "file": "widgets/bar_green.png"
+    },
+    {
+      "name": "bar_blue",
+      "x": 208,
+      "y": 16,
+      "w": 48,
+      "h": 16,
+      "nineSlice": {
+        "left": 6,
+        "top": 4,
+        "right": 6,
+        "bottom": 4
+      },
+      "file": "widgets/bar_blue.png"
+    },
+    {
+      "name": "bar_orange",
+      "x": 160,
+      "y": 32,
+      "w": 48,
+      "h": 16,
+      "nineSlice": {
+        "left": 6,
+        "top": 4,
+        "right": 6,
+        "bottom": 4
+      },
+      "file": "widgets/bar_orange.png"
+    },
+    {
+      "name": "bar_red",
+      "x": 208,
+      "y": 32,
+      "w": 48,
+      "h": 16,
+      "nineSlice": {
+        "left": 6,
+        "top": 4,
+        "right": 6,
+        "bottom": 4
+      },
+      "file": "widgets/bar_red.png"
+    },
+    {
+      "name": "slider_knob",
+      "x": 0,
+      "y": 64,
+      "w": 16,
+      "h": 24,
+      "nineSlice": null,
+      "file": "widgets/slider_knob.png"
+    },
+    {
+      "name": "toggle_on",
+      "x": 64,
+      "y": 64,
+      "w": 48,
+      "h": 24,
+      "nineSlice": null,
+      "file": "widgets/toggle_on.png"
+    },
+    {
+      "name": "toggle_off",
+      "x": 112,
+      "y": 64,
+      "w": 48,
+      "h": 24,
+      "nineSlice": null,
+      "file": "widgets/toggle_off.png"
+    },
+    {
+      "name": "check_on",
+      "x": 160,
+      "y": 64,
+      "w": 20,
+      "h": 20,
+      "nineSlice": null,
+      "file": "widgets/check_on.png"
+    },
+    {
+      "name": "check_off",
+      "x": 184,
+      "y": 64,
+      "w": 20,
+      "h": 20,
+      "nineSlice": null,
+      "file": "widgets/check_off.png"
+    },
+    {
+      "name": "part_normal",
+      "x": 0,
+      "y": 96,
+      "w": 34,
+      "h": 34,
+      "nineSlice": null,
+      "file": "widgets/part_normal.png"
+    },
+    {
+      "name": "part_warn",
+      "x": 38,
+      "y": 96,
+      "w": 34,
+      "h": 34,
+      "nineSlice": null,
+      "file": "widgets/part_warn.png"
+    },
+    {
+      "name": "part_broken",
+      "x": 76,
+      "y": 96,
+      "w": 34,
+      "h": 34,
+      "nineSlice": null,
+      "file": "widgets/part_broken.png"
+    }
+  ]
+}
