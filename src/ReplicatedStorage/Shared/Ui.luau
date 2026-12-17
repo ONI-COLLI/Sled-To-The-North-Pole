@@ -365,7 +365,8 @@ local function skinOne(obj: Instance)
 		local new = if g.BackgroundTransparency < 0.95 then restyle(g.BackgroundColor3, big) else nil
 		if new then
 			g.BackgroundColor3 = new
-			if g.BackgroundTransparency > 0 and g.BackgroundTransparency <= 0.25 then g.BackgroundTransparency = 0.04 end
+			-- плашки и окна плотные: сквозь окно сцена не просвечивает
+			if g.BackgroundTransparency > 0 and g.BackgroundTransparency <= 0.25 then g.BackgroundTransparency = 0 end
 		end
 		local isText = g:IsA("TextLabel") or g:IsA("TextButton") or g:IsA("TextBox")
 		-- у текста без фона UIStroke обводит буквы; у плашки — края. Свою обводку не трогаем
@@ -374,7 +375,8 @@ local function skinOne(obj: Instance)
 			st.Name = "SkinEdge"
 			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			st.LineJoinMode = Enum.LineJoinMode.Round
-			st.Thickness = if big then 3 else 2
+			-- окно (атрибут Menu) обводится толще плашек
+			st.Thickness = if g:GetAttribute("Menu") == true then 4 elseif big then 3 else 2
 			st.Color = if new == T.Well then T.Ink else shade(g.BackgroundColor3, 0.4)
 			st.Parent = g
 			follow(g, st, "BackgroundTransparency")
