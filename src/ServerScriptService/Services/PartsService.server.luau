@@ -367,7 +367,8 @@ RunState.SledCrashed.Event:Connect(function(impact: number)
 	local slots: {string} = {}
 	for slot, partId in installed do
 		-- полозья, купленные на верстаке, не отлетают: иначе улучшение пропало бы до конца забега
-		if not (partId == "RunnersSteel" and (RunState.upgrades.Runners or 0) > 0) then table.insert(slots, slot) end
+		-- прицеп не отлетает как деталь: он отцепляется сам (TrailerService)
+		if slot ~= "Hitch" and not (partId == "RunnersSteel" and (RunState.upgrades.Runners or 0) > 0) then table.insert(slots, slot) end
 	end
 	if #slots == 0 then return end
 	local slot = slots[math.random(1, #slots)]

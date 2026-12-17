@@ -228,13 +228,23 @@ local function attach(p: Player)
 	local m = held[p]
 	local base = sledBase()
 	if not m or not m.PrimaryPart or not base then return end
-	if not inAttachZone(base, m.PrimaryPart.Position) then
+	-- в кузове прицепа (TrailerService) — крепим к нему: едет вместе с прицепом
+	local tb = (base.Parent :: Instance):FindFirstChild("TrailerBody", true) :: BasePart?
+	local onTrailer = false
+	if tb and tb:IsA("BasePart") and tb.Parent then
+		local lp = tb.CFrame:PointToObjectSpace(m.PrimaryPart.Position)
+		local z = Config.Trailer.AttachZone
+		onTrailer = lp.X >= z.Min.X and lp.X <= z.Max.X and lp.Y >= z.Min.Y and lp.Y <= z.Max.Y and lp.Z >= z.Min.Z and lp.Z <= z.Max.Z
+	end
+	if not onTrailer and not inAttachZone(base, m.PrimaryPart.Position) then
 		notify(p, "Bring it closer to the sled to attach it", "warn")
 		return
 	end
 	release(p)
-	m.PrimaryPart.AssemblyLinearVelocity = base.AssemblyLinearVelocity
-	weldTo(m, base)
+	local to = if onTrailer then tb :: BasePart else base
+	m.PrimaryPart.AssemblyLinearVelocity = to.AssemblyLinearVelocity
+	weldTo(m, to)
+	m:SetAttribute("OnTrailer", if onTrailer then true else nil)
 	m.Parent = base.Parent
 end
 
@@ -656,7 +666,6 @@ local function use(p: Player, arg: any)
 		local s = RunState.sled()
 		local base = s and s.PrimaryPart
 		if not s or not base or (base.Position - root.Position).Magnitude > 18 then notify(p, "Go to the sled to repair it", "warn") return end
-		if s:GetAttribute("Broken") then notify(p, "The sled is broken: hold E next to it to fix it first", "warn") return end
 		local maxHp = (s:GetAttribute("MaxHP") :: number?) or 100
 		local hp = (s:GetAttribute("HP") :: number?) or 0
 		local worn = false

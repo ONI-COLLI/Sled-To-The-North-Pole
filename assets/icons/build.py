@@ -1,4 +1,4 @@
-# Лист иконок интерфейса: 8 x 4 ячейки по 128 px. Палитра — Ui.Colors.
+# Лист иконок интерфейса: 8 x 5 ячеек по 128 px. Палитра — Ui.Colors.
 # Запуск: python assets/icons/build.py  (нужен Google Chrome)
 import os, time, subprocess, tempfile, shutil
 W, D, B, L, G, GL, O, OL, R, RL, Y, S, SD, N, ND = (
@@ -47,16 +47,22 @@ ICONS = [
  ("Horn", "📯", p("M6 27H24L52 9V55L24 37H6Z", Y) + q(4, 25, 8, 14, O, 3) + p("M17 37C17 56 37 55 36 45", "none", D, 5)),
  ("Moon", "🌙", p("M40 6A26 26 0 1 0 58 42A20 20 0 1 1 40 6Z", Y) + c(26, 40, 3.5, O, "none", 0) + c(34, 50, 2.5, O, "none", 0) + spark(50, 14, 6, W)),
  ("Sun", "☀", "".join(rot(a, p("M32 3L37 13H27Z", O)) for a in range(0, 360, 45)) + c(32, 32, 15, Y) + p("M25 30Q26 27 28 30M36 30Q37 27 39 30M26 37Q32 42 38 37", "none", D, 3)),
+ ("SteelRunners", "⛸", p("M6 44H50C58 44 60 36 56 30", "none", D, 9) + p("M6 44H50C58 44 60 36 56 30", "none", S, 4.5) + q(14, 18, 8, 26, SD, 2) + q(36, 18, 8, 26, SD, 2) + q(8, 12, 40, 10, B, 3) + p("M12 50H48", "none", W, 3)),
+ ("Spikes", "🦔", p("M4 40H52C60 40 61 32 57 27", "none", D, 9) + p("M4 40H52C60 40 61 32 57 27", "none", S, 4.5) + "".join(p(f"M{x} 42L{x+4} 56L{x+8} 42Z", W) for x in (8, 20, 32, 44)) + q(10, 14, 36, 12, R, 3) + q(16, 26, 6, 14, SD, 2) + q(34, 26, 6, 14, SD, 2)),
+ ("Skis", "🎿", rot(-18, q(6, 22, 52, 9, B, 4) + p("M54 22C60 22 62 17 60 13", "none", D, 8) + p("M54 22C60 22 62 17 60 13", "none", B, 4)) + rot(-18, q(6, 37, 52, 9, L, 4) + p("M54 37C60 37 62 32 60 28", "none", D, 8) + p("M54 37C60 37 62 32 60 28", "none", L, 4)) + q(26, 14, 8, 38, SD, 2)),
+ ("Rocket", "🚀", rot(45, p("M32 4C42 12 44 26 42 42H22C20 26 22 12 32 4Z", W) + c(32, 22, 5, L) + p("M22 34L12 46L22 44ZM42 34L52 46L42 44Z", R) + p("M25 44C26 52 30 56 32 60C34 56 38 52 39 44Z", O) + p("M29 44C30 50 31 52 32 55C33 52 34 50 35 44Z", Y, "none", 0))),
+ ("Reindeer", "🦌", p("M22 22C16 14 18 6 12 2M20 12L12 12M42 22C48 14 46 6 52 2M44 12L52 12", "none", N, 5) + p("M18 24C18 18 46 18 46 24L42 50C40 58 24 58 22 50Z", N) + c(32, 50, 5, R) + c(25, 34, 3, D, "none", 0) + c(39, 34, 3, D, "none", 0) + p("M14 26L22 30M50 26L42 30", "none", ND, 5)),
+ ("Hitch", "🔗", rot(-35, q(4, 22, 30, 20, "none", 10, D, 12) + q(4, 22, 30, 20, "none", 10, S, 6) + q(30, 22, 30, 20, "none", 10, D, 12) + q(30, 22, 30, 20, "none", 10, SD, 6))),
 ]
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     cells = "".join(f'<svg x="{(i%8)*128+6}" y="{(i//8)*128+6}" width="116" height="116" viewBox="0 0 64 64">{s}</svg>' for i, (_, _, s) in enumerate(ICONS))
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512">{cells}</svg>'
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640">{cells}</svg>'
     open(os.path.join(here, "icons.svg"), "w", encoding="utf-8").write(svg)
     t = tempfile.mkdtemp(); h = os.path.join(t, "i.html")
     open(h, "w", encoding="utf-8").write(f"<style>*{{margin:0}}svg{{display:block}}</style>{svg}")
     subprocess.run([r"C:\Program Files\Google\Chrome\Application\chrome.exe", "--headless", "--disable-gpu", "--user-data-dir=" + os.path.join(t, "u"), "--hide-scrollbars",
-        "--default-background-color=00000000", "--force-device-scale-factor=1", "--window-size=1024,512", "--screenshot=" + os.path.join(t, "o.png"), "file:///" + h.replace("\\", "/")], capture_output=True, timeout=90)
+        "--default-background-color=00000000", "--force-device-scale-factor=1", "--window-size=1024,640", "--screenshot=" + os.path.join(t, "o.png"), "file:///" + h.replace("\\", "/")], capture_output=True, timeout=90)
     for _ in range(40):
         if os.path.exists(os.path.join(t, "o.png")): break
         time.sleep(0.25)

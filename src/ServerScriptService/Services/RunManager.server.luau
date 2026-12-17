@@ -615,7 +615,7 @@ local function tick()
 			if not brokenSince then
 				brokenSince = now
 				RunState.set("Deadline", workspace:GetServerTimeNow() + R.RepairTimeout)
-				RunState.set("Message", "Repair the sled! Hold E next to it")
+				RunState.set("Message", "Fix the cracks on the sled! Hold H at each one")
 			elseif now - brokenSince > R.RepairTimeout then
 				failRun("The sled broke down for good")
 				return

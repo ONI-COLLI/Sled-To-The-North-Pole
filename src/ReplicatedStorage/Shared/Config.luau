@@ -23,11 +23,16 @@ return {
 		ExitSpeed = 8,
 		GroundRay = 3.2,
 		ResetCooldown = 5,
-		RepairAmount = 0.5,     -- починка восстанавливает долю HP
-		RepairCost = 20,        -- металлолом за починку
-		EmergencyRepair = 0.25, -- починка без металлолома
 		ParkingBrake = 4,
 		FallPenalty = 20,       -- урон за падение с трассы
+	},
+	-- трещины: урон остаётся там, куда пришёлся удар, чинят каждую руками (H у трещины)
+	Cracks = {
+		Max = 6, Merge = 3,     -- больше 6 не бывает: удар рядом (3 studs) или сверх 6 увеличивает ближнюю
+		FixTime = 2.5, Range = 9,
+		HpPerScrap = 2.5,       -- цена: 1 ⚙ за 2,5 HP (40 HP = 16 ⚙)
+		FreeShare = 0.5, MechanicFree = 0.75, -- без металлолома трещина заделывается на эту долю
+		SmokeAt = 15,           -- большая трещина дымит
 	},
 	Crash = {
 		MinImpact = 32, ImpactWindow = 0.15, DamagePerImpact = 0.5, MaxDamage = 40,
@@ -81,7 +86,7 @@ return {
 	-- классы за ❄ (навсегда, выбирается один на забег; менять можно только на старте)
 	Classes = {
 		{ Id = "Rider", Title = "Rider", Icon = "🛷", Price = 0, Text = "No bonus. Pure skill!" },
-		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 300, Text = "Repairs fix 75% HP (50% without scrap)" },
+		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 300, Text = "Fixes cracks for half the scrap (75% without scrap)" },
 		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 800, Text = "+50% ⚙ scrap from crates you open" },
 		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 1500, Text = "Warm up 2x faster, freeze 25% slower, thaw friends to 70%" },
 		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 2500, Text = "Your crashes hurt the sled 30% less, you get up 2x faster" },
@@ -260,7 +265,6 @@ Wolves = {
 	HitStun = 0.5,     -- раненый волк спотыкается
 },
 	ClassBonus = {
-		MechanicRepair = 0.75, MechanicEmergency = 0.5,
 		ScavengerScrap = 1.5,
 		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,
 		StuntmanDamage = 0.7, StuntmanRagdoll = 0.5,
@@ -279,18 +283,23 @@ Wolves = {
 	-- и всё у деталей с Icon и Text (их находят по дороге, только они изнашиваются); атрибуты остальных (Set) ждут своих механик.
 	Parts = {
 		Enabled = true,
-		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Model = "PartRunnersSteel", Mul = { SpeedMul = 1.1 } },
-		Skis         = { Slot = "Runners", Title = "Wide skis",     Model = "PartSkis",         Set = { DeepSnowProof = true } },
-		Spikes       = { Slot = "Runners", Title = "Spikes",        Model = "PartSpikes",       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true } },
+		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Model = "PartRunnersSteel", Mul = { SpeedMul = 1.1 },
+			Icon = "⛸", Text = "+10% speed. Wear out fast on ice" },
+		Skis         = { Slot = "Runners", Title = "Wide skis",     Model = "PartSkis",         Set = { DeepSnowProof = true },
+			Icon = "🎿", Text = "Half the drag in deep snow, easier uphill" },
+		Spikes       = { Slot = "Runners", Title = "Spikes",        Model = "PartSpikes",       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true },
+			Icon = "🦔", Text = "No sliding on ice. -5% speed" },
 		Tracks       = { Slot = "Runners", Title = "Tracks",        Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { OffroadMul = 2 } },
 		Hover        = { Slot = "Runners", Title = "Hover cushion", Model = "PartHover",        Mul = { SteerMul = 0.7 }, Set = { Hover = true } },
 		Sail         = { Slot = "Engine", Title = "Sail",            Model = "PartSail",     Set = { Engine = "Sail" } },
-		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Set = { Engine = "Reindeer" } },
+		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Set = { Engine = "Reindeer" },
+			Icon = "🦌", Text = "Pulls without fuel while you hold W. Weaker at night and in blizzards" },
 		Boiler       = { Slot = "Engine", Title = "Steam boiler",    Model = "PartBoiler",   Set = { Engine = "Boiler", HasStove = true } },
 		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" },
 			Icon = "🚁", Text = "Driver: hold Shift to boost. Burns fuel" },
 		EMotor       = { Slot = "Engine", Title = "Electric motor",  Model = "PartEMotor",   Set = { Engine = "EMotor" } },
-		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets", Rockets = 3 } },
+		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets" },
+			Icon = "🚀", Text = "Driver: Shift for a rocket dash. 3 per camp" },
 		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
 			Icon = "🚜", Text = "Smashes log and rock piles at speed" },
 		WolfGuard = { Slot = "Sides",  Title = "Wolf guard", Model = "PartWolfGuard", Set = { WolfProof = true },
@@ -299,7 +308,8 @@ Wolves = {
 			Icon = "⛺", Text = "Blizzards are half as cold" },
 		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true },
 			Icon = "🔥", Text = "Add firewood to warm everyone" },
-		Trailer   = { Slot = "Hitch",  Title = "Trailer",    Model = "PartTrailer",   Mul = { SteerMul = 0.85 }, Set = { CargoMul = 2 } },
+		Trailer   = { Slot = "Hitch",  Title = "Trailer",    Model = "PartTrailer",   Mul = { SteerMul = 0.85 }, Set = { CargoMul = 2 },
+			Icon = "🔗", Text = "A cart on a hitch: twice the cargo. Can break loose in a crash" },
 		Lanterns  = { Slot = "Lights", Title = "Lanterns",   Model = "PartLanterns",  Set = { LightRange = 2 },
 			Icon = "💡", Text = "See further in blizzards" },
 	},
@@ -346,6 +356,21 @@ Wolves = {
 		Burn = 2,                  -- топлива в секунду
 		NoiseTime = 40,            -- через столько секунд работы на шум приходит стая волков
 	},
+	-- прицеп на шарнире (TrailerService): масса — доля от саней, поворот до Yaw°, отцепка при ударе сильнее DetachAt
+	Trailer = {
+		Enabled = true,
+		MassShare = 0.4,
+		Yaw = 70,
+		DetachAt = {45, 60}, DetachChance = {0.25, 0.5},
+		SpillLoose = 0.6, SpillAttached = 0.25,
+		HitchWear = 30, HitchRange = 6, ReturnFar = 150,
+		Grip = 7,
+		AttachZone = { Min = Vector3.new(-3.2, -1, -6.5), Max = Vector3.new(3.2, 6, 6.5) }, -- в координатах TrailerBody
+	},
+	-- ракеты: рывок по Shift, заряды восстанавливаются в лагере
+	Rockets = { Charges = 3, Boost = 35, Time = 1 },
+	-- оленья упряжка: тянет без топлива, пока водитель держит W
+	Reindeer = { Thrust = 14, MaxSpeed = 45, NightMul = 0.7 },
 	-- износ деталей: 100 новая, 0 сломана и не работает, пока не починят
 	Care = {
 		CrashMul = 0.7,     -- авария: одна случайная деталь теряет силу удара x это
@@ -353,6 +378,7 @@ Wolves = {
 		GuardBite = 1.5,    -- решётка: за укус
 		EngineRun = 0.6,    -- мотор: за секунду работы
 		CanopyBlizzard = 0.25, -- тент: за секунду метели
+		RunnersIce = 0.2, RunnersSteelIce = 0.4, -- полозья: за 100 studs по льду и камню
 		Warn = 30,          -- ниже — предупреждение
 		FixBelow = 70,      -- ниже — можно чинить
 		FixCost = 8, FixTime = 2, FixRange = 12,
@@ -382,7 +408,7 @@ Wolves = {
 	-- M9: где и как искать запчасти. Слоты и эффекты — в Config.Parts (Opus).
 	PartsLoot = {
 		Enabled = true,
-		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller" },
+		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Rockets" },
 		SpawnPerSection = 1,
 		SideOffset = 7,
 		TakeRange = 14,
@@ -390,10 +416,10 @@ Wolves = {
 		CarryOffset = Vector3.new(0, 2.8, 0),
 		CrashMinImpact = 45,
 		-- тяжёлую деталь один несёт медленно, с помощником рядом — обычным шагом
-		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true, Propeller = true },
+		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true },
 		HeavySpeedMul = 0.7, HelpRange = 14, HelpKeep = 22,
 		-- цены в лагере, ⚙; мотора в продаже нет, его находят
-		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35 },
+		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35, RunnersSteel = 30, Spikes = 25, Skis = 30, Trailer = 40 },
 		PlowMinSpeed = 28, PlowHitCost = 4, -- отвал сносит завал на этой скорости; сколько HP это стоит
 	},
 }

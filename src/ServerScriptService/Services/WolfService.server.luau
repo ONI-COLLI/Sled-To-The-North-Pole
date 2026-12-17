@@ -55,21 +55,45 @@ local function part(parent: Instance, name: string, size: Vector3, offset: CFram
 	return p
 end
 
-local function buildWolf(): Model
-	local m = Instance.new("Model"); m.Name = "Wolf"
-	local body = part(m, "Body", Vector3.new(1.7, 1.6, 4), CFrame.new(), FUR); body.Anchored = true
+-- волк — наша модель (ServerStorage.Models.Creatures.Wolf, Blender) на невидимом теле Body.
+-- Body остаётся прежним (1,7×1,6×4 на высоте HEIGHT): по нему целятся пули и падает убитый волк.
+local WOLF_SCALE = 0.85
+local wolfSource = game:GetService("ServerStorage"):FindFirstChild("Models")
+wolfSource = wolfSource and wolfSource:FindFirstChild("Creatures")
+wolfSource = wolfSource and wolfSource:FindFirstChild("Wolf")
+
+local function boxWolf(m: Model, body: BasePart)
 	part(m, "Belly", Vector3.new(1.5, 0.4, 3.4), CFrame.new(0, -0.7, 0), BELLY)
 	part(m, "Head", Vector3.new(1.4, 1.3, 1.4), CFrame.new(0, 0.8, -2.4), FUR)
 	part(m, "Snout", Vector3.new(0.75, 0.6, 0.9), CFrame.new(0, 0.5, -3.4), BELLY)
-	part(m, "Nose", Vector3.new(0.35, 0.25, 0.2), CFrame.new(0, 0.7, -3.9), Color3.fromRGB(20, 20, 20))
 	for _, s in {-1, 1} do
-		part(m, "Ear", Vector3.new(0.4, 0.55, 0.3), CFrame.new(s * 0.45, 1.65, -2.2), FUR)
 		part(m, "Eye", Vector3.new(0.22, 0.22, 0.1), CFrame.new(s * 0.38, 0.95, -3.12), Color3.fromRGB(255, 200, 40), Enum.Material.Neon)
 		for _, z in {-1.4, 1.4} do
 			part(m, "Leg", Vector3.new(0.45, 1.6, 0.45), CFrame.new(s * 0.55, -1.4, z), FUR)
 		end
 	end
-	part(m, "Tail", Vector3.new(0.45, 0.45, 1.9), CFrame.new(0, 0.4, 2.7) * CFrame.Angles(math.rad(25), 0, 0), FUR)
+	body.Transparency = 0
+end
+
+local function buildWolf(): Model
+	local m = Instance.new("Model"); m.Name = "Wolf"
+	local body = part(m, "Body", Vector3.new(1.7, 1.6, 4), CFrame.new(), FUR); body.Anchored = true
+	body.Transparency = 1
+	if wolfSource then
+		local look = (wolfSource :: Model):Clone()
+		look:ScaleTo(WOLF_SCALE)
+		look:PivotTo(CFrame.new(0, -HEIGHT, 0)) -- лапы модели на земле
+		for _, d in look:GetChildren() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.Massless = true; d.Anchored = false
+				if d.Name == "EyeGlow" then d.Name = "Eye" end
+				d.Parent = m
+			end
+		end
+		look:Destroy()
+	else
+		boxWolf(m, body)
+	end
 	for _, p in m:GetChildren() do
 		if p ~= body and p:IsA("BasePart") then
 			local w = Instance.new("WeldConstraint"); w.Part0 = body; w.Part1 = p; w.Parent = p
@@ -352,6 +376,7 @@ RunService.Heartbeat:Connect(function(dt)
 					continue
 				end
 				local hp = (sled:GetAttribute("HP") :: number?) or 0
+				sled:SetAttribute("HitAt", w.pos) -- трещина там, где кусал
 				sled:SetAttribute("HP", math.max(0, hp - W.BiteDamage))
 				Remotes.WolfAlert:FireAllClients("bite", base.Position)
 			end

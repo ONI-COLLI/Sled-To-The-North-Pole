@@ -93,18 +93,19 @@ end
 -- Лист 8 x 4 по 128 px: assets/icons/icons.png, порядок как в assets/icons/build.py.
 -- В Config и сообщениях сервера иконка записана эмодзи, на экране вместо него картинка.
 local SHEET = "rbxassetid://91459944783926"
-local SHEET2 = "rbxassetid://76837040528918" -- тот же лист + луна и солнце (клетки 30–31); старые клетки берём из SHEET
+local SHEET3 = "rbxassetid://135943477282776" -- 8×5: + детали саней (клетки 32–37), одобрен
 local ICON: {[string]: number} = {}
 for i, e in {
 	"⚙", "🎁", "❄", "🔥", "⚠", "❌", "✨", "💥",
 	"🚜", "🛡", "⛺", "💡", "🚁", "⛽", "🛷", "🔧",
 	"🎒", "🤸", "⛏", "🪓", "🍲", "🐟", "🔫", "📦",
 	"🕯", "🧨", "🐺", "🌲", "🔭", "📯", "🌙", "☀",
+	"⛸", "🦔", "🎿", "🚀", "🦌", "🔗",
 } do ICON[e] = i - 1 end
 
 local function setIcon(img: ImageLabel, emoji: string)
 	local n = ICON[emoji]
-	img.Image = if n then (if n >= 30 then SHEET2 else SHEET) else ""
+	img.Image = if n then (if n >= 30 then SHEET3 else SHEET) else ""
 	if n then img.ImageRectOffset = Vector2.new(n % 8 * 128, n // 8 * 128) end
 end
 

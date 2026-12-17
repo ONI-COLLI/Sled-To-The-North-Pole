@@ -217,6 +217,13 @@ boostAction.Pressed:Connect(function() boostHeld = true end)
 boostAction.Released:Connect(function() boostHeld = false end)
 local engineInput = Remotes:WaitForChild("EngineInput") :: RemoteEvent
 local function hasEngine(m: Model?): boolean return m ~= nil and m:GetAttribute("Engine") == "Propeller" end
+local function engineOf(m: Model?): string? return if m then m:GetAttribute("Engine") :: string? else nil end
+-- ракеты: Shift — один рывок, заряд тратит сервер (EngineInput "rocket"), тянем, пока не прошло RocketUntil
+boostAction.Pressed:Connect(function()
+	if isDriver and engineOf(sled) == "Rockets" and (((sled :: Model):GetAttribute("RocketCharges") :: number?) or 0) > 0 then
+		(Remotes:WaitForChild("EngineInput") :: RemoteEvent):FireServer("rocket")
+	end
+end)
 local function boosting(): boolean
 	return boostHeld and isDriver and hasEngine(sled) and (((sled :: Model):GetAttribute("Fuel") :: number?) or 0) > 0
 end
@@ -245,6 +252,9 @@ local function driverHint(): string
 	local text = HINTS[UserInputService.PreferredInput] or HINTS[Enum.PreferredInput.KeyboardAndMouse]
 	if hasEngine(sled) and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
 		text ..= if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then " · L1 boost" else " · Shift boost"
+	elseif engineOf(sled) == "Rockets" and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+		local n = (((sled :: Model):GetAttribute("RocketCharges") :: number?) or 0)
+		text ..= ("%s rocket ×%d"):format(if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then " · L1" else " · Shift", n)
 	end
 	return text
 end
@@ -313,7 +323,7 @@ RunService.PreSimulation:Connect(function()
 	elseif char and char:GetAttribute("Frozen") then
 		hint.Text = "You are frozen! Wait for a friend to warm you up"
 	elseif hs and hs:GetAttribute("Broken") then
-		hint.Text = ("Sled is broken! Hold E next to it: %d scrap = 50%% HP, no scrap = 25%%"):format(S.RepairCost)
+		hint.Text = "Sled is wrecked! Fix the cracks: hold H at each one (scrap = full fix, no scrap = half)"
 	elseif isDriver then
 		hint.Text = driverHint()
 	elseif not sled and hs and ReplicatedStorage.RunInfo:GetAttribute("State") == "Riding" then
@@ -376,22 +386,36 @@ RunService.PreSimulation:Connect(function()
 		local E = Config.Engine
 		force += look * m * E.Thrust * (1 - math.clamp((fwd - E.FadeFrom) / (E.FadeTo - E.FadeFrom), 0, 1))
 	end
+	local engine = engineOf(sled)
+	if engine == "Rockets" and workspace:GetServerTimeNow() < (((sled :: Model):GetAttribute("RocketUntil") :: number?) or 0) then
+		force += look * m * Config.Rockets.Boost / Config.Rockets.Time
+	elseif engine == "Reindeer" and grounded and throttle > 0 then
+		local RD = Config.Reindeer
+		local info = ReplicatedStorage.RunInfo
+		local weak = info:GetAttribute("Night") == true or info:GetAttribute("Event") == "Blizzard"
+		local mul = if weak then RD.NightMul else 1
+		if fwd < RD.MaxSpeed * mul then force += look * m * RD.Thrust * mul * throttle end
+	end
 
 	-- целина: глубокий снег тормозит, в гору сани толкают (иначе из низины не вернуться); метель вдали от дороги не даёт разогнаться
 	local O = Config.OffRoad
 	local offRoad = hit ~= nil and (hit.Instance:IsA("Terrain") or hit.Instance.Name == "Shoulder")
 	local storm = (player:GetAttribute("Storm") :: number?) or 0
 	if storm > 0 then force -= v * m * O.WindDrag * storm end
+	-- широкие лыжи: по целине вдвое меньше торможение и в гору легче
+	local skis = sled ~= nil and sled:GetAttribute("DeepSnowProof") == true
 	if offRoad then
-		if speed > 1 then force -= (v * O.SnowDrag + v.Unit * O.SnowResist) * m end
+		if speed > 1 then force -= (v * O.SnowDrag + v.Unit * O.SnowResist) * m * (if skis then 0.5 else 1) end
 		if (throttle > 0 and fwd < S.PushMaxSpeed) or (throttle < 0 and fwd > -S.ReverseMaxSpeed and fwd <= 2) then
 			local rise = look.Y * math.sign(throttle)
-			if rise > 0 then force += look * throttle * m * workspace.Gravity * math.min(rise, O.Climb) end
+			if rise > 0 then force += look * throttle * m * workspace.Gravity * math.min(rise, O.Climb * (if skis then 1.5 else 1)) end
 		end
 	end
 
 	if grounded then
-		local grip = if onIce then S.Grip * S.IceGrip else S.Grip
+		-- шипы: на льду держат, как на снегу
+		local spikes = sled ~= nil and sled:GetAttribute("IceGrip") == true
+		local grip = if onIce and not spikes then S.Grip * S.IceGrip else S.Grip
 		local resist = if onIce then S.SnowResistance * S.IceResistance else S.SnowResistance
 		force -= right * v:Dot(right) * m * grip
 		if speed > 1 then force -= v.Unit * m * resist end
@@ -415,4 +439,21 @@ RunService.PreSimulation:Connect(function()
 	local torque = up * (targetYaw - ang:Dot(up)) * m * 33 * S.SteerResponse * yawGain
 	torque += look * (right.Y * S.AntiRoll - ang:Dot(look) * S.AntiRollDamping) * m * 6
 	tq.Torque = torque
+
+	-- прицеп (TrailerService): водитель держит его физику — боковое сцепление полозьев, как у саней
+	local tb = sled and sled:GetAttribute("TrailerHitched") and sled:FindFirstChild("TrailerBody", true)
+	local tg = tb and tb:FindFirstChild("TrailerGrip")
+	if tb and tg and tb:IsA("BasePart") and tg:IsA("VectorForce") then
+		local tcf = tb.CFrame
+		local tv = tb.AssemblyLinearVelocity
+		local tHit = workspace:Raycast(tcf.Position, -tcf.UpVector * 3, rayParams)
+		if tHit then
+			local tr = tcf.RightVector
+			local tOnIce = tHit.Instance:GetAttribute("Surface") == "Ice" and sled:GetAttribute("IceGrip") ~= true
+			local tGrip = Config.Trailer.Grip * (if tOnIce then S.IceGrip else 1)
+			tg.Force = -tr * tv:Dot(tr) * tb.AssemblyMass * tGrip
+		else
+			tg.Force = Vector3.zero
+		end
+	end
 end)
