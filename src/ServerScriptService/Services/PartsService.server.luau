@@ -186,27 +186,64 @@ local function mountPart(p: Player, id: string, state: SledLook.State): (boolean
 	return true, "Installed"
 end
 
--- сборка на старте: деталь кузова встаёт на место, и сани видят её (SledLook.setKit)
+-- сборка на старте: место детали на санях (SlotCF — CFrame её главной части в осях Base)
+local function slotOf(m: Model, base: BasePart): CFrame?
+	local sc = m:GetAttribute("SlotCF") :: CFrame?
+	return sc and base.CFrame * sc
+end
+
+-- поставленная деталь видна на санях, пока её группа не собрана целиком (потом её заменяет меш скина)
+local function showBuilt(sled: Model, base: BasePart, m: Model, group: string)
+	local primary, slot = primaryOf(m), slotOf(m, base)
+	if not primary or not slot then return end
+	local folder = sled:FindFirstChild("KitBuilt") or Instance.new("Folder")
+	folder.Name = "KitBuilt"; folder.Parent = sled
+	for _, d in allParts(m) do
+		local c = d:Clone()
+		for _, x in c:GetChildren() do if not x:IsA("SpecialMesh") then x:Destroy() end end
+		c.CFrame = slot * primary.CFrame:ToObjectSpace(d.CFrame)
+		c.Anchored = false; c.Massless = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false
+		c:SetAttribute("Group", group)
+		c.Parent = folder
+		local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = c; w.Parent = c
+	end
+end
+
 local function installKit(p: Player, m: Model, kind: string)
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
-	local primary = primaryOf(m)
-	if not sled or not base or not primary then return end
-	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
-		notify(p, "Bring it closer to the sled", "warn")
+	local kd = K.Items[kind]
+	local root, slot = rootOf(p), base and slotOf(m, base)
+	if not sled or not base or not kd or not root or not slot then return end
+	if (root.Position - slot.Position).Magnitude > K.SlotRange + 3 then
+		notify(p, "Bring it to the glowing spot on the sled", "warn")
 		return
 	end
-	SledLook.setKit(sled, kind, true)
+	if sled:GetAttribute("KitIn_" .. kind) then return end
+	showBuilt(sled, base, m, kd.Group)
+	sled:SetAttribute("KitIn_" .. kind, true)
 	if carried[p] == m then carried[p] = nil end
 	loose[m] = nil
 	m:Destroy()
-	local left = 0
-	for k in K.Items do if sled:GetAttribute("Kit_" .. k) == false then left += 1 end end
+	-- группа собрана: бруски убираем, возвращаем меш скина и украшение
+	local done, left, total = true, 0, 0
+	for k, it in K.Items do
+		total += 1
+		if not sled:GetAttribute("KitIn_" .. k) then
+			left += 1
+			if it.Group == kd.Group then done = false end
+		end
+	end
+	if done then
+		local folder = sled:FindFirstChild("KitBuilt")
+		if folder then for _, c in folder:GetChildren() do if c:GetAttribute("Group") == kd.Group then c:Destroy() end end end
+		SledLook.setKit(sled, kd.Group, true)
+	end
 	if left == 0 then
 		sled:SetAttribute("Built", true)
-		notifyAll(("%s put on the %s. The sled is ready! Driver: E at the front seat, then W"):format(p.DisplayName, K.Items[kind].Title), "good")
+		notifyAll(("%s put on the %s. The sled is ready! Driver: E at the front seat, then W"):format(p.DisplayName, kd.Title), "good")
 	else
-		notifyAll(("%s put on the %s"):format(p.DisplayName, K.Items[kind].Title), "good")
+		notifyAll(("%s put on the %s (%d/%d)"):format(p.DisplayName, kd.Title, total - left, total), "good")
 	end
 end
 
@@ -269,7 +306,24 @@ local function takePart(p: Player, m: Model)
 	carried[p] = m
 	setPrompts(m, false, false)
 	local ip, sled = installPrompts[m], RunState.sled()
-	if ip and sled and sled.PrimaryPart then ip.Parent = sled.PrimaryPart end
+	if ip and sled and sled.PrimaryPart then
+		-- деталь набора ставят у её места на санях, а не где угодно рядом
+		local kind = m:GetAttribute("KitPart") :: string?
+		local sc = m:GetAttribute("SlotCF") :: CFrame?
+		if kind and sc then
+			local base = sled.PrimaryPart :: BasePart
+			local att = base:FindFirstChild("KitSlot_" .. kind) :: Attachment?
+			if not att then
+				local a = Instance.new("Attachment"); a.Name = "KitSlot_" .. kind; a.Parent = base
+				att = a
+			end
+			(att :: Attachment).CFrame = sc
+			ip.MaxActivationDistance = K.SlotRange
+			ip.Parent = att
+		else
+			ip.Parent = sled.PrimaryPart
+		end
+	end
 	local parts = allParts(m)
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
@@ -349,39 +403,77 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): 
 	return m
 end
 
--- деталь кузова для сборки: копия полозьев или сидений этих саней (скин и украшения), без креплений
-local function spawnKit(sled: Model, kind: string, pos: Vector3, yaw: number): Model?
-	local kd = K.Items[kind]
-	local m = Instance.new("Model"); m.Name = "Kit_" .. kind
-	m:SetAttribute("KitPart", kind)
-	local look = sled:FindFirstChild("Look")
-	local function take(d: BasePart, t: number)
-		local c = d:Clone()
-		for _, x in c:GetDescendants() do
-			if x:IsA("JointInstance") or x:IsA("WeldConstraint") or x:IsA("Constraint") or x:IsA("Attachment") or x:IsA("ProximityPrompt") then x:Destroy() end
-		end
-		c.Transparency = t
-		c.Parent = m
-	end
-	-- украшение вместо штатной детали: несут его, скрытую штатную не берём
-	local dm = sled:FindFirstChild("Decor_" .. kd.Decor)
+-- деталь набора из брусков: та же форма, что runner() и seat() в blender/sled_models.py,
+-- цвет и материал — скина этих саней (или украшения той же роли). Меш скина один на обе лыжи
+-- и на все сиденья, поэтому по одной детали его не нести.
+local function blend(x: number, y: number, z: number): Vector3
+	return Vector3.new(x, z - 1.6, y) -- точка генератора Blender (перёд −Y, земля z 0) → оси Base
+end
+
+local function lookOf(sled: Model, role: string, decor: string?): (Color3, Enum.Material)
+	local dm = decor and sled:FindFirstChild("Decor_" .. decor)
 	if dm then
 		for _, d in dm:GetDescendants() do
-			if d:IsA("BasePart") then take(d, (d:GetAttribute("T0") :: number?) or d.Transparency) end
-		end
-	elseif look then
-		for _, d in look:GetChildren() do
-			if d:IsA("BasePart") and string.match(d.Name, "^%u%l+(%u%l+)$") == kd.Role then take(d, 0) end
+			if d:IsA("BasePart") and ((d:GetAttribute("T0") :: number?) or d.Transparency) < 1 then return d.Color, d.Material end
 		end
 	end
-	local parts = allParts(m)
-	if #parts == 0 then m:Destroy(); return nil end
-	m.PrimaryPart = parts[1]
-	for _, d in parts do
+	local look = sled:FindFirstChild("Look")
+	if look then
+		for _, d in look:GetChildren() do
+			if d:IsA("BasePart") and string.match(d.Name, "^%u%l+(%u%l+)$") == role then return d.Color, d.Material end
+		end
+	end
+	return Color3.fromRGB(90, 90, 100), Enum.Material.Metal
+end
+
+local function buildKit(sled: Model, base: BasePart, kind: string): Model
+	local kd = K.Items[kind]
+	local gr = K.Groups[kd.Group]
+	local m = Instance.new("Model"); m.Name = "Kit_" .. kind
+	m:SetAttribute("KitPart", kind)
+	local col, mat = lookOf(sled, gr.Role, gr.Decor)
+	local function brick(cf: CFrame, size: Vector3, c: Color3?, mt: Enum.Material?, shape: Enum.PartType?): Part
+		local d = Instance.new("Part")
+		d.Shape = shape or Enum.PartType.Block
+		d.Size = size; d.CFrame = base.CFrame * cf
+		d.Color = c or col; d.Material = mt or mat
+		d.TopSurface = Enum.SurfaceType.Smooth; d.BottomSurface = Enum.SurfaceType.Smooth
+		d.Parent = m
+		return d
+	end
+	local function bar(p: Vector3, q: Vector3, w: number, t: number, ext: number)
+		local dir = (q - p).Unit
+		brick(CFrame.fromMatrix((p + q) / 2, Vector3.xAxis, dir:Cross(Vector3.xAxis)), Vector3.new(w, t, (q - p).Magnitude + ext))
+	end
+	if kd.Shape == "Runner" then
+		local x = kd.X
+		m.PrimaryPart = brick(CFrame.new(blend(x, 1.85, 0.3)), Vector3.new(0.8, 0.6, 22.7))
+		bar(blend(x, 13.1, 0.3), blend(x, 13.9, 0.65), 0.8, 0.6, 0)
+		local pts = { {0, 0.3}, {-1.1, 0.5}, {-2.0, 1.15}, {-2.5, 2.0}, {-2.55, 2.9}, {-2.2, 3.6}, {-1.6, 3.85} }
+		for i = 1, #pts - 1 do
+			bar(blend(x, -9.5 + pts[i][1], pts[i][2]), blend(x, -9.5 + pts[i + 1][1], pts[i + 1][2]), 0.8, 0.5, 0.35)
+		end
+		local tc, tm = lookOf(sled, "Trim", nil)
+		brick(CFrame.new(blend(x, -11.0, 3.9)), Vector3.one * 0.84, tc, tm, Enum.PartType.Ball)
+	else
+		m.PrimaryPart = brick(CFrame.new(0, 0.62, kd.Z), Vector3.new(2.6, 0.45, 2.6))
+		if kd.Back then brick(CFrame.new(0, 1.3, kd.Z + 1.42) * CFrame.Angles(0.12, 0, 0), Vector3.new(2.6, 1.25, 0.32)) end
+	end
+	m:SetAttribute("SlotCF", base.CFrame:ToObjectSpace((m.PrimaryPart :: BasePart).CFrame))
+	return m
+end
+
+local function spawnKit(sled: Model, kind: string): Model?
+	local base = sled.PrimaryPart
+	if not base then return nil end
+	local m = buildKit(sled, base, kind)
+	for _, d in allParts(m) do
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
 	m.Parent = workspace.Track
 	-- земля только площадка старта и рельеф: на старте рядом бывают игроки и другие детали
+	local pos = base.CFrame * K.Items[kind].Lay
+	local yaw = math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = { workspace.Terrain, workspace.Track:FindFirstChild("StartArea") or workspace.Terrain }
@@ -402,7 +494,6 @@ local function startKit()
 		task.wait(0.25)
 	end
 	if not sled or not sled.PrimaryPart or RunState.get("State") ~= "Waiting" then return end
-	local base = sled.PrimaryPart :: BasePart
 	sled:SetAttribute("Built", false)
 	-- старт и RunReset оба зовут сюда: прежний набор убираем, чтобы детали не лежали дважды
 	for _, m in workspace.Track:GetChildren() do
@@ -412,12 +503,13 @@ local function startKit()
 		local c = p.Character
 		if c then for _, m in c:GetChildren() do if m:IsA("Model") and m:GetAttribute("KitPart") then m:Destroy() end end end
 	end
-	local yaw = math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)
-	for kind, kd in K.Items do
-		local pos = base.Position + base.CFrame.RightVector * kd.Side * K.Away - base.CFrame.LookVector * K.Back
-		spawnKit(sled, kind, pos, yaw)
+	local folder = sled:FindFirstChild("KitBuilt")
+	if folder then folder:Destroy() end
+	for kind in K.Items do
+		sled:SetAttribute("KitIn_" .. kind, nil)
+		spawnKit(sled, kind)
 	end
-	for kind in K.Items do SledLook.setKit(sled, kind, false) end
+	for group in K.Groups do SledLook.setKit(sled, group, false) end
 end
 
 -- какую деталь положить: ту, которой нет на санях и которых рядом лежит меньше; nil — всё уже стоит
@@ -546,7 +638,15 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 			local primary = primaryOf(m)
-			if primary and base then
+			if m:GetAttribute("KitPart") then
+				-- деталь набора: «Install» только в руках и у её места на санях
+				local near = false
+				local cp = carrierId and Players:GetPlayerByUserId(carrierId)
+				local r = cp and rootOf(cp)
+				local slot = base and slotOf(m, base)
+				if r and slot then near = (r.Position - slot.Position).Magnitude <= K.SlotRange end
+				setPrompts(m, carrierId == nil, near)
+			elseif primary and base then
 				local near = (primary.Position - base.Position).Magnitude <= L.InstallRange
 				setPrompts(m, carrierId == nil, near)
 			elseif primary then

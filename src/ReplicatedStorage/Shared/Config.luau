@@ -342,17 +342,27 @@ Wolves = {
 	HP = 3, Scrap = 3, -- здоровье волка и лом за убитого
 	HitStun = 0.5,     -- раненый волк спотыкается
 },
--- сборка саней руками на старте (как в The Long Drive): голый кузов, рядом лежат полозья и сиденья.
--- их несут к саням (E) и ставят (F); без полозьев не уехать, без сидений некуда сесть.
--- Role — какие части скина и украшений это (SledLook); Heavy — нести медленно, вдвоём быстрее
+-- сборка саней руками на старте (как в The Long Drive): голый кузов, рядом лежат полозья и сиденья,
+-- каждая деталь отдельно. Несут к саням (E), у подсвеченного силуэта ставят (F).
+-- Без полозьев не уехать, без сидений некуда сесть. Группа: какая роль скина (SledLook) скрыта, пока
+-- группа не собрана вся; до тех пор поставленные детали видны отдельными брусками.
+-- Shape и X/Z/Back повторяют runner() и seat() из blender/sled_models.py. Lay — где лежит, в осях саней
+-- (x вправо, z назад)
 Kit = {
 	Enabled = true,
-	Items = {
-		Runners = { Title = "Runners", Role = "Metal", Decor = "Runners", Heavy = true, Side = 1 },
-		Seats   = { Title = "Seats", Role = "Seat", Decor = "Seats", Side = -1 },
+	Groups = {
+		Runners = { Role = "Metal", Decor = "Runners" },
+		Seats   = { Role = "Seat", Decor = "Seats" },
 	},
-	Away = 16, -- вбок от саней, studs
-	Back = 14, -- и назад: подальше от таблички выбора старта (у неё тоже E); до саней дальше InstallRange, их надо нести
+	Items = {
+		RunnerL = { Title = "Left runner", Group = "Runners", Shape = "Runner", X = -2.6, Lay = Vector3.new(16, 0, 14) },
+		RunnerR = { Title = "Right runner", Group = "Runners", Shape = "Runner", X = 2.6, Lay = Vector3.new(19, 0, 14) },
+		Seat1   = { Title = "Front seat", Group = "Seats", Shape = "Seat", Z = -3.9, Back = true, Lay = Vector3.new(-18, 0, 6) },
+		Seat2   = { Title = "Seat", Group = "Seats", Shape = "Seat", Z = -0.3, Back = true, Lay = Vector3.new(-18, 0, 10) },
+		Seat3   = { Title = "Seat", Group = "Seats", Shape = "Seat", Z = 3.3, Back = true, Lay = Vector3.new(-18, 0, 14) },
+		Seat4   = { Title = "Back seat", Group = "Seats", Shape = "Seat", Z = 6.9, Back = false, Lay = Vector3.new(-18, 0, 18) },
+	},
+	SlotRange = 9, -- с какого расстояния от силуэта можно поставить деталь
 },
 -- новые враги (TZ_Stages, этап 2)
 Enemies = {
