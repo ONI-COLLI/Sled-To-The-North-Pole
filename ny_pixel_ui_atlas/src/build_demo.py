@@ -29,11 +29,11 @@ ROLE_CARDS = {
 }
 ICON_CARDS = {
     "play": "Играть",
-    "pause": "Пауза",
+    "gamepad": "Управление",
     "back": "Назад",
     "close": "Закрыть",
     "settings": "Настройки",
-    "home": "Домой",
+    "users": "Друзья",
     "sound_on": "Звук вкл.",
     "sound_off": "Звук выкл.",
     "music": "Музыка",

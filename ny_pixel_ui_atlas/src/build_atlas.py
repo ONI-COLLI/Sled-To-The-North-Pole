@@ -64,11 +64,11 @@ ROLE_GUI = {
 
 ICON_RU = {
     "play": ("Играть", "Запуск, старт"),
-    "pause": ("Пауза", "Пауза игры или таймера"),
+    "gamepad": ("Управление", "Окно управления, клавиатура/геймпад"),
     "back": ("Назад", "Навигация назад"),
     "close": ("Закрыть", "Закрыть окно, отменить"),
     "settings": ("Настройки", "Опции, конфигурация"),
-    "home": ("Домой", "Возврат в главное меню"),
+    "users": ("Друзья", "Пригласить друзей, кооп"),
     "sound_on": ("Звук вкл.", "Звуковые эффекты включены"),
     "sound_off": ("Звук выкл.", "Звук выключен"),
     "music": ("Музыка", "Переключатель музыки, трек"),
@@ -226,7 +226,9 @@ def build_metadata() -> dict:
 
 def main() -> None:
     DIST.mkdir(exist_ok=True)
-    CELLS.mkdir(exist_ok=True)
+    if CELLS.exists():
+        shutil.rmtree(CELLS)
+    CELLS.mkdir(parents=True, exist_ok=True)
     FONTS_OUT.mkdir(exist_ok=True)
 
     atlas = build_atlas()

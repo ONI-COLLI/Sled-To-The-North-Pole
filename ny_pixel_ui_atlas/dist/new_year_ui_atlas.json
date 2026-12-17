@@ -140,7 +140,7 @@
         "pairs": [
           [
             "play",
-            "pause"
+            "gamepad"
           ],
           [
             "back",
@@ -148,7 +148,7 @@
           ],
           [
             "settings",
-            "home"
+            "users"
           ],
           [
             "sound_on",
@@ -819,11 +819,11 @@
       "hasAccent": false
     },
     {
-      "key": "pause",
-      "title": "Pause",
-      "titleRu": "Пауза",
-      "use": "Pause game or timer",
-      "useRu": "Пауза игры или таймера",
+      "key": "gamepad",
+      "title": "Controls",
+      "titleRu": "Управление",
+      "use": "Controls window, keyboard/gamepad",
+      "useRu": "Окно управления, клавиатура/геймпад",
       "glyphColor": "cream",
       "glyphPalette": {
         "normal": [
@@ -911,11 +911,11 @@
       "hasAccent": false
     },
     {
-      "key": "home",
-      "title": "Home / Menu",
-      "titleRu": "Домой",
-      "use": "Return to main menu",
-      "useRu": "Возврат в главное меню",
+      "key": "users",
+      "title": "Invite friends",
+      "titleRu": "Друзья",
+      "use": "Invite friends / co-op",
+      "useRu": "Пригласить друзей, кооп",
       "glyphColor": "cream",
       "glyphPalette": {
         "normal": [
@@ -2478,9 +2478,9 @@
       }
     },
     {
-      "name": "icon_pause_normal",
+      "name": "icon_gamepad_normal",
       "group": "icon_button",
-      "icon": "pause",
+      "icon": "gamepad",
       "state": "normal",
       "x": 480,
       "y": 0,
@@ -2491,7 +2491,7 @@
         "x": 0,
         "y": 0
       },
-      "file": "cells/icon_pause_normal.png",
+      "file": "cells/icon_gamepad_normal.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
@@ -2510,9 +2510,9 @@
       }
     },
     {
-      "name": "icon_pause_hover",
+      "name": "icon_gamepad_hover",
       "group": "icon_button",
-      "icon": "pause",
+      "icon": "gamepad",
       "state": "hover",
       "x": 520,
       "y": 0,
@@ -2523,7 +2523,7 @@
         "x": 0,
         "y": 0
       },
-      "file": "cells/icon_pause_hover.png",
+      "file": "cells/icon_gamepad_hover.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
@@ -2542,9 +2542,9 @@
       }
     },
     {
-      "name": "icon_pause_pressed",
+      "name": "icon_gamepad_pressed",
       "group": "icon_button",
-      "icon": "pause",
+      "icon": "gamepad",
       "state": "pressed",
       "x": 560,
       "y": 0,
@@ -2555,7 +2555,7 @@
         "x": 0,
         "y": 1
       },
-      "file": "cells/icon_pause_pressed.png",
+      "file": "cells/icon_gamepad_pressed.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
@@ -2574,9 +2574,9 @@
       }
     },
     {
-      "name": "icon_pause_disabled",
+      "name": "icon_gamepad_disabled",
       "group": "icon_button",
-      "icon": "pause",
+      "icon": "gamepad",
       "state": "disabled",
       "x": 600,
       "y": 0,
@@ -2587,7 +2587,7 @@
         "x": 0,
         "y": 0
       },
-      "file": "cells/icon_pause_disabled.png",
+      "file": "cells/icon_gamepad_disabled.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
@@ -2990,9 +2990,9 @@
       }
     },
     {
-      "name": "icon_home_normal",
+      "name": "icon_users_normal",
       "group": "icon_button",
-      "icon": "home",
+      "icon": "users",
       "state": "normal",
       "x": 480,
       "y": 80,
@@ -3003,7 +3003,7 @@
         "x": 0,
         "y": 0
       },
-      "file": "cells/icon_home_normal.png",
+      "file": "cells/icon_users_normal.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
@@ -3022,9 +3022,9 @@
       }
     },
     {
-      "name": "icon_home_hover",
+      "name": "icon_users_hover",
       "group": "icon_button",
-      "icon": "home",
+      "icon": "users",
       "state": "hover",
       "x": 520,
       "y": 80,
@@ -3035,7 +3035,7 @@
         "x": 0,
         "y": 0
       },
-      "file": "cells/icon_home_hover.png",
+      "file": "cells/icon_users_hover.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
@@ -3054,9 +3054,9 @@
       }
     },
     {
-      "name": "icon_home_pressed",
+      "name": "icon_users_pressed",
       "group": "icon_button",
-      "icon": "home",
+      "icon": "users",
       "state": "pressed",
       "x": 560,
       "y": 80,
@@ -3067,7 +3067,7 @@
         "x": 0,
         "y": 1
       },
-      "file": "cells/icon_home_pressed.png",
+      "file": "cells/icon_users_pressed.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
@@ -3086,9 +3086,9 @@
       }
     },
     {
-      "name": "icon_home_disabled",
+      "name": "icon_users_disabled",
       "group": "icon_button",
-      "icon": "home",
+      "icon": "users",
       "state": "disabled",
       "x": 600,
       "y": 80,
@@ -3099,7 +3099,7 @@
         "x": 0,
         "y": 0
       },
-      "file": "cells/icon_home_disabled.png",
+      "file": "cells/icon_users_disabled.png",
       "rotated": false,
       "trimmed": false,
       "sourceSize": {
