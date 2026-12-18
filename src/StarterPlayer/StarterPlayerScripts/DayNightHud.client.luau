@@ -1,7 +1,8 @@
 --!strict
--- Этап 1 (ночь): маленький значок солнца/луны рядом с плашкой дистанции и
--- тонкая полоска до смены дня и ночи. Читает RunInfo.Clock и Config.DayNight.
--- Настройки и часы ведёт Opus; если Config.DayNight ещё нет или Enabled=false, HUD не создаётся.
+-- Этап 1 (ночь): значок солнца/луны рядом с плашкой дистанции и тонкая полоска
+-- до смены дня и ночи. Часы считаются как в WeatherFX/DayNightService:
+-- RunInfo.ClockBase + ClockRate * (GetServerTimeNow() - ClockAt), % 24.
+-- Если Config.DayNight отсутствует или Enabled = false, HUD не создаётся.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -37,50 +38,44 @@ local barBack, barFill = Ui.bar(pill, {
 local icon: ImageLabel? = nil
 local phase = ""
 
-local function readConfig(): (number, number, number?)
-	local dayLength = tonumber(dn.DayLength) or 780
-	local nightShare = math.clamp(tonumber(dn.NightShare) or 0.3, 0.01, 0.99)
-	local nightStart = tonumber(dn.NightStart)
-	local nightEnd = tonumber(dn.NightEnd)
-	if nightStart and nightEnd then
-		return dayLength, nightShare, nil
+local function clockNow(): number?
+	-- Основной путь — атрибуты DayNightService; Clock оставлен запасным для старых сборок.
+	local direct = tonumber(info:GetAttribute("Clock"))
+	if direct ~= nil then
+		return ((direct % 24) + 24) % 24
 	end
-	-- если Opus не задал границы, считаем ночь симметричной вокруг полуночи
-	return dayLength, nightShare, nightShare * 12
+	local base = tonumber(info:GetAttribute("ClockBase"))
+	if base == nil then return nil end
+	local at = tonumber(info:GetAttribute("ClockAt")) or workspace:GetServerTimeNow()
+	local rate = tonumber(info:GetAttribute("ClockRate")) or 0
+	return (((base + rate * (workspace:GetServerTimeNow() - at)) % 24) + 24) % 24
 end
 
--- Возвращает phase ("day"/"night") и долю (0..1) до следующей смены.
-local function compute(clock: number): (string, number, number?)
-	local dayLength, nightShare, half = readConfig()
-	local nightStart = tonumber(dn.NightStart)
-	local nightEnd = tonumber(dn.NightEnd)
-	if nightStart and nightEnd and half == nil then
-		local nightLen = if nightStart > nightEnd then (24 - nightStart + nightEnd) else (nightEnd - nightStart)
-		local dayLen = 24 - nightLen
-		local isNight = clock >= nightStart or clock < nightEnd
-		if isNight then
-			local left = if clock >= nightStart then (24 - clock + nightEnd) else (nightEnd - clock)
-			return "night", math.clamp(left / math.max(nightLen, 0.01), 0, 1), nightLen
-		end
-		local left = nightStart - clock
-		if left < 0 then left += 24 end
-		return "day", math.clamp(left / math.max(dayLen, 0.01), 0, 1), dayLen
-	end
-	local h = half :: number
-	local isNight = clock >= 24 - h or clock < h
+-- Возвращает phase ("day"/"night") и долю (0..1) оставшейся части фазы до рассвета/заката.
+local function compute(clock: number): (string, number)
+	local nightFrom = tonumber(dn.NightFrom) or tonumber(dn.NightStart) or 18.4
+	local nightTo = tonumber(dn.NightTo) or tonumber(dn.NightEnd) or 5.6
+	local nightFromNorm = ((nightFrom % 24) + 24) % 24
+	local nightToNorm = ((nightTo % 24) + 24) % 24
+	local isNight = if nightFromNorm > nightToNorm
+		then (clock >= nightFromNorm or clock < nightToNorm)
+		else (clock >= nightFromNorm and clock < nightToNorm)
+	local daySpan = (nightFromNorm - nightToNorm) % 24
+	if daySpan <= 0 then daySpan = 24 end
+	local nightSpan = 24 - daySpan
 	if isNight then
-		local left = if clock >= 24 - h then (24 - clock + h) else (h - clock)
-		return "night", math.clamp(left / math.max(2 * h, 0.01), 0, 1), 2 * h
+		local left = (nightToNorm - clock) % 24
+		return "night", math.clamp(left / math.max(nightSpan, 0.01), 0, 1)
 	end
-	local left = (24 - h) - clock
-	return "day", math.clamp(left / math.max(24 - 2 * h, 0.01), 0, 1), 24 - 2 * h
+	local left = (nightFromNorm - clock) % 24
+	return "day", math.clamp(left / math.max(daySpan, 0.01), 0, 1)
 end
 
 local function setPhase(newPhase: string)
 	if newPhase == phase then return end
 	phase = newPhase
 	if icon then icon:Destroy() end
-	-- Opus: ключи иконок ☀ (солнце) и 🌙 (луна) добавить в assets/icons/build.py и Ui.ICON.
+	-- Ключи ☀/🌙 есть в листе иконок Opus (Ui.ICON).
 	icon = Ui.icon(pill, if newPhase == "night" then "🌙" else "☀", {
 		Name = "PhaseIcon",
 		Size = UDim2.fromOffset(22, 22),
@@ -94,20 +89,20 @@ local function setPhase(newPhase: string)
 end
 
 local function refresh()
-	local clock = tonumber(info:GetAttribute("Clock"))
+	local clock = clockNow()
 	if clock == nil then
 		pill.Visible = false
 		return
 	end
 	pill.Visible = true
-	clock = ((clock % 24) + 24) % 24
-	local p, frac, _ = compute(clock)
+	local p, frac = compute(clock)
 	setPhase(p)
 	barFill.Size = UDim2.fromScale(frac, 1)
 end
 
 info:GetAttributeChangedSignal("Clock"):Connect(refresh)
-RunService.Heartbeat:Connect(function()
-	refresh()
-end)
+info:GetAttributeChangedSignal("ClockBase"):Connect(refresh)
+info:GetAttributeChangedSignal("ClockAt"):Connect(refresh)
+info:GetAttributeChangedSignal("ClockRate"):Connect(refresh)
+RunService.Heartbeat:Connect(refresh)
 refresh()
