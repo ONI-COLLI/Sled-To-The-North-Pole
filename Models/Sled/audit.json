@@ -164,18 +164,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighClassic_ClassicMetal и SleighClassic_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighClassic_ClassicMetal и SleighClassic_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighClassic_ClassicMetal и SleighClassic_ClassicMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighClassic_DarkWood и SleighClassic_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighClassic_DarkWood и SleighClassic_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighClassic_DarkWood и SleighClassic_ClassicBody, плоскость d≈8.96",
+        "…и ещё накладок: 215"
       ],
-      "tris": 2800,
+      "tris": 17136,
       "size": [
-        6.24,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 71
+      "islands": 265
     },
     "fbx": {
       "errors": [],
@@ -186,18 +186,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighCandy_CandyMetal и SleighCandy_CandyMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighCandy_CandyMetal и SleighCandy_CandyMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighCandy_CandyMetal и SleighCandy_CandyMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighCandy_DarkWood и SleighCandy_CandyBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighCandy_DarkWood и SleighCandy_CandyBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighCandy_DarkWood и SleighCandy_CandyBody, плоскость d≈8.96",
+        "…и ещё накладок: 247"
       ],
-      "tris": 3152,
+      "tris": 17664,
       "size": [
-        6.3,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 91
+      "islands": 281
     },
     "fbx": {
       "errors": [],
@@ -208,18 +208,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighPine_PineMetal и SleighPine_PineMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighPine_PineMetal и SleighPine_PineMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighPine_PineMetal и SleighPine_PineMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighPine_DarkWood и SleighPine_PineBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighPine_DarkWood и SleighPine_PineBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighPine_DarkWood и SleighPine_PineBody, плоскость d≈8.96",
+        "…и ещё накладок: 215"
       ],
-      "tris": 3184,
+      "tris": 17520,
       "size": [
-        6.24,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 75
+      "islands": 269
     },
     "fbx": {
       "errors": [],
@@ -230,18 +230,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighIce_IceMetal и SleighIce_IceMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighIce_IceMetal и SleighIce_IceMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighIce_IceMetal и SleighIce_IceMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighIce_DarkWood и SleighIce_IceBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighIce_DarkWood и SleighIce_IceBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighIce_DarkWood и SleighIce_IceBody, плоскость d≈8.96",
+        "…и ещё накладок: 215"
       ],
-      "tris": 3068,
+      "tris": 17372,
       "size": [
-        6.24,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 87
+      "islands": 279
     },
     "fbx": {
       "errors": [],
@@ -252,18 +252,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighGinger_GingerMetal и SleighGinger_GingerMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighGinger_GingerMetal и SleighGinger_GingerMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighGinger_GingerMetal и SleighGinger_GingerMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighGinger_DarkWood и SleighGinger_GingerBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighGinger_DarkWood и SleighGinger_GingerBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighGinger_DarkWood и SleighGinger_GingerBody, плоскость d≈8.96",
+        "…и ещё накладок: 215"
       ],
-      "tris": 4548,
+      "tris": 18884,
       "size": [
-        6.4,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 97
+      "islands": 291
     },
     "fbx": {
       "errors": [],
@@ -274,18 +274,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighMidnight_MidnightMetal и SleighMidnight_MidnightMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighMidnight_MidnightMetal и SleighMidnight_MidnightMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighMidnight_MidnightMetal и SleighMidnight_MidnightMetal, плоскость d≈3.00",
-        "…и ещё накладок: 22"
+        "накладка граней (мерцание): SleighMidnight_DarkWood и SleighMidnight_MidnightBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighMidnight_DarkWood и SleighMidnight_MidnightBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighMidnight_DarkWood и SleighMidnight_MidnightBody, плоскость d≈8.96",
+        "…и ещё накладок: 216"
       ],
-      "tris": 2832,
+      "tris": 17168,
       "size": [
-        6.24,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 74
+      "islands": 268
     },
     "fbx": {
       "errors": [],
@@ -296,18 +296,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighGold_GoldMetal и SleighGold_GoldMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighGold_GoldMetal и SleighGold_GoldMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighGold_GoldMetal и SleighGold_GoldMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighGold_DarkWood и SleighGold_GoldBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighGold_DarkWood и SleighGold_GoldBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighGold_DarkWood и SleighGold_GoldBody, плоскость d≈8.96",
+        "…и ещё накладок: 215"
       ],
-      "tris": 3284,
+      "tris": 17620,
       "size": [
-        6.48,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 78
+      "islands": 272
     },
     "fbx": {
       "errors": [],
@@ -318,18 +318,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighAurora_AuroraMetal и SleighAurora_AuroraMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighAurora_AuroraMetal и SleighAurora_AuroraMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighAurora_AuroraMetal и SleighAurora_AuroraMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighAurora_DarkWood и SleighAurora_AuroraBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighAurora_DarkWood и SleighAurora_AuroraBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighAurora_DarkWood и SleighAurora_AuroraBody, плоскость d≈8.96",
+        "…и ещё накладок: 215"
       ],
-      "tris": 2968,
+      "tris": 17304,
       "size": [
-        6.24,
-        26.55,
-        5.45
+        6.85,
+        26.76,
+        6.33
       ],
-      "islands": 74
+      "islands": 268
     },
     "fbx": {
       "errors": [],
@@ -868,18 +868,17 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighBroken_ClassicMetal и SleighBroken_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighBroken_ClassicMetal и SleighBroken_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighBroken_ClassicMetal и SleighBroken_ClassicMetal, плоскость d≈3.00",
-        "…и ещё накладок: 10"
+        "накладка граней (мерцание): SleighBroken_ClassicTrim и SleighBroken_Coal, плоскость d≈6.48",
+        "накладка граней (мерцание): SleighBroken_ClassicBody и SleighBroken_ClassicBody, плоскость d≈3.04",
+        "накладка граней (мерцание): SleighBroken_ClassicBody и SleighBroken_ClassicBody, плоскость d≈3.04"
       ],
-      "tris": 2132,
+      "tris": 4560,
       "size": [
         14.25,
         29.69,
         4.95
       ],
-      "islands": 51
+      "islands": 73
     },
     "fbx": {
       "errors": [],
@@ -933,17 +932,14 @@
   "PartCanopy": {
     "geometry": {
       "errors": [],
-      "warnings": [
-        "накладка граней (мерцание): PartCanopy_Canvas и PartCanopy_Canvas, плоскость d≈8.76",
-        "накладка граней (мерцание): PartCanopy_Canvas и PartCanopy_Canvas, плоскость d≈5.04"
-      ],
-      "tris": 292,
+      "warnings": [],
+      "tris": 3508,
       "size": [
-        6.11,
-        14.0,
-        5.62
+        6.66,
+        14.3,
+        5.88
       ],
-      "islands": 11
+      "islands": 29
     },
     "fbx": {
       "errors": [],
@@ -954,13 +950,13 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 624,
+      "tris": 2336,
       "size": [
-        7.77,
-        17.44,
-        3.21
+        7.75,
+        17.42,
+        3.55
       ],
-      "islands": 32
+      "islands": 48
     },
     "fbx": {
       "errors": [],
@@ -1010,18 +1006,15 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartSail_Canvas и PartSail_ClassicBody, плоскость d≈0.04",
-        "накладка граней (мерцание): PartSail_Canvas и PartSail_ClassicBody, плоскость d≈0.04",
-        "накладка граней (мерцание): PartSail_Canvas и PartSail_ClassicBody, плоскость d≈0.04",
-        "…и ещё накладок: 9"
+        "накладка граней (мерцание): PartSail_Wood и PartSail_ClassicFrame, плоскость d≈-2.00"
       ],
-      "tris": 192,
+      "tris": 1600,
       "size": [
         5.69,
-        7.25,
+        7.54,
         9.31
       ],
-      "islands": 7
+      "islands": 17
     },
     "fbx": {
       "errors": [],
@@ -1071,18 +1064,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitA_ClassicMetal и SleighKitA_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighKitA_ClassicMetal и SleighKitA_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighKitA_ClassicMetal и SleighKitA_ClassicMetal, плоскость d≈3.00",
-        "…и ещё накладок: 53"
+        "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
+        "…и ещё накладок: 234"
       ],
-      "tris": 7308,
+      "tris": 26268,
       "size": [
         7.37,
         40.7,
         11.31
       ],
-      "islands": 204
+      "islands": 426
     },
     "fbx": {
       "errors": [],
@@ -1091,20 +1084,22 @@
   },
   "SleighKitB": {
     "geometry": {
-      "errors": [],
-      "warnings": [
-        "накладка граней (мерцание): SleighKitB_ClassicBody и SleighKitB_ClassicBody, плоскость d≈-2.00",
-        "накладка граней (мерцание): SleighKitB_ClassicBody и SleighKitB_ClassicBody, плоскость d≈-2.00",
-        "накладка граней (мерцание): SleighKitB_ClassicTrim и SleighKitB_ClassicTrim, плоскость d≈3.12",
-        "…и ещё накладок: 11"
+      "errors": [
+        "SleighKitB_ClassicFrame: кусок у (0.0, 12.0, 1.1) висит в воздухе — ничего не касается"
       ],
-      "tris": 4588,
+      "warnings": [
+        "накладка граней (мерцание): SleighKitB_DarkWood и SleighKitB_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitB_DarkWood и SleighKitB_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitB_DarkWood и SleighKitB_ClassicBody, плоскость d≈8.96",
+        "…и ещё накладок: 216"
+      ],
+      "tris": 18820,
       "size": [
         8.94,
-        23.77,
+        24.08,
         8.0
       ],
-      "islands": 163
+      "islands": 357
     },
     "fbx": {
       "errors": [],
@@ -1190,19 +1185,14 @@
   "PartRunnersSteel": {
     "geometry": {
       "errors": [],
-      "warnings": [
-        "накладка граней (мерцание): PartRunnersSteel_ClassicMetal и PartRunnersSteel_ClassicMetal, плоскость d≈-2.08",
-        "накладка граней (мерцание): PartRunnersSteel_ClassicMetal и PartRunnersSteel_ClassicMetal, плоскость d≈-2.08",
-        "накладка граней (мерцание): PartRunnersSteel_ClassicMetal и PartRunnersSteel_ClassicMetal, плоскость d≈-2.08",
-        "…и ещё накладок: 17"
-      ],
-      "tris": 1372,
+      "warnings": [],
+      "tris": 1980,
       "size": [
         6.46,
-        26.76,
+        26.92,
         4.75
       ],
-      "islands": 29
+      "islands": 15
     },
     "fbx": {
       "errors": [],
@@ -1213,18 +1203,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartSkis_LightWood и PartSkis_LightWood, плоскость d≈-1.64",
-        "накладка граней (мерцание): PartSkis_LightWood и PartSkis_LightWood, плоскость d≈3.56",
-        "накладка граней (мерцание): PartSkis_LightWood и PartSkis_LightWood, плоскость d≈3.56",
-        "…и ещё накладок: 9"
+        "накладка граней (мерцание): PartSkis_ClassicBody и PartSkis_ClassicFrame, плоскость d≈-0.28",
+        "накладка граней (мерцание): PartSkis_ClassicBody и PartSkis_ClassicFrame, плоскость d≈-0.28",
+        "накладка граней (мерцание): PartSkis_ClassicBody и PartSkis_Rope, плоскость d≈-0.28",
+        "…и ещё накладок: 15"
       ],
-      "tris": 668,
+      "tris": 3564,
       "size": [
-        7.1,
-        24.54,
-        2.3
+        7.22,
+        24.78,
+        2.38
       ],
-      "islands": 17
+      "islands": 47
     },
     "fbx": {
       "errors": [],
@@ -1234,19 +1224,14 @@
   "PartSpikes": {
     "geometry": {
       "errors": [],
-      "warnings": [
-        "накладка граней (мерцание): PartSpikes_ClassicMetal и PartSpikes_ClassicMetal, плоскость d≈-2.20",
-        "накладка граней (мерцание): PartSpikes_ClassicMetal и PartSpikes_ClassicMetal, плоскость d≈-2.20",
-        "накладка граней (мерцание): PartSpikes_ClassicMetal и PartSpikes_ClassicMetal, плоскость d≈-2.20",
-        "…и ещё накладок: 17"
-      ],
-      "tris": 1708,
+      "warnings": [],
+      "tris": 2316,
       "size": [
         6.71,
         27.75,
-        4.32
+        4.3
       ],
-      "islands": 57
+      "islands": 43
     },
     "fbx": {
       "errors": [],
@@ -1279,18 +1264,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitC_ClassicBody и SleighKitC_ClassicBody, плоскость d≈-2.00",
-        "накладка граней (мерцание): SleighKitC_ClassicBody и SleighKitC_ClassicBody, плоскость d≈-2.00",
-        "накладка граней (мерцание): SleighKitC_ClassicBody и SleighKitC_ClassicFrame, плоскость d≈-0.28",
-        "…и ещё накладок: 15"
+        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
+        "…и ещё накладок: 230"
       ],
-      "tris": 3156,
+      "tris": 18572,
       "size": [
-        7.1,
-        29.17,
+        7.22,
+        29.23,
         7.98
       ],
-      "islands": 92
+      "islands": 300
     },
     "fbx": {
       "errors": [],
@@ -1301,18 +1286,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicBody, плоскость d≈-2.00",
-        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicBody, плоскость d≈-2.00",
-        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicTrim, плоскость d≈5.68",
-        "…и ещё накладок: 34"
+        "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
+        "…и ещё накладок: 243"
       ],
-      "tris": 2904,
+      "tris": 15424,
       "size": [
         7.56,
         24.56,
-        5.38
+        6.28
       ],
-      "islands": 87
+      "islands": 265
     },
     "fbx": {
       "errors": [],
@@ -1323,18 +1308,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitE_ClassicMetal и SleighKitE_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighKitE_ClassicMetal и SleighKitE_ClassicMetal, плоскость d≈3.00",
-        "накладка граней (мерцание): SleighKitE_ClassicMetal и SleighKitE_ClassicMetal, плоскость d≈3.00",
-        "…и ещё накладок: 21"
+        "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
+        "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
+        "…и ещё накладок: 210"
       ],
-      "tris": 4844,
+      "tris": 17972,
       "size": [
-        6.71,
+        6.85,
         41.83,
-        5.45
+        6.33
       ],
-      "islands": 148
+      "islands": 312
     },
     "fbx": {
       "errors": [],

@@ -2,11 +2,11 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "SleighClassic": {
-      "tris": 2800,
+      "tris": 17136,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Classic: золотая звезда. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -16,6 +16,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighClassic_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
         "SleighClassic_ClassicMetal": {
           "color": "#3A4A5C",
           "material": "Metal"
@@ -24,36 +28,40 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
-        "SleighClassic_ClassicFrame": {
-          "color": "#222C37",
-          "material": "Metal"
-        },
         "SleighClassic_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "SleighClassic_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighClassic_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighClassic_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "SleighClassic_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "SleighClassic_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighClassic_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         }
       }
     },
     "SleighCandy": {
-      "tris": 3152,
+      "tris": 17664,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Candy: леденец и полосатые поручни. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -63,6 +71,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighCandy_CandyFrame": {
+          "color": "#727578",
+          "material": "Metal"
+        },
         "SleighCandy_CandyMetal": {
           "color": "#BEC3C8",
           "material": "Metal"
@@ -71,36 +83,40 @@
           "color": "#DC1E28",
           "material": "SmoothPlastic"
         },
-        "SleighCandy_CandyFrame": {
-          "color": "#727578",
-          "material": "Metal"
-        },
         "SleighCandy_CandyBody": {
           "color": "#F5F5F5",
           "material": "SmoothPlastic"
         },
+        "SleighCandy_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighCandy_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighCandy_CandyLamp": {
           "color": "#FF5A5A",
           "material": "Neon"
-        },
-        "SleighCandy_CandySeat": {
-          "color": "#DC1E28",
-          "material": "Fabric"
         },
         "SleighCandy_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighCandy_CandySeat": {
+          "color": "#DC1E28",
+          "material": "Fabric"
         }
       }
     },
     "SleighPine": {
-      "tris": 3184,
+      "tris": 17520,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Pine: венок с красными шарами. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -110,6 +126,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighPine_PineFrame": {
+          "color": "#362418",
+          "material": "Metal"
+        },
         "SleighPine_PineMetal": {
           "color": "#5A3C28",
           "material": "Metal"
@@ -118,17 +138,27 @@
           "color": "#F0F0E6",
           "material": "SmoothPlastic"
         },
-        "SleighPine_PineFrame": {
-          "color": "#362418",
-          "material": "Metal"
-        },
         "SleighPine_PineBody": {
           "color": "#286E3C",
           "material": "Wood"
         },
+        "SleighPine_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighPine_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighPine_PineLamp": {
           "color": "#FFDC78",
           "material": "Neon"
+        },
+        "SleighPine_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
         },
         "SleighPine_PineSeat": {
           "color": "#96643C",
@@ -143,21 +173,15 @@
         "SleighPine_BulbRed": {
           "color": "#FF4646",
           "material": "Neon"
-        },
-        "SleighPine_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
         }
       }
     },
     "SleighIce": {
-      "tris": 3068,
+      "tris": 17372,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Ice: ледяной кристалл и сосульки. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -167,6 +191,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighIce_IceFrame": {
+          "color": "#788A99",
+          "material": "Metal"
+        },
         "SleighIce_IceMetal": {
           "color": "#C8E6FF",
           "material": "Metal"
@@ -175,13 +203,17 @@
           "color": "#EBFAFF",
           "material": "SmoothPlastic"
         },
-        "SleighIce_IceFrame": {
-          "color": "#788A99",
-          "material": "Metal"
-        },
         "SleighIce_IceBody": {
           "color": "#96D7FF",
           "material": "Ice"
+        },
+        "SleighIce_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighIce_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
         },
         "SleighIce_Ice": {
           "color": "#A8D6F0",
@@ -193,24 +225,24 @@
           "color": "#78E6FF",
           "material": "Neon"
         },
-        "SleighIce_IceSeat": {
-          "color": "#5096DC",
-          "material": "Fabric"
-        },
         "SleighIce_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighIce_IceSeat": {
+          "color": "#5096DC",
+          "material": "Fabric"
         }
       }
     },
     "SleighGinger": {
-      "tris": 4548,
+      "tris": 18884,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Ginger: мармеладка и точки глазури. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -220,6 +252,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighGinger_GingerFrame": {
+          "color": "#78181E",
+          "material": "Metal"
+        },
         "SleighGinger_GingerMetal": {
           "color": "#C82832",
           "material": "Metal"
@@ -228,36 +264,40 @@
           "color": "#FFFAF0",
           "material": "SmoothPlastic"
         },
-        "SleighGinger_GingerFrame": {
-          "color": "#78181E",
-          "material": "Metal"
-        },
         "SleighGinger_GingerBody": {
           "color": "#A05F2D",
           "material": "Sand"
         },
+        "SleighGinger_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighGinger_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighGinger_GingerLamp": {
           "color": "#FFAA3C",
           "material": "Neon"
-        },
-        "SleighGinger_GingerSeat": {
-          "color": "#F078A0",
-          "material": "Fabric"
         },
         "SleighGinger_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighGinger_GingerSeat": {
+          "color": "#F078A0",
+          "material": "Fabric"
         }
       }
     },
     "SleighMidnight": {
-      "tris": 2832,
+      "tris": 17168,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Midnight: неоновая звезда и неоновые полосы. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -267,6 +307,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighMidnight_MidnightFrame": {
+          "color": "#24242D",
+          "material": "Metal"
+        },
         "SleighMidnight_MidnightMetal": {
           "color": "#3C3C4B",
           "material": "Metal"
@@ -275,36 +319,40 @@
           "color": "#AA46FF",
           "material": "SmoothPlastic"
         },
-        "SleighMidnight_MidnightFrame": {
-          "color": "#24242D",
-          "material": "Metal"
-        },
         "SleighMidnight_MidnightBody": {
           "color": "#191923",
           "material": "SmoothPlastic"
         },
+        "SleighMidnight_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighMidnight_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighMidnight_MidnightLamp": {
           "color": "#BE6EFF",
           "material": "Neon"
-        },
-        "SleighMidnight_MidnightSeat": {
-          "color": "#3C1E5A",
-          "material": "Fabric"
         },
         "SleighMidnight_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighMidnight_MidnightSeat": {
+          "color": "#3C1E5A",
+          "material": "Fabric"
         }
       }
     },
     "SleighGold": {
-      "tris": 3284,
+      "tris": 17620,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Gold: большая звезда с рубином. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -314,6 +362,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighGold_GoldFrame": {
+          "color": "#5A1218",
+          "material": "Metal"
+        },
         "SleighGold_GoldMetal": {
           "color": "#961E28",
           "material": "Metal"
@@ -322,36 +374,40 @@
           "color": "#FFFADC",
           "material": "SmoothPlastic"
         },
-        "SleighGold_GoldFrame": {
-          "color": "#5A1218",
-          "material": "Metal"
-        },
         "SleighGold_GoldBody": {
           "color": "#E6B428",
           "material": "Foil"
         },
+        "SleighGold_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighGold_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighGold_GoldLamp": {
           "color": "#FFE678",
           "material": "Neon"
-        },
-        "SleighGold_GoldSeat": {
-          "color": "#961E28",
-          "material": "Fabric"
         },
         "SleighGold_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighGold_GoldSeat": {
+          "color": "#961E28",
+          "material": "Fabric"
         }
       }
     },
     "SleighAurora": {
-      "tris": 2968,
+      "tris": 17304,
       "size_studs": [
-        6.1,
+        6.9,
         26.5,
-        5.5
+        6.3
       ],
       "note": "Обычные сани, 4 места в ряд. Размеры и места сидений — как у SledTemplate. Скин Aurora: светящийся кристалл в кольце и неоновые полосы. Меши = роли скина (Body, Trim, Metal, Frame, Seat, Lamp); центр Base = (0, 0, 1.6), перёд -Y.",
       "parts": {
@@ -361,6 +417,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighAurora_AuroraFrame": {
+          "color": "#422478",
+          "material": "Metal"
+        },
         "SleighAurora_AuroraMetal": {
           "color": "#6E3CC8",
           "material": "Metal"
@@ -369,32 +429,36 @@
           "color": "#78FFAA",
           "material": "SmoothPlastic"
         },
-        "SleighAurora_AuroraFrame": {
-          "color": "#422478",
-          "material": "Metal"
-        },
         "SleighAurora_AuroraBody": {
           "color": "#14A096",
           "material": "Glass"
         },
+        "SleighAurora_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighAurora_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighAurora_AuroraLamp": {
           "color": "#96FFDC",
           "material": "Neon"
-        },
-        "SleighAurora_AuroraSeat": {
-          "color": "#1E3C6E",
-          "material": "Fabric"
         },
         "SleighAurora_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighAurora_AuroraSeat": {
+          "color": "#1E3C6E",
+          "material": "Fabric"
         }
       }
     },
     "SleighBroken": {
-      "tris": 2132,
+      "tris": 4560,
       "size_studs": [
         14.3,
         28.0,
@@ -428,15 +492,15 @@
           "color": "#232328",
           "material": "SmoothPlastic"
         },
-        "SleighBroken_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
-        },
         "SleighBroken_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighBroken_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         }
       }
     },
@@ -483,7 +547,7 @@
       }
     },
     "PartCanopy": {
-      "tris": 292,
+      "tris": 3508,
       "size_studs": [
         6.6,
         14.0,
@@ -491,15 +555,15 @@
       ],
       "note": "Запчасть саней, слот «верх». Тент: метель морозит медленнее. Стоит в системе координат саней: приварить к Base без сдвига.",
       "parts": {
-        "PartCanopy_ClassicFrame": {
-          "color": "#222C37",
-          "material": "Metal"
-        },
         "PartCanopy_Canvas": {
           "color": "#CE9646",
           "material": "Fabric",
           "colorMap": "T_Canvas_Color.png",
           "normalMap": "T_Canvas_Normal.png"
+        },
+        "PartCanopy_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
         },
         "PartCanopy_ClassicTrim": {
           "color": "#DA8541",
@@ -508,7 +572,7 @@
       }
     },
     "PartLanterns": {
-      "tris": 624,
+      "tris": 2336,
       "size_studs": [
         7.8,
         17.6,
@@ -599,7 +663,7 @@
       }
     },
     "PartSail": {
-      "tris": 192,
+      "tris": 1600,
       "size_studs": [
         5.8,
         7.2,
@@ -613,6 +677,14 @@
           "colorMap": "T_WoodLog_Color.png",
           "normalMap": "T_WoodLog_Normal.png"
         },
+        "PartSail_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartSail_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
         "PartSail_Canvas": {
           "color": "#CE9646",
           "material": "Fabric",
@@ -621,10 +693,6 @@
         },
         "PartSail_ClassicBody": {
           "color": "#C4281C",
-          "material": "SmoothPlastic"
-        },
-        "PartSail_ClassicTrim": {
-          "color": "#DA8541",
           "material": "SmoothPlastic"
         },
         "PartSail_Rope": {
@@ -836,7 +904,7 @@
       }
     },
     "PartRunnersSteel": {
-      "tris": 1372,
+      "tris": 1980,
       "size_studs": [
         6.3,
         27.0,
@@ -855,7 +923,7 @@
       }
     },
     "PartSkis": {
-      "tris": 668,
+      "tris": 3564,
       "size_studs": [
         7.1,
         24.5,
@@ -877,6 +945,12 @@
           "color": "#222C37",
           "material": "Metal"
         },
+        "PartSkis_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
         "PartSkis_ClassicTrim": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
@@ -884,7 +958,7 @@
       }
     },
     "PartSpikes": {
-      "tris": 1708,
+      "tris": 2316,
       "size_studs": [
         6.4,
         27.4,
@@ -934,7 +1008,7 @@
       }
     },
     "SleighKitA": {
-      "tris": 7308,
+      "tris": 26268,
       "size_studs": [
         7.3,
         40.4,
@@ -948,6 +1022,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighKitA_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
         "SleighKitA_ClassicMetal": {
           "color": "#3A4A5C",
           "material": "Metal"
@@ -956,21 +1034,21 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
-        "SleighKitA_ClassicFrame": {
-          "color": "#222C37",
-          "material": "Metal"
-        },
         "SleighKitA_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "SleighKitA_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitA_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighKitA_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "SleighKitA_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "SleighKitA_LightWood": {
           "color": "#CDAA78",
@@ -978,15 +1056,15 @@
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
         },
+        "SleighKitA_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
         "SleighKitA_Canvas": {
           "color": "#CE9646",
           "material": "Fabric",
           "colorMap": "T_Canvas_Color.png",
           "normalMap": "T_Canvas_Normal.png"
-        },
-        "SleighKitA_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
         },
         "SleighKitA_Ember": {
           "color": "#FF8228",
@@ -1007,7 +1085,7 @@
       }
     },
     "SleighKitB": {
-      "tris": 4588,
+      "tris": 18820,
       "size_studs": [
         8.8,
         23.5,
@@ -1021,6 +1099,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighKitB_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
         "SleighKitB_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
@@ -1029,23 +1111,27 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitB_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitB_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighKitB_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "SleighKitB_ClassicFrame": {
-          "color": "#222C37",
-          "material": "Metal"
-        },
-        "SleighKitB_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "SleighKitB_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SleighKitB_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         },
         "SleighKitB_Tire": {
           "color": "#202024",
@@ -1064,7 +1150,7 @@
       }
     },
     "SleighKitC": {
-      "tris": 3156,
+      "tris": 18572,
       "size_studs": [
         7.1,
         28.0,
@@ -1078,6 +1164,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighKitC_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
         "SleighKitC_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
@@ -1086,17 +1176,17 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitC_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitC_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighKitC_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "SleighKitC_ClassicFrame": {
-          "color": "#222C37",
-          "material": "Metal"
-        },
-        "SleighKitC_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "SleighKitC_LightWood": {
           "color": "#CDAA78",
@@ -1104,9 +1194,15 @@
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
         },
-        "SleighKitC_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
+        "SleighKitC_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighKitC_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
         },
         "SleighKitC_Ember": {
           "color": "#FF8228",
@@ -1125,7 +1221,7 @@
       }
     },
     "SleighKitD": {
-      "tris": 2904,
+      "tris": 15424,
       "size_studs": [
         7.6,
         24.6,
@@ -1139,6 +1235,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighKitD_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
         "SleighKitD_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
@@ -1147,17 +1247,17 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitD_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitD_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighKitD_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "SleighKitD_ClassicFrame": {
-          "color": "#222C37",
-          "material": "Metal"
-        },
-        "SleighKitD_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "SleighKitD_LightWood": {
           "color": "#CDAA78",
@@ -1165,13 +1265,13 @@
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
         },
+        "SleighKitD_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
         "SleighKitD_Tire": {
           "color": "#202024",
           "material": "Rubber"
-        },
-        "SleighKitD_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
         },
         "SleighKitD_Rope": {
           "color": "#5A5046",
@@ -1182,7 +1282,7 @@
       }
     },
     "SleighKitE": {
-      "tris": 4844,
+      "tris": 17972,
       "size_studs": [
         6.4,
         42.0,
@@ -1196,6 +1296,10 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
+        "SleighKitE_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
         "SleighKitE_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
@@ -1204,17 +1308,17 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitE_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitE_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "SleighKitE_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "SleighKitE_ClassicFrame": {
-          "color": "#222C37",
-          "material": "Metal"
-        },
-        "SleighKitE_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "SleighKitE_LightWood": {
           "color": "#CDAA78",
@@ -1222,13 +1326,13 @@
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
         },
+        "SleighKitE_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
         "SleighKitE_ClassicMetal": {
           "color": "#3A4A5C",
           "material": "Metal"
-        },
-        "SleighKitE_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
         },
         "SleighKitE_Wood": {
           "color": "#96623C",
