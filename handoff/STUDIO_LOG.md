@@ -11,6 +11,14 @@
 - Не проверено:
 - Сохранено:
 
+## 19.12 — Fable — интерфейс DeepSeek убран, остались вороны
+- Решение владельца: «gui не надо, только физику». Ветка: `main`.
+- Удалён `StarterPlayerScripts.DayNightHud` (плашка дня и ночи). `PartsShopHud` возвращён к виду до патча прокрутки (окно снова 112 + 66 на деталь, при 8 строках 640).
+- `CrowService`, `Config.Enemies.Crows`, `RunState.CrowTake` и обработчик в `PropService` остались.
+- Ветки GUI-2…GUI-9 не вливать, пока владелец не попросит.
+- Проверено в Play: плашки нет, окно деталей без списка прокрутки, консоль чистая.
+- Место сохранено как v163. Не опубликовано.
+
 ## 19.12 — Fable — приём механик DeepSeek (день/ночь, вороны, прокрутка деталей)
 - Задача: принять ветки механик DeepSeek и совместить с игрой. Ветка: `main`. Влиты `deepseek/ST1-daynight`, `ST2-crows`, `ST3-parts-scroll`, `handoff-17-12`.
 - Новые скрипты в Studio: `StarterPlayerScripts.DayNightHud` (LocalScript), `ServerScriptService.Services.CrowService` (Script).
