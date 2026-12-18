@@ -119,8 +119,6 @@ local function buildCrow(): (Model, BasePart, {PartInfo})
 	else
 		list = fallbackBody(m, body)
 	end
-	-- крылья в исходнике могут называться иначе: ищем по стороне
-	if #list > 0 and not table.find(list, function(p) return p.wing ~= 0 end :: any) then end
 	return m, body, list
 end
 
