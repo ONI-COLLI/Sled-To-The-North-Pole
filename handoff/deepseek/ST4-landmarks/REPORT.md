@@ -1,7 +1,7 @@
 # Этап 4 — `LandmarkService`: метеостанция, деревня, ледокол
 
 Дата: 18.12.2026, DeepSeek 4.1
-Ветка: `deepseek/ST4-landmarks` (от `origin/main` `7ca634c`)
+Ветка: `deepseek/ST4-landmarks` (от `origin/main` `867aef8`)
 
 ## Что сделано
 
