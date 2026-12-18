@@ -17,6 +17,7 @@
 | GUI-8 | `deepseek/GUI-8` | #31 (base `main`) | `HeldItemCard.client.luau`, `handoff/deepseek/GUI-8/REPORT.md` | Карточка предмета в руках; патч PropClient в отчёте. В Play не проверено. |
 | GUI-9 | `deepseek/GUI-9` | #32 (base `main`) | `StartWindow.client.luau`, `handoff/deepseek/GUI-9/REPORT.md` | Окно START POINT с серверными Remote; пока гейт, чтобы не конфликтовать с StartPicker. В Play не проверено. |
 | Этап 2.3: вороны | `deepseek/ST2-crows` | #33 (base `main`) | `CrowService.server.luau`, `handoff/deepseek/ST2-crows/REPORT.md` | Сервис ворон-воришек; нужны Config.Enemies.Crows, RunState.CrowTake (патч в отчёте), иконка 🐦. В Play не проверено. |
+| Этап 4: особые места | `deepseek/ST4-landmarks` | #34 (base `main`) | `LandmarkService.server.luau`, `handoff/deepseek/ST4-landmarks/REPORT.md` | Метеостанция, деревня, ледокол; нужны теги на моделях, патч WolfService для альфы и Forecast в EventService. В Play не проверено. |
 | Сводка | `deepseek/handoff-17-12` | #27 | `handoff/deepseek/STATUS.md` | Этот файл. |
 
 ## Что важно для Opus
@@ -36,6 +37,7 @@
 - **GUI-8:** убрать старую строку предмета в руках из `PropClient` (патч в отчёте), оставить строку над предметом под прицелом.
 - **GUI-9:** `Remotes.GetStartOptions` / `Remotes.SetStartStage`, `OpensUI = "StartWindow"` на `StartPicker`, убрать циклическое переключение по `Triggered`.
 - **CrowService:** `Config.Enemies.Crows`, `RunState.CrowTake` + обработчик в `PropService`, иконка `🐦`.
+- **LandmarkService:** `Config.Landmarks`, теги `LandmarkGenerator` / `LandmarkTrader` / `LandmarkHold` на моделях (и `CrystalNode` у водопада), патч `WolfService.spawnPack(forceAlpha)` для логова ледокола, `RunInfo.Forecast` из `EventService`.
 
 ## Проверка
 
