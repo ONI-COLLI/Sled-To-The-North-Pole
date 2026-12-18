@@ -45,6 +45,7 @@ local function setupSled(sled: Instance)
 	local turn = base:FindFirstChild("Turn") :: Torque
 	local conns: {RBXScriptConnection} = {}
 	sled:SetAttribute("Broken", false) -- «сломанных» саней больше нет; атрибут читают старые проверки
+	sled:SetAttribute("HP", nil); sled:SetAttribute("MaxHP", nil) -- остались в заготовке саней
 	if sled:GetAttribute("SpeedMul") == nil then sled:SetAttribute("SpeedMul", 1) end
 	if sled:GetAttribute("SteerMul") == nil then sled:SetAttribute("SteerMul", 1) end
 

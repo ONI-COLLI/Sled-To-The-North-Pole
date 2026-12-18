@@ -461,7 +461,9 @@ local function skinOne(obj: Instance)
 			end
 			local outer = new ~= nil and not isButton and not layout and not nested(g)
 			local rpx = radiusPx(g, w, h)
-			local global = (g:FindFirstAncestorWhichIsA("LayerCollector") :: any).ZIndexBehavior == Enum.ZIndexBehavior.Global
+			local layer = g:FindFirstAncestorWhichIsA("LayerCollector") -- элемент могли убрать, пока скин ждал своей очереди
+			if not layer then return end
+			local global = layer.ZIndexBehavior == Enum.ZIndexBehavior.Global
 			-- украшение гаснет вместе с плашкой
 			local function hideWith(d: GuiObject, base: number)
 				local img = d :: any

@@ -213,7 +213,8 @@ for k, def in AUR_DEFS do
 		local a1 = Instance.new("Attachment"); a1.Parent = auroraHost
 		local beam = Instance.new("Beam")
 		beam.Name = "AuroraRay"; beam.Attachment0 = a0; beam.Attachment1 = a1
-		beam.FaceCamera = false; beam.Segments = 1; beam.CurveSize0 = 0; beam.CurveSize1 = 0
+		beam.FaceCamera = true; beam.Segments = 10; -- цвет и прозрачность берутся по сегментам: с одним луч невидим (оба конца прозрачные)
+		 beam.CurveSize0 = 0; beam.CurveSize1 = 0
 		beam.LightEmission = 1; beam.LightInfluence = 0; beam.Brightness = 0; beam.Enabled = false
 		-- цвет плывёт вдоль ленты: где-то зеленее, где-то голубее и фиолетовее
 		local s = 0.5 + 0.5 * math.sin(u * 6 + k * 1.7)
@@ -414,7 +415,7 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 					seg.a1.CFrame = cf + Vector3.new(0, h, 0)
 					seg.beam.Width0 = w * 1.12; seg.beam.Width1 = w * 1.12
 					local shimmer = 0.6 + 0.28 * math.sin(seg.u * 13 - t * 0.9 + ph) + 0.12 * math.sin(seg.u * 37 + t * 2.3)
-					seg.beam.Brightness = auroraAlpha * seg.edge * math.max(0.12, shimmer) * 1.6
+					seg.beam.Brightness = auroraAlpha * seg.edge * math.max(0.12, shimmer) * 2.6
 				end
 				prev = p
 			end

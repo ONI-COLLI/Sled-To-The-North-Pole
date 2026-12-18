@@ -218,13 +218,13 @@ local function showBuilt(sled: Model, base: BasePart, m: Model, group: string)
 	end
 end
 
-local function installKit(p: Player, m: Model, kind: string)
+local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	local kd = K.Items[kind]
 	local root, slot = rootOf(p), base and slotOf(m, base)
 	if not sled or not base or not kd or not root or not slot then return end
-	if (root.Position - slot.Position).Magnitude > K.SlotRange + 3 then
+	if not force and (root.Position - slot.Position).Magnitude > K.SlotRange + 3 then
 		notify(p, "Bring it to the glowing spot on the sled", "warn")
 		return
 	end
@@ -655,6 +655,28 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled won't go without it: put it back (F)"):format(string.lower(kd.Title))
 		else ("💥 The %s came off! Put it back (F) to sit again"):format(string.lower(kd.Title)), "warn")
 end)
+
+-- для проверок из Studio: workspace:SetAttribute("DebugSled", "build") ставит все детали набора,
+-- "hit 30" бьёт сани на 30 (деталь гнётся или отлетает)
+if RunService:IsStudio() then
+	workspace:GetAttributeChangedSignal("DebugSled"):Connect(function()
+		local cmd = workspace:GetAttribute("DebugSled")
+		if type(cmd) ~= "string" then return end
+		workspace:SetAttribute("DebugSled", nil)
+		local sled = RunState.sled()
+		local p = Players:GetPlayers()[1]
+		if not sled or not p then return end
+		if cmd == "build" then
+			for _, m in workspace.Track:GetChildren() do
+				local kind = m:IsA("Model") and m:GetAttribute("KitPart") :: string?
+				if kind then installKit(p, m :: Model, kind, true) end
+			end
+		else
+			local n = tonumber(string.match(cmd, "^hit (%d+)$"))
+			if n then SledLook.damage(sled, n, nil) end
+		end
+	end)
+end
 
 RunState.RunReset.Event:Connect(function()
 	local carriedList = {}

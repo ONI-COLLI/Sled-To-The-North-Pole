@@ -35,6 +35,7 @@ local START_POS = {
 	Vector3.new(-1.4, 0.4, 10.0), Vector3.new(1.4, 0.4, 10.0),
 	Vector3.new(-1.4, 0.4, 11.8), Vector3.new(1.4, 0.4, 11.8),
 	Vector3.new(-1.4, 0.4, 13.4), Vector3.new(1.4, 0.4, 13.4),
+	Vector3.new(0, 0.4, 11.8),
 }
 
 local held: {[Player]: Model} = {}
