@@ -24,7 +24,7 @@ local Remotes = ReplicatedStorage.Remotes
 local rng = Random.new()
 local SCALE = 0.85
 local APPROACH_SPEED = 82
-local ESCAPE_SPEED = 34
+local ESCAPE_SPEED = 24 -- медленнее: 3.5–5 секунд, чтобы успеть выстрелить
 
 local folder = workspace:FindFirstChild("Wolves")
 if not folder or not folder:IsA("Folder") then
@@ -277,7 +277,7 @@ local function spawnRaid(base: BasePart)
 		table.insert(crows, c)
 	end
 	lastRaid = time()
-	Remotes.Notify:FireAllClients("🐦 Crows! They steal loose cargo", "warn")
+	Remotes.Notify:FireAllClients("Crows! They steal loose cargo — shoot them", "warn")
 end
 
 local function removeCrow(index: number)
@@ -328,6 +328,15 @@ RunState.RunReset.Event:Connect(function()
 	lastRaid = 0
 end)
 
+-- для проверок из Studio: workspace:SetAttribute("DebugCrows", os.clock()) запускает налёт сразу
+if RunService:IsStudio() then
+	workspace:GetAttributeChangedSignal("DebugCrows"):Connect(function()
+		local sled = RunState.sled()
+		local base = sled and sled.PrimaryPart
+		if base and #crows == 0 then spawnRaid(base) end
+	end)
+end
+
 ---------------------------------------------------------------- обновление
 RunService.Heartbeat:Connect(function(dt)
 	local now = time()
@@ -370,7 +379,8 @@ RunService.Heartbeat:Connect(function(dt)
 					local flat = dest - c.pos
 					local dist = flat.Magnitude
 					if dist > 0.05 then c.dir = flat.Unit end
-					local step = math.min(APPROACH_SPEED * dt, dist)
+					-- догоняем сани на любой их скорости
+					local step = math.min((APPROACH_SPEED + base.AssemblyLinearVelocity.Magnitude) * dt, dist)
 					c.pos += c.dir * step
 					if dist < 5 or c.age > c.delay + 5 then
 						local got = false

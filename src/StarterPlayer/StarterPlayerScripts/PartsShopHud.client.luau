@@ -39,7 +39,7 @@ for _, id in L.LaunchSet do if (L.ShopCost :: {[string]: number})[id] then table
 
 local panel = Instance.new("Frame"); panel.Name = "PartsShop"
 panel.AnchorPoint = Vector2.new(0.5, 0.5); panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(480, 112 + #ids * 66)
+panel.Size = UDim2.fromOffset(480, math.min(112 + #ids * 66, 560))
 panel.BackgroundColor3 = Color3.fromRGB(30, 42, 56); panel.BackgroundTransparency = 0.05; panel.BorderSizePixel = 0
 panel.Visible = false
 panel:SetAttribute("Menu", true) -- освобождает курсор (ViewCamera)
@@ -65,13 +65,27 @@ local function refresh()
 end
 
 local busy = false
+-- список прокручивается: окно не выше 560 и влезает в 720 при любом числе деталей
+local list = Instance.new("ScrollingFrame")
+list.Name = "PartsList"
+list.Position = UDim2.fromOffset(16, 68)
+list.Size = UDim2.new(1, -32, 1, -116)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollingDirection = Enum.ScrollingDirection.Y
+list.ScrollBarThickness = 6
+list.ScrollBarImageColor3 = Color3.fromRGB(176, 190, 197)
+list.CanvasSize = UDim2.fromOffset(0, math.max(0, #ids * 66 - 8))
+list.Parent = panel
 for i, id in ids do
 	local def = PARTS[id]
 	local row = Instance.new("Frame"); row.BackgroundColor3 = Color3.fromRGB(44, 60, 78); row.BorderSizePixel = 0
-	row.Position = UDim2.fromOffset(16, 70 + (i - 1) * 66); row.Size = UDim2.new(1, -32, 0, 58)
-	corner(row, 10); row.Parent = panel
+	row.Position = UDim2.fromOffset(0, (i - 1) * 66); row.Size = UDim2.new(1, -12, 0, 58)
+	corner(row, 10); row.Parent = list
 	Ui.icon(row, def.Icon, {Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 8)})
-	label(row, def.Title, 20, WHITE, UDim2.fromOffset(58, 5), UDim2.new(1, -190, 0, 26), true)
+	label(row, def.Title, 20, WHITE, UDim2.fromOffset(58, 5), UDim2.new(1, -270, 0, 26), true)
+	local slot = label(row, def.Slot or "", 13, GREY, UDim2.new(1, -134, 0, 5), UDim2.fromOffset(70, 22))
+	slot.Name = "SlotLabel"; slot.AnchorPoint = Vector2.new(1, 0); slot.TextXAlignment = Enum.TextXAlignment.Right
 	label(row, def.Text, 14, GREY, UDim2.fromOffset(58, 31), UDim2.new(1, -190, 0, 20), true)
 	local b = button(row, "", ORANGE, UDim2.new(1, -124, 0.5, -22), UDim2.fromOffset(114, 44))
 	buttons[id] = b

@@ -389,6 +389,9 @@ Enemies = {
 	-- наезд — авария и Damage саням; выстрел пугает стадо, оно убегает с дороги
 	Deer = { Enabled = true, Chance = 0.4, Count = {4, 7}, Damage = 15, Biomes = {"Forest", "Taiga"},
 		AheadTime = 4, Ahead = {100, 260}, Cross = 30, Speed = 9, FleeSpeed = 30, MinSledSpeed = 25, After = {15, 60} },
+	-- вороны-воришки (CrowService): раз в Every участков стая из Count ворон уносит незакреплённый груз
+	-- из саней и прицепа на FlyAway studs в сторону от дороги; попал в ворону — она роняет предмет
+	Crows = { Enabled = true, Every = {2, 3}, Count = 3, HP = 1, FlyAway = {80, 120} },
 },
 	ClassBonus = {
 		ScavengerScrap = 1.5,

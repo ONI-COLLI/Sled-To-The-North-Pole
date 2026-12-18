@@ -191,7 +191,7 @@ local function grab(p: Player, m: Model)
 	local root = rootOf(p)
 	local char = p.Character
 	if not h or not root or not char or not m:IsDescendantOf(workspace) then return end
-	if m:GetAttribute("Holder") or Ragdoll.isRagdolled(char) or char:GetAttribute("Frozen") then return end
+	if m:GetAttribute("Holder") or m:GetAttribute("CrowCarried") or Ragdoll.isRagdolled(char) or char:GetAttribute("Frozen") then return end
 	if (h.Position - root.Position).Magnitude > C.GrabRange + 4 then return end
 	if held[p] then release(p) end
 	if m:GetAttribute("Attached") then unweld(m) end
@@ -851,6 +851,18 @@ end)
 
 for _, s in CollectionService:GetTagged("Sled") do task.spawn(setupSled, s) end
 CollectionService:GetInstanceAddedSignal("Sled"):Connect(setupSled)
+
+-- ворона (CrowService) уносит предмет: только лежащий свободно, не в руках и не закреплённый
+RunState.CrowTake.OnInvoke = function(prop: any): boolean
+	if typeof(prop) ~= "Instance" or not prop:IsA("Model") or not CollectionService:HasTag(prop, "Prop") then return false end
+	if prop:GetAttribute("Attached") == true or prop:GetAttribute("Holder") ~= nil or prop:GetAttribute("CrowCarried") then return false end
+	if not prop.PrimaryPart then return false end
+	prop:SetAttribute("CrowCarried", true)
+	for _, d in prop:GetDescendants() do
+		if d:IsA("BasePart") then d.Anchored = true end
+	end
+	return true
+end
 
 -- для проверок из Studio: workspace:SetAttribute("DebugProp", "Rifle") кладёт предмет рядом с санями
 if game:GetService("RunService"):IsStudio() then
