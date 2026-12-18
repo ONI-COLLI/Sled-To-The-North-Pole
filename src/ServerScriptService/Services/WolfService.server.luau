@@ -245,6 +245,7 @@ local function knockDown(p: Player, char: Model, from: Vector3)
 end
 
 local biteTold: {[Player]: number} = {}
+local riderBiteAt: {[Player]: number} = {}
 -- цели: только игроки. Сани волки не трогают: едущих в них кусают (тепло), пеших сбивают с ног
 type Target = { pos: Vector3, player: Player, char: Model, riding: boolean }
 local function targets(): {Target}
@@ -385,8 +386,9 @@ RunService.Heartbeat:Connect(function(dt)
 			local dy = math.abs(goal.pos.Y - np.Y)
 			if not goal.riding then
 				if dist < W.KnockRange + 1.5 and dy < 8 then knockDown(goal.player, goal.char, np) end
-			elseif dist < W.BiteRange and now >= w.nextBite then
+			elseif dist < W.BiteRange and now >= w.nextBite and now >= (riderBiteAt[goal.player] or 0) then
 				w.nextBite = now + W.BiteCooldown
+				riderBiteAt[goal.player] = now + W.BiteCooldown -- стая кусает одного едущего по очереди, а не вся разом
 				if sled and sled:GetAttribute("WolfProof") then
 					-- решётка с шипами: волк укололся и отскочил, до едущих не достал
 					w.stunTo = now + W.HitStun * 2
@@ -412,4 +414,4 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 RunState.RunReset.Event:Connect(clearPack)
-Players.PlayerRemoving:Connect(function(p) knockCd[p] = nil; biteTold[p] = nil end)
+Players.PlayerRemoving:Connect(function(p) knockCd[p] = nil; biteTold[p] = nil; riderBiteAt[p] = nil end)

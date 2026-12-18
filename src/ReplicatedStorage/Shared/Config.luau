@@ -343,7 +343,7 @@ Wolves = {
 	GiveUpDist = 240,
 	SpawnBack = 60, SpawnSide = 50,
 	BiteRange = 10, BiteDamage = 3, BiteCooldown = 1.3, -- сани волки не трогают: кусают едущих
-	RiderBiteWarmth = 1.5, -- сколько тепла теряет едущий за укус: BiteDamage (у вожака Alpha.Bite) x это
+	RiderBiteWarmth = 0.7, -- сколько тепла теряет едущий за укус: BiteDamage (у вожака Alpha.Bite) x это; по одному укусу за BiteCooldown на игрока
 	KnockRange = 5, KnockWarmth = 10, KnockRagdoll = 2, KnockCooldown = 4,
 	FireFear = 26, -- ближе к огню не подходят
 	HP = 3, Scrap = 3, -- здоровье волка и лом за убитого
