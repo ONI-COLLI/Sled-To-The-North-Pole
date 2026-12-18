@@ -52,11 +52,11 @@ local function landmarkModelOf(part: BasePart): Model?
 	return nil
 end
 
-local function groundPoint(pos: Vector3, exclude: {Instance}?): Vector3
+local function groundPoint(pos: Vector3, exclude: {Instance}?, lift: number?): Vector3
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = exclude or {}
-	local hit = workspace:Raycast(pos + Vector3.new(0, 30, 0), Vector3.new(0, -160, 0), params)
+	local hit = workspace:Raycast(pos + Vector3.new(0, lift or 30, 0), Vector3.new(0, -160, 0), params)
 	return if hit then hit.Position else pos - Vector3.new(0, 10, 0)
 end
 
@@ -180,7 +180,6 @@ local function repairGenerator(owner: BasePart, p: Player)
 	local markerParent = model or (if holder and holder:IsA("Folder") then holder else owner.Parent)
 	local toolPos = center + Vector3.new(5, 1.5, 0)
 	local marker = makeMarkerAndSpawn(markerParent or workspace, toolPos, "PropSpawn", {ItemId = tool})
-	marker.Parent = markerParent or workspace
 	track(owner, marker)
 
 	forecastLeft = 2
@@ -224,22 +223,39 @@ end
 local function findMountPart(): BindableFunction?
 	local services = script.Parent
 	local partsService = services:FindFirstChild("PartsService")
-	return if partsService then partsService:FindFirstChild("MountPart") :: BindableFunction? else nil
+	local api = if partsService then partsService:FindFirstChild("MountPart") else nil
+	return if api and api:IsA("BindableFunction") then api else nil
 end
 
 local function setupTrader(owner: BasePart)
 	if traderReady[owner] then return end
 	traderReady[owner] = true
 
+	-- три отдельные точки у прилавка, чтобы все три предложения были видны сразу
+	local hostParent: Instance = owner.Parent or owner
+	local offsets = {Vector3.new(-2.6, 0, 0), Vector3.new(0, 0, 2.6), Vector3.new(2.6, 0, 0)}
+	local hostIndex = 0
 	local function makePrompt(name: string, action: string, hold: number): ProximityPrompt
+		local h = Instance.new("Part")
+		h.Name = "TraderSpot_" .. name
+		h.Size = Vector3.new(0.4, 0.4, 0.4)
+		h.Anchored = true
+		h.Transparency = 1
+		h.CanCollide = false
+		h.CanQuery = false
+		h.CanTouch = false
+		h.CastShadow = false
+		hostIndex += 1
+		h.CFrame = owner.CFrame * CFrame.new(offsets[hostIndex] :: Vector3)
+		h.Parent = hostParent
 		local pr = Instance.new("ProximityPrompt")
 		pr.Name = name
 		pr.ActionText = action
 		pr.ObjectText = "Trader"
 		pr.HoldDuration = hold
-		pr.MaxActivationDistance = 12
+		pr.MaxActivationDistance = 13
 		pr.RequiresLineOfSight = false
-		pr.Parent = owner
+		pr.Parent = h
 		return pr
 	end
 
@@ -340,7 +356,7 @@ local function setupHold(owner: BasePart)
 		local ang = baseAngle + (i - 1) * (math.pi * 2 / count) + rng:NextNumber(-0.25, 0.25)
 		local rad = 6 + rng:NextNumber(0, 6)
 		local flat = center + Vector3.new(math.cos(ang) * rad, 0, math.sin(ang) * rad)
-		local spot = groundPoint(flat, {owner})
+		local spot = groundPoint(Vector3.new(flat.X, center.Y, flat.Z), {owner}, 3)
 		local crate = makeCrateAt(spot, holder, i)
 		track(owner, crate)
 	end
@@ -373,7 +389,9 @@ local function resetAll()
 	forecastLeft = 0
 	lastForecastStage = 0
 	table.clear(lastTrade)
-	for owner in generatorPrompt do
+	local gens = {}
+	for owner in generatorPrompt do table.insert(gens, owner) end
+	for _, owner in gens do
 		if owner:IsDescendantOf(workspace) then
 			clearTracked(owner)
 			generatorDone[owner] = nil
@@ -382,14 +400,18 @@ local function resetAll()
 			if pr then pr.Enabled = true end
 		end
 	end
-	for owner in traderReady do
+	local traders = {}
+	for owner in traderReady do table.insert(traders, owner) end
+	for _, owner in traders do
 		if owner:IsDescendantOf(workspace) then
 			(owner :: BasePart):SetAttribute("ReindeerSold", false)
-			local pr = owner:FindFirstChild("BuyReindeerPrompt") :: ProximityPrompt?
+			local pr = owner:FindFirstChild("BuyReindeerPrompt", true) :: ProximityPrompt?
 			if pr then pr.Enabled = true end
 		end
 	end
-	for owner in holdReady do
+	local holds = {}
+	for owner in holdReady do table.insert(holds, owner) end
+	for _, owner in holds do
 		clearTracked(owner)
 		holdReady[owner] = nil
 		if owner:IsDescendantOf(workspace) then
@@ -397,9 +419,11 @@ local function resetAll()
 		end
 	end
 	-- удалённые модели (вместе с участком) просто забываем
+	local stale = {}
 	for owner in spawnedBy do
-		if not owner:IsDescendantOf(workspace) then spawnedBy[owner] = nil end
+		if not owner:IsDescendantOf(workspace) then table.insert(stale, owner) end
 	end
+	for _, owner in stale do spawnedBy[owner] = nil end
 end
 
 RunState.RunReset.Event:Connect(resetAll)
