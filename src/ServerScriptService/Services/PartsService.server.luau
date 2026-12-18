@@ -164,7 +164,7 @@ local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	if help then help.Enabled = m:GetAttribute("Carrier") ~= nil and helperOf[m] == nil and #Players:GetPlayers() > 1 end
 end
 
-local spawnLoose: (string, Vector3, Instance, number) -> Model?
+local spawnLoose: (string, Vector3, Instance, number, boolean?) -> Model?
 -- снятая деталь помнит свой износ и топливо в баке
 local function keepState(m: Model?, state: SledLook.State?)
 	if not m or not state then return end
@@ -192,7 +192,7 @@ local function mountPart(p: Player, id: string, state: SledLook.State): (boolean
 	if oldId and oldId ~= id then
 		local oldDef = partDef(oldId)
 		local oldPos = base.Position + base.CFrame.RightVector * 8 + Vector3.new(0, 0, 2)
-		keepState(spawnLoose(oldId, oldPos, workspace.Track, math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)), oldState)
+		keepState(spawnLoose(oldId, oldPos, workspace.Track, math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z), SledLook.looksBent(oldState.Wear, oldState.Q)), oldState)
 		if oldDef then notifyAll(("%s swapped %s for %s; %s is on the snow"):format(p.DisplayName, oldDef.Title, def.Title, oldDef.Title), "built") end
 	else
 		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "built")
@@ -414,10 +414,11 @@ local function armLoose(m: Model)
 	end)
 end
 
-spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number): Model?
+spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number, bent: boolean?): Model?
 	local def = partDef(id)
 	if not def then return nil end
-	local source = store:FindFirstChild(def.Model)
+	-- побитая запчасть лежит на снегу погнутой моделью
+	local source = (bent and store:FindFirstChild(def.Model .. "Bent")) or store:FindFirstChild(def.Model)
 	if not source or not source:IsA("Model") then return nil end
 	local m = source:Clone()
 	m.Name = "Loose_" .. id
@@ -712,7 +713,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 			state.Q = math.max(D.MinQ, (state.Q or 1) * D.BrokenQ)
 			state.Wear = D.BrokenWear
 		end
-		keepState(spawnLoose(id, pos, workspace.Track, math.random() * 6.28), state)
+		keepState(spawnLoose(id, pos, workspace.Track, math.random() * 6.28, SledLook.looksBent(state.Wear, state.Q)), state)
 		partSound(if broken then "break" else "off", pos, true)
 		local def = partDef(id)
 		if def then

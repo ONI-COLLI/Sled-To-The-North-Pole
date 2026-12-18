@@ -40,13 +40,37 @@ local function mount(sled: Model, source: Model, name: string): Model?
 			d:SetAttribute("C0", base.CFrame:ToObjectSpace(d.CFrame)) -- ровное место детали: от него считается изгиб
 		end
 	end
+	-- погнутая версия (Part<Имя>Bent из blender/bent_parts.py): те же роли на том же месте, пока скрыта.
+	-- Огонь печки и винт мотора остаются от целой детали: на них держатся эффекты и вращение
+	local bentSrc = store:FindFirstChild(source.Name .. "Bent")
+	if bentSrc and bentSrc:IsA("Model") then
+		local b = bentSrc:Clone()
+		b:PivotTo(base.CFrame)
+		local f = Instance.new("Folder"); f.Name = "Bent"
+		for _, d in b:GetChildren() do
+			if not d:IsA("BasePart") or not m:FindFirstChild(d.Name) then continue end
+			if d.Name == "Ember" or (source.Name == "PartEngine" and d.Name == "Wood") then continue end
+			d.Massless = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = base; w.Part1 = d; w.Parent = d
+			d.Anchored = false
+			d:SetAttribute("BentT0", d.Transparency)
+			d.Transparency = 1
+			d.Parent = f
+		end
+		b:Destroy()
+		f.Parent = m
+	end
 	m.Parent = sled
 	return m
 end
 
 -- запчасти смоделированы в цветах Classic: перекрашиваем под текущий скин
 local function tint(model: Model, skin: any)
-	for _, d in model:GetChildren() do
+	local list = model:GetChildren()
+	local bentFolder = model:FindFirstChild("Bent")
+	if bentFolder then for _, d in bentFolder:GetChildren() do table.insert(list, d) end end
+	for _, d in list do
 		if d:IsA("BasePart") then
 			local role = string.match(d.Name, "^Classic(%a+)$")
 			if role == "Frame" then
@@ -318,8 +342,33 @@ local function bend(m: Instance, base: BasePart, k: number, role: string?)
 	end
 end
 
+-- показать целую или погнутую версию запчасти; false — у детали нет погнутой модели
+local function setBent(m: Instance, on: boolean): boolean
+	local f = m:FindFirstChild("Bent")
+	if not f then return false end
+	if (m:GetAttribute("Bent") == true) == on then return true end
+	m:SetAttribute("Bent", on)
+	for _, b in f:GetChildren() do
+		if not b:IsA("BasePart") then continue end
+		local a = m:FindFirstChild(b.Name)
+		if on then
+			b.Transparency = (b:GetAttribute("BentT0") :: number?) or 0
+			if a and a:IsA("BasePart") then a:SetAttribute("BentT0", a.Transparency); a.Transparency = 1 end
+		else
+			b.Transparency = 1
+			if a and a:IsA("BasePart") then a.Transparency = (a:GetAttribute("BentT0") :: number?) or 0; a:SetAttribute("BentT0", nil) end
+		end
+	end
+	return true
+end
+
 local function bendOf(hp: number, q: number): number
 	return math.clamp((1 - hp / 100) * 0.7 + (1 - q) * 0.6, 0, 1)
+end
+
+-- выглядит ли деталь с такой прочностью и качеством погнутой (для лежащих на снегу запчастей)
+function SledLook.looksBent(wear: number?, q: number?): boolean
+	return bendOf(wear or 100, q or 1) >= D.BentAt
 end
 
 -- что стоит на санях: слот -> id
@@ -338,7 +387,10 @@ function SledLook.bendAll(sled: Model)
 	if not base then return end
 	for slot in SledLook.installed(sled) do
 		local m = sled:FindFirstChild(slotName(slot))
-		if m then bend(m, base, bendOf((sled:GetAttribute("Wear_" .. slot) :: number?) or 100, qOf(sled, slot))) end
+		if m then
+			local k = bendOf((sled:GetAttribute("Wear_" .. slot) :: number?) or 100, qOf(sled, slot))
+			if not setBent(m, k >= D.BentAt) then bend(m, base, k) end
+		end
 	end
 	-- полозья и сиденья скина: один меш на группу, гнётся по средней прочности её деталей
 	local look = sled:FindFirstChild(LOOK)
