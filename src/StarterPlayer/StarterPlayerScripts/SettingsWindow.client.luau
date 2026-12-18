@@ -231,7 +231,7 @@ local hiddenChildren: {[GuiObject]: boolean} = {}
 -- PropHud (Opus) держит и прицел, и подсказки в одном ScreenGui. Прицел — маленький
 -- полупрозрачный квадрат 6x6 в центре. Остальные дети PropHud прячем по одному.
 local function isCrosshair(g: GuiObject): boolean
-	return g.Name == "Crosshair" or (
+	return g.Name == "Crosshair" or g:GetAttribute("NoSkin") == true or (
 		g:IsA("Frame")
 		and g.AnchorPoint == Vector2.new(0.5, 0.5)
 		and g.Position == UDim2.fromScale(0.5, 0.5)
