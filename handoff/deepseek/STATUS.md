@@ -11,6 +11,12 @@
 | GUI-4 | `deepseek/GUI-4` | #24 (base `deepseek/GUI-2`) | `SettingsWindow.client.luau`, `handoff/deepseek/GUI-4/REPORT.md` | Готово; Hide HUD сохраняет прицел с `NoSkin` и меняющимся размером. В Play не проверено. |
 | Этап 1: HUD дня/ночи | `deepseek/ST1-daynight` | #25 (base `main`) | `DayNightHud.client.luau`, `handoff/deepseek/ST1-daynight/REPORT.md` | Перебазировано на `7ca634c`, читает реальные `ClockBase/ClockAt/ClockRate` и `NightFrom/NightTo`; иконки `☀/🌙` уже есть. Нужен перенос и Play. |
 | Этап 3: прокрутка деталей | `deepseek/ST3-parts-scroll` | #26 (base `main`) | `handoff/deepseek/ST3-parts-scroll/REPORT.md` | Точный патч для `PartsShopHud.client.luau` (файл Opus не менялся). Сейчас 9 платных деталей → старое окно 706 px, патч даёт 560 px со `ScrollingFrame`. |
+| GUI-5 | `deepseek/GUI-5` | #28 (base `main`) | `TeamPanel.client.luau`, `handoff/deepseek/GUI-5/REPORT.md` | Панель команды под AltitudeHUD; нужна иконка 🚶 в листе Opus. В Play не проверено. |
+| GUI-6 | `deepseek/GUI-6` | #29 (base `main`) | `PartsStatus.client.luau`, `handoff/deepseek/GUI-6/REPORT.md` | Плитки 34×34 деталей, износ/поломка, сдвиг при ICE; патч SledController в отчёте. В Play не проверено. |
+| GUI-7 | `deepseek/GUI-7` | #30 (base `main`) | `ResultsScreen.client.luau`, `handoff/deepseek/GUI-7/REPORT.md` | Новый экран итогов с опциональными best/flight/ready. В Play не проверено. |
+| GUI-8 | `deepseek/GUI-8` | #31 (base `main`) | `HeldItemCard.client.luau`, `handoff/deepseek/GUI-8/REPORT.md` | Карточка предмета в руках; патч PropClient в отчёте. В Play не проверено. |
+| GUI-9 | `deepseek/GUI-9` | #32 (base `main`) | `StartWindow.client.luau`, `handoff/deepseek/GUI-9/REPORT.md` | Окно START POINT с серверными Remote; пока гейт, чтобы не конфликтовать с StartPicker. В Play не проверено. |
+| Этап 2.3: вороны | `deepseek/ST2-crows` | #33 (base `main`) | `CrowService.server.luau`, `handoff/deepseek/ST2-crows/REPORT.md` | Сервис ворон-воришек; нужны Config.Enemies.Crows, RunState.CrowTake (патч в отчёте), иконка 🐦. В Play не проверено. |
 | Сводка | `deepseek/handoff-17-12` | #27 | `handoff/deepseek/STATUS.md` | Этот файл. |
 
 ## Что важно для Opus
@@ -21,6 +27,15 @@
 - **GUI-4:** нужно читать `Set_Volume`, `Set_Shake`, `Set_Fov`, `Set_Tips` в `SledAudio`, `SledController`, `Tutorial` — в main `7ca634c` этих чтений ещё нет. Прицел в `PropHud` сохраняется по `NoSkin = true` / `Name = Crosshair` / геометрии; лучше дать ему `Name = "Crosshair"`. В `Ui.button` hover помнит исходный цвет — локально обойдено.
 - **HUD дня/ночи:** `DayNightHud.client.luau` уже читает реальные `ClockBase`/`ClockAt`/`ClockRate` и `NightFrom = 18.4` / `NightTo = 5.6` из main; `Config.DayNight` и иконки `☀`/`🌙` есть. Перенести и проверить на 1280×720 и 1920×1080.
 - **Прокрутка деталей:** вставить патч из `handoff/deepseek/ST3-parts-scroll/REPORT.md` в `PartsShopHud.client.luau`.
+
+## Что нужно от Opus по новым веткам
+
+- **GUI-5:** иконка 🚶 в лист; до неё пеший режим показывает `FOOT`.
+- **GUI-6:** удалить старую `partsRow`/`showParts`/`partIcons` из `SledController` (точный патч в отчёте).
+- **GUI-7:** `Remotes.RunReady`, поля `ready`/`best`/`flight` в `RunResult` по желанию; старый результат скрывается через `Ui.openWindow`.
+- **GUI-8:** убрать старую строку предмета в руках из `PropClient` (патч в отчёте), оставить строку над предметом под прицелом.
+- **GUI-9:** `Remotes.GetStartOptions` / `Remotes.SetStartStage`, `OpensUI = "StartWindow"` на `StartPicker`, убрать циклическое переключение по `Triggered`.
+- **CrowService:** `Config.Enemies.Crows`, `RunState.CrowTake` + обработчик в `PropService`, иконка `🐦`.
 
 ## Проверка
 
