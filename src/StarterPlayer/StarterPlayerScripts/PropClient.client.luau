@@ -40,10 +40,8 @@ local kick = 0 -- 0..1, отдача
 local nextShot = 0
 local hitFlash = 0 -- точка прицела краснеет при попадании
 
-local highlight = Instance.new("Highlight")
-highlight.FillTransparency = 0.8; highlight.FillColor = Color3.fromRGB(255, 220, 120)
-highlight.OutlineColor = Color3.fromRGB(255, 196, 0); highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-highlight.Parent = camera
+-- обводка предмета под прицелом (Highlight в Play не рисуется)
+local outline = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Outline")).new(Color3.new(1, 1, 1), 0.03)
 
 local gui = Instance.new("ScreenGui"); gui.Name = "PropHud"; gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -55,7 +53,10 @@ hint.TextColor3 = Color3.fromRGB(255, 226, 140); hint.TextStrokeTransparency = 0
 -- точка прицела от первого лица
 local dot = Instance.new("Frame")
 dot.AnchorPoint = Vector2.new(0.5, 0.5); dot.Position = UDim2.fromScale(0.5, 0.5); dot.Size = UDim2.fromOffset(6, 6)
-dot.BackgroundColor3 = Color3.new(1, 1, 1); dot.BackgroundTransparency = 0.3; dot.Parent = gui
+dot.BackgroundColor3 = Color3.new(1, 1, 1); dot.BorderSizePixel = 0
+dot:SetAttribute("NoSkin", true) -- сплошная точка, без рамки общего стиля
+dot.Parent = gui
+local dotEdge = Instance.new("UIStroke"); dotEdge.Thickness = 1.5; dotEdge.Color = Color3.fromRGB(10, 22, 44); dotEdge.Transparency = 0.35; dotEdge.Parent = dot
 local dc = Instance.new("UICorner"); dc.CornerRadius = UDim.new(1, 0); dc.Parent = dot
 
 local function firstPerson(): boolean
@@ -247,7 +248,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	hitFlash = math.max(0, hitFlash - dt * 4)
 	kick = math.max(0, kick - dt * 5)
 	dot.BackgroundColor3 = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 70, 50), math.min(1, hitFlash * 2))
-	dot.Size = UDim2.fromOffset(6 + 8 * hitFlash, 6 + 8 * hitFlash)
+	local dotSize = (if hovered or player:GetAttribute("CanInteract") then 9 else 6) + 8 * hitFlash
+	dot.Size = UDim2.fromOffset(dotSize, dotSize)
 	holding = nil
 	local chop: Model?, mine: Model? = nil, nil
 	for _, m in CollectionService:GetTagged("Prop") do
@@ -257,7 +259,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
 	setSeeThrough(chop)
 	if not root or not char or char:GetAttribute("Ragdolled") then
-		highlight.Adornee = nil; hovered = nil; Ui.setText(hint, "")
+		outline:set(nil); hovered = nil; Ui.setText(hint, "")
 		return
 	end
 
@@ -304,12 +306,12 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		local useHint = if useText then ("  ·  %s %s"):format(keyName(grabAction), useText) else ""
 		local attachText = if inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "bring to sled to attach"
 		Ui.setText(hint, ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction)))
-		highlight.Adornee = chop or mine
+		outline:set(chop or mine)
 		return
 	end
 
 	hovered = findHover(root)
-	highlight.Adornee = hovered
+	outline:set(hovered)
 	if hovered then
 		local def = ITEMS[hovered:GetAttribute("ItemId") :: string]
 		Ui.setText(hint, ("%s take %s %s"):format(keyName(grabAction), def.Icon, def.Title))

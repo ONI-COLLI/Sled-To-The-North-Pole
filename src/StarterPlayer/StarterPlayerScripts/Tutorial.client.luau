@@ -211,7 +211,7 @@ local STEPS: {Step} = {
 		if not b or not r or (b.Position - r.Position).Magnitude > 40 then return nil end
 		if heldItem() then done.items = true return nil end
 		if not timedStep("items", 10) then return nil end
-		return ("Your gear rides on the sled. Aim and %s to take it, %s to attach, %s to throw. V = camera view"):format(keyUse(), keyAttach(), keyDrop()), nil
+		return ("Your gear rides on the sled. Aim and %s to take it, %s to attach, %s to throw"):format(keyUse(), keyAttach(), keyDrop()), nil
 	end },
 	-- открыт старт с базового лагеря
 	{ id = "startpick", newbieOnly = false, check = function()

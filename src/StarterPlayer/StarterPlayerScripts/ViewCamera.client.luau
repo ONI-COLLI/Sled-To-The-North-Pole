@@ -1,5 +1,5 @@
 --!strict
--- Камера: по умолчанию от первого лица, V переключает на третье.
+-- Камера: только от первого лица.
 -- При аварии (ragdoll) камера отъезжает и летит за телом, потом возвращается.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -8,10 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
-local ctx = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext")
-local toggleAction = ctx:WaitForChild("ToggleView") :: InputAction
-
-local firstPerson = true
+local firstPerson = true -- вида от третьего лица нет
 local crashCam = false
 local crashPos = Vector3.zero
 local crashDir = Vector3.new(0, 0, -1)
@@ -30,12 +27,6 @@ local function applyView()
 	end
 end
 applyView()
-
-toggleAction.Pressed:Connect(function()
-	if crashCam then return end
-	firstPerson = not firstPerson
-	applyView()
-end)
 
 ---------------------------------------------------------------- камера полёта
 local function torsoOf(char: Model): BasePart?

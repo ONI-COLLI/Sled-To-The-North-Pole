@@ -44,20 +44,11 @@ local function setupCrate(crate: Instance)
 		np.HoldDuration = 1; np.MaxActivationDistance = math.max(10, crate.Size.X / 2 + 7); np.RequiresLineOfSight = false
 		np.Parent = crate
 		prompt = np
-		-- заметная метка над ящиком
-		local bb = Instance.new("BillboardGui"); bb.Name = "CrateMarker"
-		bb.Size = UDim2.fromOffset(110, 44); bb.StudsOffset = Vector3.new(0, 4, 0)
-		bb.AlwaysOnTop = true; bb.MaxDistance = 150; bb.Parent = crate
-		local tl = Instance.new("TextLabel"); tl.Size = UDim2.fromScale(1, 1)
-		tl.BackgroundColor3 = Color3.fromRGB(255, 160, 0); tl.BackgroundTransparency = 0.1
-		tl.Font = Enum.Font.FredokaOne; tl.TextSize = 18; tl.TextColor3 = Color3.new(1, 1, 1)
-		tl.Parent = bb; require(game:GetService("ReplicatedStorage").Shared.Ui).setText(tl, "⚙ SCRAP\nhold E")
-		local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.3, 0); uc.Parent = tl
+		-- меток над ящиком нет: просто ящик
 		np.Triggered:Connect(function(player)
 			if crate:GetAttribute("Opened") then return end
 			crate:SetAttribute("Opened", true)
 			np.Enabled = false
-			bb.Enabled = false
 			setLook(crate :: BasePart, true)
 			-- у больших ящиков своя добыча (атрибуты ставит PlaceGen)
 			local scrap = rng:NextInteger((crate:GetAttribute("ScrapMin") :: number?) or L.CrateScrap[1], (crate:GetAttribute("ScrapMax") :: number?) or L.CrateScrap[2])
@@ -87,8 +78,6 @@ local function resetCrates()
 			setLook(crate, false)
 			local pr = crate:FindFirstChild("OpenPrompt") :: ProximityPrompt?
 			if pr then pr.Enabled = true end
-			local mk = crate:FindFirstChild("CrateMarker") :: BillboardGui?
-			if mk then mk.Enabled = true end
 		end
 	end
 end
