@@ -244,18 +244,17 @@ local function knockDown(p: Player, char: Model, from: Vector3)
 	Remotes.WolfAlert:FireAllClients("bite", root.Position)
 end
 
--- цели: сани и пешие игроки
-type Target = { pos: Vector3, player: Player?, char: Model? }
+local biteTold: {[Player]: number} = {}
+-- цели: только игроки. Сани волки не трогают: едущих в них кусают (тепло), пеших сбивают с ног
+type Target = { pos: Vector3, player: Player, char: Model, riding: boolean }
 local function targets(): {Target}
 	local list: {Target} = {}
-	local base = sledBase()
-	if base then table.insert(list, { pos = base.Position }) end
 	for _, p in Players:GetPlayers() do
 		local c = p.Character
 		local hum = c and c:FindFirstChildOfClass("Humanoid")
 		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if hum and r and hum.Health > 0 and not hum.SeatPart and not c:GetAttribute("Ragdolled") and not c:GetAttribute("Frozen") then
-			table.insert(list, { pos = r.Position, player = p, char = c })
+		if c and hum and r and hum.Health > 0 and not c:GetAttribute("Ragdolled") and not c:GetAttribute("Frozen") then
+			table.insert(list, { pos = r.Position, player = p, char = c, riding = hum.SeatPart ~= nil })
 		end
 	end
 	return list
@@ -352,8 +351,8 @@ RunService.Heartbeat:Connect(function(dt)
 		local goal: Target? = nil
 		local best = math.huge
 		for _, t in list do
-			-- пеший игрок — лёгкая добыча: волки выбирают его охотнее саней
-			local d = (t.pos - w.pos).Magnitude - (if t.player then 30 else 0)
+			-- пеший игрок — лёгкая добыча: волки выбирают его охотнее едущего
+			local d = (t.pos - w.pos).Magnitude - (if t.riding then 0 else 30)
 			if d < best then best = d; goal = t end
 		end
 		local look = w.root.CFrame.LookVector * Vector3.new(1, 0, 1)
@@ -361,7 +360,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if goal then
 			-- заходят с разных сторон, а не в одну точку
 			local ang = (w.slot / #pack) * math.pi * 2
-			local aim = goal.pos + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (if goal.player then 1.5 else 7)
+			local aim = goal.pos + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (if goal.riding then 7 else 1.5)
 			local flat = (aim - w.pos) * Vector3.new(1, 0, 1)
 			local step = math.min((packSpeed + (if w.alpha then A.SpeedAdd else 0)) * dt, flat.Magnitude)
 			move = if flat.Magnitude > 0.05 then flat.Unit * step else Vector3.zero
@@ -384,28 +383,33 @@ RunService.Heartbeat:Connect(function(dt)
 		if goal and not fleeing and not stunned then
 			local dist = ((goal.pos - np) * Vector3.new(1, 0, 1)).Magnitude
 			local dy = math.abs(goal.pos.Y - np.Y)
-			if goal.player and goal.char then
+			if not goal.riding then
 				if dist < W.KnockRange + 1.5 and dy < 8 then knockDown(goal.player, goal.char, np) end
-			elseif sled and base and dist < W.BiteRange and now >= w.nextBite and not sled:GetAttribute("Broken") then
+			elseif dist < W.BiteRange and now >= w.nextBite then
 				w.nextBite = now + W.BiteCooldown
-				if sled:GetAttribute("WolfProof") then
-					-- решётка с шипами: волк укололся и отскочил
+				if sled and sled:GetAttribute("WolfProof") then
+					-- решётка с шипами: волк укололся и отскочил, до едущих не достал
 					w.stunTo = now + W.HitStun * 2
 					SledLook.wear(sled, "Sides", Config.Care.GuardBite)
 					if not guardTold then
 						guardTold = true
-						Remotes.Notify:FireAllClients("🛡 The wolf guard holds! Wolves can't bite the sled", "good")
+						Remotes.Notify:FireAllClients("🛡 The wolf guard holds! Wolves can't reach the riders", "good")
 					end
 					continue
 				end
-				local hp = (sled:GetAttribute("HP") :: number?) or 0
-				sled:SetAttribute("HitAt", w.pos) -- трещина там, где кусал
-				sled:SetAttribute("HP", math.max(0, hp - (if w.alpha then A.Bite else W.BiteDamage)))
-				Remotes.WolfAlert:FireAllClients("bite", base.Position)
+				-- укус едущего: сани целы, игрок теряет тепло
+				local p = goal.player
+				local bite = (if w.alpha then A.Bite else W.BiteDamage) * W.RiderBiteWarmth
+				p:SetAttribute("Warmth", math.max(1, ((p:GetAttribute("Warmth") :: number?) or 100) - bite))
+				Remotes.WolfAlert:FireAllClients("bite", goal.pos)
+				if (biteTold[p] or 0) < now then
+					biteTold[p] = now + 8
+					Remotes.Notify:FireClient(p, "🐺 A wolf bit you! Shoot it or outrun the pack", "warn")
+				end
 			end
 		end
 	end
 end)
 
 RunState.RunReset.Event:Connect(clearPack)
-Players.PlayerRemoving:Connect(function(p) knockCd[p] = nil end)
+Players.PlayerRemoving:Connect(function(p) knockCd[p] = nil; biteTold[p] = nil end)

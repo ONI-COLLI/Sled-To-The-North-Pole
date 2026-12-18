@@ -137,8 +137,29 @@ local function startAvalanche()
 	local dist = (RunState.get("Distance") :: number?) or sec.startDist
 	waveDist = math.max(sec.startDist - 50, dist - A.StartBehind)
 	local diff = difficulty()
-	waveSpeed = A.Speed + D.AvalancheSpeedAdd * diff
-	local maxSpeed = A.MaxSpeed + D.AvalancheMaxAdd * diff
+	-- Волна «на резинке»: её скорость считается от темпа саней, а не от фиксированных чисел, потому что
+	-- сани ездят очень по-разному (толкание 25, олени 45, мотор до 75–100, под гору ещё быстрее).
+	--  pace — темп саней: недавняя лучшая скорость. Растёт к текущей скорости (PaceUp = 0,35 в секунду,
+	--         рывок ракет почти не поднимает), падает на PaceDecay = 1,5 studs/s за секунду (подъём, тяжёлый груз).
+	--         Не ниже Speed = 60 (+5 на макс. сложности) и не выше MaxSpeed = 105 (+3).
+	--  Цель волны = pace x множитель от отрыва:
+	--    отрыв 0 -> NearMul = 0,9;  отрыв NearGap = 90 -> 1,0;  отрыв FarGap = 220 и дальше -> FarMul = 1,3.
+	--  Итог: старт в StartBehind = 150 (было 260); оторваться дальше ~220 нельзя — волна идёт на 30% быстрее саней;
+	--  при езде на полном темпе отрыв держится около 90, на 95% темпа — около 45, ниже ~91% волна догоняет
+	--  (удар на отрыве 10). Авария или остановка — почти верная гибель. Ближе 60 studs волна не быстрее 0,97 темпа,
+	--  то есть никогда не обгоняет сани, идущие на своей лучшей скорости (честно). Чистый заезд доживает до Duration = 40 с.
+	--  Accel = 14 studs/s^2 — как быстро волна разгоняется к цели (тормозит вдвое быстрее, чтобы не влетать в сани по инерции).
+	local baseSpeed = A.Speed + D.AvalancheSpeedAdd * diff
+	local maxSpeed = math.max(baseSpeed, A.MaxSpeed + D.AvalancheMaxAdd * diff)
+	local function sledSpeed(): number
+		local sled = RunState.sled()
+		local base = sled and sled.PrimaryPart
+		if not base then return 0 end
+		return (base.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+	end
+	local pace = math.clamp(sledSpeed(), baseSpeed, maxSpeed)
+	local target = pace
+	waveSpeed = pace
 	waveHit = false
 	wave = buildWave()
 	local acc = 0
@@ -146,7 +167,8 @@ local function startAvalanche()
 		local w = wave
 		local s = RunState.section
 		if not w or not s or RunState.get("State") ~= "Riding" then return end
-		waveSpeed = math.min(maxSpeed, waveSpeed + A.Accel * dt)
+		local rate = (if target > waveSpeed then A.Accel else A.Accel * 2) * dt
+		waveSpeed += math.clamp(target - waveSpeed, -rate, rate)
 		waveDist += waveSpeed * dt
 		local pos, dir = spineAt(s.spine, waveDist)
 		local flat = Vector3.new(dir.X, 0, dir.Z)
@@ -157,11 +179,23 @@ local function startAvalanche()
 		if crest then crest.CFrame = cf * CFrame.new(0, A.Height / 2, -12) end
 		acc += dt
 		if acc < 0.15 then return end
+		local step = acc
 		acc = 0
 		local sled = RunState.sled()
 		local base = sled and sled.PrimaryPart
 		local sledDist = (RunState.get("Distance") :: number?) or 0
 		local gap = sledDist - waveDist
+		-- темп саней и новая цель скорости волны
+		local v = sledSpeed()
+		if v > pace then
+			pace = math.min(maxSpeed, pace + (v - pace) * math.min(1, A.PaceUp * step))
+		else
+			pace = math.max(baseSpeed, v, pace - A.PaceDecay * step)
+		end
+		local mul = if gap <= A.NearGap
+			then A.NearMul + (1 - A.NearMul) * math.clamp(gap / A.NearGap, 0, 1)
+			else 1 + (A.FarMul - 1) * math.clamp((gap - A.NearGap) / (A.FarGap - A.NearGap), 0, 1)
+		target = pace * mul
 		RunState.set("AvalancheGap", math.floor(gap))
 		if gap <= 10 and not waveHit and base then
 			waveHit = true

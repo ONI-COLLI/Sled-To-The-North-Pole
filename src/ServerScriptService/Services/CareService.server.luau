@@ -1,7 +1,7 @@
 --!strict
--- Уход за санями: топливо мотора, износ деталей и починка за металлолом.
+-- Уход за санями: топливо мотора и износ деталей от работы. Починки нет: детали меняют.
 -- Тягу считает клиент водителя (SledController); здесь расход и атрибут EngineOn для всех.
--- Износ хранит и меняет SledLook (Wear_<слот>, Broke_<слот>), тут причины, сообщения и подсказки.
+-- Прочность хранит и меняет SledLook (Wear_<слот>), тут причины износа и предупреждения.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -84,61 +84,19 @@ local function tickEngine(sled: Model, dt: number)
 	elseif left < 20 and (fuel :: number) >= 20 then notifyAll("⛽ Low fuel: 20%", "warn") end
 end
 
----------------------------------------------------------------- починка
-local function fix(p: Player, sled: Model, slot: string)
-	local id = sled:GetAttribute("Slot_" .. slot) :: string?
-	if not id or wearOf(sled, slot) >= C.FixBelow then return end
-	if driverOf(sled) == p then
-		Remotes.Notify:FireClient(p, "You are driving! Let a passenger fix it, or stop and get out", "warn")
-		return
-	end
-	local cost = if p:GetAttribute("Class") == "Mechanic" then math.ceil(C.FixCost / 2) else C.FixCost
-	if not RunState.spendScrap(cost) then
-		Remotes.Notify:FireClient(p, ("Need %d ⚙ scrap or a 🔧 repair kit"):format(cost), "warn")
-		return
-	end
-	SledLook.fix(sled, slot)
-	notifyAll(("%s fixed %s"):format(p.DisplayName, PARTS[id].Title), "good")
-end
-
--- подсказка висит на самой детали и исчезает вместе с ней
-local function promptFor(sled: Model, slot: string, m: Model, def: any): ProximityPrompt?
-	local old = m:FindFirstChild("FixPrompt", true)
-	if old then return old :: ProximityPrompt end
-	local holder = m:FindFirstChildWhichIsA("BasePart")
-	if not holder then return nil end
-	local a = Instance.new("Attachment"); a.Name = "FixPoint"; a.Parent = holder
-	a.WorldPosition = m:GetBoundingBox().Position
-	local pr = Instance.new("ProximityPrompt")
-	pr.Name = "FixPrompt"; pr.KeyboardKeyCode = Enum.KeyCode.H; pr.GamepadKeyCode = Enum.KeyCode.ButtonL3
-	pr.HoldDuration = C.FixTime; pr.MaxActivationDistance = C.FixRange; pr.RequiresLineOfSight = false
-	pr.Enabled = false; pr.ObjectText = def.Title; pr.Parent = a
-	pr.Triggered:Connect(function(p: Player) fix(p, sled, slot) end)
-	local s = Instance.new("Smoke"); s.Name = "BrokeSmoke"; s.Color = Color3.fromRGB(60, 60, 64); s.Size = 1; s.RiseVelocity = 4; s.Opacity = 0.35
-	s.Enabled = false; s.Parent = a
-	return pr
-end
-
+---------------------------------------------------------------- предупреждения
+-- Починки нет: побитую деталь меняют на найденную. Здесь только предупреждение, что деталь скоро отлетит
 local warned: {[string]: boolean} = {}
 local function tickParts(sled: Model)
 	for slot, id in SledLook.installed(sled) do
 		local def = PARTS[id]
-		local m = sled:FindFirstChild("Part_" .. slot)
-		if not def or not def.Icon or not m or not m:IsA("Model") then continue end
-		local pr = promptFor(sled, slot, m, def)
-		if not pr then continue end
-		local w = wearOf(sled, slot)
-		local broke = sled:GetAttribute("Broke_" .. slot) == true
-		pr.Enabled = w < C.FixBelow and not sled:GetAttribute("Broken")
-		pr.ActionText = ("%s (%d ⚙)"):format(if broke then "Repair" else "Fix", C.FixCost)
-		;((pr.Parent :: Instance):FindFirstChild("BrokeSmoke") :: Smoke).Enabled = broke
-		local level = if broke then "broke" elseif w < C.Warn then "worn" else nil
-		local key = slot .. (level or "")
-		if not level then
-			warned[slot .. "worn"] = nil; warned[slot .. "broke"] = nil
-		elseif not warned[key] then
-			warned[key] = true
-			notifyAll(if broke then ("💥 %s broke! Fix it: %d ⚙ scrap or a 🔧 repair kit"):format(def.Title, C.FixCost) else ("⚠ %s is almost broken"):format(def.Title), "warn")
+		if not def or not def.Icon then continue end
+		local low = wearOf(sled, slot) < C.Warn
+		if not low then
+			warned[slot] = nil
+		elseif not warned[slot] then
+			warned[slot] = true
+			notifyAll(("⚠ %s is badly bent: one more hit and it falls off"):format(def.Title), "warn")
 		end
 	end
 end
@@ -164,33 +122,61 @@ local function tickRunners(sled: Model)
 	if hard then SledLook.wear(sled, "Runners", d / 100 * (if id == "RunnersSteel" then C.RunnersSteelIce else C.RunnersIce)) end
 end
 
----------------------------------------------------------------- износ
--- удар достаётся детали с той стороны, куда врезались (как в The Long Drive), а не случайной
-RunState.SledCrashed.Event:Connect(function(impact: number, preVel: Vector3?)
-	local sled = RunState.sled()
-	local base = sled and sled.PrimaryPart
-	if not sled or not base then return end
-	local hitAt = if preVel and preVel.Magnitude > 1 then base.Position + preVel.Unit * 10 else nil
-	local best: string?, bestD = nil, math.huge
-	local slots = {}
-	for slot, id in SledLook.installed(sled) do
-		local m = sled:FindFirstChild("Part_" .. slot)
-		if PARTS[id] and PARTS[id].Icon and not sled:GetAttribute("Broke_" .. slot) and m and m:IsA("Model") then
-			table.insert(slots, slot)
-			if hitAt then
-				local d = (m:GetBoundingBox().Position - hitAt).Magnitude
-				if d < bestD then best, bestD = slot, d end
-			end
-		end
-	end
-	if #slots == 0 then return end
-	-- далеко от точки удара деталей нет — износ не задет (удар принял корпус)
-	if hitAt and best and bestD > 9 then return end
-	SledLook.wear(sled, best or slots[math.random(1, #slots)], impact * C.CrashMul)
-end)
 RunState.RunReset.Event:Connect(function() table.clear(warned) end)
 
 -- Shift у водителя занят мотором: на время поездки выключаем ему захват мыши (свойство меняет только сервер)
+---------------------------------------------------------------- наледь на полозьях
+-- В буран на полозья липнут снег и лёд (атрибут Ice, 0–100): сани едут всё медленнее, на 100 встают.
+-- Сбивают лопатой (PropService). После бурана лёд сходит сам, но медленно; печка помогает.
+local I = Config.Events.Ice
+local iceTold = 0
+local function iceLook(sled: Model, ice: number)
+	local base = sled.PrimaryPart :: BasePart
+	local step = math.floor(ice / 10 + 0.5)
+	local old = sled:FindFirstChild("IceLook")
+	if old and old:GetAttribute("Step") == step then return end
+	if old then old:Destroy() end
+	if step <= 0 then return end
+	local f = Instance.new("Folder"); f.Name = "IceLook"; f:SetAttribute("Step", step)
+	local k = step / 10
+	local rng = Random.new(7)
+	for _, x in {-2.6, 2.6} do
+		for i = 0, 5 do
+			local d = Instance.new("Part")
+			d.Size = Vector3.new(1 + 0.9 * k, 0.35 + 1.1 * k * rng:NextNumber(0.6, 1), 3.4 + rng:NextNumber(0, 1))
+			d.CFrame = base.CFrame * CFrame.new(x, -1.35 + d.Size.Y * 0.3, -8.5 + i * 3.6) * CFrame.Angles(0, rng:NextNumber(-0.25, 0.25), rng:NextNumber(-0.15, 0.15))
+			d.Material = if i % 2 == 0 then Enum.Material.Ice else Enum.Material.Snow
+			d.Color = if i % 2 == 0 then Color3.fromRGB(190, 225, 245) else Color3.fromRGB(240, 246, 252)
+			d.Massless = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.CastShadow = false
+			d.Parent = f
+			local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = d; w.Parent = d
+		end
+	end
+	f.Parent = sled
+end
+local function tickIce(sled: Model, dt: number)
+	if not I.Enabled then return end
+	local ice = (sled:GetAttribute("Ice") :: number?) or 0
+	local was = ice
+	local riding = RunState.get("State") == "Riding"
+	if riding and RunState.get("Event") == "Blizzard" then
+		ice += I.Rate * dt
+	elseif ice > 0 then
+		ice -= (if sled:GetAttribute("StoveBurning") then I.StoveMelt else I.Melt) * dt
+	end
+	if not riding and RunState.get("State") ~= "Camp" then ice = 0 end
+	ice = math.clamp(ice, 0, 100)
+	if ice ~= was then sled:SetAttribute("Ice", ice) end
+	iceLook(sled, ice)
+	local now = os.clock()
+	if ice >= 100 and was < 100 then
+		notifyAll("🧊 The runners are frozen solid! Get off and knock the ice off with a shovel", "warn")
+	elseif ice >= 50 and was < 50 and now - iceTold > 20 then
+		iceTold = now
+		notifyAll("❄ Ice is building up on the runners: the sled is slowing down. Use a shovel", "warn")
+	end
+end
+
 local MOUSE_LOCK = game:GetService("StarterPlayer").EnableMouseLockOption
 local lastDriver: Player? = nil
 
@@ -216,4 +202,5 @@ while true do
 	tickRunners(sled)
 	if ((RunState.get("ColdMul") :: number?) or 1) > 1 and sled:GetAttribute("BlizzardColdMul") then SledLook.wear(sled, "Top", C.CanopyBlizzard * dt) end
 	tickParts(sled)
+	tickIce(sled, dt)
 end

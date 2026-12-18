@@ -49,8 +49,8 @@ Remotes.RequestUpgrade.OnServerInvoke = function(p: Player, id: any)
 	RunState.upgrades[id] = level
 	RunState.set("Up_" .. id, level)
 	if id == "Armor" then
-		sled:SetAttribute("MaxHP", (sled:GetAttribute("MaxHP") :: number) + up.Add[level])
-		sled:SetAttribute("HP", (sled:GetAttribute("HP") :: number) + up.Add[level])
+		-- броня: детали получают меньше урона (SledLook.damage)
+		sled:SetAttribute("PartArmor", ((sled:GetAttribute("PartArmor") :: number?) or 1) * up.Mul[level])
 	elseif id == "Runners" then
 		-- первый уровень — стальные полозья: модель на санях и +10% скорости из Config.Parts
 		if level == 1 then SledLook.install(sled, "RunnersSteel")

@@ -1,8 +1,9 @@
 --!strict
 -- Внешний вид саней и запчасти. Физика остаётся на деталях SledTemplate (они скрыты),
 -- модели из ServerStorage.Models.Sled привариваются к Base без массы и столкновений.
--- Состояния в модуле нет: всё хранится в атрибутах саней: Skin, Broken, Slot_<слот>,
--- Wear_<слот> (100 новая, 0 сломана), Broke_<слот>, Fuel.
+-- Состояния в модуле нет: всё хранится в атрибутах саней: Skin, Slot_<слот>,
+-- Wear_<слот> (прочность детали: 100 новая, 0 отлетает), Q_<слот> (качество: 1 новая, меньше после поломки),
+-- KitHP_<деталь набора>, KitQ_<деталь набора>, Fuel. У самих саней HP нет.
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +15,12 @@ local store = ServerStorage:WaitForChild("Models"):WaitForChild("Sled")
 local SKINS: {[string]: any} = {}
 for _, s in Config.Skins do SKINS[s.Id] = s end
 local PARTS = Config.Parts :: {[string]: any}
+local D = Config.Damage
+local KIT = Config.Kit.Items :: {[string]: any}
+
+-- деталь сорвало с саней: (sled, "Slot" | "Kit", имя слота или детали набора, broken).
+-- Снимает её и кладёт рядом PartsService
+SledLook.Knocked = Instance.new("BindableEvent")
 
 local LOOK = "Look"
 local function slotName(slot: string): string return "Part_" .. slot end
@@ -30,6 +37,7 @@ local function mount(sled: Model, source: Model, name: string): Model?
 			local w = Instance.new("WeldConstraint")
 			w.Part0 = base; w.Part1 = d; w.Parent = d
 			d.Anchored = false
+			d:SetAttribute("C0", base.CFrame:ToObjectSpace(d.CFrame)) -- ровное место детали: от него считается изгиб
 		end
 	end
 	m.Parent = sled
@@ -148,10 +156,10 @@ local function syncDecor(sled: Model)
 end
 local syncRunners = syncDecor
 
--- пересобрать вид саней по атрибутам Skin и Broken
+-- пересобрать вид саней по атрибуту Skin
 function SledLook.refresh(sled: Model)
 	local skin = skinOf(sled)
-	local name = if sled:GetAttribute("Broken") then "SleighBroken" else "Sleigh" .. skin.Id
+	local name = "Sleigh" .. skin.Id
 	local source = (store:FindFirstChild(name) or store:FindFirstChild("Sleigh" .. Config.DefaultSkin)) :: Model?
 	if not source then return end
 	local paint = paintOf(sled)
@@ -184,6 +192,7 @@ function SledLook.refresh(sled: Model)
 	for _, c in sled:GetChildren() do
 		if c:IsA("Model") and string.sub(c.Name, 1, 5) == "Part_" then tint(c, skin) end
 	end
+	SledLook.bendAll(sled) -- новый вид собран ровным: вернуть изгиб
 end
 
 -- украшения игрока: {[слот] = id}; пустой слот снимает украшение
@@ -198,17 +207,15 @@ function SledLook.setSkin(sled: Model, id: string)
 	SledLook.refresh(sled)
 end
 
-local function applyEffects(sled: Model, def: any, sign: number)
+-- q — качество детали: у сломанной и поставленной обратно прибавки слабее
+local function applyEffects(sled: Model, def: any, sign: number, q: number)
 	for attr, k in (def.Mul or {}) :: {[string]: number} do
 		local v = (sled:GetAttribute(attr) :: number?) or 1
-		sled:SetAttribute(attr, if sign > 0 then v * k else v / k)
+		local kq = 1 + (k - 1) * (if k > 1 then q else 1) -- штраф детали (k < 1) от качества не уменьшается
+		sled:SetAttribute(attr, if sign > 0 then v * kq else v / kq)
 	end
 	for attr, k in (def.Add or {}) :: {[string]: number} do
-		sled:SetAttribute(attr, ((sled:GetAttribute(attr) :: number?) or 0) + k * sign)
-		if attr == "MaxHP" then
-			local hp = ((sled:GetAttribute("HP") :: number?) or 0) + k * sign
-			sled:SetAttribute("HP", math.max(1, hp))
-		end
+		sled:SetAttribute(attr, ((sled:GetAttribute(attr) :: number?) or 0) + k * q * sign)
 	end
 	for attr, v in (def.Set or {}) :: {[string]: any} do
 		sled:SetAttribute(attr, if sign > 0 then v else nil)
@@ -270,8 +277,8 @@ function SledLook.setEngine(sled: Model, on: boolean)
 	if s then s.Enabled = on end
 end
 
----------------------------------------------------------------- износ
-export type State = { Wear: number?, Fuel: number? }
+---------------------------------------------------------------- прочность деталей
+export type State = { Wear: number?, Fuel: number?, Q: number? }
 
 local function setLights(sled: Model, slot: string, on: boolean)
 	local m = sled:FindFirstChild(slotName(slot))
@@ -279,22 +286,133 @@ local function setLights(sled: Model, slot: string, on: boolean)
 	for _, d in m:GetDescendants() do if d:IsA("SpotLight") then d.Enabled = on end end
 end
 
+local function qOf(sled: Model, slot: string): number
+	return (sled:GetAttribute("Q_" .. slot) :: number?) or 1
+end
+
+-- сцепку не срывает как деталь: на нуле она остаётся без эффекта, прицеп отцепляет TrailerService
 local function breakSlot(sled: Model, slot: string, def: any)
-	applyEffects(sled, def, -1)
+	applyEffects(sled, def, -1, qOf(sled, slot))
 	sled:SetAttribute("Broke_" .. slot, true)
 	setLights(sled, slot, false)
 end
 
--- изнашиваются только найденные детали (с Icon). На нуле деталь остаётся на месте, но без эффекта
+-- изгиб: чем сильнее побита деталь, тем дальше её части от ровного места (C0). Случайность постоянная
+local function bend(m: Instance, base: BasePart, k: number, role: string?)
+	local a = math.rad(D.BendAngle) * k
+	local s = D.BendShift * k
+	for i, d in m:GetDescendants() do
+		if not d:IsA("BasePart") then continue end
+		if role and string.match(d.Name, "^%u%l+(%u%l+)$") ~= role then continue end
+		local c0 = d:GetAttribute("C0") :: CFrame?
+		local w = d:FindFirstChildOfClass("WeldConstraint")
+		if not c0 or not w then continue end
+		local rng = Random.new(#d.Name * 7919 + i * 31)
+		local cf = c0 * CFrame.new(rng:NextNumber(-1, 1) * s, rng:NextNumber(-0.3, 1) * s * 0.5, rng:NextNumber(-1, 1) * s)
+			* CFrame.Angles(rng:NextNumber(-1, 1) * a, rng:NextNumber(-1, 1) * a, rng:NextNumber(-1, 1) * a)
+		w.Enabled = false
+		d.CFrame = base.CFrame * cf
+		w.Enabled = true
+	end
+end
+
+local function bendOf(hp: number, q: number): number
+	return math.clamp((1 - hp / 100) * 0.7 + (1 - q) * 0.6, 0, 1)
+end
+
+-- что стоит на санях: слот -> id
+function SledLook.installed(sled: Model): {[string]: string}
+	local res = {}
+	for attr, v in sled:GetAttributes() do
+		local slot = string.match(attr, "^Slot_(%a+)$")
+		if slot and type(v) == "string" then res[slot] = v end
+	end
+	return res
+end
+
+-- привести вид всех деталей к их прочности
+function SledLook.bendAll(sled: Model)
+	local base = sled.PrimaryPart
+	if not base then return end
+	for slot in SledLook.installed(sled) do
+		local m = sled:FindFirstChild(slotName(slot))
+		if m then bend(m, base, bendOf((sled:GetAttribute("Wear_" .. slot) :: number?) or 100, qOf(sled, slot))) end
+	end
+	-- полозья и сиденья скина: один меш на группу, гнётся по средней прочности её деталей
+	local look = sled:FindFirstChild(LOOK)
+	if not look then return end
+	for group, gr in Config.Kit.Groups :: {[string]: any} do
+		local sum, n = 0, 0
+		for kind, it in KIT do
+			if it.Group == group and sled:GetAttribute("KitIn_" .. kind) then
+				sum += bendOf((sled:GetAttribute("KitHP_" .. kind) :: number?) or 100, (sled:GetAttribute("KitQ_" .. kind) :: number?) or 1)
+				n += 1
+			end
+		end
+		bend(look, base, if n > 0 then sum / n else 0, gr.Role)
+	end
+end
+
+local function knock(sled: Model, kind: string, name: string, broken: boolean)
+	if sled:GetAttribute("Knock_" .. name) then return end
+	sled:SetAttribute("Knock_" .. name, true) -- до снятия деталь больше не трогаем
+	SledLook.Knocked:Fire(sled, kind, name, broken)
+end
+
+-- износ от работы (лёд под полозьями, мотор, буран): только найденные детали (с Icon). На нуле деталь отлетает
 function SledLook.wear(sled: Model, slot: string, amount: number)
 	local id = sled:GetAttribute("Slot_" .. slot) :: string?
 	local def = id and PARTS[id]
-	if not def or not def.Icon or sled:GetAttribute("Broke_" .. slot) then return end
-	local w = math.max(0, ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) - amount)
+	if not def or not def.Icon or sled:GetAttribute("Broke_" .. slot) or sled:GetAttribute("Knock_" .. slot) then return end
+	local w = math.max(0, ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) - amount / qOf(sled, slot))
 	sled:SetAttribute("Wear_" .. slot, w)
-	if w <= 0 then breakSlot(sled, slot, def) end
+	if w > 0 then return end
+	if slot == "Hitch" then breakSlot(sled, slot, def) else knock(sled, "Slot", slot, true) end
 end
 
+-- удар по саням: достаётся ближней к точке удара детали (без точки — случайной).
+-- Деталь гнётся; сильный удар может её сорвать, на нуле срывает всегда
+function SledLook.damage(sled: Model, amount: number, at: Vector3?)
+	local base = sled.PrimaryPart
+	if not base or amount <= 0 then return end
+	amount *= (sled:GetAttribute("PartArmor") :: number?) or 1
+	local list: {{kind: string, name: string, pos: Vector3, attr: string, q: number}} = {}
+	for slot, id in SledLook.installed(sled) do
+		local def = PARTS[id]
+		local m = sled:FindFirstChild(slotName(slot))
+		if def and def.Icon and slot ~= "Hitch" and m and m:IsA("Model") and not sled:GetAttribute("Knock_" .. slot) then
+			table.insert(list, { kind = "Slot", name = slot, pos = m:GetBoundingBox().Position, attr = "Wear_" .. slot, q = qOf(sled, slot) })
+		end
+	end
+	for kind, it in KIT do
+		if sled:GetAttribute("KitIn_" .. kind) and not sled:GetAttribute("Knock_" .. kind) then
+			local pos = base.CFrame * Vector3.new(it.X or 0, if it.X then 0 else 1, it.Z or 0)
+			table.insert(list, { kind = "Kit", name = kind, pos = pos, attr = "KitHP_" .. kind, q = (sled:GetAttribute("KitQ_" .. kind) :: number?) or 1 })
+		end
+	end
+	if #list == 0 then return end
+	local pick = list[math.random(1, #list)]
+	if at then
+		-- ближняя к удару, с разбросом: иначе лобовой удар всегда бил бы одну и ту же деталь
+		local best = math.huge
+		for _, c in list do
+			local d = (c.pos - at).Magnitude + math.random() * 8
+			if d < best then pick, best = c, d end
+		end
+	end
+	local hit = amount / pick.q -- сломанная и поставленная обратно деталь слабее
+	local hp = math.max(0, ((sled:GetAttribute(pick.attr) :: number?) or 100) - hit)
+	sled:SetAttribute(pick.attr, hp)
+	if hp <= 0 then
+		knock(sled, pick.kind, pick.name, true)
+	elseif hit >= D.KnockAt and math.random() < D.KnockChance then
+		knock(sled, pick.kind, pick.name, false)
+	else
+		SledLook.bendAll(sled)
+	end
+end
+
+-- вернуть прочность детали (покупка мгновенного ремонта)
 function SledLook.fix(sled: Model, slot: string)
 	local id = sled:GetAttribute("Slot_" .. slot) :: string?
 	local def = id and PARTS[id]
@@ -302,16 +420,18 @@ function SledLook.fix(sled: Model, slot: string)
 	sled:SetAttribute("Wear_" .. slot, 100)
 	if sled:GetAttribute("Broke_" .. slot) then
 		sled:SetAttribute("Broke_" .. slot, nil)
-		applyEffects(sled, def, 1)
+		applyEffects(sled, def, 1, qOf(sled, slot))
 		setLights(sled, slot, true)
 	end
+	SledLook.bendAll(sled)
 end
 
 -- снять запчасть из слота; возвращает её id и состояние (износ, топливо в баке)
 function SledLook.remove(sled: Model, slot: string): (string?, State?)
 	local id = sled:GetAttribute("Slot_" .. slot) :: string?
 	if not id then return nil, nil end
-	local state: State = { Wear = sled:GetAttribute("Wear_" .. slot) :: number? }
+	local q = qOf(sled, slot)
+	local state: State = { Wear = sled:GetAttribute("Wear_" .. slot) :: number?, Q = q }
 	local broke = sled:GetAttribute("Broke_" .. slot) == true
 	if slot == "Engine" then
 		state.Fuel = sled:GetAttribute("Fuel") :: number?
@@ -319,11 +439,13 @@ function SledLook.remove(sled: Model, slot: string): (string?, State?)
 	end
 	sled:SetAttribute("Wear_" .. slot, nil)
 	sled:SetAttribute("Broke_" .. slot, nil)
+	sled:SetAttribute("Q_" .. slot, nil)
+	sled:SetAttribute("Knock_" .. slot, nil)
 	local m = sled:FindFirstChild(slotName(slot))
 	if m then m:Destroy() end
 	sled:SetAttribute("Slot_" .. slot, nil)
 	local def = PARTS[id]
-	if def and not broke then applyEffects(sled, def, -1) end
+	if def and not broke then applyEffects(sled, def, -1, q) end
 	if slot == "Runners" then syncRunners(sled) end
 	return id, state
 end
@@ -335,6 +457,8 @@ function SledLook.install(sled: Model, id: string, state: State?): (boolean, str
 	local source = store:FindFirstChild(def.Model)
 	if not source or not source:IsA("Model") then return false, "No model for " .. id end
 	local wear = (state and state.Wear) or 100
+	local q = math.clamp((state and state.Q) or 1, D.MinQ, 1)
+	if wear <= 0 then wear = D.BrokenWear end
 	-- такая же деталь годится, только если она целее стоящей
 	if sled:GetAttribute("Slot_" .. def.Slot) == id and wear <= ((sled:GetAttribute("Wear_" .. def.Slot) :: number?) or 100) then return false, "Already installed" end
 	SledLook.remove(sled, def.Slot)
@@ -344,22 +468,13 @@ function SledLook.install(sled: Model, id: string, state: State?): (boolean, str
 	local base = sled.PrimaryPart :: BasePart
 	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) elseif id == "Propeller" then addEngine(m, base) end
 	sled:SetAttribute("Slot_" .. def.Slot, id)
-	applyEffects(sled, def, 1)
+	sled:SetAttribute("Q_" .. def.Slot, if q < 1 then q else nil)
+	applyEffects(sled, def, 1, q)
 	if def.Icon then sled:SetAttribute("Wear_" .. def.Slot, wear) end
 	if id == "Propeller" then sled:SetAttribute("Fuel", (state and state.Fuel) or Config.Engine.StartFuel) end
-	if wear <= 0 then breakSlot(sled, def.Slot, def) end
 	if def.Slot == "Runners" then syncRunners(sled) end
+	SledLook.bendAll(sled)
 	return true, def.Title
-end
-
--- что стоит на санях: слот -> id
-function SledLook.installed(sled: Model): {[string]: string}
-	local res = {}
-	for attr, v in sled:GetAttributes() do
-		local slot = string.match(attr, "^Slot_(%a+)$")
-		if slot and type(v) == "string" then res[slot] = v end
-	end
-	return res
 end
 
 return SledLook

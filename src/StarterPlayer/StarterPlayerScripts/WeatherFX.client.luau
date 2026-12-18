@@ -38,9 +38,15 @@ local LOOKS: {[string]: any} = {
 	},
 	Aurora = {
 		night = true, -- сияние бывает только ночью: его цвета ночью не притемняются
-		lighting = { Brightness = 1.2, Ambient = Color3.fromRGB(110, 120, 170), OutdoorAmbient = Color3.fromRGB(120, 140, 190) },
+		lighting = { Brightness = 1.2, Ambient = Color3.fromRGB(100, 135, 160), OutdoorAmbient = Color3.fromRGB(110, 158, 180) }, -- мягкий зелёный отсвет на снегу
 		atmo = { Density = 0.28, Haze = 0.6, Color = Color3.fromRGB(110, 100, 190), Decay = Color3.fromRGB(70, 200, 160), Glare = 0.4 },
 		cc = { Saturation = 0.15, TintColor = Color3.fromRGB(225, 235, 255) },
+	},
+	-- гул перед лавиной: в воздухе уже висит снежная пыль (сама лавина — в refresh, густота от отрыва)
+	AvalancheWarn = {
+		lighting = { Brightness = 1.6, OutdoorAmbient = Color3.fromRGB(195, 205, 220) },
+		atmo = { Density = 0.45, Haze = 1.8, Color = Color3.fromRGB(230, 236, 244), Decay = Color3.fromRGB(205, 214, 228), Glare = 0 },
+		cc = { Saturation = -0.12, TintColor = Color3.fromRGB(232, 240, 255) },
 	},
 }
 
@@ -182,16 +188,56 @@ snow.Parent = snowPart
 snowPart.Parent = workspace.CurrentCamera
 
 ---------------------------------------------------------------- сияние
-local auroraParts: {BasePart} = {}
-local AURORA_COLORS = { Color3.fromRGB(80, 255, 170), Color3.fromRGB(60, 220, 255), Color3.fromRGB(170, 110, 255), Color3.fromRGB(100, 255, 140), Color3.fromRGB(220, 120, 255) }
-for i, col in AURORA_COLORS do
-	local p = Instance.new("Part")
-	p.Name = "AuroraBand"; p.Size = Vector3.new(300, 10, 0.5); p.Material = Enum.Material.Neon; p.Color = col
-	p.Transparency = 1; p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
-	p.Parent = workspace.CurrentCamera
-	auroraParts[i] = p
+-- Три занавеса вокруг камеры, каждый — лента из AUR_SEGS вертикальных лучей (Beam снизу вверх).
+-- Цвет и прозрачность идут вдоль луча: у нижней кромки яркий зелёный, выше голубой, верх тает в фиолетовый.
+-- Лента изгибается по синусам (фаза бежит со временем), яркость лучей мерцает волной.
+-- Небо едет за камерой, но стороны света не меняются: занавесы не крутятся вместе со взглядом.
+-- Всего 1 Part + 39 Beam + 78 Attachment, создаются один раз.
+local AUR_SEGS = 13
+local AUR_DEFS = { -- bearing и span в градусах, radius/base/height в studs (base — высота нижней кромки над камерой)
+	{ bearing = 0, span = 130, radius = 230, base = 55, height = 120, phase = 0 },
+	{ bearing = 130, span = 110, radius = 195, base = 70, height = 95, phase = 2.1 },
+	{ bearing = 245, span = 110, radius = 250, base = 62, height = 135, phase = 4.4 },
+}
+type AuroraSeg = { beam: Beam, a0: Attachment, a1: Attachment, u: number, edge: number }
+local AUR_GREEN, AUR_CYAN, AUR_VIOLET = Color3.fromRGB(70, 255, 150), Color3.fromRGB(60, 225, 255), Color3.fromRGB(175, 105, 255)
+local auroraHost = Instance.new("Part")
+auroraHost.Name = "AuroraSky"; auroraHost.Size = Vector3.new(1, 1, 1); auroraHost.Transparency = 1
+auroraHost.Anchored = true; auroraHost.CanCollide = false; auroraHost.CanQuery = false; auroraHost.CanTouch = false; auroraHost.CastShadow = false
+local auroraSegs: {{AuroraSeg}} = {}
+for k, def in AUR_DEFS do
+	local list: {AuroraSeg} = {}
+	for i = 1, AUR_SEGS do
+		local u = (i - 0.5) / AUR_SEGS
+		local a0 = Instance.new("Attachment"); a0.Parent = auroraHost
+		local a1 = Instance.new("Attachment"); a1.Parent = auroraHost
+		local beam = Instance.new("Beam")
+		beam.Name = "AuroraRay"; beam.Attachment0 = a0; beam.Attachment1 = a1
+		beam.FaceCamera = false; beam.Segments = 1; beam.CurveSize0 = 0; beam.CurveSize1 = 0
+		beam.LightEmission = 1; beam.LightInfluence = 0; beam.Brightness = 0; beam.Enabled = false
+		-- цвет плывёт вдоль ленты: где-то зеленее, где-то голубее и фиолетовее
+		local s = 0.5 + 0.5 * math.sin(u * 6 + k * 1.7)
+		beam.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, AUR_GREEN:Lerp(AUR_CYAN, s * 0.35)),
+			ColorSequenceKeypoint.new(0.4, AUR_GREEN:Lerp(AUR_CYAN, 0.35 + 0.65 * s)),
+			ColorSequenceKeypoint.new(1, AUR_CYAN:Lerp(AUR_VIOLET, 0.45 + 0.55 * s)),
+		})
+		beam.Parent = auroraHost
+		list[i] = { beam = beam, a0 = a0, a1 = a1, u = u, edge = math.sin(math.pi * u) ^ 0.6 } -- концы ленты тают
+	end
+	auroraSegs[k] = list
+end
+auroraHost.Parent = workspace.CurrentCamera
+-- прозрачность вдоль луча (0 — нижняя кромка, 1 — верх) при общей видимости a
+local function auroraFade(a: number): NumberSequence
+	local function tr(v: number): number return 1 - (1 - v) * a end
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.05, tr(0.2)), NumberSequenceKeypoint.new(0.3, tr(0.45)),
+		NumberSequenceKeypoint.new(0.65, tr(0.78)), NumberSequenceKeypoint.new(1, 1),
+	})
 end
 local auroraAlpha = 0
+local auroraStep = 0 -- видимость по ступеням 1/20: NumberSequence пересоздаётся только при смене ступени
 
 ---------------------------------------------------------------- баннер
 local gui = Instance.new("ScreenGui"); gui.Name = "WeatherFX"; gui.ResetOnSpawn = false
@@ -226,6 +272,41 @@ local white = Instance.new("Frame")
 white.Size = UDim2.fromScale(1, 1); white.BackgroundColor3 = Color3.fromRGB(232, 240, 250); white.BackgroundTransparency = 1; white.BorderSizePixel = 0
 local whiteGui = Instance.new("ScreenGui"); whiteGui.Name = "WhiteOut"; whiteGui.ResetOnSpawn = false; whiteGui.IgnoreGuiInset = true; whiteGui.DisplayOrder = -5
 white.Parent = whiteGui; whiteGui.Parent = player:WaitForChild("PlayerGui")
+-- лавина: белая мгла по краям экрана (сверху и с боков гуще, снизу слабее — дорогу перед санями видно)
+local avaEdges: {{frame: Frame, mul: number}} = {}
+for _, d in {
+	{ size = UDim2.fromScale(1, 0.42), pos = UDim2.fromScale(0, 0), rot = 90, mul = 1 },
+	{ size = UDim2.fromScale(1, 0.2), pos = UDim2.fromScale(0, 0.8), rot = -90, mul = 0.45 },
+	{ size = UDim2.fromScale(0.3, 1), pos = UDim2.fromScale(0, 0), rot = 0, mul = 0.9 },
+	{ size = UDim2.fromScale(0.3, 1), pos = UDim2.fromScale(0.7, 0), rot = 180, mul = 0.9 },
+} do
+	local f = Instance.new("Frame")
+	f.Name = "AvalancheEdge"; f.Size = d.size; f.Position = d.pos; f.BorderSizePixel = 0
+	f.BackgroundColor3 = Color3.fromRGB(232, 240, 250); f.BackgroundTransparency = 1
+	local g = Instance.new("UIGradient"); g.Rotation = d.rot
+	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.55), NumberSequenceKeypoint.new(1, 1)})
+	g.Parent = f
+	f.Parent = whiteGui
+	table.insert(avaEdges, { frame = f, mul = d.mul })
+end
+-- снежная пыль, которую гонит волна: летит сзади (от лавины) и обгоняет камеру
+local dustPart = Instance.new("Part")
+dustPart.Name = "AvalancheDust"; dustPart.Size = Vector3.new(90, 26, 2)
+dustPart.Transparency = 1; dustPart.Anchored = true; dustPart.CanCollide = false; dustPart.CanQuery = false; dustPart.CanTouch = false; dustPart.CastShadow = false
+local dust = Instance.new("ParticleEmitter")
+dust.Rate = 0; dust.Lifetime = NumberRange.new(0.9, 1.5); dust.Speed = NumberRange.new(60, 120)
+dust.EmissionDirection = Enum.NormalId.Front; dust.SpreadAngle = Vector2.new(9, 9)
+dust.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1.2)})
+dust.Color = ColorSequence.new(Color3.new(1, 1, 1)); dust.LightEmission = 0
+dust.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0.7)})
+dust.Parent = dustPart
+dustPart.Parent = workspace.CurrentCamera
+-- близость лавины 0..1: отрыв 200 и больше — 0, отрыв 25 — 1
+local function avaStrength(): number
+	local gap = (info:GetAttribute("AvalancheGap") :: number?) or 200
+	return math.clamp(1 - (gap - 25) / 175, 0, 1)
+end
+local avaK = 0 -- та же близость ступенями по 1/8: туман перестраивается только при смене ступени
 local function refresh(time: number)
 	lit = current == "Blizzard" and nearLanterns()
 	if wild > 0 then
@@ -235,12 +316,20 @@ local function refresh(time: number)
 			atmo = { Density = mix(0.45, 0.96), Haze = mix(1.4, 10), Color = Color3.fromRGB(225, 232, 240), Decay = Color3.fromRGB(200, 210, 225), Glare = 0 },
 			cc = { Saturation = mix(-0.1, -0.5), TintColor = Color3.fromRGB(225, 235, 255) },
 		}, time)
+	elseif current == "Avalanche" then
+		-- снежная пыль лавины: далеко — как лёгкая метель, вплотную — гуще метели (видно примерно на 120–180 studs)
+		applyLook({
+			lighting = { Brightness = 1.6, OutdoorAmbient = Color3.fromRGB(195, 205, 220) },
+			atmo = { Density = 0.56 + 0.26 * avaK, Haze = 2.4 + 5 * avaK, Color = Color3.fromRGB(230, 236, 244), Decay = Color3.fromRGB(205, 214, 228), Glare = 0 },
+			cc = { Saturation = -0.2 - 0.2 * avaK, TintColor = Color3.fromRGB(230, 238, 255) },
+		}, time)
 	else
 		applyLook(LOOKS[if lit then "BlizzardLit" else current], time)
 	end
+	local avaWhite = if current == "Avalanche" then 0.08 + 0.2 * avaK elseif current == "AvalancheWarn" then 0.04 else 0
 	snow.Rate = math.max(if current == "Blizzard" then 1100 else 0, 4000 * wild)
 	snow.Size = NumberSequence.new(0.4 + 0.5 * wild)
-	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - 0.65 * wild ^ 1.5,
+	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - math.max(0.65 * wild ^ 1.5, avaWhite),
 		BackgroundColor3 = if lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
 end
 player:GetAttributeChangedSignal("RoadDist"):Connect(function()
@@ -254,9 +343,17 @@ local function onEvent()
 	local ev = (info:GetAttribute("Event") :: string?) or ""
 	if ev == current then return end
 	current = ev
-	refresh(if ev == "" then 4 else 3)
+	avaK = if ev == "Avalanche" then math.floor(avaStrength() * 8 + 0.5) / 8 else 0
+	refresh(if ev == "" then 4 elseif ev == "Avalanche" then 1.5 else 3)
 end
 info:GetAttributeChangedSignal("Event"):Connect(onEvent)
+info:GetAttributeChangedSignal("AvalancheGap"):Connect(function()
+	if current ~= "Avalanche" then return end
+	local k = math.floor(avaStrength() * 8 + 0.5) / 8
+	if k == avaK then return end
+	avaK = k
+	if wild == 0 then refresh(0.8) end
+end)
 onEvent()
 
 task.spawn(function()
@@ -268,6 +365,9 @@ task.spawn(function()
 end)
 
 local shakeT = 0
+local avaVis = 0 -- сила белой мглы по краям, плавно
+local avaShown = false
+local lastCam = workspace.CurrentCamera.CFrame.Position
 RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local cam = workspace.CurrentCamera
 	local cpos = cam.CFrame.Position
@@ -283,19 +383,86 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 	auroraAlpha += (target - auroraAlpha) * math.min(1, dt * 0.8)
 	if auroraAlpha > 0.01 then
 		local t = os.clock()
-		-- ленты в верхней части кадра: на 22–30° выше взгляда камеры
-		local pitch = math.asin(math.clamp(cam.CFrame.LookVector.Y, -1, 1))
-		local right = Vector3.new(-look.Z, 0, look.X)
-		for i, p in auroraParts do
-			local wave = math.sin(t * 0.35 + i * 1.3)
-			local dist = 210 + i * 18
-			local elev = math.max(pitch + math.rad(27 + i * 1.6 + wave * 1.5), math.rad(6))
-			local pos = cpos + look * dist + Vector3.new(0, math.tan(elev) * dist, 0) + right * (wave * 40 + (i - 3) * 38)
-			p.CFrame = CFrame.lookAt(pos, pos - look) * CFrame.Angles(math.rad(-15), 0, math.rad(wave * 5))
-			p.Transparency = 1 - auroraAlpha * (0.32 + 0.15 * math.sin(t * 0.8 + i))
+		local step = math.ceil(auroraAlpha * 20)
+		if step ~= auroraStep then
+			auroraStep = step
+			local seq = auroraFade(step / 20)
+			for _, list in auroraSegs do
+				for _, seg in list do seg.beam.Transparency = seq; seg.beam.Enabled = true end
+			end
 		end
-	elseif auroraParts[1].Transparency < 1 then
-		for _, p in auroraParts do p.Transparency = 1 end
+		auroraHost.CFrame = CFrame.new(cpos) -- только позиция: поворот неба мировой
+		for k, def in AUR_DEFS do
+			local list = auroraSegs[k]
+			local ph = def.phase
+			local prev: Vector3? = nil
+			for i = 0, AUR_SEGS do
+				-- точка на изогнутой ленте (в координатах неба)
+				local u = i / AUR_SEGS
+				local ang = math.rad(def.bearing + (u - 0.5) * def.span)
+				local r = def.radius + math.sin(u * 7 + t * 0.22 + ph) * 26 + math.sin(u * 17 - t * 0.31 + ph) * 9
+				local p = Vector3.new(math.sin(ang) * r, def.base + math.sin(u * 4 + t * 0.18 + ph) * 10, math.cos(ang) * r)
+				if prev then
+					local seg = list[i]
+					local flat = Vector3.new(p.X - prev.X, 0, p.Z - prev.Z)
+					local w = flat.Magnitude
+					local tan = if w > 0.01 then flat / w else Vector3.xAxis
+					-- луч идёт вверх (ось X крепления), плоскость луча смотрит поперёк ленты (ось Y), ширина — вдоль ленты (ось Z)
+					local cf = CFrame.fromMatrix((prev + p) / 2, Vector3.yAxis, Vector3.new(-tan.Z, 0, tan.X), tan)
+					local h = def.height * (0.72 + 0.28 * math.sin(seg.u * 11 + t * 0.37 + ph))
+					seg.a0.CFrame = cf
+					seg.a1.CFrame = cf + Vector3.new(0, h, 0)
+					seg.beam.Width0 = w * 1.12; seg.beam.Width1 = w * 1.12
+					local shimmer = 0.6 + 0.28 * math.sin(seg.u * 13 - t * 0.9 + ph) + 0.12 * math.sin(seg.u * 37 + t * 2.3)
+					seg.beam.Brightness = auroraAlpha * seg.edge * math.max(0.12, shimmer) * 1.6
+				end
+				prev = p
+			end
+		end
+	elseif auroraStep ~= 0 then
+		auroraStep = 0
+		for _, list in auroraSegs do
+			for _, seg in list do seg.beam.Enabled = false end
+		end
+	end
+	-- лавина: снежная пыль сзади и белая мгла по краям экрана — тем гуще, чем ближе волна
+	local avaTarget, dustRate = 0, 0
+	if current == "AvalancheWarn" then
+		avaTarget, dustRate = 0.2, 120
+	elseif current == "Avalanche" then
+		local k = avaStrength()
+		avaTarget, dustRate = 0.4 + 0.6 * k, 300 + 900 * k
+	end
+	avaVis += (avaTarget - avaVis) * math.min(1, dt * 2)
+	if dust.Rate ~= dustRate then dust.Rate = dustRate end
+	local camVel = if dt > 0 then (cpos - lastCam) / dt else Vector3.zero
+	lastCam = cpos
+	if dustRate > 0 then
+		-- направление «от волны к камере»; пока волны нет (гул) — по взгляду
+		local dir = look
+		local w = workspace:FindFirstChild("AvalancheWave")
+		local body = w and w:FindFirstChild("Body")
+		if body and body:IsA("BasePart") then
+			local d = (cpos - body.Position) * Vector3.new(1, 0, 1)
+			if d.Magnitude > 1 then dir = d.Unit end
+		end
+		-- скорость пыли = скорость камеры + запас, чтобы пыль обгоняла сани на любой скорости
+		local along = math.clamp(camVel:Dot(dir), 0, 200)
+		dust.Speed = NumberRange.new(along + 35, along + 95)
+		local from = cpos - dir * 30 + Vector3.new(0, 5, 0)
+		dustPart.CFrame = CFrame.lookAt(from, from + dir)
+	end
+	if avaVis > 0.01 then
+		local a = math.min(0.9, avaVis * (0.85 + 0.3 * math.noise(os.clock() * 0.9, 7.3))) -- порывы
+		local col = if lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)
+		for _, e in avaEdges do
+			e.frame.BackgroundTransparency = 1 - a * e.mul
+			e.frame.BackgroundColor3 = col
+		end
+		avaShown = true
+	elseif avaShown then
+		avaShown = false
+		for _, e in avaEdges do e.frame.BackgroundTransparency = 1 end
 	end
 	-- тряска камеры, чем ближе лавина — тем сильнее
 	local shake = 0

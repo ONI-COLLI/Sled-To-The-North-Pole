@@ -123,8 +123,6 @@ local function spawnSled(): Model
 	end
 	local sled = template:Clone()
 	sled.Name = "Sled"
-	sled:SetAttribute("MaxHP", Config.Sled.BaseHP)
-	sled:SetAttribute("HP", Config.Sled.BaseHP)
 	sled:SetAttribute("SpeedMul", 1)
 	sled:SetAttribute("SteerMul", 1)
 	sled:PivotTo(sledStart)
@@ -447,9 +445,8 @@ local function resetToCheckpoint(sled: Model, text: string?)
 	local sec = current()
 	local cf = if lastCp then lastCp.cf else (if sec then sec.startCF else sledStart)
 	placeSled(sled, cf + Vector3.new(0, -1.3, 0), false)
-	local hp = math.max(1, (sled:GetAttribute("HP") :: number) - Config.Sled.FallPenalty)
-	sled:SetAttribute("HP", hp)
-	notifyAll(("%s -%d HP"):format(text or "The sled fell off the track!", Config.Sled.FallPenalty), "warn")
+	SledLook.damage(sled, Config.Sled.FallPenalty, nil) -- падение бьёт случайную деталь
+	notifyAll(text or "The sled fell off the track!", "warn")
 end
 RunState.ReturnSled.Event:Connect(function(text: string)
 	local sled = getSled()

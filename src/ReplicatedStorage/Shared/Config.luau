@@ -2,7 +2,6 @@
 -- Все числа баланса в одном месте. Подбираются на тестах.
 return {
 	Sled = {
-		BaseHP = 100,
 		Drag = 0.0026,          -- сопротивление воздуха (на v^2)
 		SnowResistance = 6,     -- постоянное замедление на снегу, studs/s^2
 		Grip = 8,               -- боковое сцепление полозьев, 1/s
@@ -24,15 +23,18 @@ return {
 		GroundRay = 3.2,
 		ResetCooldown = 5,
 		ParkingBrake = 4,
-		FallPenalty = 20,       -- урон за падение с трассы
+		FallPenalty = 20,       -- падение с трассы: урон случайной детали
 	},
-	-- трещины: урон остаётся там, куда пришёлся удар, чинят каждую руками (H у трещины)
-	Cracks = {
-		Max = 6, Merge = 3,     -- больше 6 не бывает: удар рядом (3 studs) или сверх 6 увеличивает ближнюю
-		FixTime = 2.5, Range = 9,
-		HpPerScrap = 2.5,       -- цена: 1 ⚙ за 2,5 HP (40 HP = 16 ⚙)
-		FreeShare = 0.5, MechanicFree = 0.75, -- без металлолома трещина заделывается на эту долю
-		SmokeAt = 15,           -- большая трещина дымит
+	-- урон по деталям: у саней своего HP нет. Удар достаётся ближней к нему детали (запчасть или
+	-- полоз/сиденье), она гнётся. На нуле или от сильного удара деталь отлетает и лежит рядом.
+	-- Чинить нельзя: ставят найденную новую или ту же, но сломанная хуже (Q) и легче ломается.
+	Damage = {
+		KnockAt = 22,        -- удар по детали от этой силы может её сорвать
+		KnockChance = 0.35,
+		BrokenWear = 50,     -- прочность сломанной детали, когда её ставят обратно
+		BrokenQ = 0.6, MinQ = 0.3, -- качество после каждой поломки умножается на BrokenQ
+		RunnerSlow = 0.9,    -- сломанный полоз: множитель скорости саней
+		BendAngle = 14, BendShift = 0.3, -- насколько гнётся разбитая деталь: градусы и studs
 	},
 	Crash = {
 		MinImpact = 32, ImpactWindow = 0.15, DamagePerImpact = 0.5, MaxDamage = 40,
@@ -54,8 +56,8 @@ return {
 		GiftPickupRadius = 8,
 	},
 	Upgrades = {
-		-- по уровням: Cost — цена в ⚙, Add — прибавка к HP, Mul — множитель (полозья первого уровня дают свой из Parts)
-		Armor    = { Title = "Armor",    Cost = {30, 60, 100}, Add = {25, 25, 25}, Text = {"+25 sled HP", "+25 more sled HP", "+25 more sled HP"} },
+		-- по уровням: Cost — цена в ⚙, Mul — множитель (броня: урона по деталям; полозья первого уровня дают свой из Parts)
+		Armor    = { Title = "Armor",    Cost = {30, 60, 100}, Mul = {0.8, 0.85, 0.85}, Text = {"Parts take 20% less damage", "15% less damage again", "15% less damage again"} },
 		Runners  = { Title = "Runners",  Cost = {40, 80, 130}, Mul = {1.1, 1.04, 1.04}, Text = {"+10% top speed", "+4% top speed", "+4% top speed"} },
 		Steering = { Title = "Steering", Cost = {35, 70, 110}, Mul = {1.2, 1.1, 1.1}, Text = {"+20% steering and brakes", "+10% steering and brakes", "+10% steering and brakes"} },
 	},
@@ -209,20 +211,24 @@ Events = {
 	Weights = { Blizzard = 4, Avalanche = 3, Aurora = 3 },
 	StartAt = {0.12, 0.35}, -- доля длины участка
 	Blizzard = { Duration = 60, ColdMul = 2.2 },
+	-- буран: на полозья липнут снег и лёд (атрибут саней Ice, 0–100). Чем больше, тем медленнее сани;
+	-- на 100 не едут вовсе (толкать можно). Сбивают лопатой, после бурана лёд медленно сходит сам
+	Ice = { Enabled = true, Rate = 1.8, Melt = 0.4, StoveMelt = 1.2, SlowFrom = 20, MinSpeedMul = 0.3, ShovelRange = 18 },
 	Aurora = { Duration = 55, GiftMul = 2 },
-	Avalanche = { Warning = 4, Duration = 40, StartBehind = 260, Speed = 56, Accel = 0.5, MaxSpeed = 72,
+	Avalanche = { Warning = 4, Duration = 40, StartBehind = 150, Speed = 60, Accel = 14, MaxSpeed = 105, -- числа объяснены в EventService.startAvalanche
+		NearGap = 90, FarGap = 220, NearMul = 0.9, FarMul = 1.3, PaceUp = 0.35, PaceDecay = 1.5,
 		Impact = 60, Reward = 15, Width = 100, Height = 34, KnockRadius = 60 },
 },
 -- груз в санях: физические предметы в багажнике, при сильной аварии вылетают
 Cargo = {
-	Start = {"Pickaxe", "Axe", "Food", "Firewood", "Pistol", "Ammo"},
+	Start = {"Pickaxe", "Axe", "Shovel", "Food", "Firewood", "Pistol", "Ammo"},
 	GrabRange = 14, -- с какого расстояния можно схватить предмет
 	ThrowSpeed = 45,
 	-- зона саней, в которой можно прикрепить предмет (в координатах Base)
 	AttachZone = { Min = Vector3.new(-5, -2, -11), Max = Vector3.new(5, 7, 16) },
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
-	CrateItems = { FuelCan = 3, Food = 4, Firewood = 4, Ammo = 4, Kit = 2, Torch = 2, Dynamite = 2, Pickaxe = 1, Axe = 1, Pistol = 1, Shotgun = 1 },
+	CrateItems = { FuelCan = 3, Food = 4, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2, Pickaxe = 1, Axe = 1, Pistol = 1, Shotgun = 1 },
 	AmmoRange = 24, -- коробка патронов не дальше этого от стрелка (хватает от руля до багажника)
 	BoulderScrap = {6, 12},
 	Items = {
@@ -231,7 +237,7 @@ Cargo = {
 		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
 		Fish     = { Title = "Fresh Fish", Icon = "🐟", Text = "+35 warmth", Warmth = 35 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
-		Kit      = { Title = "Repair Kit", Icon = "🔧", Text = "+30 sled HP and fixes all parts", Repair = 30 },
+		Shovel   = { Title = "Shovel", Icon = "⛏", Text = "Knocks ice off the runners", Clear = 25 },
 		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50 },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
 		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1 },
@@ -336,7 +342,8 @@ Wolves = {
 	ChaseTime = 35,
 	GiveUpDist = 240,
 	SpawnBack = 60, SpawnSide = 50,
-	BiteRange = 10, BiteDamage = 3, BiteCooldown = 1.3,
+	BiteRange = 10, BiteDamage = 3, BiteCooldown = 1.3, -- сани волки не трогают: кусают едущих
+	RiderBiteWarmth = 1.5, -- сколько тепла теряет едущий за укус: BiteDamage (у вожака Alpha.Bite) x это
 	KnockRange = 5, KnockWarmth = 10, KnockRagdoll = 2, KnockCooldown = 4,
 	FireFear = 26, -- ближе к огню не подходят
 	HP = 3, Scrap = 3, -- здоровье волка и лом за убитого
@@ -387,7 +394,7 @@ Enemies = {
 		FarFromSled = 600,
 	},
 	-- запчасти саней (ТЗ, раздел 5А). Slot — в слоте стоит одна запчасть; Model — имя в ServerStorage.Models.Sled.
-	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. В игре работают SpeedMul, SteerMul, MaxHP
+	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. В игре работают SpeedMul, SteerMul
 	-- и всё у деталей с Icon и Text (их находят по дороге, только они изнашиваются); атрибуты остальных (Set) ждут своих механик.
 	Parts = {
 		Enabled = true,
@@ -411,7 +418,7 @@ Enemies = {
 		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
 			Icon = "🚜", Text = "Smashes log and rock piles at speed" },
 		WolfGuard = { Slot = "Sides",  Title = "Wolf guard", Model = "PartWolfGuard", Set = { WolfProof = true },
-			Icon = "🛡", Text = "Wolves can't bite the sled" },
+			Icon = "🛡", Text = "Wolves can't bite riders on the sled" },
 		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy",    Set = { BlizzardColdMul = 0.5 },
 			Icon = "⛺", Text = "Blizzards are half as cold" },
 		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true },
@@ -481,15 +488,12 @@ Enemies = {
 	Reindeer = { Thrust = 14, MaxSpeed = 45, NightMul = 0.7 },
 	-- износ деталей: 100 новая, 0 сломана и не работает, пока не починят
 	Care = {
-		CrashMul = 0.7,     -- авария: одна случайная деталь теряет силу удара x это
 		PlowHit = 12,       -- отвал: за завал
-		GuardBite = 1.5,    -- решётка: за укус
+		GuardBite = 1.5,    -- решётка: за укус, который она отбила
 		EngineRun = 0.6,    -- мотор: за секунду работы
 		CanopyBlizzard = 0.25, -- тент: за секунду метели
 		RunnersIce = 0.2, RunnersSteelIce = 0.4, -- полозья: за 100 studs по льду и камню
-		Warn = 30,          -- ниже — предупреждение
-		FixBelow = 70,      -- ниже — можно чинить
-		FixCost = 8, FixTime = 2, FixRange = 12,
+		Warn = 30,          -- ниже — предупреждение: деталь скоро отлетит
 	},
 
 	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.
@@ -528,6 +532,6 @@ Enemies = {
 		HeavySpeedMul = 0.7, HelpRange = 14, HelpKeep = 22,
 		-- цены в лагере, ⚙; мотора в продаже нет, его находят
 		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35, RunnersSteel = 30, Spikes = 25, Skis = 30, Trailer = 40 },
-		PlowMinSpeed = 28, PlowHitCost = 4, -- отвал сносит завал на этой скорости; сколько HP это стоит
+		PlowMinSpeed = 28, -- отвал сносит завал на этой скорости (сам отвал изнашивается: Care.PlowHit)
 	},
 }

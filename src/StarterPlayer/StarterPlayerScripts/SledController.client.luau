@@ -64,17 +64,18 @@ fuelPill.Visible = false
 local hpPill = pill(UDim2.fromOffset(230, 34), UDim2.fromOffset(16, 16), Vector2.zero)
 local hpIcon = Instance.new("TextLabel"); hpIcon.Size = UDim2.fromOffset(44, 34); hpIcon.Position = UDim2.fromOffset(10, 0)
 hpIcon.BackgroundTransparency = 1
-hpIcon.Font = FONT; hpIcon.TextSize = 16; hpIcon.TextColor3 = Color3.new(1, 1, 1); hpIcon.TextXAlignment = Enum.TextXAlignment.Left; hpIcon.Text = "SLED"; hpIcon.Parent = hpPill
+hpIcon.Font = FONT; hpIcon.TextSize = 16; hpIcon.TextColor3 = Color3.new(1, 1, 1); hpIcon.TextXAlignment = Enum.TextXAlignment.Left; hpIcon.Text = "ICE"; hpIcon.Parent = hpPill
 local hpBack = Instance.new("Frame"); hpBack.Position = UDim2.fromOffset(68, 10); hpBack.Size = UDim2.new(1, -80, 0, 14)
 hpBack.BackgroundColor3 = Color3.fromRGB(58, 74, 92); hpBack.Parent = hpPill
 Instance.new("UICorner", hpBack).CornerRadius = UDim.new(1, 0)
-local hpFill = Instance.new("Frame"); hpFill.Size = UDim2.fromScale(1, 1); hpFill.BackgroundColor3 = Color3.fromRGB(229, 57, 53); hpFill.Parent = hpBack
+local hpFill = Instance.new("Frame"); hpFill.Size = UDim2.fromScale(1, 1); hpFill.BackgroundColor3 = Color3.fromRGB(120, 200, 255); hpFill.Parent = hpBack
 Instance.new("UICorner", hpFill).CornerRadius = UDim.new(1, 0)
 local hpText = Instance.new("TextLabel"); hpText.Size = UDim2.fromScale(1, 1); hpText.BackgroundTransparency = 1
 hpText.Font = FONT; hpText.TextSize = 13; hpText.TextColor3 = Color3.new(1, 1, 1); hpText.Text = "100"; hpText.Parent = hpBack
 
--- какие детали стоят на санях: значки справа от полоски HP
-local partsRow = Instance.new("Frame"); partsRow.Name = "PartsRow"; partsRow.Position = UDim2.fromOffset(254, 16); partsRow.Size = UDim2.fromOffset(190, 34)
+-- у саней HP нет: плашка слева вверху — шкала наледи на полозьях, видна, пока лёд есть.
+-- Какие детали стоят на санях: значки, справа от шкалы (или на её месте)
+local partsRow = Instance.new("Frame"); partsRow.Name = "PartsRow"; partsRow.Position = UDim2.fromOffset(16, 16); partsRow.Size = UDim2.fromOffset(190, 34)
 partsRow.BackgroundTransparency = 1; partsRow.Parent = gui
 local partsList = Instance.new("UIListLayout"); partsList.FillDirection = Enum.FillDirection.Horizontal; partsList.VerticalAlignment = Enum.VerticalAlignment.Center
 partsList.SortOrder = Enum.SortOrder.LayoutOrder; partsList.Padding = UDim.new(0, 2); partsList.Parent = partsRow
@@ -95,8 +96,18 @@ local function partIcons(m: Model): string
 		local def = (Config.Parts :: any)[id]
 		if m:GetAttribute("Slot_" .. def.Slot) == id then
 			local wear = (m:GetAttribute("Wear_" .. def.Slot) :: number?) or 100
-			table.insert(list, def.Icon .. (if m:GetAttribute("Broke_" .. def.Slot) then "❌" elseif wear < Config.Care.Warn then "⚠" else ""))
+			table.insert(list, def.Icon .. (if wear < Config.Care.Warn then "⚠" else ""))
 		end
+	end
+	-- полозья и сиденья: значок появляется, когда деталь сильно побита (⚠) или её нет (❌)
+	for group, icon in { Runners = "🎿", Seats = "🛷" } do
+		local worst, missing = 100, false
+		for kind, it in Config.Kit.Items :: {[string]: any} do
+			if it.Group ~= group then continue end
+			if m:GetAttribute("KitIn_" .. kind) then worst = math.min(worst, (m:GetAttribute("KitHP_" .. kind) :: number?) or 100)
+			elseif m:GetAttribute("Built") ~= nil then missing = true end
+		end
+		if missing then table.insert(list, icon .. "❌") elseif worst < Config.Care.Warn then table.insert(list, icon .. "⚠") end
 	end
 	return table.concat(list, " ")
 end
@@ -306,12 +317,13 @@ RunService.PreSimulation:Connect(function()
 	end
 	local hs = sled or lastSled
 	if hs and hs.Parent then
-		local hp = hs:GetAttribute("HP") :: number? or 0
-		local maxHp = hs:GetAttribute("MaxHP") :: number? or 100
-		hpPill.Visible = true
+		local ice = hs:GetAttribute("Ice") :: number? or 0
+		hpPill.Visible = ice > 0.5
+		partsRow.Position = UDim2.fromOffset(if ice > 0.5 then 254 else 16, 16)
 		showParts(partIcons(hs))
-		hpFill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
-		hpText.Text = if hs:GetAttribute("Broken") then "BROKEN" else tostring(hp)
+		hpFill.Size = UDim2.fromScale(math.clamp(ice / 100, 0, 1), 1)
+		hpFill.BackgroundColor3 = if ice >= 80 then Color3.fromRGB(229, 57, 53) else Color3.fromRGB(120, 200, 255)
+		hpText.Text = if ice >= 100 then "FROZEN" else ("%d%%"):format(ice)
 	else
 		hpPill.Visible = false
 		showParts("")
@@ -323,8 +335,10 @@ RunService.PreSimulation:Connect(function()
 		hint.Text = ""
 	elseif char and char:GetAttribute("Frozen") then
 		hint.Text = "You are frozen! Wait for a friend to warm you up"
-	elseif hs and hs:GetAttribute("Broken") then
-		hint.Text = "Sled is wrecked! Fix the cracks: hold H at each one (scrap = full fix, no scrap = half)"
+	elseif hs and hs:GetAttribute("Kit_Runners") == false and ReplicatedStorage.RunInfo:GetAttribute("State") == "Riding" then
+		hint.Text = "A runner came off! Carry it back to the sled and put it on (F)"
+	elseif hs and (hs:GetAttribute("Ice") :: number? or 0) >= 100 then
+		hint.Text = "Runners are frozen! Get off, take the shovel and knock the ice off (click near the sled)"
 	elseif isDriver then
 		hint.Text = driverHint()
 	elseif not sled and hs and ReplicatedStorage.RunInfo:GetAttribute("State") == "Riding" then
@@ -365,7 +379,15 @@ RunService.PreSimulation:Connect(function()
 		local r = Remotes:FindFirstChild("StartRun") :: RemoteEvent?
 		if r then r:FireServer() end
 	end
-	if b.Anchored or (sled and sled:GetAttribute("Broken")) then dr.Force = Vector3.zero; tq.Torque = Vector3.zero; return end
+	if b.Anchored then dr.Force = Vector3.zero; tq.Torque = Vector3.zero; return end
+	-- без полоза или с намертво обледеневшими полозьями сани не едут: только трение
+	local I = Config.Events.Ice
+	local ice = (sled and sled:GetAttribute("Ice") :: number?) or 0
+	if (sled and sled:GetAttribute("Kit_Runners") == false) or ice >= 100 then
+		local vel = b.AssemblyLinearVelocity
+		dr.Force = -vel * b.AssemblyMass * 3; tq.Torque = Vector3.zero
+		return
+	end
 
 	-- отвал: завал впереди больше не преграда (ломает его сервер)
 	local pile = sled and Plow.target(sled)
@@ -383,6 +405,9 @@ RunService.PreSimulation:Connect(function()
 	grounded = hit ~= nil
 	local onIce = hit ~= nil and hit.Instance:GetAttribute("Surface") == "Ice"
 	local speedMul = (sled and sled:GetAttribute("SpeedMul") :: number?) or 1
+	-- наледь: от SlowFrom до 100 предельная скорость падает до MinSpeedMul
+	local iceMul = if ice > I.SlowFrom then 1 - (1 - I.MinSpeedMul) * (ice - I.SlowFrom) / (100 - I.SlowFrom) else 1
+	speedMul *= iceMul
 	local steerMul = (sled and sled:GetAttribute("SteerMul") :: number?) or 1
 
 	local throttle, steer = st.ThrottleFloat, st.SteerFloat
@@ -426,7 +451,7 @@ RunService.PreSimulation:Connect(function()
 		local resist = if onIce then S.SnowResistance * S.IceResistance else S.SnowResistance
 		force -= right * v:Dot(right) * m * grip
 		if speed > 1 then force -= v.Unit * m * resist end
-		if throttle > 0 and fwd < S.PushMaxSpeed then
+		if throttle > 0 and fwd < S.PushMaxSpeed * iceMul then
 			force += look * m * S.PushAccel * throttle
 		elseif throttle < 0 then
 			if fwd > 2 then

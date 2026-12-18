@@ -161,7 +161,15 @@ end
 local spawnLoose: (string, Vector3, Instance, number) -> Model?
 -- снятая деталь помнит свой износ и топливо в баке
 local function keepState(m: Model?, state: SledLook.State?)
-	if m and state then m:SetAttribute("Wear", state.Wear); m:SetAttribute("Fuel", state.Fuel) end
+	if not m or not state then return end
+	m:SetAttribute("Wear", state.Wear); m:SetAttribute("Fuel", state.Fuel)
+	m:SetAttribute("Q", if state.Q and state.Q < 1 then state.Q else nil)
+	-- побывавшая сломанной деталь подписана: её статы хуже
+	if state.Q and state.Q < 1 then
+		for _, d in m:GetDescendants() do
+			if d:IsA("ProximityPrompt") and string.sub(d.ObjectText, 1, 5) ~= "Bent " then d.ObjectText = "Bent " .. d.ObjectText end
+		end
+	end
 end
 
 -- поставить деталь на сани; та, что стояла в слоте, ложится рядом с ними
@@ -171,7 +179,8 @@ local function mountPart(p: Player, id: string, state: SledLook.State): (boolean
 	local base = sled and sled.PrimaryPart
 	if not def or not sled or not base then return false, "No sled" end
 	local oldId = sled:GetAttribute("Slot_" .. def.Slot) :: string?
-	local oldState: SledLook.State = { Wear = sled:GetAttribute("Wear_" .. def.Slot) :: number?, Fuel = if def.Slot == "Engine" then sled:GetAttribute("Fuel") :: number? else nil }
+	local oldState: SledLook.State = { Wear = sled:GetAttribute("Wear_" .. def.Slot) :: number?, Q = sled:GetAttribute("Q_" .. def.Slot) :: number?,
+		Fuel = if def.Slot == "Engine" then sled:GetAttribute("Fuel") :: number? else nil }
 	local ok, reason = SledLook.install(sled, id, state)
 	if not ok then return false, reason end
 	if oldId and oldId ~= id then
@@ -203,7 +212,7 @@ local function showBuilt(sled: Model, base: BasePart, m: Model, group: string)
 		for _, x in c:GetChildren() do if not x:IsA("SpecialMesh") then x:Destroy() end end
 		c.CFrame = slot * primary.CFrame:ToObjectSpace(d.CFrame)
 		c.Anchored = false; c.Massless = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false
-		c:SetAttribute("Group", group)
+		c:SetAttribute("Group", group); c:SetAttribute("Kind", m:GetAttribute("KitPart"))
 		c.Parent = folder
 		local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = c; w.Parent = c
 	end
@@ -222,6 +231,14 @@ local function installKit(p: Player, m: Model, kind: string)
 	if sled:GetAttribute("KitIn_" .. kind) then return end
 	showBuilt(sled, base, m, kd.Group)
 	sled:SetAttribute("KitIn_" .. kind, true)
+	-- прочность и качество детали едут с ней: побывавший сломанным полоз тормозит сани
+	local q = (m:GetAttribute("Q") :: number?) or 1
+	sled:SetAttribute("KitHP_" .. kind, (m:GetAttribute("Wear") :: number?) or 100)
+	sled:SetAttribute("KitQ_" .. kind, if q < 1 then q else nil)
+	if q < 1 and kd.Group == "Runners" then
+		sled:SetAttribute("SpeedMul", ((sled:GetAttribute("SpeedMul") :: number?) or 1) * Config.Damage.RunnerSlow)
+		notify(p, "This runner is bent: the sled is slower with it", "warn")
+	end
 	if carried[p] == m then carried[p] = nil end
 	loose[m] = nil
 	m:Destroy()
@@ -238,6 +255,7 @@ local function installKit(p: Player, m: Model, kind: string)
 		local folder = sled:FindFirstChild("KitBuilt")
 		if folder then for _, c in folder:GetChildren() do if c:GetAttribute("Group") == kd.Group then c:Destroy() end end end
 		SledLook.setKit(sled, kd.Group, true)
+		SledLook.bendAll(sled)
 	end
 	if left == 0 then
 		sled:SetAttribute("Built", true)
@@ -261,7 +279,7 @@ local function installPart(p: Player, m: Model)
 		notify(p, "Bring it closer to the sled", "warn")
 		return
 	end
-	local ok, reason = mountPart(p, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number? })
+	local ok, reason = mountPart(p, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number?, Q = m:GetAttribute("Q") :: number? })
 	if not ok then
 		notify(p, reason, "warn")
 		return
@@ -463,7 +481,8 @@ local function buildKit(sled: Model, base: BasePart, kind: string): Model
 	return m
 end
 
-local function spawnKit(sled: Model, kind: string): Model?
+-- at — куда положить (деталь сорвало в пути); без него — на своё место у старта
+local function spawnKit(sled: Model, kind: string, at: Vector3?): Model?
 	local base = sled.PrimaryPart
 	if not base then return nil end
 	local m = buildKit(sled, base, kind)
@@ -471,6 +490,11 @@ local function spawnKit(sled: Model, kind: string): Model?
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
 	m.Parent = workspace.Track
+	if at then
+		placeOnGround(m, at, math.random() * 6.28)
+		armLoose(m)
+		return m
+	end
 	-- земля только площадка старта и рельеф: на старте рядом бывают игроки и другие детали
 	local pos = base.CFrame * K.Items[kind].Lay
 	local yaw = math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)
@@ -507,6 +531,7 @@ local function startKit()
 	if folder then folder:Destroy() end
 	for kind in K.Items do
 		sled:SetAttribute("KitIn_" .. kind, nil)
+		sled:SetAttribute("KitHP_" .. kind, nil); sled:SetAttribute("KitQ_" .. kind, nil); sled:SetAttribute("Knock_" .. kind, nil)
 		spawnKit(sled, kind)
 	end
 	for group in K.Groups do SledLook.setKit(sled, group, false) end
@@ -568,26 +593,67 @@ local function spawnForSection(sec: any)
 	end
 end
 
-RunState.SledCrashed.Event:Connect(function(impact: number)
-	if impact < L.CrashMinImpact then return end
-	local sled = RunState.sled()
-	local base = sled and sled.PrimaryPart
-	if not sled or not base then return end
-	local installed = SledLook.installed(sled)
-	local slots: {string} = {}
-	for slot, partId in installed do
-		-- полозья, купленные на верстаке, не отлетают: иначе улучшение пропало бы до конца забега
-		-- прицеп не отлетает как деталь: он отцепляется сам (TrailerService)
-		if slot ~= "Hitch" and not (partId == "RunnersSteel" and (RunState.upgrades.Runners or 0) > 0) then table.insert(slots, slot) end
+-- деталь сорвало (SledLook.damage / wear): снимаем с саней и кладём рядом. Чинить её нельзя:
+-- сломанную (broken) можно поставить обратно, но она слабее и её прибавки меньше
+local D = Config.Damage
+SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string, broken: boolean)
+	local base = sled.PrimaryPart
+	if not base or sled ~= RunState.sled() then return end
+	local side = base.CFrame.RightVector * (if math.random() < 0.5 then 8 else -8)
+	local pos = base.Position + side - base.CFrame.LookVector * (2 + math.random() * 6)
+	if what == "Slot" then
+		local id, state = SledLook.remove(sled, name)
+		if not id or not state then return end
+		if broken then
+			state.Q = math.max(D.MinQ, (state.Q or 1) * D.BrokenQ)
+			state.Wear = D.BrokenWear
+		end
+		keepState(spawnLoose(id, pos, workspace.Track, math.random() * 6.28), state)
+		local def = partDef(id)
+		if def then
+			notifyAll(if broken then ("💥 %s broke and fell off! Find a new one, or put this one back: it is weaker now"):format(def.Title)
+				else ("💥 %s flew off! Pick it up and put it back"):format(def.Title), "warn")
+		end
+		return
 	end
-	if #slots == 0 then return end
-	local slot = slots[math.random(1, #slots)]
-	local id, state = SledLook.remove(sled, slot)
-	if not id then return end
-	local def = partDef(id)
-	local right = base.CFrame.RightVector * (if math.random() < 0.5 then 8 else -8)
-	keepState(spawnLoose(id, base.Position + right + base.CFrame.LookVector * 4, workspace.Track, math.random() * 6.28), state)
-	if def then notifyAll("💥 A part flew off: " .. def.Title .. "! Pick it up", "warn") end
+	local kd = K.Items[name]
+	if not kd or not sled:GetAttribute("KitIn_" .. name) then sled:SetAttribute("Knock_" .. name, nil) return end
+	local q = (sled:GetAttribute("KitQ_" .. name) :: number?) or 1
+	local hp = (sled:GetAttribute("KitHP_" .. name) :: number?) or 100
+	if q < 1 and kd.Group == "Runners" then
+		sled:SetAttribute("SpeedMul", ((sled:GetAttribute("SpeedMul") :: number?) or 1) / D.RunnerSlow)
+	end
+	local whole = sled:GetAttribute("Kit_" .. kd.Group) ~= false
+	sled:SetAttribute("KitIn_" .. name, nil)
+	sled:SetAttribute("KitHP_" .. name, nil); sled:SetAttribute("KitQ_" .. name, nil); sled:SetAttribute("Knock_" .. name, nil)
+	sled:SetAttribute("Built", false)
+	-- группа больше не целая: меш скина прячем, оставшиеся детали показываем брусками
+	local folder = sled:FindFirstChild("KitBuilt")
+	if folder then for _, c in folder:GetChildren() do if c:GetAttribute("Kind") == name then c:Destroy() end end end
+	if whole then
+		for k, it in K.Items do
+			if it.Group == kd.Group and k ~= name and sled:GetAttribute("KitIn_" .. k) then
+				local tmp = buildKit(sled, base, k)
+				showBuilt(sled, base, tmp, kd.Group)
+				tmp:Destroy()
+			end
+		end
+		SledLook.setKit(sled, kd.Group, false)
+	end
+	if kd.Group == "Seats" then
+		-- без сиденья не усидеть
+		for _, s in sled:GetDescendants() do
+			if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then s.Occupant.Sit = false end
+		end
+	end
+	if broken then
+		q = math.max(D.MinQ, q * D.BrokenQ)
+		hp = D.BrokenWear
+	end
+	local m = spawnKit(sled, name, pos)
+	if m then keepState(m, { Wear = hp, Q = q }) end
+	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled won't go without it: put it back (F)"):format(string.lower(kd.Title))
+		else ("💥 The %s came off! Put it back (F) to sit again"):format(string.lower(kd.Title)), "warn")
 end)
 
 RunState.RunReset.Event:Connect(function()

@@ -55,7 +55,7 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3, At: CFrame}
 	Torch    = { Model = "Torch", Scale = 0.75, Size = Vector3.new(0.4, 2.6, 0.4), At = CFrame.new() },
 	Dynamite = { Model = "Dynamite", Scale = 0.8, Size = Vector3.new(1.2, 0.8, 1.5), At = CFrame.new(0, 0.05, 0) },
 	FuelCan  = { Model = "FuelCan", Scale = 0.8, Size = Vector3.new(1.45, 2.05, 0.7), At = CFrame.new() },
-	Kit      = { Model = "RepairKit", Scale = 0.75, Size = Vector3.new(1.6, 1, 0.9), At = CFrame.new() },
+	Shovel   = { Model = "Shovel", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 }
 local RAG_OFF, RAG_ON = Color3.fromRGB(70, 48, 34), Color3.fromRGB(255, 140, 40)
 
@@ -294,8 +294,6 @@ RunService.Heartbeat:Connect(function()
 	local sled = RunState.sled()
 	local b = sled and Plow.target(sled)
 	if not sled or not b then return end
-	local hp = (sled:GetAttribute("HP") :: number?) or 0
-	sled:SetAttribute("HP", math.max(1, hp - Config.PartsLoot.PlowHitCost))
 	Remotes.WolfAlert:FireAllClients("hit", b:GetPivot().Position)
 	SledLook.wear(sled, "Front", Config.Care.PlowHit)
 	breakBarrier(b, "The plow")
@@ -384,8 +382,8 @@ local function fellTree(p: Player, t: Model, dir: Vector3)
 	end
 	local sb = sledBase()
 	if s and sb and not s:GetAttribute("Broken") and under(sb.Position, 8) then
-		s:SetAttribute("HP", math.max(1, ((s:GetAttribute("HP") :: number?) or 0) - T.SledDamage))
-		Remotes.Notify:FireAllClients(("🌲 The tree hit the sled! -%d HP"):format(T.SledDamage), "warn")
+		SledLook.damage(s, T.SledDamage, nil)
+		Remotes.Notify:FireAllClients("🌲 The tree hit the sled!", "warn")
 	end
 
 	task.wait(0.5)
@@ -576,7 +574,7 @@ local function explode(m: Model, by: Player, def: any)
 	RunState.Blast:Fire(by, pos, def.Radius, def.Damage)
 	local s = RunState.sled()
 	if s and s.PrimaryPart and not s:GetAttribute("Broken") and (s.PrimaryPart.Position - pos).Magnitude < def.Radius then
-		s:SetAttribute("HP", math.max(0, ((s:GetAttribute("HP") :: number?) or 0) - def.SledDamage))
+		SledLook.damage(s, def.SledDamage, pos)
 	end
 	for _, q in Players:GetPlayers() do
 		local char = q.Character
@@ -662,21 +660,20 @@ local function use(p: Player, arg: any)
 		placeFire(p, hit.Position)
 		consume(p)
 		Remotes.Notify:FireAllClients(p.DisplayName .. " made a campfire! 🔥 Wolves stay away", "good")
-	elseif id == "Kit" then
+	elseif id == "Shovel" then
+		-- лопата сбивает наледь с полозьев (буран, Config.Events.Ice)
 		local s = RunState.sled()
 		local base = s and s.PrimaryPart
-		if not s or not base or (base.Position - root.Position).Magnitude > 18 then notify(p, "Go to the sled to repair it", "warn") return end
-		local maxHp = (s:GetAttribute("MaxHP") :: number?) or 100
-		local hp = (s:GetAttribute("HP") :: number?) or 0
-		local worn = false
-		for slot in SledLook.installed(s) do
-			if ((s:GetAttribute("Wear_" .. slot) :: number?) or 100) < Config.Care.FixBelow then worn = true end
-		end
-		if hp >= maxHp and not worn then notify(p, "The sled is already fine") return end
-		for slot in SledLook.installed(s) do SledLook.fix(s, slot) end
-		s:SetAttribute("HP", math.min(maxHp, hp + def.Repair))
-		consume(p)
-		Remotes.Notify:FireAllClients(("%s used a repair kit: 🔧 %s"):format(p.DisplayName, if worn then "All parts are fixed" else "+" .. def.Repair .. " HP"), "good")
+		local I = Config.Events.Ice
+		if not s or not base or (base.Position - root.Position).Magnitude > I.ShovelRange then notify(p, "Go to the sled to knock the ice off", "warn") return end
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.SeatPart then notify(p, "Get off the sled to use the shovel", "warn") return end
+		local ice = (s:GetAttribute("Ice") :: number?) or 0
+		if ice <= 0 then notify(p, "The runners are clean") return end
+		local left = math.max(0, ice - def.Clear)
+		s:SetAttribute("Ice", left)
+		Remotes.WolfAlert:FireAllClients("hit", base.Position)
+		if left <= 0 then Remotes.Notify:FireAllClients(p.DisplayName .. " cleaned the runners: the sled runs free", "good") end
 	elseif id == "FuelCan" then
 		local s = RunState.sled()
 		local base = s and s.PrimaryPart
