@@ -102,7 +102,6 @@ local FOOT_ROWS: {Row} = {
 	{Action = "AttachItem", Ctx = playerCtx, Key = "F", PadKey = "X", Text = "attach to the sled, install part"},
 	{Action = "ReloadGun", Ctx = playerCtx, Key = "T", PadKey = "L1", Text = "reload"},
 	{Action = nil, Ctx = nil, Key = "H", PadKey = "D-Pad ↓", Text = "repair a worn part"},
-	{Action = "ToggleView", Ctx = playerCtx, Key = "V", PadKey = "L3", Text = "camera view"},
 }
 
 local sledCol = Instance.new("Frame")
