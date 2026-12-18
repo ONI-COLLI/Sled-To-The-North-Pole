@@ -21,6 +21,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 type Row = {
 	frame: Frame,
 	icon: ImageLabel,
+	iconEmoji: string,
 	name: TextLabel,
 	bar: Frame,
 	fill: Frame,
@@ -98,7 +99,7 @@ local function makeRow(p: Player): Row
 	})
 
 	return {
-		frame = f, icon = icon, name = name, bar = bar, fill = fill,
+		frame = f, icon = icon, iconEmoji = "🛷", name = name, bar = bar, fill = fill,
 		frozen = frozen, aboard = aboard, foot = foot, footText = footText,
 	}
 end
@@ -127,7 +128,12 @@ local function update()
 		end
 		r.frame.Position = UDim2.fromOffset(0, (i - 1) * 38)
 		local cls = (p:GetAttribute("Class") :: string?) or "Rider"
-		r.icon.Image = if classIcon[cls] then r.icon.Image else ""
+		local emoji = classIcon[cls] or classIcon.Rider or "🛷"
+		if r.iconEmoji ~= emoji then
+			r.iconEmoji = emoji
+			r.icon:Destroy()
+			r.icon = Ui.icon(r.frame, emoji, {Name = "ClassIcon", Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(7, 5)})
+		end
 		r.name.Text = string.sub(p.DisplayName, 1, 14)
 		local char = p.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
