@@ -116,7 +116,7 @@ local hint = Instance.new("TextLabel"); hint.AnchorPoint = Vector2.new(0.5, 1); 
 hint.Size = UDim2.fromOffset(640, 28); hint.BackgroundTransparency = 1; hint.Font = FONT; hint.TextSize = 22
 hint.TextColor3 = Color3.new(1, 1, 1); hint.TextStrokeTransparency = 0.5; hint.Text = ""; hint.Parent = gui
 
-local popup = Instance.new("TextLabel"); popup.AnchorPoint = Vector2.new(0.5, 0.5); popup.Position = UDim2.fromScale(0.5, 0.3)
+local popup = Instance.new("TextLabel"); popup.AnchorPoint = Vector2.new(0, 0.5); popup.Position = UDim2.new(0, 24, 0.45, 0); popup.TextXAlignment = Enum.TextXAlignment.Left
 popup.Size = UDim2.fromOffset(420, 64); popup.BackgroundTransparency = 1; popup.Font = FONT; popup.TextSize = 44
 popup.TextColor3 = Color3.fromRGB(255, 193, 7); popup.TextStrokeColor3 = Color3.fromRGB(74, 45, 0); popup.TextStrokeTransparency = 0
 popup.Text = ""; popup.Visible = false; popup.Parent = gui

@@ -37,6 +37,12 @@ local function notifyAll(text: string, kind: string?)
 	Remotes.Notify:FireAllClients(text, kind or "good")
 end
 
+-- звуки деталей: взяли, поставили (дерево или металл), сорвало. Играет SledAudio у всех, в точке мира
+local PartSound = Instance.new("RemoteEvent"); PartSound.Name = "PartSound"; PartSound.Parent = Remotes
+local function partSound(kind: string, pos: Vector3, metal: boolean?)
+	PartSound:FireAllClients(kind, pos, metal == true)
+end
+
 local function rootOf(p: Player): BasePart?
 	local c = p.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -187,11 +193,12 @@ local function mountPart(p: Player, id: string, state: SledLook.State): (boolean
 		local oldDef = partDef(oldId)
 		local oldPos = base.Position + base.CFrame.RightVector * 8 + Vector3.new(0, 0, 2)
 		keepState(spawnLoose(oldId, oldPos, workspace.Track, math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)), oldState)
-		if oldDef then notifyAll(("%s swapped %s for %s; %s is on the snow"):format(p.DisplayName, oldDef.Title, def.Title, oldDef.Title), "good") end
+		if oldDef then notifyAll(("%s swapped %s for %s; %s is on the snow"):format(p.DisplayName, oldDef.Title, def.Title, oldDef.Title), "built") end
 	else
-		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "good")
-		if def.Text then notifyAll(def.Icon .. " " .. def.Text, "good") end
+		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "built")
+		if def.Text then notifyAll(def.Icon .. " " .. def.Text, "built") end
 	end
+	partSound("install", base.Position, true)
 	return true, "Installed"
 end
 
@@ -242,6 +249,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	if carried[p] == m then carried[p] = nil end
 	loose[m] = nil
 	m:Destroy()
+	partSound("install", slot.Position, kd.Group == "Runners")
 	-- группа собрана: бруски убираем, возвращаем меш скина и украшение
 	local done, left, total = true, 0, 0
 	for k, it in K.Items do
@@ -259,9 +267,10 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	end
 	if left == 0 then
 		sled:SetAttribute("Built", true)
-		notifyAll(("%s put on the %s. The sled is ready! Driver: E at the front seat, then W"):format(p.DisplayName, kd.Title), "good")
+		notifyAll(("%s put on the %s. The sled is ready! Driver: E at the front seat, then W"):format(p.DisplayName, kd.Title), "built")
+		partSound("ready", base.Position)
 	else
-		notifyAll(("%s put on the %s (%d/%d)"):format(p.DisplayName, kd.Title, total - left, total), "good")
+		notifyAll(("%s put on the %s (%d/%d)"):format(p.DisplayName, kd.Title, total - left, total), "built")
 	end
 end
 
@@ -322,6 +331,7 @@ local function takePart(p: Player, m: Model)
 	if carried[p] then dropCarried(p) end
 	m:SetAttribute("Carrier", p.UserId)
 	carried[p] = m
+	partSound("take", primary.Position, not kitDef(m) or kitDef(m).Group == "Runners")
 	setPrompts(m, false, false)
 	local ip, sled = installPrompts[m], RunState.sled()
 	if ip and sled and sled.PrimaryPart then
@@ -455,6 +465,7 @@ local function buildKit(sled: Model, base: BasePart, kind: string): Model
 		d.Shape = shape or Enum.PartType.Block
 		d.Size = size; d.CFrame = base.CFrame * cf
 		d.Color = c or col; d.Material = mt or mat
+		d:SetAttribute("KitTint", if c then "Trim" else kd.Group)
 		d.TopSurface = Enum.SurfaceType.Smooth; d.BottomSurface = Enum.SurfaceType.Smooth
 		d.Parent = m
 		return d
@@ -481,7 +492,68 @@ local function buildKit(sled: Model, base: BasePart, kind: string): Model
 	return m
 end
 
--- at — куда положить (деталь сорвало в пути); без него — на своё место у старта
+-- цвет деталей набора под текущий скин и украшения: скин игрока приходит уже после раскладки
+local function paintKit(sled: Model)
+	local tc, tm = lookOf(sled, "Trim", nil)
+	local function paint(root: Instance)
+		for _, d in root:GetDescendants() do
+			local t = d:IsA("BasePart") and d:GetAttribute("KitTint") :: string?
+			if t == "Trim" then
+				(d :: BasePart).Color = tc; (d :: BasePart).Material = tm
+			elseif t and K.Groups[t] then
+				local col, mat = lookOf(sled, K.Groups[t].Role, K.Groups[t].Decor);
+				(d :: BasePart).Color = col; (d :: BasePart).Material = mat
+			end
+		end
+	end
+	for _, m in workspace.Track:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("KitPart") then paint(m) end
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then for _, m in p.Character:GetChildren() do if m:IsA("Model") and m:GetAttribute("KitPart") then paint(m) end end end
+	end
+	local folder = sled:FindFirstChild("KitBuilt")
+	if folder then paint(folder) end
+end
+local painted: {[Model]: boolean} = setmetatable({}, { __mode = "k" }) :: any
+local function watchLook(sled: Model)
+	if painted[sled] then return end
+	painted[sled] = true
+	local queued = false
+	sled.ChildAdded:Connect(function(c)
+		if queued or (c.Name ~= "Look" and string.sub(c.Name, 1, 6) ~= "Decor_") then return end
+		queued = true
+		task.delay(0.3, function() queued = false; if sled.Parent then paintKit(sled) end end)
+	end)
+end
+
+-- свободное ровное место вокруг старта: не под крышей, не в дереве, не на обрыве
+local function scatterSpot(base: BasePart): Vector3?
+	local sc = K.Scatter
+	if not sc then return nil end
+	local rp = RaycastParams.new()
+	local skip: {Instance} = { base.Parent :: Instance }
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
+	rp.FilterDescendantsInstances = skip
+	local area = workspace.Track:FindFirstChild("StartArea")
+	local op = OverlapParams.new(); op.FilterDescendantsInstances = skip
+	for _ = 1, 20 do
+		local a, r = math.random() * 6.28, sc.Min + math.random() * (sc.Max - sc.Min)
+		local at = base.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local hit = workspace:Raycast(at + Vector3.yAxis * 80, Vector3.yAxis * -200, rp)
+		if hit and hit.Normal.Y > 0.85 and math.abs(hit.Position.Y - base.Position.Y) < sc.Drop
+			and (hit.Instance == workspace.Terrain or (area and hit.Instance:IsDescendantOf(area))) then
+			local busy = false
+			for _, d in workspace:GetPartBoundsInBox(CFrame.new(hit.Position + Vector3.yAxis * 3), Vector3.new(9, 4, 9), op) do
+				if d ~= workspace.Terrain and d ~= hit.Instance then busy = true break end
+			end
+			if not busy then return hit.Position end
+		end
+	end
+	return nil
+end
+
+-- at — куда положить (деталь сорвало в пути); без него — где-то вокруг старта
 local function spawnKit(sled: Model, kind: string, at: Vector3?): Model?
 	local base = sled.PrimaryPart
 	if not base then return nil end
@@ -495,7 +567,14 @@ local function spawnKit(sled: Model, kind: string, at: Vector3?): Model?
 		armLoose(m)
 		return m
 	end
-	-- земля только площадка старта и рельеф: на старте рядом бывают игроки и другие детали
+	-- детали раскиданы вокруг старта: их ищут по округе (как в The Long Drive)
+	local spot = scatterSpot(base)
+	if spot then
+		placeOnGround(m, spot, math.random() * 6.28)
+		armLoose(m)
+		return m
+	end
+	-- места не нашлось: кладём рядком у саней. Земля только площадка старта и рельеф
 	local pos = base.CFrame * K.Items[kind].Lay
 	local yaw = math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)
 	local rp = RaycastParams.new()
@@ -535,6 +614,8 @@ local function startKit()
 		spawnKit(sled, kind)
 	end
 	for group in K.Groups do SledLook.setKit(sled, group, false) end
+	watchLook(sled)
+	paintKit(sled)
 end
 
 -- какую деталь положить: ту, которой нет на санях и которых рядом лежит меньше; nil — всё уже стоит
@@ -609,6 +690,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 			state.Wear = D.BrokenWear
 		end
 		keepState(spawnLoose(id, pos, workspace.Track, math.random() * 6.28), state)
+		partSound(if broken then "break" else "off", pos, true)
 		local def = partDef(id)
 		if def then
 			notifyAll(if broken then ("💥 %s broke and fell off! Find a new one, or put this one back: it is weaker now"):format(def.Title)
@@ -652,6 +734,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	end
 	local m = spawnKit(sled, name, pos)
 	if m then keepState(m, { Wear = hp, Q = q }) end
+	partSound(if broken then "break" else "off", pos, kd.Group == "Runners")
 	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled won't go without it: put it back (F)"):format(string.lower(kd.Title))
 		else ("💥 The %s came off! Put it back (F) to sit again"):format(string.lower(kd.Title)), "warn")
 end)

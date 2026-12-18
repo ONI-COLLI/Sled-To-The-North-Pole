@@ -28,8 +28,8 @@ local FONT = Enum.Font.FredokaOne
 local GOLD = Color3.fromRGB(255, 193, 7)
 local gui = Instance.new("ScreenGui"); gui.Name = "Tutorial"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4
 local scale = Instance.new("UIScale"); scale.Parent = gui
-local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0.5, 1); banner.Position = UDim2.new(0.5, 0, 1, -192)
-banner.Size = UDim2.fromOffset(600, 60); banner.BackgroundColor3 = Color3.fromRGB(30, 42, 56); banner.BackgroundTransparency = 0.05
+local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0, 1); banner.Position = UDim2.new(0, 16, 1, -72) -- левый нижний угол, над кнопкой меню
+banner.Size = UDim2.fromOffset(470, 66); banner.BackgroundColor3 = Color3.fromRGB(30, 42, 56); banner.BackgroundTransparency = 0.05
 banner.Visible = false; banner.Parent = gui
 do
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.3, 0); c.Parent = banner
@@ -39,7 +39,7 @@ local chip = Instance.new("TextLabel"); chip.Size = UDim2.fromOffset(64, 36); ch
 chip.BackgroundColor3 = GOLD; chip.Font = FONT; chip.TextSize = 18; chip.TextColor3 = Color3.fromRGB(30, 42, 56); chip.Text = "TIP"; chip.Parent = banner
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.3, 0); c.Parent = chip end
 local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, -96, 1, 0); text.Position = UDim2.fromOffset(88, 0)
-text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 24; text.TextColor3 = Color3.new(1, 1, 1)
+text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 19; text.TextColor3 = Color3.new(1, 1, 1)
 text.TextXAlignment = Enum.TextXAlignment.Left; text.TextWrapped = true; text.Parent = banner
 local bannerScale = Instance.new("UIScale"); bannerScale.Parent = banner
 gui.Parent = player:WaitForChild("PlayerGui")

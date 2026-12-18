@@ -20,6 +20,13 @@ local SFX = {
 	Bite   = "rbxassetid://133566103090841", -- рык и укус
 	Engine = "rbxassetid://9112787518", -- ровная работа мотора
 	Horn   = "rbxassetid://9120287545", -- гудок саней (буксир)
+	Wood    = "rbxassetid://9120916241", -- дерево о дерево: сиденье встало на место
+	Metal   = "rbxassetid://9116693089", -- глухой удар металла: полоз или запчасть
+	Ratchet = "rbxassetid://9118046636", -- трещотка ключа: деталь прикрутили
+	RatchetLong = "rbxassetid://9118047781", -- длинная трещотка: сани собраны
+	Latch   = "rbxassetid://9113004501", -- щелчок замка: деталь взяли в руки
+	Snap    = "rbxassetid://9120801590", -- треск: деталь сломалась
+	Clang   = "rbxassetid://9120270688", -- удар по железу: деталь сорвало
 }
 
 local folder = Instance.new("Folder"); folder.Name = "SledAudio"; folder.Parent = SoundService
@@ -37,11 +44,11 @@ local function player2D(name: string, asset: string, volume: number, looping: bo
 end
 
 -- одноразовый звук в точке мира
-local function play3D(asset: string, pos: Vector3, volume: number)
+local function play3D(asset: string, pos: Vector3, volume: number, speed: number?)
 	local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false
 	p.Transparency = 1; p.Size = Vector3.one; p.Position = pos; p.Parent = workspace
 	local e = Instance.new("AudioEmitter"); e.Parent = p
-	local a = Instance.new("AudioPlayer"); a.Asset = asset; a.Volume = volume; a.Parent = p
+	local a = Instance.new("AudioPlayer"); a.Asset = asset; a.Volume = volume; a.PlaybackSpeed = speed or 1; a.Parent = p
 	wire(a, e, p)
 	a:Play()
 	task.delay(5, function() p:Destroy() end)
@@ -72,6 +79,23 @@ Remotes.Notify.OnClientEvent:Connect(function(_text: string, kind: string?)
 	elseif kind == "good" then coin.TimePosition = 0; coin:Play() end
 end)
 Remotes.RunResult.OnClientEvent:Connect(function() stage.TimePosition = 0; stage:Play() end)
+-- детали саней: стук дерева или металла и трещотка вместо звона
+;(Remotes:WaitForChild("PartSound") :: RemoteEvent).OnClientEvent:Connect(function(kind: string, pos: Vector3, metal: boolean)
+	local pitch = 0.92 + math.random() * 0.16
+	if kind == "take" then
+		play3D(if metal then SFX.Metal else SFX.Latch, pos, 0.5, pitch * 1.25)
+	elseif kind == "install" then
+		play3D(if metal then SFX.Metal else SFX.Wood, pos, 1, pitch)
+		task.delay(0.22, play3D, SFX.Ratchet, pos, 0.7, pitch)
+	elseif kind == "ready" then
+		task.delay(0.6, play3D, SFX.RatchetLong, pos, 0.8, 1)
+	elseif kind == "off" then
+		play3D(SFX.Clang, pos, 1, pitch)
+	elseif kind == "break" then
+		play3D(SFX.Snap, pos, 1, pitch)
+		play3D(SFX.Clang, pos, 0.7, pitch)
+	end
+end)
 local howl = player2D("Howl", SFX.Howl, 0.7, false)
 local lastBite = 0
 Remotes:WaitForChild("WolfAlert").OnClientEvent:Connect(function(kind: string, pos: Vector3)

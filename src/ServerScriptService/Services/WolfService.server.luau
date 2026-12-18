@@ -138,6 +138,8 @@ local guardTold = false -- про решётку пишем один раз за
 local noise = 0 -- сколько секунд проработал мотор: на шум приходит лишняя стая
 local nightRide = 0 -- секунд ночной езды без стаи: потом приходит ночная стая
 local nightPackStage = 0 -- на каком участке уже была ночная стая
+local rideFrom: Vector3? = nil -- откуда и когда начали ехать: у старта стаи не приходят
+local rideTime = 0
 local function spawnPack(trigger: BasePart)
 	local base = sledBase()
 	if not base then return end
@@ -299,7 +301,13 @@ RunService.Heartbeat:Connect(function(dt)
 
 	-- запуск стаи
 	if #pack == 0 then
-		if state ~= "Riding" or not base then noise = 0 return end
+		if state ~= "Riding" or not base then noise = 0; rideFrom = nil; rideTime = 0 return end
+		rideFrom = rideFrom or base.Position
+		rideTime += dt
+		if rideTime < W.SafeTime or ((base.Position - (rideFrom :: Vector3)) * Vector3.new(1, 0, 1)).Magnitude < W.SafeDist then
+			noise = 0; nightRide = 0
+			return
+		end
 		if (base.Parent :: Instance):GetAttribute("EngineOn") then
 			noise += dt
 			if noise > Config.Engine.NoiseTime then

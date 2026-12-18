@@ -337,6 +337,7 @@ Track = {
 -- волки: стая выбегает на контрольных точках. Быстрее толкания ногами, медленнее спуска
 Wolves = {
 	TriggerRadius = 45,
+	SafeDist = 450, SafeTime = 60, -- стаи не приходят, пока сани не отъехали от старта на SafeDist и не прошло SafeTime секунд езды
 	Count = 3,
 	Speed = 34,
 	ChaseTime = 35,
@@ -370,6 +371,8 @@ Kit = {
 		Seat4   = { Title = "Back seat", Group = "Seats", Shape = "Seat", Z = 6.9, Back = false, Lay = Vector3.new(-18, 0, 18) },
 	},
 	SlotRange = 9, -- с какого расстояния от силуэта можно поставить деталь
+	-- детали на старте раскиданы вокруг саней: от Min до Max шагов, не ниже и не выше саней больше чем на Drop
+	Scatter = { Min = 26, Max = 80, Drop = 14 },
 },
 -- новые враги (TZ_Stages, этап 2)
 Enemies = {

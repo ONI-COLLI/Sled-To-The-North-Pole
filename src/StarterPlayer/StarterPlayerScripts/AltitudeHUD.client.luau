@@ -93,8 +93,9 @@ dotCorner.CornerRadius = UDim.new(1, 0)
 dotCorner.Parent = dot
 
 local milestone = Instance.new("TextLabel")
-milestone.AnchorPoint = Vector2.new(0.5, 0.5)
-milestone.Position = UDim2.fromScale(0.5, 0.43)
+milestone.AnchorPoint = Vector2.new(0, 0.5) -- у левого края: центр экрана свободен для обзора
+milestone.Position = UDim2.new(0, 24, 0.68, 0)
+milestone.TextXAlignment = Enum.TextXAlignment.Left
 milestone.Size = UDim2.fromOffset(640, 56)
 milestone.BackgroundTransparency = 1
 milestone.Font = Enum.Font.FredokaOne

@@ -77,7 +77,7 @@ local timerLabel = label(gui, "", 40, {Size = UDim2.fromOffset(200, 50), Positio
 -- лента уведомлений
 local feed = frame(gui, {Size = UDim2.fromOffset(380, 200), Position = UDim2.new(1, -16, 0, 104), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
 local feedList = Instance.new("UIListLayout"); feedList.Padding = UDim.new(0, 6); feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right; feedList.Parent = feed
-local KIND_COLOR = { good = Color3.fromRGB(67, 160, 71), warn = Color3.fromRGB(245, 124, 0), bad = Color3.fromRGB(198, 40, 40), stage = Color3.fromRGB(21, 101, 192), info = DARK }
+local KIND_COLOR = { good = Color3.fromRGB(67, 160, 71), built = Color3.fromRGB(67, 160, 71), warn = Color3.fromRGB(245, 124, 0), bad = Color3.fromRGB(198, 40, 40), stage = Color3.fromRGB(21, 101, 192), info = DARK }
 local order = 0
 local function notify(text: string, kind: string?)
 	order += 1

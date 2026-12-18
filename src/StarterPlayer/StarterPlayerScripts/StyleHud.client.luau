@@ -21,8 +21,9 @@ gui.IgnoreGuiInset = true
 
 local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 local label = Instance.new("TextLabel")
-label.AnchorPoint = Vector2.new(0.5, 0.5)
-label.Position = UDim2.fromScale(0.5, 0.36)
+label.AnchorPoint = Vector2.new(0, 0.5) -- у левого края: центр экрана свободен для обзора
+label.Position = UDim2.new(0, 24, 0.57, 0)
+label.TextXAlignment = Enum.TextXAlignment.Left
 label.Size = UDim2.fromOffset(520, 90)
 label.BackgroundTransparency = 1
 label.Font = Enum.Font.FredokaOne
