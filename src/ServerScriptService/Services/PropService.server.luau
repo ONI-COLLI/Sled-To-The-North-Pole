@@ -50,6 +50,11 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3, At: CFrame}
 	Food     = { Model = "Soup", Scale = 0.65, Size = Vector3.new(1.4, 0.75, 1.3), At = CFrame.new() },
 	Fish     = { Model = "Fish", Scale = 0.85, Size = Vector3.new(0.6, 0.9, 2.1), At = CFrame.new(0, 0.05, -0.2) },
 	Firewood = { Model = "Firewood", Scale = 0.7, Size = Vector3.new(1.6, 1.4, 1.9), At = CFrame.new(0, 0.05, 0) },
+	Beans    = { Model = "Beans", Scale = 1, Size = Vector3.new(0.78, 0.9, 0.78), At = CFrame.new() },
+	Cocoa    = { Model = "Cocoa", Scale = 1, Size = Vector3.new(0.72, 1.62, 0.72), At = CFrame.new() },
+	Chocolate = { Model = "Chocolate", Scale = 1, Size = Vector3.new(0.95, 0.24, 1.45), At = CFrame.new() },
+	Revolver = { Model = "Revolver", Scale = 1, Size = Vector3.new(0.45, 1.15, 1.8), At = CFrame.new() },
+	Rifle    = { Model = "Rifle", Scale = 1, Size = Vector3.new(0.5, 0.95, 4.7), At = CFrame.new() },
 	Pistol   = { Model = "Pistol", Scale = 0.9, Size = Vector3.new(0.45, 1.3, 2), At = CFrame.new(0, 0.03, 0.05) },
 	Shotgun  = { Model = "Shotgun", Scale = 0.8, Size = Vector3.new(0.6, 0.9, 4.4), At = CFrame.new(0, 0, -0.2) },
 	Ammo     = { Model = "AmmoBox", Scale = 0.75, Size = Vector3.new(1.5, 0.95, 0.95), At = CFrame.new() },
@@ -110,12 +115,7 @@ local function makeProp(id: string, cf: CFrame): Model
 	local h = buildItem(id, m)
 	m.PrimaryPart = h
 	m:PivotTo(cf)
-	local bb = Instance.new("BillboardGui"); bb.Name = "Marker"; bb.Size = UDim2.fromOffset(34, 34); bb.StudsOffset = Vector3.new(0, 2.5, 0)
-	bb.AlwaysOnTop = true; bb.MaxDistance = 90; bb.Enabled = false; bb.Parent = h
-	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundColor3 = Color3.fromRGB(255, 160, 0); t.TextScaled = true
-	t.Font = Enum.Font.FredokaOne; t.Text = ""; t.Parent = bb
-	Ui.icon(t, ITEMS[id].Icon, {Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.1, 0.1)})
-	local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(1, 0); uc.Parent = t
+	-- меток над предметами нет: лут ищут глазами
 	m:SetAttribute("ItemId", id)
 	local def = ITEMS[id]
 	if def.Gun then m:SetAttribute("Ammo", def.Mag) end
@@ -225,6 +225,31 @@ local function drop(p: Player, vel: Vector3?)
 	end)
 end
 
+-- куда ляжет предмет: луч сверху вниз по саням до первой твёрдой пологой поверхности.
+-- Видимые меши саней лучом не ловятся, твёрдый у них невидимый каркас (Base, Hood, Rail, сиденья); у груза — Handle
+local function restOn(m: Model, to: BasePart, sled: Instance, topY: number): CFrame?
+	local h = m.PrimaryPart :: BasePart
+	local up = to.CFrame.UpVector
+	local lp = to.CFrame:PointToObjectSpace(h.Position)
+	local from = to.CFrame * Vector3.new(lp.X, topY, lp.Z)
+	local stop = from - up * (topY + 4)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { sled }
+	for _ = 1, 12 do
+		local hit = workspace:Raycast(from, stop - from, rp)
+		if not hit then return nil end
+		local part = hit.Instance
+		if (part.CanCollide or part.Name == "Handle") and hit.Normal:Dot(up) > 0.5 then
+			local look = to.CFrame:VectorToObjectSpace(h.CFrame.LookVector)
+			return CFrame.new(hit.Position + up * (h.Size.Y / 2 + 0.03)) * to.CFrame.Rotation * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+		end
+		from = hit.Position - up * 0.05
+		if (stop - from):Dot(up) >= 0 then return nil end
+	end
+	return nil
+end
+
 local function attach(p: Player)
 	local m = held[p]
 	local base = sledBase()
@@ -241,8 +266,15 @@ local function attach(p: Player)
 		notify(p, "Bring it closer to the sled to attach it", "warn")
 		return
 	end
-	release(p)
 	local to = if onTrailer then tb :: BasePart else base
+	-- предмет не висит в воздухе и не уходит в кузов: ложится на то, что под ним (пол, сиденье, другой груз)
+	local cf = restOn(m, to, base.Parent :: Instance, (if onTrailer then Config.Trailer.AttachZone else C.AttachZone).Max.Y)
+	if not cf then
+		notify(p, "Hold it over the sled to put it down there", "warn")
+		return
+	end
+	release(p)
+	m:PivotTo(cf)
 	m.PrimaryPart.AssemblyLinearVelocity = to.AssemblyLinearVelocity
 	weldTo(m, to)
 	m:SetAttribute("OnTrailer", if onTrailer then true else nil)
@@ -819,3 +851,16 @@ end)
 
 for _, s in CollectionService:GetTagged("Sled") do task.spawn(setupSled, s) end
 CollectionService:GetInstanceAddedSignal("Sled"):Connect(setupSled)
+
+-- для проверок из Studio: workspace:SetAttribute("DebugProp", "Rifle") кладёт предмет рядом с санями
+if game:GetService("RunService"):IsStudio() then
+	workspace:GetAttributeChangedSignal("DebugProp"):Connect(function()
+		local id = workspace:GetAttribute("DebugProp")
+		local base = sledBase()
+		if type(id) ~= "string" or not ITEMS[id] or not LOOK[id] or not base then return end
+		workspace:SetAttribute("DebugProp", nil)
+		local m = makeProp(id, CFrame.new(base.Position + base.CFrame.RightVector * 7 + Vector3.new(0, 3, 0)))
+		m.Parent = sectionFolder()
+		setLoose(m, true)
+	end)
+end

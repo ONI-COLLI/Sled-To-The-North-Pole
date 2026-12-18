@@ -90,31 +90,48 @@ local function setupSled(sled: Instance)
 	end
 	updateOwner()
 
-	-- посадка по E, а не касанием: иначе толкающий сзади сам садится в заднее сиденье.
-	-- пока сиденья не поставлены (сборка на старте, Kit_Seats = false), сесть нельзя
+	-- посадка прыжком: запрыгнул на сани — сел на ближайшее свободное сиденье. Касанием не садимся:
+	-- иначе толкающий сзади сам сядет в заднее. Пока сиденья не поставлены (Kit_Seats = false), сесть нельзя
+	local leftAt: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
 	for _, seat in seatsOf(sled) do
 		seat.CanTouch = false
-		local pr = Instance.new("ProximityPrompt")
-		pr.Name = "SitPrompt"; pr.ActionText = if seat == driverSeat then "Drive" else "Sit"; pr.ObjectText = "Sled"
-		pr.HoldDuration = 0; pr.MaxActivationDistance = 7; pr.RequiresLineOfSight = false
-		pr.KeyboardKeyCode = Enum.KeyCode.E; pr.Style = Enum.ProximityPromptStyle.Default
-		pr.Parent = seat
-		local function sync()
-			pr.Enabled = seat.Occupant == nil and sled:GetAttribute("Kit_Seats") ~= false and not sled:GetAttribute("Broken")
-		end
-		sync()
-		table.insert(conns, seat:GetPropertyChangedSignal("Occupant"):Connect(sync))
-		table.insert(conns, sled:GetAttributeChangedSignal("Kit_Seats"):Connect(sync))
-		table.insert(conns, sled:GetAttributeChangedSignal("Broken"):Connect(sync))
-		table.insert(conns, pr.Triggered:Connect(function(p: Player)
-			local c = p.Character
-			local hum = c and c:FindFirstChildOfClass("Humanoid")
-			if not hum or hum.Health <= 0 or hum.SeatPart or seat.Occupant then return end
-			if sled:GetAttribute("Kit_Seats") == false or sled:GetAttribute("Broken") then return end
-			if c:GetAttribute("Frozen") or Ragdoll.isRagdolled(c) then return end
-			seat:Sit(hum)
+		local last: Humanoid? = nil
+		table.insert(conns, seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+			if seat.Occupant then last = seat.Occupant
+			elseif last then leftAt[last] = time(); last = nil end
 		end))
 	end
+	local hopRay = RaycastParams.new()
+	hopRay.FilterType = Enum.RaycastFilterType.Include
+	hopRay.FilterDescendantsInstances = { sled }
+	local function hop(hum: Humanoid)
+		local c = hum.Parent
+		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not c or not root or hum.Health <= 0 or hum.SeatPart then return end
+		if time() - (leftAt[hum] or 0) < 1.5 then return end -- только что встал: не сажаем обратно
+		if sled:GetAttribute("Kit_Seats") == false or sled:GetAttribute("Broken") then return end
+		if c:GetAttribute("Frozen") or Ragdoll.isRagdolled(c :: Model) then return end
+		if not workspace:Raycast(root.Position, Vector3.new(0, -7, 0), hopRay) then return end -- приземлился не на сани
+		local best: (Seat | VehicleSeat)?, bd = nil, 9
+		for _, seat in seatsOf(sled) do
+			local d = (seat.Position - root.Position).Magnitude
+			if not seat.Occupant and d < bd then best, bd = seat, d end
+		end
+		if best then best:Sit(hum) end
+	end
+	local function watch(char: Model)
+		local hum = char:WaitForChild("Humanoid", 5) :: Humanoid?
+		if not hum then return end
+		table.insert(conns, hum.StateChanged:Connect(function(_, new)
+			if new == Enum.HumanoidStateType.Landed then hop(hum) end
+		end))
+	end
+	local function watchPlayer(p: Player)
+		if p.Character then task.spawn(watch, p.Character) end
+		table.insert(conns, p.CharacterAdded:Connect(watch))
+	end
+	for _, p in Players:GetPlayers() do watchPlayer(p) end
+	table.insert(conns, Players.PlayerAdded:Connect(watchPlayer))
 
 	-- У саней своего HP нет: удар достаётся детали (SledLook.damage), она гнётся или отлетает.
 	-- Мгновенный ремонт за Robux возвращает прочность всем стоящим деталям

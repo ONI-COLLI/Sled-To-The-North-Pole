@@ -230,7 +230,7 @@ local STEPS: {Step} = {
 		if info:GetAttribute("State") ~= "Waiting" then return nil end
 		local seated = seat()
 		if seated then done.sit = true return nil end
-		return "Walk to the sled and sit in it. Friends can sit in the back!", sledBase()
+		return "Jump into the sled to sit down. Friends can jump in the back!", sledBase()
 	end },
 	{ id = "push", newbieOnly = true, check = function()
 		local _, driver = seat()

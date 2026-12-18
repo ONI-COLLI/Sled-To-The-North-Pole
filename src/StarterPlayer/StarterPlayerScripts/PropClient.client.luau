@@ -124,7 +124,7 @@ local GRIP: {[string]: CFrame} = {
 	Dynamite = CFrame.Angles(math.rad(25), math.rad(-20), 0),
 }
 local USE_TEXT: {[string]: string} = {
-	Food = "eat", Fish = "eat", Firewood = "make a fire", Shovel = "knock ice off the runners", FuelCan = "refuel the motor", Dynamite = "light and throw",
+	Food = "eat", Fish = "eat", Beans = "eat", Cocoa = "drink", Chocolate = "eat", Firewood = "make a fire", Shovel = "knock ice off the runners", FuelCan = "refuel the motor", Dynamite = "light and throw",
 }
 
 ---------------------------------------------------------------- стрельба

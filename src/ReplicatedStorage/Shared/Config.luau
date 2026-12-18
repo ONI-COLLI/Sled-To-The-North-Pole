@@ -221,14 +221,15 @@ Events = {
 },
 -- груз в санях: физические предметы в багажнике, при сильной аварии вылетают
 Cargo = {
-	Start = {"Pickaxe", "Axe", "Shovel", "Food", "Firewood", "Pistol", "Ammo"},
+	Start = {"Axe", "Food", "Firewood"}, -- остальное находят в пути
 	GrabRange = 14, -- с какого расстояния можно схватить предмет
 	ThrowSpeed = 45,
 	-- зона саней, в которой можно прикрепить предмет (в координатах Base)
 	AttachZone = { Min = Vector3.new(-5, -2, -11), Max = Vector3.new(5, 7, 16) },
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
-	CrateItems = { FuelCan = 3, Food = 4, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2, Pickaxe = 1, Axe = 1, Pistol = 1, Shotgun = 1 },
+	CrateItems = { FuelCan = 3, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
+		Pickaxe = 2, Axe = 1, Pistol = 2, Revolver = 1, Shotgun = 1, Rifle = 1 },
 	AmmoRange = 24, -- коробка патронов не дальше этого от стрелка (хватает от руля до багажника)
 	BoulderScrap = {6, 12},
 	Items = {
@@ -236,12 +237,17 @@ Cargo = {
 		Axe      = { Title = "Axe", Icon = "🪓", Text = "Chops trees and log piles", Breaks = "LogPile" },
 		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
 		Fish     = { Title = "Fresh Fish", Icon = "🐟", Text = "+35 warmth", Warmth = 35 },
+		Beans    = { Title = "Canned Beans", Icon = "🍲", Text = "+40 warmth", Warmth = 40 },
+		Cocoa    = { Title = "Hot Cocoa", Icon = "🍲", Text = "+60 warmth", Warmth = 60 },
+		Chocolate = { Title = "Chocolate", Icon = "🍲", Text = "+20 warmth", Warmth = 20 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
 		Shovel   = { Title = "Shovel", Icon = "⛏", Text = "Knocks ice off the runners", Clear = 25 },
 		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50 },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
 		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1 },
 		Shotgun  = { Title = "Shotgun", Icon = "💥", Text = "Strong up close", Gun = true, Mag = 2, Damage = 0.5, Pellets = 8, Spread = 4, Range = 90, Cooldown = 0.55, Reload = 1.8, RoundCost = 2 },
+		Revolver = { Title = "Revolver", Icon = "🔫", Text = "Hits hard, slow to reload", Gun = true, Mag = 6, Damage = 2, Pellets = 1, Spread = 0.6, Range = 220, Cooldown = 0.55, Reload = 2.2, RoundCost = 1 },
+		Rifle    = { Title = "Hunting Rifle", Icon = "🔫", Text = "One shot, one wolf. Far range", Gun = true, Mag = 4, Damage = 3, Pellets = 1, Spread = 0.1, Range = 480, Cooldown = 1, Reload = 2.4, RoundCost = 2 },
 		Ammo     = { Title = "Ammo Box", Icon = "📦", Text = "Keep it near to reload", Rounds = 18 },
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
 		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20 },

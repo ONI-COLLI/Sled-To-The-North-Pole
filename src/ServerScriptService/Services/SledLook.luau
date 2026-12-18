@@ -109,6 +109,8 @@ local function syncHidden(sled: Model)
 	end
 	-- сборка на старте: ещё не поставленные полозья и сиденья не видны ни у скина, ни у украшений
 	local kitOff: {[string]: boolean} = { Metal = sled:GetAttribute("Kit_Runners") == false, Seat = sled:GetAttribute("Kit_Seats") == false }
+	-- собранные руками сиденья остаются на санях вместо меша скина (PartsService, KitSeatLook)
+	if sled:GetAttribute("KitSeatLook") == true then hide.Seat = true end
 	for _, d in look:GetChildren() do
 		if d:IsA("BasePart") then
 			local role = string.match(d.Name, "^%u%l+(%u%l+)$")

@@ -260,14 +260,17 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 		end
 	end
 	if done then
+		-- собранные сиденья так и остаются на санях (они детальнее меша скина); полозья и сиденья-украшения заменяет меш
+		local keep = kd.Group == "Seats" and sled:GetAttribute("Decor_Seats") == nil
 		local folder = sled:FindFirstChild("KitBuilt")
-		if folder then for _, c in folder:GetChildren() do if c:GetAttribute("Group") == kd.Group then c:Destroy() end end end
+		if folder and not keep then for _, c in folder:GetChildren() do if c:GetAttribute("Group") == kd.Group then c:Destroy() end end end
+		if kd.Group == "Seats" then sled:SetAttribute("KitSeatLook", keep) end
 		SledLook.setKit(sled, kd.Group, true)
 		SledLook.bendAll(sled)
 	end
 	if left == 0 then
 		sled:SetAttribute("Built", true)
-		notifyAll(("%s put on the %s. The sled is ready! Driver: E at the front seat, then W"):format(p.DisplayName, kd.Title), "built")
+		notifyAll(("%s put on the %s. The sled is ready! Driver: jump onto the front seat, then W"):format(p.DisplayName, kd.Title), "built")
 		partSound("ready", base.Position)
 	else
 		notifyAll(("%s put on the %s (%d/%d)"):format(p.DisplayName, kd.Title, total - left, total), "built")
@@ -460,12 +463,13 @@ local function buildKit(sled: Model, base: BasePart, kind: string): Model
 	local m = Instance.new("Model"); m.Name = "Kit_" .. kind
 	m:SetAttribute("KitPart", kind)
 	local col, mat = lookOf(sled, gr.Role, gr.Decor)
-	local function brick(cf: CFrame, size: Vector3, c: Color3?, mt: Enum.Material?, shape: Enum.PartType?): Part
+	local tc, tm = lookOf(sled, "Trim", nil)
+	local function brick(cf: CFrame, size: Vector3, c: Color3?, mt: Enum.Material?, shape: Enum.PartType?, tint: string?): Part
 		local d = Instance.new("Part")
 		d.Shape = shape or Enum.PartType.Block
 		d.Size = size; d.CFrame = base.CFrame * cf
 		d.Color = c or col; d.Material = mt or mat
-		d:SetAttribute("KitTint", if c then "Trim" else kd.Group)
+		d:SetAttribute("KitTint", tint or (if c then "Trim" else kd.Group))
 		d.TopSurface = Enum.SurfaceType.Smooth; d.BottomSurface = Enum.SurfaceType.Smooth
 		d.Parent = m
 		return d
@@ -482,11 +486,29 @@ local function buildKit(sled: Model, base: BasePart, kind: string): Model
 		for i = 1, #pts - 1 do
 			bar(blend(x, -9.5 + pts[i][1], pts[i][2]), blend(x, -9.5 + pts[i + 1][1], pts[i + 1][2]), 0.8, 0.5, 0.35)
 		end
-		local tc, tm = lookOf(sled, "Trim", nil)
 		brick(CFrame.new(blend(x, -11.0, 3.9)), Vector3.one * 0.84, tc, tm, Enum.PartType.Ball)
 	else
-		m.PrimaryPart = brick(CFrame.new(0, 0.62, kd.Z), Vector3.new(2.6, 0.45, 2.6))
-		if kd.Back then brick(CFrame.new(0, 1.3, kd.Z + 1.42) * CFrame.Angles(0.12, 0, 0), Vector3.new(2.6, 1.25, 0.32)) end
+		-- сиденье: мягкая подушка с валиком и швами на деревянной раме, у спинки — валик, стойки и пуговицы
+		local z = kd.Z
+		local WOOD, WM = Color3.fromRGB(92, 60, 38), Enum.Material.WoodPlanks
+		local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
+		m.PrimaryPart = brick(CFrame.new(0, 0.66, z), Vector3.new(2.5, 0.36, 2.3))
+		brick(CFrame.new(0, 0.44, z), Vector3.new(2.7, 0.14, 2.6), WOOD, WM, nil, "Wood")
+		brick(CFrame.new(0, 0.68, z - 1.15), Vector3.new(2.5, 0.44, 0.44), nil, nil, CYL)
+		for _, sx in {-0.42, 0.42} do brick(CFrame.new(sx, 0.845, z), Vector3.new(0.05, 0.02, 2.2), tc, tm) end
+		if kd.Back then
+			local back = CFrame.new(0, 1.42, z + 1.3) * CFrame.Angles(0.14, 0, 0)
+			brick(back, Vector3.new(2.4, 1.3, 0.3))
+			brick(back * CFrame.new(0, 0.66, 0), Vector3.new(2.5, 0.4, 0.4), nil, nil, CYL)
+			brick(back * CFrame.new(0, -0.05, 0.2), Vector3.new(2.6, 1.4, 0.12), WOOD, WM, nil, "Wood")
+			for _, sx in {-1.3, 1.3} do
+				brick(back * CFrame.new(sx, -0.25, 0.08), Vector3.new(0.18, 1.9, 0.22), WOOD, WM, nil, "Wood")
+				brick(back * CFrame.new(sx, 0.78, 0.08), Vector3.one * 0.3, tc, tm, BALL)
+			end
+			for _, sx in {-0.6, 0.6} do
+				for _, sy in {-0.25, 0.3} do brick(back * CFrame.new(sx, sy, -0.16), Vector3.one * 0.14, tc, tm, BALL) end
+			end
+		end
 	end
 	m:SetAttribute("SlotCF", base.CFrame:ToObjectSpace((m.PrimaryPart :: BasePart).CFrame))
 	return m
@@ -608,6 +630,7 @@ local function startKit()
 	end
 	local folder = sled:FindFirstChild("KitBuilt")
 	if folder then folder:Destroy() end
+	sled:SetAttribute("KitSeatLook", nil)
 	for kind in K.Items do
 		sled:SetAttribute("KitIn_" .. kind, nil)
 		sled:SetAttribute("KitHP_" .. kind, nil); sled:SetAttribute("KitQ_" .. kind, nil); sled:SetAttribute("Knock_" .. kind, nil)
@@ -714,7 +737,9 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	if folder then for _, c in folder:GetChildren() do if c:GetAttribute("Kind") == name then c:Destroy() end end end
 	if whole then
 		for k, it in K.Items do
-			if it.Group == kd.Group and k ~= name and sled:GetAttribute("KitIn_" .. k) then
+			local shown = false
+			if folder then for _, c in folder:GetChildren() do if c:GetAttribute("Kind") == k then shown = true break end end end
+			if it.Group == kd.Group and k ~= name and sled:GetAttribute("KitIn_" .. k) and not shown then
 				local tmp = buildKit(sled, base, k)
 				showBuilt(sled, base, tmp, kd.Group)
 				tmp:Destroy()

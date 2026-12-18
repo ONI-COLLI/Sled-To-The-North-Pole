@@ -8,11 +8,13 @@ local Debris = game:GetService("Debris")
 local SFX = {
 	Pistol = "rbxassetid://9117399569",
 	Shotgun = "rbxassetid://9112912106",
+	Revolver = "rbxassetid://9117399569",
+	Rifle = "rbxassetid://9112912106",
 	Reload = "rbxassetid://9114704367",
 	Click = "rbxassetid://9120093264",
 	Debris = "rbxassetid://9120828793",
 }
-local VOLUME: {[string]: number} = { Pistol = 0.6, Shotgun = 0.8, Reload = 0.8, Click = 0.8, Debris = 0.8 }
+local VOLUME: {[string]: number} = { Pistol = 0.6, Shotgun = 0.8, Revolver = 0.75, Rifle = 0.9, Reload = 0.8, Click = 0.8, Debris = 0.8 }
 
 local WeaponFx = {}
 

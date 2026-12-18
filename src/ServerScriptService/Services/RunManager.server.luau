@@ -527,7 +527,7 @@ local function tick()
 		local built = not Config.Kit.Enabled or sled:GetAttribute("Built") == true
 		local driver = sled:FindFirstChild("DriverSeat") :: VehicleSeat?
 		local msg = if not built then "Build the sled: carry the runners and seats to it"
-			elseif not (driver and driver.Occupant) then "Get in the sled! Press E at a seat"
+			elseif not (driver and driver.Occupant) then "Jump into the sled to sit down!"
 			else "Driver: press W to go!"
 		if not launchAt and RunState.get("Message") ~= msg then RunState.set("Message", msg) end
 		if built and driver and driver.Occupant and wantGo and now - wantGo < 1 and not launchAt then
@@ -653,45 +653,7 @@ end
 Players.PlayerAdded:Connect(onPlayer)
 for _, p in Players:GetPlayers() do onPlayer(p) end
 
--- табличка «СТАРТ» рядом с санями: E переключает открытые базовые лагеря
-do
-	local sign = Instance.new("Part")
-	sign.Name = "StartPicker"; sign.Anchored = true; sign.Size = Vector3.new(8, 5, 0.6)
-	sign.Color = Color3.fromRGB(30, 42, 56); sign.Material = Enum.Material.SmoothPlastic
-	sign.CFrame = sledStart * CFrame.new(-13, 3.5, -4) * CFrame.Angles(0, math.rad(-60), 0)
-	local post = Instance.new("Part"); post.Name = "Post"; post.Anchored = true; post.Size = Vector3.new(0.6, 4, 0.6)
-	post.Color = Color3.fromRGB(96, 62, 38); post.Material = Enum.Material.Wood
-	post.CFrame = sign.CFrame * CFrame.new(0, -3.5, 0); post.Parent = sign
-	local sg = Instance.new("SurfaceGui"); sg.Face = Enum.NormalId.Front; sg.PixelsPerStud = 40; sg.LightInfluence = 0; sg.Parent = sign
-	local txt = Instance.new("TextLabel"); txt.Size = UDim2.fromScale(1, 1); txt.BackgroundTransparency = 1
-	txt.Font = Enum.Font.FredokaOne; txt.TextScaled = true; txt.TextColor3 = Color3.new(1, 1, 1); txt.Parent = sg
-	local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0.03, 0); pad.PaddingRight = UDim.new(0.03, 0); pad.PaddingTop = UDim.new(0.04, 0); pad.PaddingBottom = UDim.new(0.04, 0); pad.Parent = txt
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Start point"; prompt.ActionText = "Change"; prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 12; prompt.RequiresLineOfSight = false; prompt.Parent = sign
-	sign.Parent = StartArea
-	local function refresh()
-		local s = startStage
-		local km = estStart(s) / 1000
-		txt.Text = if s == 1 then "START\n0 km" else ("START\nCamp %d · %.0f km"):format(s - 1, km)
-		prompt.Enabled = RunState.get("State") == "Waiting"
-	end
-	prompt.Triggered:Connect(function(p)
-		local opts = startOptions(p)
-		if #opts <= 1 then
-			Remotes.Notify:FireClient(p, ("Reach Camp %d to unlock a start from ~10 km"):format(T.StartEvery), "info")
-			return
-		end
-		local idx = table.find(opts, startStage) or 0
-		local nextS = opts[idx % #opts + 1]
-		setStart(nextS)
-		refresh()
-		notifyAll(if nextS == 1 then "Start: 0 km" else ("Start: Camp %d (%.0f km)"):format(nextS - 1, estStart(nextS) / 1000), "info")
-	end)
-	RunState.info:GetAttributeChangedSignal("State"):Connect(refresh)
-	RunState.info:GetAttributeChangedSignal("StartStage"):Connect(refresh)
-	task.defer(refresh)
-end
+-- таблички выбора старта с лагеря больше нет: забег всегда начинается с 0 км
 
 reset()
 task.spawn(function()
