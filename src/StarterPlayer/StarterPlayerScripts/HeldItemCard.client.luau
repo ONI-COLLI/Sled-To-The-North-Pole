@@ -101,7 +101,7 @@ local function keyOf(actionName: string, fallback: string): string
 	return fallback
 end
 
-local useKey = keyOf("GrabUse", if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "LMB" else "LMB")
+local useKey = keyOf("GrabUse", if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "LMB")
 local dropKey = keyOf("DropItem", "G")
 local attachKey = keyOf("AttachItem", "F")
 local reloadKey = keyOf("ReloadGun", "T")
@@ -151,6 +151,10 @@ RunService.Heartbeat:Connect(function(dt)
 	status.Text = state
 	status.Visible = state ~= ""
 
-	local use = if def.Gun then "shoot" elseif def.Breaks then "hit" else "use"
-	keys.Text = ("%s %s  ·  %s reload\n%s drop  ·  %s attach"):format(useKey, use, reloadKey, dropKey, attachKey)
+	if def.Gun then
+		keys.Text = ("%s shoot  ·  %s reload\n%s drop  ·  %s attach"):format(useKey, reloadKey, dropKey, attachKey)
+	else
+		local use = if def.Breaks then "hit" else "use"
+		keys.Text = ("%s %s\n%s drop  ·  %s attach"):format(useKey, use, dropKey, attachKey)
+	end
 end)
