@@ -27,6 +27,15 @@ local lastJump, lastReset = 0, 0
 local grounded = false
 local lastSled: Model? = nil
 local shakeUntil, shakePower = 0, 0
+local R = Config.Ride
+local ride = {
+	sliding = false, pushHeld = false, lastKick = -99, rhythm = 0,
+	lastBump = -99, wasGrounded = true, lastUpVel = 0,
+}
+local passengerLean: {[number]: number} = {}
+local passengerHopAt: {[number]: number} = {}
+local passengerHopSeq: {[number]: number} = {}
+local coopWindowUntil, coopPending = 0, 0
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
@@ -172,6 +181,11 @@ local function onSeated()
 	turn = base:FindFirstChild("Turn") :: Torque
 	local track = workspace:FindFirstChild("Track")
 	rayParams.FilterDescendantsInstances = if track then {track, workspace.Terrain} else {workspace.Terrain}
+	if isDriver then
+		ride.sliding = false; ride.pushHeld = false; ride.lastKick = -99; ride.rhythm = 0
+		ride.lastBump = -99; ride.wasGrounded = true; ride.lastUpVel = 0
+		coopWindowUntil = 0; coopPending = 0
+	end
 end
 
 local function onCharacter(char: Model)
@@ -184,15 +198,135 @@ end
 if player.Character then task.spawn(onCharacter, player.Character) end
 player.CharacterAdded:Connect(onCharacter)
 
+---------------------------------------------------------------- кооп: вес, наклон и синхронный подскок пассажиров
+local doJump: (() -> ())? = nil
+local rideInput = Remotes:WaitForChild("RideInput") :: RemoteEvent
+
+local function onboardPassengers(): (number, number, number, {[number]: BasePart})
+	local count, leanSum, zSum, zN = 0, 0, 0, 0
+	local ids: {[number]: BasePart} = {}
+	if not sled or not base then return 0, 0, 0, ids end
+	local cf = base.CFrame
+	for _, p in Players:GetPlayers() do
+		if p ~= player then
+			local c = p.Character
+			local hum = c and c:FindFirstChildOfClass("Humanoid")
+			local sp = hum and hum.SeatPart
+			if sp and sp:IsA("Seat") and not sp:IsA("VehicleSeat") and sp:IsDescendantOf(sled) then
+				count += 1
+				leanSum += passengerLean[p.UserId] or 0
+				local lp = cf:PointToObjectSpace(sp.Position)
+				zSum += lp.Z; zN += 1
+				ids[p.UserId] = sp
+			end
+		end
+	end
+	local avgZ = if zN > 0 then zSum / zN else 0
+	local lean = if count > 0 then math.clamp(leanSum / count, -1, 1) else 0
+	local balance = math.clamp(avgZ / math.max(R.BalanceRange, 0.1), -1, 1)
+	return count, lean, balance, ids
+end
+
+-- Ввод пассажира: A/D наклоняют, Space — подскок в такт с водителем. Шлём на сервер,
+-- сервер пересылает клиенту водителя (у него network owner физики).
+local leanL, leanR = false, false
+local localHopSeq = 0
+local lastSentLean: number? = nil
+local lastSentHop = -1
+local lastRideSend = 0
+
+local function localPassenger(): boolean
+	local hum = humanoid
+	local sp = hum and hum.SeatPart
+	return sled ~= nil and sp ~= nil and sp:IsA("Seat") and not sp:IsA("VehicleSeat") and sp:IsDescendantOf(sled)
+end
+
+local function keyAction(name: string, code: Enum.KeyCode): InputAction
+	local ctx = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext")
+	local old = ctx:FindFirstChild(name)
+	if old and old:IsA("InputAction") then return old end
+	local a = Instance.new("InputAction"); a.Name = name; a.Parent = ctx
+	local b = Instance.new("InputBinding"); b.Name = "KeyboardBinding"; b.KeyCode = code; b.Parent = a
+	return a
+end
+local leanLAction = keyAction("RideLeanLeft", Enum.KeyCode.A)
+local leanRAction = keyAction("RideLeanRight", Enum.KeyCode.D)
+local throttleUpAction = keyAction("RideThrottleUp", Enum.KeyCode.W)
+local throttleDownAction = keyAction("RideThrottleDown", Enum.KeyCode.S)
+local hopAction = keyAction("RideHop", Enum.KeyCode.Space)
+
+local function actionDown(a: InputAction): boolean
+	local ok, res = pcall(function() return a:GetState() end)
+	return ok and res == true
+end
+
+local function sendRideInput(force: boolean?)
+	if not localPassenger() then return end
+	local now = os.clock()
+	local lean = (if actionDown(leanRAction) then 1 else 0) - (if actionDown(leanLAction) then 1 else 0)
+	if force or lean ~= lastSentLean or localHopSeq ~= lastSentHop or now - lastRideSend > 0.25 then
+		lastSentLean = lean; lastSentHop = localHopSeq; lastRideSend = now
+		rideInput:FireServer(lean, localHopSeq)
+	end
+end
+
+local keyW, keyS = false, false
+leanLAction.Pressed:Connect(function() leanL = true; sendRideInput(true) end)
+leanLAction.Released:Connect(function() leanL = false; sendRideInput(true) end)
+leanRAction.Pressed:Connect(function() leanR = true; sendRideInput(true) end)
+leanRAction.Released:Connect(function() leanR = false; sendRideInput(true) end)
+throttleUpAction.Pressed:Connect(function() keyW = true end)
+throttleUpAction.Released:Connect(function() keyW = false end)
+throttleDownAction.Pressed:Connect(function() keyS = true end)
+throttleDownAction.Released:Connect(function() keyS = false end)
+hopAction.Pressed:Connect(function()
+	localHopSeq += 1
+	sendRideInput(true)
+	if isDriver and doJump then doJump() end
+end)
+
+rideInput.OnClientEvent:Connect(function(uid: number, lean: number, hop: number)
+	if not isDriver then return end
+	local id = tonumber(uid) or 0
+	passengerLean[id] = math.clamp(tonumber(lean) or 0, -1, 1)
+	local h = tonumber(hop) or 0
+	if h > (passengerHopSeq[id] or 0) then
+		passengerHopSeq[id] = h
+		passengerHopAt[id] = os.clock()
+		local now = os.clock()
+		if coopWindowUntil > now and coopPending > 0 and base and not base.Anchored then
+			coopPending -= 1
+			base:ApplyImpulse(base.CFrame.UpVector * base.AssemblyMass * S.JumpPower * R.CoopHopBonus)
+		elseif base and not base.Anchored then
+			base:ApplyAngularImpulse(base.CFrame.LookVector * base.AssemblyMass * R.PassengerHopWobble * (if id % 2 == 0 then 1 else -1))
+		end
+	end
+end)
+
 ---------------------------------------------------------------- input
-UserInputService.JumpRequest:Connect(function()
+doJump = function()
 	local b = base
 	if not (isDriver and b) then return end
-	if b.AssemblyLinearVelocity.Magnitude < S.ExitSpeed then return end
+	if b.Anchored or b.AssemblyLinearVelocity.Magnitude < S.ExitSpeed then return end
 	if not grounded or time() - lastJump < S.JumpCooldown then return end
 	lastJump = time()
-	b:ApplyImpulse(b.CFrame.UpVector * b.AssemblyMass * S.JumpPower)
-end)
+	local now = os.clock()
+	local n, _, _, ids = onboardPassengers()
+	local synced = 0
+	for uid in ids do
+		if now - (passengerHopAt[uid] or -999) <= R.CoopHopWindow then synced += 1 end
+	end
+	local power = S.JumpPower * (1 + R.CoopHopBonus * synced)
+	if n > synced then
+		coopWindowUntil = now + R.CoopHopWindow
+		coopPending = n - synced
+	else
+		coopWindowUntil = 0
+		coopPending = 0
+	end
+	b:ApplyImpulse(b.CFrame.UpVector * b.AssemblyMass * power)
+end
+UserInputService.JumpRequest:Connect(function() if doJump then doJump() end end)
 
 local function resetSled()
 	local b, m = base, sled
@@ -299,6 +433,7 @@ Remotes.FlightResult.OnClientEvent:Connect(function(studs: number)
 end)
 
 RunService.RenderStepped:Connect(function()
+	if localPassenger() then sendRideInput() end
 	if time() < shakeUntil then
 		local k = (shakeUntil - time()) / Config.Camera.ShakeTime
 		local a = shakePower * k
@@ -374,7 +509,7 @@ RunService.PreSimulation:Connect(function()
 	local st, dr, tq = seat, drive, turn
 	if not (isDriver and st and dr and tq) then return end
 	-- старт без отсчёта: на стоянке «вперёд» отправляет сани в путь
-	if b.Anchored and st.ThrottleFloat > 0 and os.clock() - goSent > 0.5 and ReplicatedStorage.RunInfo:GetAttribute("State") == "Waiting" then
+	if b.Anchored and (st.ThrottleFloat > 0 or actionDown(throttleUpAction)) and os.clock() - goSent > 0.5 and ReplicatedStorage.RunInfo:GetAttribute("State") == "Waiting" then
 		goSent = os.clock()
 		local r = Remotes:FindFirstChild("StartRun") :: RemoteEvent?
 		if r then r:FireServer() end
@@ -401,76 +536,232 @@ RunService.PreSimulation:Connect(function()
 	local cf = b.CFrame
 	local look, right, up = cf.LookVector, cf.RightVector, cf.UpVector
 	local m = b.AssemblyMass
-	local hit = workspace:Raycast(cf.Position, -up * S.GroundRay, rayParams)
-	grounded = hit ~= nil
-	local onIce = hit ~= nil and hit.Instance:GetAttribute("Surface") == "Ice"
+	local trailerHitched = sled ~= nil and sled:GetAttribute("TrailerHitched") == true
+	local passengers, coopLean, balance, _ = onboardPassengers()
+	-- Отладка физики из Studio: server ставит workspace:SetAttribute("DebugRide*", число)
+	local dbgPass = tonumber(workspace:GetAttribute("DebugRidePassengers"))
+	if dbgPass then
+		passengers = math.clamp(math.floor(dbgPass), 0, 4)
+		coopLean = math.clamp(tonumber(workspace:GetAttribute("DebugRideLean")) or 0, -1, 1)
+		balance = math.clamp(tonumber(workspace:GetAttribute("DebugRideBalance")) or 1, -1, 1)
+	end
+	local loadMul = 1 / (1 + R.PassengerLoad * passengers + (if trailerHitched then R.TrailerAccelLoad else 0))
+	local brakeMul = 1 / (1 + R.PassengerBrakeLoad * passengers)
+	local gripLoadMul = 1 + R.PassengerGripBonus * passengers + R.RearGripBonus * math.max(balance, 0) + R.FrontGripBonus * math.max(-balance, 0)
+	local turnLoadMul = 1 / (1 + R.PassengerTurnPenalty * passengers + R.RearTurnPenalty * math.max(balance, 0))
+
+	-- 4 точки контакта: покрытие и нормаль под каждым полозом
+	local normalSum, hits, iceHits, deepHits = Vector3.zero, 0, 0, 0
+	local heights: {[number]: number} = {}
+	local samples = {
+		Vector3.new(-R.SampleX, 0, R.SampleFront), Vector3.new(R.SampleX, 0, R.SampleFront),
+		Vector3.new(-R.SampleX, 0, R.SampleBack), Vector3.new(R.SampleX, 0, R.SampleBack),
+	}
+	for i, s in samples do
+		local origin = cf:PointToWorldSpace(s) + up * R.SampleLift
+		local h = workspace:Raycast(origin, -up * R.SampleReach, rayParams)
+		if h then
+			hits += 1
+			normalSum += h.Normal
+			heights[i] = h.Position.Y
+			if h.Instance:GetAttribute("Surface") == "Ice" then iceHits += 1 end
+			if h.Instance:IsA("Terrain") or h.Instance.Name == "Shoulder" then deepHits += 1 end
+		end
+	end
+	local centerHit = workspace:Raycast(cf.Position, -up * S.GroundRay, rayParams)
+	grounded = hits >= R.GroundMinHits or centerHit ~= nil
+	local groundNormal = if hits > 0 then normalSum.Unit else (if centerHit then centerHit.Normal else up)
+	if groundNormal.Magnitude < 0.5 then groundNormal = up end
+	local iceRatio = if hits > 0 then iceHits / hits else 0
+	local deepRatio = if hits > 0 then deepHits / hits else 0
+	local onIce = iceRatio >= 0.5 or (hits == 0 and centerHit ~= nil and centerHit.Instance:GetAttribute("Surface") == "Ice")
+	local offRoad = deepRatio >= 0.5 or (hits == 0 and centerHit ~= nil and (centerHit.Instance:IsA("Terrain") or centerHit.Instance.Name == "Shoulder"))
+	local maxH, minH = -math.huge, math.huge
+	for _, y in heights do
+		maxH = math.max(maxH, y); minH = math.min(minH, y)
+	end
+	local heightSpread = if hits >= 2 then maxH - minH else 0
+
+	-- склон: гравитация уже есть в физике Roblox; используем нормаль для трения, руля и уклона
+	local slopeG = Vector3.zero
+	if hits > 0 then
+		local g = Vector3.new(0, -workspace.Gravity, 0)
+		slopeG = g - groundNormal * g:Dot(groundNormal)
+	end
+	local slopeMag = slopeG.Magnitude
+	local downLook = if slopeMag > 0.05 then look:Dot(slopeG) / slopeMag else 0 -- + вниз вперёд
+	local sideSlope = right:Dot(slopeG) -- + вниз вправо
+
 	local speedMul = (sled and sled:GetAttribute("SpeedMul") :: number?) or 1
 	-- наледь: от SlowFrom до 100 предельная скорость падает до MinSpeedMul
 	local iceMul = if ice > I.SlowFrom then 1 - (1 - I.MinSpeedMul) * (ice - I.SlowFrom) / (100 - I.SlowFrom) else 1
 	speedMul *= iceMul
 	local steerMul = (sled and sled:GetAttribute("SteerMul") :: number?) or 1
 
-	local throttle, steer = st.ThrottleFloat, st.SteerFloat
+	local kThrottle = (if actionDown(throttleUpAction) then 1 else 0) - (if actionDown(throttleDownAction) then 1 else 0)
+	local kSteer = (if actionDown(leanRAction) then 1 else 0) - (if actionDown(leanLAction) then 1 else 0)
+	local throttle = if math.abs(st.ThrottleFloat) > 0.02 then st.ThrottleFloat else kThrottle
+	local steer = if math.abs(st.SteerFloat) > 0.02 then st.SteerFloat else kSteer
+	local dbgThrottle = tonumber(workspace:GetAttribute("DebugRideThrottle"))
+	local dbgSteer = tonumber(workspace:GetAttribute("DebugRideSteer"))
+	if dbgThrottle then throttle = math.clamp(dbgThrottle, -1, 1) end
+	if dbgSteer then steer = math.clamp(dbgSteer, -1, 1) end
 	local fwd = v:Dot(look)
+	local lateral = v:Dot(right)
+	local speedAbs = math.abs(fwd)
+
 	-- предельная скорость ~ 1/sqrt(drag), поэтому делим на квадрат множителя
-	local force = -v * speed * m * S.Drag / (speedMul * speedMul)
+	local force = -v * speed * m * S.Drag * R.DragMul / (speedMul * speedMul)
 	if boost then
 		local E = Config.Engine
-		force += look * m * E.Thrust * (1 - math.clamp((fwd - E.FadeFrom) / (E.FadeTo - E.FadeFrom), 0, 1))
+		force += look * m * E.Thrust * (1 - math.clamp((fwd - E.FadeFrom) / (E.FadeTo - E.FadeFrom), 0, 1)) * loadMul
 	end
 	local engine = engineOf(sled)
 	if engine == "Rockets" and workspace:GetServerTimeNow() < (((sled :: Model):GetAttribute("RocketUntil") :: number?) or 0) then
-		force += look * m * Config.Rockets.Boost / Config.Rockets.Time
+		force += look * m * Config.Rockets.Boost / Config.Rockets.Time * loadMul
 	elseif engine == "Reindeer" and grounded and throttle > 0 then
 		local RD = Config.Reindeer
 		local info = ReplicatedStorage.RunInfo
 		local weak = info:GetAttribute("Night") == true or info:GetAttribute("Event") == "Blizzard"
 		local mul = if weak then RD.NightMul else 1
-		if fwd < RD.MaxSpeed * mul then force += look * m * RD.Thrust * mul * throttle end
+		if fwd < RD.MaxSpeed * mul then force += look * m * RD.Thrust * mul * throttle * loadMul end
 	end
 
-	-- целина: глубокий снег тормозит, в гору сани толкают (иначе из низины не вернуться); метель вдали от дороги не даёт разогнаться
+	-- целина: глубокий снег тормозит, в гору сани толкают; метель вдали от дороги не даёт разогнаться
 	local O = Config.OffRoad
-	local offRoad = hit ~= nil and (hit.Instance:IsA("Terrain") or hit.Instance.Name == "Shoulder")
 	local storm = (player:GetAttribute("Storm") :: number?) or 0
 	if storm > 0 then force -= v * m * O.WindDrag * storm end
-	-- широкие лыжи: по целине вдвое меньше торможение и в гору легче
 	local skis = sled ~= nil and sled:GetAttribute("DeepSnowProof") == true
 	if offRoad then
-		if speed > 1 then force -= (v * O.SnowDrag + v.Unit * O.SnowResist) * m * (if skis then 0.5 else 1) end
+		if speed > 1 then
+			force -= (v * O.SnowDrag + v.Unit * O.SnowResist) * m * (if skis then 0.5 else 1) * R.DeepSnowDragMul
+		end
 		if (throttle > 0 and fwd < S.PushMaxSpeed) or (throttle < 0 and fwd > -S.ReverseMaxSpeed and fwd <= 2) then
 			local rise = look.Y * math.sign(throttle)
-			if rise > 0 then force += look * throttle * m * workspace.Gravity * math.min(rise, O.Climb * (if skis then 1.5 else 1)) end
+			if rise > 0 then
+				force += look * throttle * m * workspace.Gravity * math.min(rise, O.Climb * (if skis then 1.5 else 1)) * loadMul
+			end
 		end
 	end
 
 	if grounded then
-		-- шипы: на льду держат, как на снегу
+		-- Толчок: импульс на нажатие W, ритмичные повторные толчки усиливаются; удержание слабее
+		local pushing = throttle > 0.15
+		local justPush = pushing and not ride.pushHeld
+		ride.pushHeld = pushing
+		if pushing and justPush then
+			local now = os.clock()
+			if now - ride.lastKick >= R.PushKickCooldown then
+				local cadence = now - ride.lastKick
+				if cadence >= R.PushCadenceMin and cadence <= R.PushCadenceMax then
+					ride.rhythm = math.min(ride.rhythm + 1, R.PushRhythmMax)
+				else
+					ride.rhythm = 0
+				end
+				ride.lastKick = now
+				local speedFrac = math.clamp(fwd / math.max(S.PushMaxSpeed * iceMul, 1), 0, 1)
+				local kickFade = math.clamp(1 - speedFrac, 0, 1) ^ math.max(R.PushKickFade, 0.05)
+				if kickFade > 0 then
+					b:ApplyImpulse(look * m * R.PushKickVel * (1 + ride.rhythm * R.PushRhythmBonus) * kickFade)
+				end
+			end
+		end
+		-- Статическое трение: стоим на пологом склоне, пока не толкнули; ниже порога не ползём
+		if not pushing and math.abs(throttle) < 0.1 and speed < R.StickSpeed and hits > 0 then
+			local slopeFrac = slopeMag / math.max(workspace.Gravity, 0.01)
+			if slopeFrac < R.StaticSlope then force -= slopeG * m end
+			force -= v * m * R.StickDamp
+		end
+		-- Сцепление и срыв: обычное — Carve, превысили боковой порог — Slide
 		local spikes = sled ~= nil and sled:GetAttribute("IceGrip") == true
 		local grip = if onIce and not spikes then S.Grip * S.IceGrip else S.Grip
+		grip *= R.GripMul * gripLoadMul
+		if onIce then grip *= R.IceGripMul end
+		if offRoad then grip *= R.DeepSnowGripMul end
+		local wear = (sled and sled:GetAttribute("Wear_Runners") :: number?) or 100
+		if wear < 30 then grip *= 1 - R.WornGripLoss * ((30 - wear) / 30) end
+		local slipStart = R.SlipStart * (if onIce then R.IceSlipMul else 1) * (if offRoad then R.DeepSlipMul else 1)
+		if not ride.sliding and math.abs(lateral) > slipStart and speed > 2 then
+			ride.sliding = true
+		elseif ride.sliding and (math.abs(lateral) < R.SlipRecover or speed < 2) then
+			ride.sliding = false
+			if fwd > 4 then b:ApplyImpulse(look * m * math.max(0, fwd) * R.DriftExitBoost) end
+		end
+		local slidingNow = ride.sliding
+		if slidingNow then
+			grip *= R.SlideGripMul
+			if math.abs(steer) > 0.15 and lateral * steer > 0 then grip *= R.CounterSteerGrip end
+		elseif math.abs(steer) > 0.15 and math.abs(lateral) < slipStart * 0.75 then
+			grip *= R.CarveGripBonus
+		end
+		force -= right * lateral * m * grip
+		force += right * sideSlope * m * R.SideSlopeSlide
 		local resist = if onIce then S.SnowResistance * S.IceResistance else S.SnowResistance
-		force -= right * v:Dot(right) * m * grip
+		resist *= R.SnowResistMul * (if onIce then R.IceResistMul else 1)
+		if offRoad then resist *= R.DeepSnowResistMul end
+		if downLook > 0 then
+			resist *= 1 - R.DownhillResistReduce * downLook
+		else
+			resist *= 1 + R.UphillResistAdd * -downLook
+		end
+		if not slidingNow and math.abs(steer) > 0.15 then resist *= 1 - R.CarveResistReduce end
 		if speed > 1 then force -= v.Unit * m * resist end
+
+		-- Бугры: перепад высот между точками подбрасывает сани
+		local nowt = os.clock()
+		if heightSpread > R.BumpHeight and hits >= 2 and nowt - ride.lastBump > R.BumpCooldown and speed > 6 then
+			ride.lastBump = nowt
+			b:ApplyImpulse(up * m * R.BumpKick)
+			b:ApplyAngularImpulse(look * m * R.LandingWobble * (if lateral >= 0 then 1 else -1))
+		end
+
+		-- Привод/тормоз/задний ход
 		if throttle > 0 and fwd < S.PushMaxSpeed * iceMul then
-			force += look * m * S.PushAccel * throttle
+			force += look * m * S.PushAccel * R.PushHoldMul * throttle * loadMul
 		elseif throttle < 0 then
 			if fwd > 2 then
-				force -= look * m * S.BrakeDecel * steerMul * -throttle
+				force -= look * m * S.BrakeDecel * steerMul * -throttle * brakeMul
 			elseif fwd > -S.ReverseMaxSpeed then
-				force -= look * m * S.ReverseAccel * -throttle
+				force -= look * m * S.ReverseAccel * -throttle * loadMul
 			end
 		end
 	end
+
+	-- Приземление: гасим часть скорости и даём крен, если упали с высоты
+	if not ride.wasGrounded and grounded then
+		local impact = math.max(0, -(ride.lastUpVel or 0))
+		if impact > R.LandingSpeed then
+			b:ApplyImpulse(-look * m * math.max(0, fwd) * math.min(0.4, R.LandingSlow * (impact - R.LandingSpeed)))
+			b:ApplyAngularImpulse(look * m * R.LandingWobble * (if lateral >= 0 then 1 else -1) * math.min(3, impact / R.LandingSpeed))
+		end
+	end
+	ride.wasGrounded = grounded
+	ride.lastUpVel = v:Dot(up)
 	dr.Force = force
 
 	local ang = b.AssemblyAngularVelocity
-	local speedFactor = math.clamp(math.abs(fwd) / 25, 0, 1) * (1 - 0.4 * math.clamp(math.abs(fwd) / 100, 0, 1))
-	speedFactor = math.max(speedFactor, 0.35) -- можно развернуться и на месте
-	local targetYaw = -steer * S.SteerRate * steerMul * speedFactor * (if fwd >= -1 then 1 else -1)
-	local yawGain = if grounded then 1 else S.AirSteer
-	local torque = up * (targetYaw - ang:Dot(up)) * m * 33 * S.SteerResponse * yawGain
+	local speedFactor = math.clamp(speedAbs / math.max(R.SteerFullSpeed, 1), 0, 1) * (1 - R.SteerHighFalloff * math.clamp(speedAbs / 100, 0, 1))
+	speedFactor = math.max(speedFactor, R.SteerMinFactor) + R.LowSpeedSteerAssist * (1 - math.clamp(speedAbs / math.max(R.SteerFullSpeed, 1), 0, 1))
+	local coopSteer = if passengers > 0 then coopLean * R.CoopLeanSteer else 0
+	local steering = math.clamp(steer + coopSteer, -1.35, 1.35)
+	local slideSteer = if ride.sliding then R.SlideSteerMul else 1
+	local targetYaw = -steering * S.SteerRate * steerMul * speedFactor * R.SteerGain * slideSteer * (if fwd >= -1 then 1 else -1)
+	local yawGain = (if grounded then 1 else S.AirSteer) * R.AirSteerMul
+	local torque = up * (targetYaw - ang:Dot(up)) * m * 33 * S.SteerResponse * yawGain * turnLoadMul
 	torque += look * (right.Y * S.AntiRoll - ang:Dot(look) * S.AntiRollDamping) * m * 6
+	if passengers > 0 then
+		torque += look * (coopLean * R.CoopLeanRoll) * m * 6
+	end
 	tq.Torque = torque
+
+	if R.Debug or workspace:GetAttribute("DebugRide") == true then
+		_G.RideDebug = {
+			fwd = fwd, lateral = lateral, sliding = ride.sliding, grounded = grounded,
+			onIce = onIce, offRoad = offRoad, slope = downLook, sideSlope = sideSlope,
+			rhythm = ride.rhythm, passengers = passengers, lean = coopLean, balance = balance,
+			heightSpread = heightSpread, throttle = throttle, steer = steer, keyW = actionDown(throttleUpAction), keyS = actionDown(throttleDownAction),
+		}
+	end
 
 	-- прицеп (TrailerService): водитель держит его физику — боковое сцепление полозьев, как у саней
 	local tb = sled and sled:GetAttribute("TrailerHitched") and sled:FindFirstChild("TrailerBody", true)
@@ -482,7 +773,7 @@ RunService.PreSimulation:Connect(function()
 		if tHit then
 			local tr = tcf.RightVector
 			local tOnIce = tHit.Instance:GetAttribute("Surface") == "Ice" and sled:GetAttribute("IceGrip") ~= true
-			local tGrip = Config.Trailer.Grip * (if tOnIce then S.IceGrip else 1)
+			local tGrip = Config.Trailer.Grip * (if tOnIce then S.IceGrip else 1) * R.TrailerGripMul
 			tg.Force = -tr * tv:Dot(tr) * tb.AssemblyMass * tGrip
 		else
 			tg.Force = Vector3.zero

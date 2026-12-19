@@ -15,6 +15,31 @@ local C = Config.Crash
 local CB = Config.ClassBonus
 local Remotes = ReplicatedStorage.Remotes
 
+-- Ввод пассажиров для кооп-физики: наклон A/D и подскок Space. Сервер проверяет,
+-- что игрок сидит в пассажирском Seat саней, и пересылает ввод водителю (владельцу физики).
+local rideInput = Remotes:FindFirstChild("RideInput") :: RemoteEvent?
+if not rideInput then
+	rideInput = Instance.new("RemoteEvent")
+	rideInput.Name = "RideInput"
+	rideInput.Parent = Remotes
+end
+local rideRemote = rideInput :: RemoteEvent
+rideRemote.OnServerEvent:Connect(function(p: Player, lean: any, hop: any)
+	local char = p.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local sp = hum and hum.SeatPart
+	if not sp or not sp:IsA("Seat") or sp:IsA("VehicleSeat") then return end
+	local m = sp:FindFirstAncestorOfClass("Model")
+	if not m or m.Name ~= "Sled" then return end
+	local driverId = m:GetAttribute("Driver") :: number?
+	if not driverId or driverId == p.UserId then return end
+	local driver = Players:GetPlayerByUserId(driverId)
+	if not driver then return end
+	local l = math.clamp(tonumber(lean) or 0, -1, 1)
+	local h = math.max(0, math.floor(tonumber(hop) or 0))
+	rideRemote:FireClient(driver, p.UserId, l, h)
+end)
+
 local function classOf(p: Player?): string
 	return if p then (p:GetAttribute("Class") :: string?) or "Rider" else "Rider"
 end

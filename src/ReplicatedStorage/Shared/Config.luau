@@ -25,6 +25,45 @@ return {
 		ParkingBrake = 4,
 		FallPenalty = 20,       -- падение с трассы: урон случайной детали
 	},
+	-- Физика катания (аркада, не симулятор): состояния Stick / Carve / Slide,
+	-- 4 точки контакта полозьев, склон, ритм толчка, вес пассажиров и кооп-наклон/прыжок.
+	Ride = {
+		-- 4 сэмпла земли под полозьями (локальные X/Z относительно Base)
+		SampleX = 2.2, SampleFront = 7.5, SampleBack = -7.0,
+		SampleLift = 2.8, SampleReach = 7.5, GroundMinHits = 1,
+		-- Толчок: W — импульс-«клевок», повтор в ритме усиливает; удержание — слабее
+		PushHoldMul = 0.65, PushKickVel = 3.2, PushKickFade = 0.65,
+		PushKickCooldown = 0.24, PushCadenceMin = 0.18, PushCadenceMax = 0.62,
+		PushRhythmBonus = 0.25, PushRhythmMax = 3,
+		-- Стояние: статическое трение держит на пологом склоне, пока не толкнули
+		StaticSlope = 0.16, StickSpeed = 1.2, StickDamp = 9,
+		-- Сопротивление и склоны
+		SnowResistMul = 1.0, IceResistMul = 1.0,
+		DeepSnowDragMul = 1.0, DeepSnowResistMul = 1.0,
+		DownhillResistReduce = 0.22, UphillResistAdd = 0.4,
+		-- Сцепление и срыв (Slide)
+		GripMul = 1.0, IceGripMul = 0.85, DeepSnowGripMul = 0.8,
+		SlipStart = 7.5, IceSlipMul = 0.55, DeepSlipMul = 0.8, SlipRecover = 3.0,
+		SlideGripMul = 0.32, SlideSteerMul = 0.65, CounterSteerGrip = 1.25,
+		CarveGripBonus = 1.2, CarveResistReduce = 0.12, DriftExitBoost = 0.06,
+		SideSlopeSlide = 0.15, WornGripLoss = 0.3,
+		-- Руль: скорость, инерция, помощь на малой скорости
+		SteerGain = 1.0, SteerFullSpeed = 18.0, SteerMinFactor = 0.32,
+		SteerHighFalloff = 0.35, LowSpeedSteerAssist = 0.28,
+		-- Вес и баланс: пассажиры и прицеп
+		PassengerLoad = 0.1, PassengerBrakeLoad = 0.06,
+		PassengerGripBonus = 0.06, PassengerTurnPenalty = 0.06,
+		RearGripBonus = 0.15, FrontGripBonus = 0.05, RearTurnPenalty = 0.1,
+		BalanceRange = 10.0, TrailerAccelLoad = 0.12, TrailerGripMul = 1.0,
+		-- Кооп: наклон пассажиров A/D и синхронный подскок Space
+		CoopLeanSteer = 0.55, CoopLeanRoll = 6.0,
+		CoopHopWindow = 0.32, CoopHopBonus = 0.35, PassengerHopWobble = 0.9,
+		-- Воздух, кочки, приземление
+		AirSteerMul = 1.0, DragMul = 1.0,
+		BumpHeight = 2.0, BumpKick = 1.0, BumpCooldown = 0.5,
+		LandingSpeed = 14.0, LandingSlow = 0.04, LandingWobble = 0.4,
+		Debug = false,
+	},
 	-- урон по деталям: у саней своего HP нет. Удар достаётся ближней к нему детали (запчасть или
 	-- полоз/сиденье), она гнётся. На нуле или от сильного удара деталь отлетает и лежит рядом.
 	-- Чинить нельзя: ставят найденную новую или ту же, но сломанная хуже (Q) и легче ломается.
