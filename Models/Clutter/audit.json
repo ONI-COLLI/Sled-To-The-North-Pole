@@ -1,0 +1,585 @@
+{
+  "DriftA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 3.3 studs, в плане 2.6"
+      ],
+      "tris": 638,
+      "size": [
+        8.98,
+        7.33,
+        3.27
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "DriftB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 638,
+      "size": [
+        14.74,
+        8.31,
+        3.8
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "DriftC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 2.3 studs, в плане 1.7"
+      ],
+      "tris": 638,
+      "size": [
+        16.71,
+        11.53,
+        2.32
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "DriftWall": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 790,
+      "size": [
+        13.66,
+        6.11,
+        4.38
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TireFlat": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 2.0 studs, в плане 1.4"
+      ],
+      "tris": 2216,
+      "size": [
+        4.89,
+        4.52,
+        1.97
+      ],
+      "islands": 48
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TireStack": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 5984,
+      "size": [
+        6.36,
+        5.4,
+        4.5
+      ],
+      "islands": 183
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TireStuck": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 4.2 studs, в плане 3.0"
+      ],
+      "tris": 1526,
+      "size": [
+        6.06,
+        4.17,
+        4.22
+      ],
+      "islands": 46
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BranchA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 802,
+      "size": [
+        7.03,
+        4.67,
+        1.67
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BranchB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 2.9 studs, в плане 4.0"
+      ],
+      "tris": 1460,
+      "size": [
+        4.64,
+        2.87,
+        1.19
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BranchPile": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 5.9 studs, в плане 8.0"
+      ],
+      "tris": 4332,
+      "size": [
+        6.12,
+        5.93,
+        3.04
+      ],
+      "islands": 56
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LogFallen": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2608,
+      "size": [
+        11.1,
+        4.5,
+        3.32
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ChopBlock": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 2.5 studs, в плане 2.0"
+      ],
+      "tris": 2022,
+      "size": [
+        6.19,
+        4.72,
+        2.55
+      ],
+      "islands": 24
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BarrelRust": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1636,
+      "size": [
+        4.09,
+        3.53,
+        4.75
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BarrelFallen": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1636,
+      "size": [
+        5.19,
+        4.57,
+        3.12
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CrateBroken": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1128,
+      "size": [
+        7.3,
+        6.39,
+        3.65
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PlankPile": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 6.3 studs, в плане 5.0"
+      ],
+      "tris": 956,
+      "size": [
+        8.3,
+        6.28,
+        1.81
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Pallet": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 918,
+      "size": [
+        5.11,
+        4.86,
+        1.88
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "OldSled": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2976,
+      "size": [
+        8.58,
+        3.46,
+        2.48
+      ],
+      "islands": 15
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SkisStuck": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 3118,
+      "size": [
+        4.46,
+        3.04,
+        6.44
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FenceBroken": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1776,
+      "size": [
+        11.38,
+        4.58,
+        4.01
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FishCrate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1514,
+      "size": [
+        3.18,
+        2.21,
+        1.49
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BucketTin": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 2.2 studs, в плане 1.7"
+      ],
+      "tris": 1504,
+      "size": [
+        2.83,
+        2.74,
+        2.24
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CableSpool": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 4792,
+      "size": [
+        6.29,
+        5.93,
+        4.85
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SandBags": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2220,
+      "size": [
+        8.16,
+        3.1,
+        3.13
+      ],
+      "islands": 11
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TarpHeap": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2638,
+      "size": [
+        7.85,
+        6.35,
+        3.61
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "MetalScrap": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1850,
+      "size": [
+        6.16,
+        5.19,
+        2.51
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Suitcase": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1958,
+      "size": [
+        4.99,
+        2.81,
+        1.5
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Cone": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 898,
+      "size": [
+        2.78,
+        2.66,
+        2.9
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TrashBags": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 2.9 studs, в плане 2.2"
+      ],
+      "tris": 1724,
+      "size": [
+        4.8,
+        4.72,
+        2.89
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RocksSnow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2318,
+      "size": [
+        6.52,
+        5.18,
+        2.54
+      ],
+      "islands": 11
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "GrassDry": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1198,
+      "size": [
+        3.34,
+        2.92,
+        2.9
+      ],
+      "islands": 47
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Bones": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2542,
+      "size": [
+        7.6,
+        3.35,
+        2.84
+      ],
+      "islands": 22
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CarBuried": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по X: 15.4 studs, в плане 12.0"
+      ],
+      "tris": 11258,
+      "size": [
+        15.36,
+        19.73,
+        6.74
+      ],
+      "islands": 158
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

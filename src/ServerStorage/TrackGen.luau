@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
 local PlaceGen = require(script.Parent.PlaceGen)
+local Clutter = require(script.Parent.Clutter)
 local Relief = require(script.Parent.Relief)
 
 local TrackGen = {}
@@ -277,6 +278,7 @@ function TrackGen.new(seed: number)
 		local checkpoints: {{cf: CFrame, dist: number, tol: number}} = {}
 		-- деревья и камни за бортом ставим после рельефа: до него не известна высота земли
 		local decorQueue: {{p: Vector3, env: any}} = {}
+		local yards: {Clutter.Yard} = {}
 		local stopPads: {{cf: CFrame, hx: number, hz: number, y: number, margin: number}} = {}
 		local spine: {{pos: Vector3, dist: number}} = {}
 		-- оси двух дорог после развилки; основная ось (spine) на развилке кончается, выбранную дорогу к ней добавит RunManager
@@ -522,6 +524,7 @@ function TrackGen.new(seed: number)
 			local lsb = lsm and lsm:FindFirstChild("SignYellow")
 			if lsb and lsb:IsA("BasePart") then board.Transparency = 1; Dress.hide(m, {"SignPost"}); board = lsb end
 			signText(board, (if kind == "Cabin" then "⚙ LOOT + 🔥 FIRE\n" else "⚙ LOOT\n") .. (if side > 0 then "→" else "←"), Color3.fromRGB(30, 42, 56))
+			table.insert(yards, Clutter.yard(m, kind, L, L, 20, 18, if kind == "Cabin" then 0 else math.rad(90)))
 			m.Parent = Stops
 		end
 
@@ -881,10 +884,17 @@ function TrackGen.new(seed: number)
 			budget = if o.continued then nil else Config.Relief.StartBudget})
 		for _, f in stopPads do table.insert(relief.flats, f) end
 		local places = PlaceGen.build({
-			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate,
+			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards,
 			margin = Config.Places.EndMargin + (if o.final then 160 else 0),
 		})
 		local terrainBlocks = relief.build()
+		-- своё зерно: обстановка не сдвигает остальную трассу
+		local yardRng = Random.new(seed + stageIdx * 7919)
+		for _, yard in yards do
+			if o.cancelled and o.cancelled() then break end
+			Clutter.dress(yard, yardRng, relief.ground)
+			task.wait()
+		end
 		for _, m in places do m.Parent = folder end
 		for i, d in decorQueue do
 			if o.cancelled and o.cancelled() then break end

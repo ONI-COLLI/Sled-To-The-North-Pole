@@ -1,0 +1,898 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "DriftA": {
+      "tris": 638,
+      "size_studs": [
+        9,
+        7,
+        2.6
+      ],
+      "note": "Круглый сугроб.",
+      "parts": {
+        "DriftA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "DriftB": {
+      "tris": 638,
+      "size_studs": [
+        15,
+        9,
+        3.2
+      ],
+      "note": "Сугроб, выгнутый ветром.",
+      "parts": {
+        "DriftB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "DriftC": {
+      "tris": 638,
+      "size_studs": [
+        17,
+        11,
+        1.7
+      ],
+      "note": "Широкий низкий сугроб.",
+      "parts": {
+        "DriftC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "DriftWall": {
+      "tris": 790,
+      "size_studs": [
+        14,
+        6,
+        3.6
+      ],
+      "note": "Намело к стене: плоская спина смотрит в +Y.",
+      "parts": {
+        "DriftWall_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "TireFlat": {
+      "tris": 2216,
+      "size_studs": [
+        4.6,
+        4,
+        1.4
+      ],
+      "note": "Шина лежит на снегу.",
+      "parts": {
+        "TireFlat_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "TireFlat_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "TireFlat_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "TireStack": {
+      "tris": 5984,
+      "size_studs": [
+        6.5,
+        5,
+        4
+      ],
+      "note": "Стопка шин, одна прислонена.",
+      "parts": {
+        "TireStack_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "TireStack_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "TireStack_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "TireStuck": {
+      "tris": 1526,
+      "size_studs": [
+        6,
+        4,
+        3
+      ],
+      "note": "Шина торчит из сугроба.",
+      "parts": {
+        "TireStuck_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "TireStuck_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BranchA": {
+      "tris": 802,
+      "size_studs": [
+        7,
+        4.5,
+        1.8
+      ],
+      "note": "Сломанная ветка.",
+      "parts": {
+        "BranchA_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "BranchA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BranchB": {
+      "tris": 1460,
+      "size_studs": [
+        5.4,
+        4,
+        1.3
+      ],
+      "note": "Две ветки помельче.",
+      "parts": {
+        "BranchB_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "BranchB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BranchPile": {
+      "tris": 4332,
+      "size_studs": [
+        8,
+        8,
+        3
+      ],
+      "note": "Куча веток под снегом.",
+      "parts": {
+        "BranchPile_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "BranchPile_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "LogFallen": {
+      "tris": 2608,
+      "size_studs": [
+        11.2,
+        4,
+        3
+      ],
+      "note": "Поваленное бревно.",
+      "parts": {
+        "LogFallen_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "LogFallen_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "LogFallen_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "ChopBlock": {
+      "tris": 2022,
+      "size_studs": [
+        5,
+        4.5,
+        2
+      ],
+      "note": "Колода и наколотые дрова.",
+      "parts": {
+        "ChopBlock_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "ChopBlock_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ChopBlock_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BarrelRust": {
+      "tris": 1636,
+      "size_studs": [
+        4,
+        3.6,
+        4.1
+      ],
+      "note": "Ржавая бочка.",
+      "parts": {
+        "BarrelRust_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "BarrelRust_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "BarrelRust_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BarrelFallen": {
+      "tris": 1636,
+      "size_studs": [
+        5.4,
+        4.6,
+        2.5
+      ],
+      "note": "Бочка на боку.",
+      "parts": {
+        "BarrelFallen_TruckPaint": {
+          "color": "#285A8C",
+          "material": "Metal",
+          "colorMap": "T_TruckPaint_Color.png",
+          "normalMap": "T_TruckPaint_Normal.png"
+        },
+        "BarrelFallen_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "BarrelFallen_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "CrateBroken": {
+      "tris": 1128,
+      "size_studs": [
+        6,
+        6,
+        3.1
+      ],
+      "note": "Разбитый ящик.",
+      "parts": {
+        "CrateBroken_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "CrateBroken_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "CrateBroken_Straw": {
+          "color": "#DEBA60",
+          "material": "Fabric"
+        },
+        "CrateBroken_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PlankPile": {
+      "tris": 956,
+      "size_studs": [
+        8,
+        5,
+        1.5
+      ],
+      "note": "Стопка досок.",
+      "parts": {
+        "PlankPile_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "PlankPile_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "PlankPile_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Pallet": {
+      "tris": 918,
+      "size_studs": [
+        5,
+        5,
+        1.9
+      ],
+      "note": "Два поддона.",
+      "parts": {
+        "Pallet_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Pallet_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Pallet_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "OldSled": {
+      "tris": 2976,
+      "size_studs": [
+        7.4,
+        3,
+        2
+      ],
+      "note": "Брошенные детские санки.",
+      "parts": {
+        "OldSled_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "OldSled_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "OldSled_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "OldSled_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "OldSled_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SkisStuck": {
+      "tris": 3118,
+      "size_studs": [
+        4.6,
+        3,
+        5.9
+      ],
+      "note": "Лыжи и палки в снегу.",
+      "parts": {
+        "SkisStuck_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "SkisStuck_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "SkisStuck_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SkisStuck_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FenceBroken": {
+      "tris": 1776,
+      "size_studs": [
+        9.5,
+        4,
+        3.5
+      ],
+      "note": "Сломанный забор.",
+      "parts": {
+        "FenceBroken_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FenceBroken_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "FenceBroken_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FishCrate": {
+      "tris": 1514,
+      "size_studs": [
+        3.2,
+        2.4,
+        1.6
+      ],
+      "note": "Ящик с рыбой (декор).",
+      "parts": {
+        "FishCrate_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "FishCrate_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "FishCrate_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "FishCrate_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "BucketTin": {
+      "tris": 1504,
+      "size_studs": [
+        2.8,
+        2.4,
+        1.7
+      ],
+      "note": "Ведро.",
+      "parts": {
+        "BucketTin_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "BucketTin_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "BucketTin_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "CableSpool": {
+      "tris": 4792,
+      "size_studs": [
+        5.6,
+        5.6,
+        4.3
+      ],
+      "note": "Катушка кабеля.",
+      "parts": {
+        "CableSpool_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "CableSpool_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "CableSpool_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "CableSpool_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SandBags": {
+      "tris": 2220,
+      "size_studs": [
+        8.5,
+        3,
+        2.6
+      ],
+      "note": "Мешки с песком.",
+      "parts": {
+        "SandBags_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "SandBags_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "TarpHeap": {
+      "tris": 2638,
+      "size_studs": [
+        7,
+        6,
+        3.1
+      ],
+      "note": "Груз под брезентом.",
+      "parts": {
+        "TarpHeap_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "TarpHeap_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "TarpHeap_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "MetalScrap": {
+      "tris": 1850,
+      "size_studs": [
+        6,
+        5.6,
+        2.2
+      ],
+      "note": "Обломки обшивки.",
+      "parts": {
+        "MetalScrap_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "MetalScrap_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "MetalScrap_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "MetalScrap_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Suitcase": {
+      "tris": 1958,
+      "size_studs": [
+        4.6,
+        3.2,
+        1.5
+      ],
+      "note": "Чемодан с вещами.",
+      "parts": {
+        "Suitcase_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "Suitcase_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Suitcase_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Suitcase_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "Suitcase_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Suitcase_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Cone": {
+      "tris": 898,
+      "size_studs": [
+        2.6,
+        2.2,
+        2.4
+      ],
+      "note": "Дорожный конус.",
+      "parts": {
+        "Cone_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        },
+        "Cone_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "Cone_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Cone_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "TrashBags": {
+      "tris": 1724,
+      "size_studs": [
+        5,
+        4,
+        2.2
+      ],
+      "note": "Мешки.",
+      "parts": {
+        "TrashBags_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "TrashBags_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "RocksSnow": {
+      "tris": 2318,
+      "size_studs": [
+        7,
+        5,
+        2.2
+      ],
+      "note": "Камни под снегом.",
+      "parts": {
+        "RocksSnow_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "RocksSnow_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "GrassDry": {
+      "tris": 1198,
+      "size_studs": [
+        3.6,
+        3.6,
+        2.4
+      ],
+      "note": "Сухая трава.",
+      "parts": {
+        "GrassDry_Straw": {
+          "color": "#DEBA60",
+          "material": "Fabric"
+        },
+        "GrassDry_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Bones": {
+      "tris": 2542,
+      "size_studs": [
+        6.9,
+        3.2,
+        2.3
+      ],
+      "note": "Кости оленя.",
+      "parts": {
+        "Bones_Antler": {
+          "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        },
+        "Bones_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Bones_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "CarBuried": {
+      "tris": 11258,
+      "size_studs": [
+        12,
+        18,
+        6.6
+      ],
+      "note": "Ржавая машина в сугробе, нос к -Y.",
+      "parts": {
+        "CarBuried_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "CarBuried_Glass": {
+          "color": "#465C70",
+          "material": "Glass"
+        },
+        "CarBuried_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "CarBuried_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "CarBuried_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "CarBuried_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "CarBuried_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "CarBuried_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    }
+  }
+}

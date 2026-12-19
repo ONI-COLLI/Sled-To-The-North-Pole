@@ -8,6 +8,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
+local Clutter = require(script.Parent.Clutter)
 local Relief = require(script.Parent.Relief)
 local P = Config.Places
 
@@ -18,6 +19,7 @@ export type Road = Relief.Road
 type Args = {
 	rng: Random, roads: {Road}, folder: Folder, persist: Instance, stops: Instance, relief: any, stage: number, margin: number,
 	crate: (Instance, CFrame, number, boolean) -> (),
+	yards: {Clutter.Yard}, -- дворы: Clutter обставит их, когда готова земля
 }
 
 local SNOW = Color3.fromRGB(245, 250, 255)
@@ -269,6 +271,7 @@ function PlaceGen.build(a: Args): {Model}
 			end,
 		}
 		FILL[kind](ctx)
+		table.insert(a.yards, Clutter.yard(m, kind, L, padCF, hx, hz))
 		PlaceGen.mark(def.Title, def.Icon, L.Position + Vector3.new(0, size.Y + 6, 0), at, a.persist)
 		if def.Wolves and rng:NextNumber() < def.Wolves then
 			local wm = ghost("WolfTrigger", CFrame.lookAt(pos, pos + fwd) + Vector3.new(0, 3, 0), m)
