@@ -162,6 +162,7 @@ local function setupSled(sled: Instance)
 	-- Зашёл без прыжка — постоял полсекунды и сел.
 	-- Кто только что встал, сядет так снова, лишь когда выйдет из саней; с деталью в руках не сажаем
 	local inside: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
+	local ghost: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
 	local function carries(c: Instance): boolean
 		for _, m in c:GetChildren() do
 			if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then return true end
@@ -176,7 +177,21 @@ local function setupSled(sled: Instance)
 				local hum = c and c:FindFirstChildOfClass("Humanoid")
 				local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if not c or not hum or not root then continue end
-				if hum.SeatPart then inside[hum] = -1 continue end -- -1: ещё не выходил из саней
+				if hum.SeatPart then
+					inside[hum] = -1 -- ещё не выходил из саней
+					-- после аварии Humanoid иногда «сидит» на пустом месте: ни ехать, ни сесть снова. Сбрасываем посадку
+					local sp = hum.SeatPart :: any
+					if sp.Occupant == hum then ghost[hum] = nil
+					else
+						ghost[hum] = (ghost[hum] or 0) + 1
+						if ghost[hum] >= 5 then
+							ghost[hum] = nil; inside[hum] = 0
+							hum.Sit = true
+							task.delay(0.1, function() if hum.Parent and sp.Occupant ~= hum then hum.Sit = false end end)
+						end
+					end
+					continue
+				end
 				local lp = base.CFrame:PointToObjectSpace(root.Position)
 				if math.abs(lp.X) > 2.7 or lp.Z < -6 or lp.Z > 8.4 then inside[hum] = 0 continue end
 				local n = inside[hum] or 0
@@ -278,7 +293,7 @@ local function setupSled(sled: Instance)
 		if not driverSeat.Occupant then
 			local up = base.CFrame.UpVector
 			local g = Vector3.new(0, -workspace.Gravity, 0)
-			local gSlope = g - up * g:Dot(up)
+			local gSlope = if up.Y > 0.9 then g - up * g:Dot(up) else Vector3.zero -- круче ~25° (нос на камне) не держим: съедут сами
 			drive.Force = -(gSlope + v * Config.Sled.ParkingBrake) * base.AssemblyMass
 			turn.Torque = -base.AssemblyAngularVelocity * base.AssemblyMass * 40
 		end

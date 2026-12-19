@@ -86,7 +86,7 @@ local function build(sled: Model)
 	end
 	local mass = sledMass * T.MassShare
 	local vol = body.Size.X * body.Size.Y * body.Size.Z
-	body.CustomPhysicalProperties = PhysicalProperties.new(math.clamp(mass / vol, 0.01, 100), 0.03, 0, 100, 1)
+	body.CustomPhysicalProperties = PhysicalProperties.new(math.clamp(mass / vol, 0.01, 100), 0.01, 0, 100, 1)
 	body.CanQuery = false; body.CanTouch = false
 	body.Parent = m
 	for _, p in parts do

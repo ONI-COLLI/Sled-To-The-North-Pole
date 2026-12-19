@@ -28,6 +28,8 @@ local grounded = false
 local lastSled: Model? = nil
 local shakeUntil, shakePower = 0, 0
 local R = Config.Ride
+local wedgedAt: number? = nil -- с какого момента сани почти стоят
+local freedAt = -99 -- последний рывок из клина
 local ride = {
 	sliding = false, pushHeld = false, lastKick = -99, rhythm = 0,
 	lastBump = -99, wasGrounded = true, lastUpVel = 0,
@@ -572,6 +574,20 @@ RunService.PreSimulation:Connect(function()
 	grounded = hits >= R.GroundMinHits or centerHit ~= nil
 	local groundNormal = if hits > 0 then normalSum.Unit else (if centerHit then centerHit.Normal else up)
 	if groundNormal.Magnitude < 0.5 then groundNormal = up end
+	-- заклинило: сани почти стоят, но задрали нос на камень (часто их сзади подпирает прицеп). Лучи до земли не
+	-- достают, и без этого W и S не работали бы. Толчок включаем, назад тянем сильнее и опускаем нос (ниже)
+	if speed > 3 then wedgedAt = nil elseif not wedgedAt then wedgedAt = os.clock() end
+	local wedged = wedgedAt ~= nil and os.clock() - wedgedAt > 0.6 and (not grounded or math.abs(look.Y) > 0.4)
+	if wedged then grounded = true end
+	-- S на заклиненных санях: раз в секунду рывок назад и вверх вместе с прицепом, пока не соскочат
+	if wedged and math.abs(look.Y) > 0.4 and os.clock() - freedAt > 1 and (st.ThrottleFloat < -0.1 or actionDown(throttleDownAction) or (tonumber(workspace:GetAttribute("DebugRideThrottle")) or 0) < 0) then
+		freedAt = os.clock()
+		local back = Vector3.new(-look.X, 0, -look.Z)
+		back = if back.Magnitude > 0.05 then back.Unit else -right:Cross(Vector3.yAxis)
+		b:ApplyImpulse((back * 22 + Vector3.yAxis * 16) * m)
+		local tbody = if trailerHitched and sled then sled:FindFirstChild("TrailerBody", true) else nil
+		if tbody and tbody:IsA("BasePart") then tbody:ApplyImpulse((back * 26 + Vector3.yAxis * 6) * tbody.AssemblyMass) end
+	end
 	local iceRatio = if hits > 0 then iceHits / hits else 0
 	local deepRatio = if hits > 0 then deepHits / hits else 0
 	local onIce = iceRatio >= 0.5 or (hits == 0 and centerHit ~= nil and centerHit.Instance:GetAttribute("Surface") == "Ice")
@@ -636,10 +652,16 @@ RunService.PreSimulation:Connect(function()
 		if speed > 1 then
 			force -= (v * O.SnowDrag + v.Unit * O.SnowResist) * m * (if skis then 0.5 else 1) * R.DeepSnowDragMul
 		end
+	end
+	-- в гору сани толкают и на дороге: без этого на спуске задним ходом не отъехать от камня
+	if offRoad or grounded then
 		if (throttle > 0 and fwd < S.PushMaxSpeed) or (throttle < 0 and fwd > -S.ReverseMaxSpeed and fwd <= 2) then
 			local rise = look.Y * math.sign(throttle)
 			if rise > 0 then
-				force += look * throttle * m * workspace.Gravity * math.min(rise, O.Climb * (if skis then 1.5 else 1)) * loadMul
+				-- прицеп тоже тянет вниз: его вес держим вместе с весом саней
+				local tbody = if trailerHitched and sled then sled:FindFirstChild("TrailerBody", true) else nil
+				local hold = m + (if tbody and tbody:IsA("BasePart") then tbody.AssemblyMass else 0)
+				force += look * throttle * hold * workspace.Gravity * math.min(rise, O.Climb * (if skis then 1.5 else 1))
 			end
 		end
 	end
@@ -722,7 +744,7 @@ RunService.PreSimulation:Connect(function()
 			if fwd > 2 then
 				force -= look * m * S.BrakeDecel * steerMul * -throttle * brakeMul
 			elseif fwd > -S.ReverseMaxSpeed then
-				force -= look * m * S.ReverseAccel * -throttle * loadMul
+				force -= look * m * S.ReverseAccel * -throttle * loadMul * (if wedged then 2.5 else 1)
 			end
 		end
 	end
@@ -749,6 +771,7 @@ RunService.PreSimulation:Connect(function()
 	local yawGain = (if grounded then 1 else S.AirSteer) * R.AirSteerMul
 	local torque = up * (targetYaw - ang:Dot(up)) * m * 33 * S.SteerResponse * yawGain * turnLoadMul
 	torque += look * (right.Y * S.AntiRoll - ang:Dot(look) * S.AntiRollDamping) * m * 6
+	if wedged and math.abs(throttle) > 0.1 then torque -= right * look.Y * m * 900 end
 	if passengers > 0 then
 		torque += look * (coopLean * R.CoopLeanRoll) * m * 6
 	end

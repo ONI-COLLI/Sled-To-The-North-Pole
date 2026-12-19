@@ -9,7 +9,7 @@ return {
 		IceResistance = 0.4,    -- доля сопротивления на льду (по льду быстрее)
 		PushAccel = 18,
 		PushMaxSpeed = 25,
-		ReverseAccel = 10,
+		ReverseAccel = 18,
 		ReverseMaxSpeed = 8,
 		BrakeDecel = 45,
 		SteerRate = 1.1,
@@ -32,7 +32,7 @@ return {
 		SampleX = 2.2, SampleFront = 7.5, SampleBack = -7.0,
 		SampleLift = 2.8, SampleReach = 7.5, GroundMinHits = 1,
 		-- Толчок: W — импульс-«клевок», повтор в ритме усиливает; удержание — слабее
-		PushHoldMul = 0.65, PushKickVel = 3.2, PushKickFade = 0.65,
+		PushHoldMul = 0.9, PushKickVel = 3.2, PushKickFade = 0.65,
 		PushKickCooldown = 0.24, PushCadenceMin = 0.18, PushCadenceMax = 0.62,
 		PushRhythmBonus = 0.25, PushRhythmMax = 3,
 		-- Стояние: статическое трение держит на пологом склоне, пока не толкнули
@@ -51,10 +51,10 @@ return {
 		SteerGain = 1.0, SteerFullSpeed = 18.0, SteerMinFactor = 0.32,
 		SteerHighFalloff = 0.35, LowSpeedSteerAssist = 0.28,
 		-- Вес и баланс: пассажиры и прицеп
-		PassengerLoad = 0.1, PassengerBrakeLoad = 0.06,
+		PassengerLoad = 0.05, PassengerBrakeLoad = 0.06,
 		PassengerGripBonus = 0.06, PassengerTurnPenalty = 0.06,
 		RearGripBonus = 0.15, FrontGripBonus = 0.05, RearTurnPenalty = 0.1,
-		BalanceRange = 10.0, TrailerAccelLoad = 0.12, TrailerGripMul = 1.0,
+		BalanceRange = 10.0, TrailerAccelLoad = 0.06, TrailerGripMul = 1.0,
 		-- Кооп: наклон пассажиров A/D и синхронный подскок Space
 		CoopLeanSteer = 0.55, CoopLeanRoll = 6.0,
 		CoopHopWindow = 0.32, CoopHopBonus = 0.35, PassengerHopWobble = 0.9,

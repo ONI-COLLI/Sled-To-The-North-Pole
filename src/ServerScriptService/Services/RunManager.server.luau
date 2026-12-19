@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local DataService = require(script.Parent.DataService)
 local Ragdoll = require(script.Parent.RagdollService)
+local SledLook = require(script.Parent.SledLook)
 local TrackGen = require(ServerStorage:WaitForChild("TrackGen"))
 local R = Config.Run
 local T = Config.Track
