@@ -91,7 +91,7 @@ local function setupSled(sled: Instance)
 	updateOwner()
 
 	-- посадка прыжком: запрыгнул на сани — сел на ближайшее свободное сиденье. Касанием не садимся:
-	-- иначе толкающий сзади сам сядет в заднее. Пока сиденья не поставлены (Kit_Seats = false), сесть нельзя
+	-- иначе толкающий сзади сам сядет в заднее. Занять можно любое поставленное сиденье, даже если других ещё нет
 	local leftAt: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
 	for _, seat in seatsOf(sled) do
 		seat.CanTouch = false
@@ -104,21 +104,67 @@ local function setupSled(sled: Instance)
 	local hopRay = RaycastParams.new()
 	hopRay.FilterType = Enum.RaycastFilterType.Include
 	hopRay.FilterDescendantsInstances = { sled }
+	-- место стоит на санях? Пока набор не собран (или сиденье отлетело), смотрим каждое отдельно
+	local function seatReady(seat: Instance): boolean
+		if not Config.Kit.Enabled or sled:GetAttribute("Kit_Seats") ~= false then return true end
+		return sled:GetAttribute("KitIn_" .. (if seat == driverSeat then "Seat1" else seat.Name)) == true
+	end
+	local warnedAt: {[Player]: number} = setmetatable({}, { __mode = "k" }) :: any
 	local function hop(hum: Humanoid)
 		local c = hum.Parent
 		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not c or not root or hum.Health <= 0 or hum.SeatPart then return end
 		if time() - (leftAt[hum] or 0) < 1.5 then return end -- только что встал: не сажаем обратно
-		if sled:GetAttribute("Kit_Seats") == false or sled:GetAttribute("Broken") then return end
+		if sled:GetAttribute("Broken") then return end
 		if c:GetAttribute("Frozen") or Ragdoll.isRagdolled(c :: Model) then return end
-		if not workspace:Raycast(root.Position, Vector3.new(0, -7, 0), hopRay) then return end -- приземлился не на сани
+		if not workspace:Raycast(root.Position, Vector3.new(0, -10, 0), hopRay) then return end -- приземлился не на сани
 		local best: (Seat | VehicleSeat)?, bd = nil, 9
+		local missing = false
 		for _, seat in seatsOf(sled) do
 			local d = (seat.Position - root.Position).Magnitude
-			if not seat.Occupant and d < bd then best, bd = seat, d end
+			if seat.Occupant or d >= 9 then continue end
+			if not seatReady(seat) then missing = true
+			elseif d < bd then best, bd = seat, d end
 		end
-		if best then best:Sit(hum) end
+		if best then best:Sit(hum) return end
+		local p = Players:GetPlayerFromCharacter(c)
+		if missing and p and time() - (warnedAt[p] or -9) > 4 then
+			warnedAt[p] = time()
+			Remotes.Notify:FireClient(p, "No seat here yet: find one and put it on the sled", "warn")
+		end
 	end
+	-- падает в кузов после прыжка — садится сразу, чтобы не перелететь сани с разбега.
+	-- Зашёл без прыжка — постоял полсекунды и сел.
+	-- Кто только что встал, сядет так снова, лишь когда выйдет из саней; с деталью в руках не сажаем
+	local inside: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
+	local function carries(c: Instance): boolean
+		for _, m in c:GetChildren() do
+			if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then return true end
+		end
+		return false
+	end
+	task.spawn(function()
+		while sled.Parent do
+			task.wait(0.1)
+			for _, p in Players:GetPlayers() do
+				local c = p.Character
+				local hum = c and c:FindFirstChildOfClass("Humanoid")
+				local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not c or not hum or not root then continue end
+				if hum.SeatPart then inside[hum] = -1 continue end -- -1: ещё не выходил из саней
+				local lp = base.CFrame:PointToObjectSpace(root.Position)
+				if math.abs(lp.X) > 2.7 or lp.Z < -6 or lp.Z > 8.4 then inside[hum] = 0 continue end
+				local n = inside[hum] or 0
+				if n < 0 or lp.Y < 0.5 or lp.Y > 10 or carries(c) then continue end
+				if hum:GetState() == Enum.HumanoidStateType.Freefall then
+					if root.AssemblyLinearVelocity.Y < -2 then hop(hum) end
+					continue
+				end
+				inside[hum] = n + 1
+				if n >= 5 then inside[hum] = 0; hop(hum) end
+			end
+		end
+	end)
 	local function watch(char: Model)
 		local hum = char:WaitForChild("Humanoid", 5) :: Humanoid?
 		if not hum then return end

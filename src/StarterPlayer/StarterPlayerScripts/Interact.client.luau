@@ -46,20 +46,37 @@ local function keyText(pr: ProximityPrompt): string
 	return if s ~= "" then s else code.Name
 end
 
--- что обводить: предмет целиком, если он небольшой; у саней только сама деталь
+-- помещается ли модель в одну обводку: место у дороги целиком не обводим
+local function small(m: Model): boolean
+	local s = m:GetExtentsSize()
+	return math.max(s.X, s.Y, s.Z) <= 34
+end
+-- что обводить: всегда предмет целиком, одним контуром, а не отдельный его кусок
 local function targetOf(pr: ProximityPrompt): Instance?
 	local p = pr.Parent
 	if p and p:IsA("Attachment") then p = p.Parent end
 	if not p then return nil end
+	local look = p:FindFirstChildWhichIsA("Model") -- ящик: невидимая коробка, а вид лежит внутри неё
+	if look then return look end
 	local m = p.Parent
 	if m and m:IsA("Model") and m ~= workspace then
 		if m:FindFirstChildOfClass("Humanoid") then return m end
-		if not m:FindFirstChildWhichIsA("VehicleSeat", true) and not m:FindFirstChildWhichIsA("Seat", true) then
-			local n = 0
-			for _, d in m:GetDescendants() do
-				if d:IsA("BasePart") then n += 1 if n > 24 then break end end
+		if m:FindFirstChildWhichIsA("VehicleSeat", true) then
+			-- подсказка висит на корпусе саней: обводим ту запчасть, к которой она относится
+			return if pr.Name ~= "StovePrompt" then nil else m:FindFirstChild(if m:GetAttribute("Slot_Rear") == "Stove" then "Part_Rear" else "Part_Engine")
+		end
+		if small(m) then return m end
+		-- большое место: ищем в нём предмет, внутри которого стоит подсказка
+		if p:IsA("BasePart") then
+			local best: Model?, bd = nil, math.huge
+			for _, c in m:GetChildren() do
+				if not c:IsA("Model") or not small(c) then continue end
+				local cf, size = c:GetBoundingBox()
+				local lp = cf:PointToObjectSpace(p.Position)
+				local d = size.Magnitude
+				if math.abs(lp.X) <= size.X / 2 and math.abs(lp.Y) <= size.Y / 2 + 2 and math.abs(lp.Z) <= size.Z / 2 and d < bd then best, bd = c, d end
 			end
-			if n <= 24 then return m end
+			if best then return best end
 		end
 	end
 	return p
