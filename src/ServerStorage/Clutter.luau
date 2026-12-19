@@ -1,5 +1,5 @@
 --!strict
--- Обстановка вокруг мест у дороги: сугробы у стен и по краю площадки, шины, ветки, хлам по теме места.
+-- Обстановка вокруг мест у дороги: сугробы у стен и вокруг двора, шины, ветки, хлам по теме места. Всё лежит по рельефу, с его наклоном.
 -- Clutter.yard запоминает двор, когда место построено; Clutter.dress расставляет, когда готова земля (Relief.build).
 -- Свободное место ищется по карте постройки (Footprint): вещи не стоят внутри стен, перед входом, на ящиках и на метках добычи.
 -- Мелочь и снег без столкновений, у тяжёлых вещей — невидимая коробка (Solid).
@@ -13,7 +13,7 @@ local Clutter = {}
 type Map = {X: number, Z: number, Rows: {string}}
 export type Yard = {
 	m: Model, kind: string, L: CFrame, map: Map?, turn: number,
-	cf: CFrame, hx: number, hz: number,      -- площадка: центр верхней грани и половины сторон
+	cf: CFrame, hx: number, hz: number,      -- постройка: центр на земле и половины сторон
 	keep: {Vector3},                        -- добыча и метки: не загораживать
 }
 type Item = {string | number} -- {модель, от, до}
@@ -48,6 +48,7 @@ local AROUND: {Item} = {{"Stump", 1, 3}, {"Bush", 2, 4}, {"RocksSnow", 2, 3}, {"
 local WRECK: {[string]: {Item}} = {Gas = {{"CarBuried", 1, 1}}, Truck = {{"CarBuried", 0, 1}}, Cabin = {{"CarBuried", 0, 1}}}
 local DRIFTS = {"DriftA", "DriftB", "DriftC"}
 local MAPS = {Hut = "HunterHut", Cabin = "StopHut", Truck = "AbandonedTruck", Gas = "GasStation", Plane = "CrashedPlane", Airdrop = "Airdrop", Tower = "Watchtower", Cave = "IceCave", Fishing = "FishingHole"}
+local STANDS = {TireStack = true, BarrelRust = true, ChopBlock = true, SkisStuck = true, CableSpool = true, Cone = true, GrassDry = true, Stump = true, BucketTin = true, Bush = true, TireStuck = true, FenceBroken = true}
 local LANE = 6 -- проход от дороги ко входу: половина ширины
 
 -- cf — центр верхней грани площадки; turn — поворот модели относительно L
@@ -61,8 +62,27 @@ function Clutter.yard(m: Model, kind: string, L: CFrame, cf: CFrame, hx: number,
 	return {m = m, kind = kind, L = L, map = (Footprint :: any)[(MAPS :: any)[kind]], turn = turn or 0, cf = cf, hx = hx, hz = hz, keep = keep}
 end
 
-function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?)
-	if not C.Enabled then return end
+function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?): {{p: Vector3, r: number}}
+	-- настоящая поверхность снега: воксели сглаживаются, и земля выше расчётной
+	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
+	local top = y.L.Position.Y
+	local function land(x: number, z: number): number?
+		local h = ground(x, z)
+		if not h then return nil end
+		local hit = workspace:Raycast(Vector3.new(x, h + 30, z), Vector3.new(0, -60, 0), rp)
+		return if hit then hit.Position.Y else h
+	end
+	-- добыча вне постройки ложится на склон
+	for _, d in y.m:GetChildren() do
+		if d:IsA("BasePart") and (d.Name == "PropSpawn" or d.Name == "PartSpawn") then
+			local lp = y.cf:PointToObjectSpace(d.Position)
+			if math.abs(lp.X) > y.hx or math.abs(lp.Z) > y.hz then
+				local h = land(d.Position.X, d.Position.Z)
+				if h then d.CFrame += Vector3.new(0, h + 0.1 - d.Position.Y, 0) end
+			end
+		end
+	end
+	if not C.Enabled then return {} end
 	local box = Instance.new("Folder"); box.Name = "Clutter"
 	-- расстановка не дольше бюджета за кадр: рядом едут игроки
 	local clock = os.clock()
@@ -92,36 +112,33 @@ function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?
 		end
 		return not busy(x, z)
 	end
-	-- настоящая поверхность снега: воксели сглаживаются, и земля выше расчётной
-	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
-	local top = y.L.Position.Y
-	local function land(x: number, z: number): number?
-		local h = ground(x, z)
-		if not h then return nil end
-		local hit = workspace:Raycast(Vector3.new(x, h + 30, z), Vector3.new(0, -60, 0), rp)
-		return if hit then hit.Position.Y else h
-	end
-	-- высота: на площадке ровно, дальше по земле; nil — дорога, круто или край площадки
-	local function level(x: number, z: number, r: number, rim: boolean): number?
-		local p = inv * Vector3.new(x, 0, z)
-		local ex, ez = math.abs(p.X) - y.hx, math.abs(p.Z) - y.hz
-		local e = math.max(ex, ez)
+	-- высота и наклон земли; nil — дорога или слишком круто
+	local function level(x: number, z: number, r: number): (number?, Vector3)
 		local w = y.L * Vector3.new(x, 0, z)
+		local up = Vector3.yAxis
 		local h = land(w.X, w.Z)
-		if e < -r * 0.7 then return math.max(0, (h or top) - top) end
-		if not h then return nil end
-		if not rim and e < r * 0.7 then return nil end
+		if not h then return nil, up end
+		local d = r * 0.8 + 1
+		local e: {number} = {}
 		for k = 0, 3 do
 			local a = k * math.pi / 2
-			local near = land(w.X + math.cos(a) * (r + 2), w.Z + math.sin(a) * (r + 2))
-			if not near or math.abs(near - h) > 1.2 + r * 0.45 then return nil end
+			local near = land(w.X + math.cos(a) * d, w.Z + math.sin(a) * d)
+			if not near or math.abs(near - h) > d * 0.6 then return nil, up end
 			-- до дороги остаётся запас
-			if not ground(w.X + math.cos(a) * (r + 9), w.Z + math.sin(a) * (r + 9)) then return nil end
+			if not ground(w.X + math.cos(a) * (r + 9), w.Z + math.sin(a) * (r + 9)) then return nil, up end
+			e[k + 1] = near
 		end
-		return h - top
+		h = (h * 2 + (e[1] + e[2] + e[3] + e[4]) / 4) / 3
+		return h - top, Vector3.new(e[3] - e[1], 2 * d, e[4] - e[2]).Unit
 	end
-	local function set(name: string, x: number, z: number, h: number, yaw: number, scale: number, r: number, solid: number?)
-		local k = Dress.put(name, y.L * CFrame.new(x, h, z) * CFrame.Angles(0, yaw, 0), box, scale, solid)
+	local function set(name: string, x: number, z: number, h: number, up: Vector3, yaw: number, scale: number, r: number, solid: number?)
+		-- лежачее повторяет склон, стоячее наклоняется чуть-чуть
+		if STANDS[name] then
+			h -= r * 0.5 * math.sqrt(1 - up.Y * up.Y) / up.Y -- нижний край не висит над склоном
+			up = Vector3.yAxis:Lerp(up, 0.35).Unit
+		end
+		local at = y.L * CFrame.new(x, h, z) * CFrame.Angles(0, yaw, 0)
+		local k = Dress.put(name, CFrame.new(at.Position) * CFrame.fromRotationBetweenVectors(Vector3.yAxis, up) * at.Rotation, box, scale, solid)
 		if not k then return end
 		for _, d in k:GetChildren() do
 			if d:IsA("BasePart") and (d.Name == "Snow" or r < 2.5) then d.CastShadow = false end
@@ -152,10 +169,11 @@ function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?
 				local s = rng:NextNumber(0.75, 1.3)
 				local clear = not (q.Z < 0 and math.abs(q.X) < LANE + 5)
 				for _, o in put do if ((o.p - (q - dir * 3)) :: Vector3).Magnitude < o.r + 3.5 * s then clear = false end end
-				local h = if clear then level(q.X, q.Z, 2, false) else nil
+				local h, up = nil :: number?, Vector3.yAxis
+				if clear then h, up = level(q.X, q.Z, 3) end
 				if h then
 					-- спина модели (+Z) смотрит в стену
-					set("DriftWall", q.X, q.Z, h - 0.1, math.atan2(dir.X, dir.Z), s, 3 * s)
+					set("DriftWall", q.X, q.Z, h - 0.1, up, math.atan2(dir.X, dir.Z), s, 3 * s)
 					want -= 1
 				end
 			end
@@ -170,16 +188,17 @@ function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?
 			for _ = 1, n do
 				breathe()
 				-- из нескольких свободных мест берём ближайшее к постройке и другим вещам: хлам лежит кучками
-				local best, bx, bz, bh, bs = math.huge, 0, 0, 0, 1
+				local best, bx, bz, bh, bs, bup = math.huge, 0, 0, 0, 1, Vector3.yAxis
 				for _ = 1, 45 do
-					local reach = if near then 4 else C.Reach
-					local ax, az = y.hx + reach, y.hz + reach
-					local p = Vector3.new(rng:NextNumber(-ax, ax), 0, rng:NextNumber(-az, az))
-					if not near and math.abs(p.X) < y.hx + 2 and math.abs(p.Z) < y.hz + 2 then continue end
+					-- двор — овал вокруг постройки, без прямых краёв
+					local a = rng:NextNumber(0, 6.28)
+					local k = if near then rng:NextNumber(0.3, 1.35) else 1.35
+					local out = if near then 0 else rng:NextNumber(0, C.Reach)
+					local p = Vector3.new(math.cos(a) * ((y.hx + 5) * k + out), 0, math.sin(a) * ((y.hz + 5) * k + out))
 					local q = inv:Inverse() * p
 					local s = rng:NextNumber(0.95, 1.25)
 					if open(q.X, q.Z, info.R * s, 0.5) then
-						local h = level(q.X, q.Z, info.R * s, false)
+						local h, up = level(q.X, q.Z, info.R * s)
 						if h then
 							local d = if near then q.Magnitude * 0.4 else rng:NextNumber(0, 12)
 							local side = math.huge
@@ -189,29 +208,27 @@ function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?
 								if o.name == name and far < 18 then d += 18 - far end -- одинаковые не рядом
 							end
 							d += math.min(side, 30)
-							if d < best then best, bx, bz, bh, bs = d, q.X, q.Z, h, s end
+							if d < best then best, bx, bz, bh, bs, bup = d, q.X, q.Z, h, s, up end
 						end
 					end
 				end
-				if best < math.huge then set(name, bx, bz, bh - 0.1, rng:NextNumber(0, 6.28), bs, info.R * bs, info.Solid) end
+				if best < math.huge then set(name, bx, bz, bh - 0.1, bup, rng:NextNumber(0, 6.28), bs, info.R * bs, info.Solid) end
 			end
 		end
 	end
 	scatter(YARD[y.kind] or {}, true)
 	scatter(WRECK[y.kind] or {}, false)
 
-	-- сугробы по краю площадки прячут её ровный край
 	for _ = 1, rng:NextInteger(C.RimDrifts[1], C.RimDrifts[2]) do
 		breathe()
 		for _ = 1, 14 do
-			local a = rng:NextNumber(0, 6.28)
-			local k = math.min(y.hx / math.max(math.abs(math.cos(a)), 0.01), y.hz / math.max(math.abs(math.sin(a)), 0.01)) + rng:NextNumber(-0.5, 2)
-			local q = inv:Inverse() * Vector3.new(math.cos(a) * k, 0, math.sin(a) * k)
-			local s = rng:NextNumber(0.9, 1.4)
-			if open(q.X, q.Z, 4 * s, -3) then
-				local h = level(q.X, q.Z, 4 * s, true)
-				if h and h > -4 then
-					set(DRIFTS[rng:NextInteger(1, 3)], q.X, q.Z, h - 0.2, rng:NextNumber(0, 6.28), s, 3.6 * s)
+			local a, k = rng:NextNumber(0, 6.28), rng:NextNumber(0.95, 1.9)
+			local q = inv:Inverse() * Vector3.new(math.cos(a) * (y.hx + 4) * k, 0, math.sin(a) * (y.hz + 4) * k)
+			local s = rng:NextNumber(0.8, 1.5)
+			if open(q.X, q.Z, 4 * s, -2) then
+				local h, up = level(q.X, q.Z, 4 * s)
+				if h then
+					set(DRIFTS[rng:NextInteger(1, 3)], q.X, q.Z, h - 0.2, up, rng:NextNumber(0, 6.28), s, 3.6 * s)
 					break
 				end
 			end
@@ -219,6 +236,9 @@ function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?
 	end
 	scatter(AROUND, false)
 	box.Parent = y.m
+	local used = {}
+	for _, o in put do table.insert(used, {p = y.L * o.p, r = o.r}) end
+	return used
 end
 
 return Clutter

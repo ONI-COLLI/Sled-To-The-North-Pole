@@ -200,6 +200,8 @@ local function key(ix: number, iz: number): number return (ix + 500000) * 104857
 local LOW = -1e6
 
 -- o.roads: оси дорог участка; o.steep — чем покрыты крутые склоны
+Relief.SKIN = 2.1 -- ровная земля видна на столько выше заданной высоты: воксели (2) и чуть-чуть запаса
+
 function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.Material?, cancelled: (() -> boolean)?, budget: number?})
 	local samples: {Sample} = {}
 	for _, road in o.roads do buildSamples(road, o.rng, o.biome, samples) end
@@ -231,6 +233,7 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 			local lp = f.cf:PointToObjectSpace(Vector3.new(x, f.cf.Position.Y, z))
 			local dx, dz = math.max(0, math.abs(lp.X) - f.hx), math.max(0, math.abs(lp.Z) - f.hz)
 			local e = math.sqrt(dx * dx + dz * dz)
+			if e > 0 then e = math.max(0, e + math.noise(x / 19, z / 19, 4.2) * math.min(e, 10)) end -- край неровный, не по линейке
 			if e < f.margin then
 				local y = f.y
 				local y2 = f.y2

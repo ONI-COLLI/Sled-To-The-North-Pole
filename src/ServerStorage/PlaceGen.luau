@@ -1,7 +1,8 @@
 --!strict
 -- Места у дороги: TrackGen вызывает PlaceGen.build в конце постройки куска участка, когда известны все дороги.
--- Место стоит на ровной площадке за бортом, входом к дороге; через борт ведёт снежный съезд.
--- Площадку и подход к ней в склоне вырезает Relief (a.relief.flats), поэтому сами места TrackGen ставит в мир после земли:
+-- Место стоит прямо на рельефе, входом к дороге: земля ровная только под постройкой и плавно уходит в склон (a.relief.flats).
+-- Где ровного места нет (стены каньона, крутой склон), оно врезается в склон у самой дороги, с подходом.
+-- Землю строит Relief, поэтому сами места TrackGen ставит в мир после неё:
 -- build возвращает их список.
 -- Добыча: ящики (LootService), предметы по меткам PropSpawn (PropService), кристаллы CrystalNode (PropService),
 -- лунка FishSpot и подзорная труба Lookout (PlaceService).
@@ -199,7 +200,7 @@ function PlaceGen.build(a: Args): {Model}
 		if pad and pad:IsA("BasePart") then table.insert(taken, pad.Position) end
 	end
 
-	local function try(road: Road, at: number, kind: string, side: number): boolean
+	local function try(road: Road, at: number, kind: string, side: number, cut: boolean): boolean
 		local def = (P.Types :: any)[kind]
 		local src = Dress.source(def.Model)
 		if not src then return false end
@@ -213,8 +214,10 @@ function PlaceGen.build(a: Args): {Model}
 		local w = math.max(r0.w, r1.w)
 		local bcf, size = src:GetBoundingBox()
 		local off = src:GetPivot():PointToObjectSpace(bcf.Position)
-		local hx, hz = size.X / 2 + 6, size.Z / 2 + 6
-		local lateral = math.max(w / 2 + 8 + 14 + hz - off.Z, rng:NextNumber(def.Side[1], def.Side[2]))
+		local hx, hz = size.X / 2 + 2, size.Z / 2 + 2
+		local nearest = w / 2 + 8 + 14 + hz - off.Z
+		if cut then nearest += rng:NextNumber(0, 25) end
+		local lateral = if cut then nearest else math.max(nearest, rng:NextNumber(def.Side[1], def.Side[2]))
 		if lateral + off.Z + hz > P.MaxSide then return false end
 		local o = pos + away * lateral
 		local flatL = CFrame.lookAt(o, o - away)
@@ -227,29 +230,47 @@ function PlaceGen.build(a: Args): {Model}
 			local dx, dz = math.max(math.abs(lp.X) - hx, 0), math.max(math.abs(lp.Z) - hz, 0)
 			if dx * dx + dz * dz < (q.half + 8) ^ 2 then return false end
 		end
-		-- место врезается в склон, но не в отвесную стену и не висит над обрывом
-		local sum, low = 0, pos.Y - 3
+		local low = pos.Y - 3
+		local sum, hmin, hmax = 0, math.huge, -math.huge
 		for _, q in {Vector3.zero, Vector3.new(-hx, 0, -hz), Vector3.new(hx, 0, -hz), Vector3.new(-hx, 0, hz), Vector3.new(hx, 0, hz)} do
 			local v = padCF * q
 			local h = a.relief.rough(v.X, v.Z)
-			if not h or h - low > P.MaxCut or low - h > P.MaxFill then return false end
-			sum += h
+			if not h then return false end
+			sum += h; hmin = math.min(hmin, h); hmax = math.max(hmax, h)
 		end
-		local y = math.clamp(sum / 5, low - 2, low + P.MaxRise)
+		local y
+		if cut then
+			-- врезаем в склон, но не в отвесную стену и не над обрывом
+			if hmax - low > P.MaxCut or low - hmin > P.MaxFill then return false end
+			y = math.clamp(sum / 5, low - 2, low + P.MaxRise) + Relief.SKIN
+		else
+			-- на своём рельефе: почти ровно, и от дороги можно дойти и доехать
+			if hmax - hmin > P.Uneven or hmin < low - P.Below or hmax > low + P.Above then return false end
+			local last: number? = nil
+			for d = w / 2 + 14, lateral + off.Z - hz, 12 do
+				local v = pos + away * d
+				local h = a.relief.rough(v.X, v.Z)
+				if not h or (last and math.abs(h - last) > 12 * P.PathSlope) then return false end
+				last = h
+			end
+			y = (hmin + hmax) / 2 + Relief.SKIN
+		end
 		local L = flatL + Vector3.new(0, y - o.Y, 0)
 		padCF += Vector3.new(0, y - o.Y, 0)
 
 		local m = Instance.new("Model"); m.Name = "Place_" .. kind
 		m:SetAttribute("Stage", a.stage); m:SetAttribute("Kind", kind)
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-		part("Part", "Pad", Vector3.new(hx * 2, 9, hz * 2), padCF * CFrame.new(0, -4.5, 0), m)
-		-- подход от дороги к площадке и сама площадка (снег вокруг чуть ниже её края)
+		local pad = part("Part", "Pad", Vector3.new(hx * 2, 1, hz * 2), padCF * CFrame.new(0, -0.5, 0), m) -- только отметка места
+		pad.Transparency = 1; pad.CanCollide = false; pad.CanQuery = false; pad.CanTouch = false; pad.CastShadow = false
+		local ground = y - Relief.SKIN
+		-- подход от дороги к врезанному месту
 		local from, to = w / 2 + 4, lateral + off.Z - hz
-		if to > from then
+		if cut and to > from then
 			local mid = pos + away * ((from + to) / 2)
-			table.insert(a.relief.flats, {cf = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(mid.X, y, mid.Z) - away), hx = 13, hz = (to - from) / 2, y = low, y2 = y - 1.2, margin = 26})
+			table.insert(a.relief.flats, {cf = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(mid.X, y, mid.Z) - away), hx = 13, hz = (to - from) / 2, y = low, y2 = ground, margin = 26})
 		end
-		table.insert(a.relief.flats, {cf = padCF, hx = hx + 5, hz = hz + 5, y = y - 1.2, margin = 30})
+		table.insert(a.relief.flats, {cf = padCF, hx = hx, hz = hz, y = ground, margin = if cut then 32 else 24})
 
 		local look = Dress.place(def.Model, L, m)
 		if not look then m:Destroy() return false end
@@ -292,7 +313,13 @@ function PlaceGen.build(a: Args): {Model}
 		while at < stopAt do
 			local side = road.side or (if rng:NextNumber() < 0.5 then -1 else 1)
 			local kind = pickKind()
-			if try(road, at, kind, side) or (not road.side and try(road, at, kind, -side)) then
+			local ok = false
+			for k = 1, 7 do
+				-- сначала ищем место подальше на рельефе, потом врезаемся в склон у дороги
+				local s = if not road.side and k % 2 == 0 then -side else side
+				if try(road, at, kind, s, k > 5) then ok = true break end
+			end
+			if ok then
 				count += 1
 				at += rng:NextNumber(P.Gap[1], P.Gap[2])
 			else

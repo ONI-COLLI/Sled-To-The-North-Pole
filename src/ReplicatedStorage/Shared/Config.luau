@@ -279,17 +279,19 @@ Places = {
 	Gap = {600, 950},    -- между местами
 	EndMargin = 320,     -- не ближе к концу дороги (там лагерь)
 	MaxCut = 85, MaxFill = 30, -- насколько место можно врезать в склон и насколько насыпать над обрывом, studs
-	MaxRise = 9,         -- площадка не выше этого над снегом у дороги
-	MaxSide = 195,       -- дальше от оси дороги мест не ставим
+	MaxRise = 9,         -- место, врезанное в склон, не выше этого над снегом у дороги
+	MaxSide = 262,       -- дальше от оси дороги мест не ставим (ближе, чем OffRoad.StormAt)
+	-- место на своём рельефе: перепад земли под ним, уклон пути от дороги, насколько ниже и выше дороги
+	Uneven = 15, PathSlope = 0.5, Below = 25, Above = 55,
 	-- Weight — как часто, Side — расстояние от оси дороги до центра, Wolves — шанс стаи на дороге рядом
 	Types = {
-		Hut     = { Title = "Hunter's Hut", Icon = "🏚", Model = "HunterHut", Weight = 26, Side = {70, 105} },
-		Cave    = { Title = "Ice Cave", Icon = "💎", Model = "IceCave", Weight = 16, Side = {80, 120} },
-		Fishing = { Title = "Fishing Hole", Icon = "🎣", Model = "FishingHole", Weight = 14, Side = {60, 95} },
-		Tower   = { Title = "Watchtower", Icon = "🔭", Model = "Watchtower", Weight = 12, Side = {65, 110} },
-		Airdrop = { Title = "Airdrop", Icon = "🪂", Model = "Airdrop", Weight = 12, Side = {120, 150}, Wolves = 0.5 },
-		Plane   = { Title = "Crashed Plane", Icon = "🛩", Model = "CrashedPlane", Weight = 10, Side = {85, 125}, Wolves = 0.4 },
-		Gas     = { Title = "Gas Station", Icon = "⛽", Model = "GasStation", Weight = 14, Side = {70, 95} },
+		Hut     = { Title = "Hunter's Hut", Icon = "🏚", Model = "HunterHut", Weight = 26, Side = {85, 200} },
+		Cave    = { Title = "Ice Cave", Icon = "💎", Model = "IceCave", Weight = 16, Side = {100, 220} },
+		Fishing = { Title = "Fishing Hole", Icon = "🎣", Model = "FishingHole", Weight = 14, Side = {80, 180} },
+		Tower   = { Title = "Watchtower", Icon = "🔭", Model = "Watchtower", Weight = 12, Side = {80, 210} },
+		Airdrop = { Title = "Airdrop", Icon = "🪂", Model = "Airdrop", Weight = 12, Side = {130, 220}, Wolves = 0.5 },
+		Plane   = { Title = "Crashed Plane", Icon = "🛩", Model = "CrashedPlane", Weight = 10, Side = {100, 205}, Wolves = 0.4 },
+		Gas     = { Title = "Gas Station", Icon = "⛽", Model = "GasStation", Weight = 14, Side = {75, 135} },
 	},
 	CrystalHits = 2, CrystalFlakes = {3, 5}, -- кристалл в пещере: ударов киркой и ❄ всем
 	FishTime = 5, FishCount = 2,             -- держать E у лунки; рыбы в одной лунке
@@ -302,7 +304,15 @@ Clutter = {
 	Amount = 1.25,           -- множитель количества вещей
 	Reach = 22,              -- на столько studs вокруг площадки
 	WallDrifts = {3, 5},     -- сугробы у стен
-	RimDrifts = {7, 10},     -- сугробы по краю площадки
+	RimDrifts = {4, 7},      -- сугробы вокруг двора
+},
+-- лес и камни за дорогой (TrackGen)
+Forest = {
+	Step = 6, StepDense = 5, -- одно дерево или камень на столько studs дороги с каждой стороны (Dense — тайга)
+	Width = 285,               -- на столько от края дороги
+	Glade = -0.2,              -- поляны: чем больше, тем их больше (шум от -0.5 до 0.5)
+	Grove = {10, 18},          -- деревьев и камней в роще за каждой постройкой
+	StopSide = 55,             -- стоянки дальше от дороги на случайную величину до этой
 },
 -- рельеф вокруг дороги (Relief) и дальний план (Horizon на клиенте)
 Relief = {
@@ -323,11 +333,11 @@ Relief = {
 	FallBelow = 45, -- сани ниже дороги на столько: возврат
 },
 -- вне дороги ездить можно, но далеко от неё сначала подсказка, потом метель, которая убивает (OffRoadService).
--- расстояния — от оси ближайшей дороги; придорожные места стоят не дальше 195
+-- расстояния — от оси ближайшей дороги; придорожные места стоят не дальше Places.MaxSide
 OffRoad = {
-	HintAt = 130,   -- подсказка со стрелкой к дороге, ветер усиливается
-	StormAt = 205,  -- начинается смертельная метель
-	FullAt = 270,   -- полная сила
+	HintAt = 190,   -- подсказка со стрелкой к дороге, ветер усиливается
+	StormAt = 285,  -- начинается смертельная метель
+	FullAt = 345,   -- полная сила
 	Cold = 16,      -- тепла в секунду при полной силе
 	Damage = 40,    -- здоровья в секунду, когда тепла не осталось
 	SnowDrag = 0.12, SnowResist = 3, -- глубокий снег тормозит сани: доля скорости и постоянная часть

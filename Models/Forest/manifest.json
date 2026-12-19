@@ -1,0 +1,784 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "FirYoungA": {
+      "tris": 1530,
+      "size_studs": [
+        7.3,
+        7.3,
+        8
+      ],
+      "note": "Ель 8 studs.",
+      "parts": {
+        "FirYoungA_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirYoungA_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirYoungA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirYoungB": {
+      "tris": 1574,
+      "size_studs": [
+        7.8,
+        7.8,
+        11
+      ],
+      "note": "Ель 11 studs.",
+      "parts": {
+        "FirYoungB_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirYoungB_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirYoungB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirMidA": {
+      "tris": 1928,
+      "size_studs": [
+        14.5,
+        14.5,
+        20
+      ],
+      "note": "Ель 20 studs.",
+      "parts": {
+        "FirMidA_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirMidA_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirMidA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirMidB": {
+      "tris": 2300,
+      "size_studs": [
+        14.5,
+        14.5,
+        24
+      ],
+      "note": "Ель 24 studs.",
+      "parts": {
+        "FirMidB_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirMidB_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirMidB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirMidC": {
+      "tris": 2054,
+      "size_studs": [
+        17.4,
+        17.4,
+        22
+      ],
+      "note": "Ель 22 studs.",
+      "parts": {
+        "FirMidC_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirMidC_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirMidC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirTallA": {
+      "tris": 2342,
+      "size_studs": [
+        19.7,
+        19.7,
+        34
+      ],
+      "note": "Ель 34 studs.",
+      "parts": {
+        "FirTallA_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirTallA_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirTallA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirTallB": {
+      "tris": 2506,
+      "size_studs": [
+        15.1,
+        15.1,
+        38
+      ],
+      "note": "Ель 38 studs.",
+      "parts": {
+        "FirTallB_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirTallB_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirTallB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirTallC": {
+      "tris": 2370,
+      "size_studs": [
+        22.7,
+        22.7,
+        32
+      ],
+      "note": "Ель 32 studs.",
+      "parts": {
+        "FirTallC_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirTallC_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirTallC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirGiantA": {
+      "tris": 3182,
+      "size_studs": [
+        29.0,
+        29.0,
+        52
+      ],
+      "note": "Ель 52 studs.",
+      "parts": {
+        "FirGiantA_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirGiantA_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirGiantA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirGiantB": {
+      "tris": 3190,
+      "size_studs": [
+        25.0,
+        25.0,
+        58
+      ],
+      "note": "Ель 58 studs.",
+      "parts": {
+        "FirGiantB_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirGiantB_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirGiantB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirLean": {
+      "tris": 1758,
+      "size_studs": [
+        16.3,
+        16.3,
+        27
+      ],
+      "note": "Ель 27 studs.",
+      "parts": {
+        "FirLean_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirLean_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirLean_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirBent": {
+      "tris": 2370,
+      "size_studs": [
+        13.4,
+        13.4,
+        24
+      ],
+      "note": "Ель 24 studs.",
+      "parts": {
+        "FirBent_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirBent_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirBent_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirTwin": {
+      "tris": 3770,
+      "size_studs": [
+        17,
+        12,
+        31
+      ],
+      "note": "Две ели от одного корня.",
+      "parts": {
+        "FirTwin_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirTwin_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirTwin_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirDead": {
+      "tris": 612,
+      "size_studs": [
+        11,
+        11,
+        29
+      ],
+      "note": "Сухая ель без хвои.",
+      "parts": {
+        "FirDead_DeadBark": {
+          "color": "#766C64",
+          "material": "Wood"
+        },
+        "FirDead_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "FirBroken": {
+      "tris": 1160,
+      "size_studs": [
+        24,
+        9,
+        13
+      ],
+      "note": "Сломанная бурей ель, верх лежит на снегу.",
+      "parts": {
+        "FirBroken_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FirBroken_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "FirBroken_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "FirBroken_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PineTallA": {
+      "tris": 1762,
+      "size_studs": [
+        20.8,
+        20.8,
+        44
+      ],
+      "note": "Сосна 44 studs.",
+      "parts": {
+        "PineTallA_PineBark": {
+          "color": "#965C3A",
+          "material": "Wood"
+        },
+        "PineTallA_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "PineTallA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PineTallB": {
+      "tris": 1588,
+      "size_studs": [
+        22.4,
+        22.4,
+        36
+      ],
+      "note": "Сосна 36 studs.",
+      "parts": {
+        "PineTallB_PineBark": {
+          "color": "#965C3A",
+          "material": "Wood"
+        },
+        "PineTallB_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "PineTallB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "PineLow": {
+      "tris": 1426,
+      "size_studs": [
+        18.4,
+        18.4,
+        22
+      ],
+      "note": "Сосна 22 studs.",
+      "parts": {
+        "PineLow_PineBark": {
+          "color": "#965C3A",
+          "material": "Wood"
+        },
+        "PineLow_Needles": {
+          "color": "#1E6E48",
+          "material": "Grass",
+          "colorMap": "T_Needles_Color.png",
+          "normalMap": "T_Needles_Normal.png"
+        },
+        "PineLow_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BirchA": {
+      "tris": 2116,
+      "size_studs": [
+        15,
+        15,
+        30
+      ],
+      "note": "Берёза.",
+      "parts": {
+        "BirchA_BirchBark": {
+          "color": "#CEC8BC",
+          "material": "Wood"
+        },
+        "BirchA_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "BirchA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BirchB": {
+      "tris": 1708,
+      "size_studs": [
+        14,
+        14,
+        23
+      ],
+      "note": "Тонкая берёза с наклоном.",
+      "parts": {
+        "BirchB_BirchBark": {
+          "color": "#CEC8BC",
+          "material": "Wood"
+        },
+        "BirchB_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "BirchB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "OakBare": {
+      "tris": 1804,
+      "size_studs": [
+        24,
+        24,
+        26
+      ],
+      "note": "Старое раскидистое дерево.",
+      "parts": {
+        "OakBare_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "OakBare_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Larch": {
+      "tris": 2596,
+      "size_studs": [
+        16,
+        16,
+        34
+      ],
+      "note": "Лиственница без хвои.",
+      "parts": {
+        "Larch_PineBark": {
+          "color": "#965C3A",
+          "material": "Wood"
+        },
+        "Larch_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Larch_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "BushBare": {
+      "tris": 224,
+      "size_studs": [
+        5,
+        5,
+        4.4
+      ],
+      "note": "Голый куст.",
+      "parts": {
+        "BushBare_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "BushBare_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "StoneA": {
+      "tris": 724,
+      "size_studs": [
+        13,
+        9,
+        6
+      ],
+      "note": "Валун с камнем поменьше.",
+      "parts": {
+        "StoneA_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "StoneA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "StoneB": {
+      "tris": 620,
+      "size_studs": [
+        16,
+        11,
+        6
+      ],
+      "note": "Плоская наклонная плита.",
+      "parts": {
+        "StoneB_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "StoneB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "StoneC": {
+      "tris": 556,
+      "size_studs": [
+        12,
+        8,
+        12
+      ],
+      "note": "Скальный зуб.",
+      "parts": {
+        "StoneC_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "StoneC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "StoneD": {
+      "tris": 1476,
+      "size_studs": [
+        13,
+        9,
+        4
+      ],
+      "note": "Россыпь камней.",
+      "parts": {
+        "StoneD_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "StoneD_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "StoneE": {
+      "tris": 856,
+      "size_studs": [
+        20,
+        14,
+        13
+      ],
+      "note": "Скальный выход.",
+      "parts": {
+        "StoneE_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "StoneE_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "StoneF": {
+      "tris": 1004,
+      "size_studs": [
+        13,
+        9,
+        5
+      ],
+      "note": "Расколотый валун.",
+      "parts": {
+        "StoneF_Rock": {
+          "color": "#80848C",
+          "material": "Rock",
+          "colorMap": "T_Rock_Color.png",
+          "normalMap": "T_Rock_Normal.png"
+        },
+        "StoneF_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    }
+  }
+}

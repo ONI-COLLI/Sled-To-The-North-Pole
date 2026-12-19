@@ -43,9 +43,21 @@ local WOOD = Color3.fromRGB(110, 76, 50)
 local DARKWOOD = Color3.fromRGB(70, 48, 32)
 local RUST = Color3.fromRGB(140, 70, 40)
 local METAL = Color3.fromRGB(70, 78, 88)
-local GREENS = {Color3.fromRGB(31, 107, 74), Color3.fromRGB(39, 128, 90), Color3.fromRGB(24, 92, 66)}
-local TALL = {"SpruceA", "SpruceB", "SpruceC"}
-local ROCKS = {"PineRock", "BoulderA", "BoulderB"}
+-- лес по видам местности: {модель, вес, размер от, до}. Высоты моделей — Dress.H
+local WOODS: {[string]: {{any}}} = {
+	pines = {{"FirYoungA", 9, 0.7, 1.3}, {"FirYoungB", 9, 0.8, 1.4}, {"FirMidA", 12, 0.8, 1.25}, {"FirMidB", 8, 0.85, 1.2}, {"FirMidC", 10, 0.8, 1.25}, {"FirTallA", 11, 0.85, 1.2}, {"FirTallB", 6, 0.85, 1.15}, {"FirTallC", 9, 0.8, 1.2},
+		{"FirGiantA", 4, 0.85, 1.15}, {"FirLean", 3, 0.8, 1.2}, {"FirTwin", 4, 0.85, 1.15}, {"PineTallA", 6, 0.8, 1.1}, {"PineTallB", 4, 0.8, 1.1}, {"BirchA", 5, 0.8, 1.15}, {"BirchB", 5, 0.8, 1.2}, {"FirDead", 2, 0.8, 1.1}, {"FirBroken", 1.5, 0.8, 1.1}, {"BushBare", 4, 0.8, 1.5}},
+	dense = {{"FirYoungB", 8, 0.8, 1.5}, {"FirMidA", 8, 0.9, 1.3}, {"FirMidB", 10, 0.9, 1.3}, {"FirTallA", 14, 0.9, 1.25}, {"FirTallB", 14, 0.85, 1.25}, {"FirTallC", 10, 0.9, 1.2}, {"FirGiantA", 8, 0.8, 1.15}, {"FirGiantB", 9, 0.8, 1.1},
+		{"FirBent", 7, 0.8, 1.25}, {"FirTwin", 6, 0.9, 1.2}, {"FirLean", 3, 0.9, 1.2}, {"FirDead", 5, 0.8, 1.2}, {"FirBroken", 3, 0.9, 1.2}, {"Larch", 5, 0.9, 1.2}},
+	sparse = {{"BirchA", 9, 0.8, 1.15}, {"BirchB", 10, 0.8, 1.2}, {"OakBare", 6, 0.8, 1.2}, {"Larch", 8, 0.75, 1.1}, {"BushBare", 14, 0.8, 1.6}, {"FirYoungA", 10, 0.8, 1.4}, {"FirMidB", 6, 0.8, 1.1}, {"FirDead", 4, 0.7, 1}, {"PineLow", 4, 0.8, 1.1}, {"BareTree", 4, 0.8, 1.1}},
+	rocks = {{"PineLow", 14, 0.75, 1.2}, {"PineTallB", 8, 0.75, 1.05}, {"PineTallA", 4, 0.8, 1}, {"Larch", 8, 0.75, 1.1}, {"FirYoungA", 9, 0.8, 1.4}, {"FirMidC", 8, 0.8, 1.1}, {"FirBent", 6, 0.8, 1.1}, {"FirLean", 6, 0.8, 1.1}, {"FirDead", 5, 0.7, 1}, {"FirBroken", 3, 0.8, 1.1}, {"BushBare", 8, 0.8, 1.4}},
+	cliffs = {{"PineLow", 12, 0.75, 1.15}, {"FirYoungB", 8, 0.8, 1.3}, {"Larch", 7, 0.7, 1.05}, {"FirDead", 4, 0.7, 1}, {"BushBare", 8, 0.8, 1.4}, {"FirMidC", 5, 0.8, 1.1}},
+	road = {{"FirMidA", 5, 1, 1}, {"FirMidC", 4, 1, 1}, {"FirMidB", 3, 1, 1}}, -- препятствия: размер задаёт вызов
+}
+-- толщина ствола для столкновения (радиус у земли при размере 1); остальным хватает высоты x 0.04
+local TRUNK = {FirTwin = 3, FirBroken = 1.2, OakBare = 1.4, PineTallA = 1.4, PineTallB = 1.3, PineLow = 1.1, BirchA = 0.8, BirchB = 0.6, BushBare = 0}
+-- камни: {модель, ширина, высота к ширине}
+local ROCKS = {{"StoneA", 11, 0.42}, {"StoneB", 14.5, 0.38}, {"StoneC", 8.8, 1.1}, {"StoneD", 11.4, 0.22}, {"StoneE", 16.9, 0.7}, {"StoneF", 10.8, 0.4}, {"BoulderA", 10.5, 0.6}, {"BoulderB", 10.5, 0.6}}
 local BOULDERS = {"BoulderA", "BoulderB", "BoulderC"}
 local PILLARS = {"PillarA", "PillarB", "PillarC", "PillarD"}
 local EXTRA = {"Bush", "Bush", "Stump", "SnowdriftA", "SnowdriftB", "SnowdriftLong", "Deer", "Hare"}
@@ -88,47 +100,55 @@ function TrackGen.new(seed: number)
 	local rng = Random.new(seed)
 	local G = {}
 
-	local function tree(base: Vector3, scale: number, collide: boolean, parent: Instance): Model
+	local function chooseTree(kind: string): {any}
+		local list = WOODS[kind] or WOODS.pines
+		local total = 0
+		for _, d in list do total += d[2] end
+		local x = rng:NextNumber() * total
+		for _, d in list do
+			x -= d[2]
+			if x <= 0 then return d end
+		end
+		return list[1]
+	end
+
+	-- base — точка на земле. height — высота для деревьев-препятствий на дороге (у них сталкивается и крона)
+	local function tree(base: Vector3, kind: string, parent: Instance, height: number?): Model
+		local d = chooseTree(kind)
+		local name = d[1]
+		local scale = if height then height / Dress.H[name] else rng:NextNumber(d[3], d[4])
+		local H = if name == "BushBare" then 0 else Dress.H[name] * scale
 		local m = Instance.new("Model"); m.Name = "Pine"
-		local th = 5 * scale
-		part({Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(th + 2, 1.6 * scale, 1.6 * scale),
-			CFrame = CFrame.new(base + Vector3.new(0, th / 2 - 1, 0)) * UPCYL, Color = Color3.fromRGB(96, 62, 38),
-			Material = Enum.Material.Wood}, m)
-		local g = GREENS[rng:NextInteger(1, #GREENS)]
-		local y = th
-		local dia = {11, 8, 4.5}
-		for i = 1, 3 do
-			local h = 3.6 * scale
-			part({Name = "Tier" .. i, Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, dia[i] * scale, dia[i] * scale),
-				CFrame = CFrame.new(base + Vector3.new(0, y + h / 2, 0)) * UPCYL, Color = if i == 3 then SNOW else g,
-				Material = if i == 3 then Enum.Material.Snow else Enum.Material.Grass, CanCollide = collide and i == 1,
-				CanQuery = collide}, m)
-			y += h * 0.9
+		local r = if height then height / 19 else ((TRUNK :: any)[name] or Dress.H[name] * 0.04) * scale
+		if r > 0 then
+			-- лес за дорогой: сталкиваемся только со стволом
+			local th = math.min(H * 0.6, 14) + 2
+			part({Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(th, r * 2, r * 2), CFrame = CFrame.new(base + Vector3.new(0, th / 2 - 2, 0)) * UPCYL, Transparency = 1, CastShadow = false}, m)
 		end
-		local th2 = 15 * scale
-		local pick = if th2 > 36 then TALL[rng:NextInteger(1, 3)] elseif th2 > 26 then "PineL" elseif th2 > 18 then "PineM" else "PineS"
-		if Dress.put(pick, flatCF(base - Vector3.new(0, 1, 0), rng:NextNumber(0, 6.28)), m, th2 / Dress.H[pick]) then
-			if not collide then
-				-- лес за дорогой: сталкиваемся только со стволом
-				for _, d in m:GetChildren() do if d:IsA("BasePart") and d.Name ~= "Trunk" then d:Destroy() end end
-			end
-			Dress.hide(m)
+		if height then
+			part({Name = "Tier1", Shape = Enum.PartType.Cylinder, Size = Vector3.new(height * 0.24, height * 0.73, height * 0.73), CFrame = CFrame.new(base + Vector3.new(0, height * 0.45, 0)) * UPCYL, Transparency = 1, CastShadow = false}, m)
 		end
+		local look = Dress.put(name, flatCF(base, rng:NextNumber(0, 6.28)), m, scale)
+		local snow = look and look:FindFirstChild("Snow")
+		if snow and snow:IsA("BasePart") then snow.CastShadow = false end
 		-- рубка (Shared.Trees): опора — низ ствола, H — высота
-		m.WorldPivot = CFrame.new(base - Vector3.new(0, 1, 0))
-		m:SetAttribute("H", th2)
-		tag(m, "ChopTree")
+		m.WorldPivot = CFrame.new(base)
+		if H > 0 then
+			m:SetAttribute("H", H)
+			tag(m, "ChopTree")
+		end
 		m.Parent = parent
 		return m
 	end
 
 	local function rock(base: Vector3, scale: number, parent: Instance): Model
+		local d = ROCKS[rng:NextInteger(1, #ROCKS)]
+		local w = 8.75 * scale
 		local m = Instance.new("Model"); m.Name = "Rock"
-		local rot = CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.3, 0.3))
-		local sz = Vector3.new(7, 5, 6) * scale
-		local r = part({Name = "Stone", Size = sz, CFrame = CFrame.new(base + Vector3.new(0, sz.Y * 0.3, 0)) * rot, Color = ROCK, Material = Enum.Material.Slate}, m)
-		part({Name = "Cap", Size = Vector3.new(sz.X * 0.8, 0.8, sz.Z * 0.8), CFrame = r.CFrame * CFrame.new(0, sz.Y / 2 + 0.2, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false, CanQuery = false}, m)
-		if Dress.put(ROCKS[rng:NextInteger(1, #ROCKS)], flatCF(base - Vector3.new(0, 0.4 * scale, 0), rng:NextNumber(0, 6.28)), m, sz.X * 1.25 / 10.5) then Dress.hide(m) end
+		local cf = flatCF(base - Vector3.new(0, 0.25 * scale, 0), rng:NextNumber(0, 6.28))
+		local sz = Vector3.new(w * 0.8, w * (d[3] :: number), w * 0.6)
+		part({Name = "Stone", Size = sz, CFrame = cf * CFrame.new(0, sz.Y * 0.42, 0), Color = ROCK, Material = Enum.Material.Slate, Transparency = 1, CastShadow = false}, m)
+		Dress.put(d[1] :: string, cf, m, w / (d[2] :: number))
 		m.WorldPivot = CFrame.new(base); m:SetAttribute("R", sz.X / 2)
 		tag(m, "MineRock") -- разбивают киркой (PropService)
 		m.Parent = parent
@@ -323,18 +343,20 @@ function TrackGen.new(seed: number)
 				if ex and name == "BareTree" then ex:SetAttribute("H", 18); tag(ex, "ChopTree") end
 			end
 			if d == "cliffs" then
-				if r < 0.5 then
+				if r < 0.28 then
 					local h = rng:NextNumber(30, 80)
 					local cr = part({Name = "CliffRock", Size = Vector3.new(rng:NextNumber(25, 45), h, rng:NextNumber(25, 45)), CFrame = CFrame.new(base + Vector3.new(0, h / 2 - 4, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0),
 						Color = ROCK, Material = Enum.Material.Slate, CanQuery = false}, Decor)
 					local pn = PILLARS[rng:NextInteger(1, 4)]
 					if Dress.put(pn, flatCF(base - Vector3.new(0, 4, 0), rng:NextNumber(0, 6.28)), Decor, math.min(h / Dress.H[pn], 2.2)) then cr.Transparency = 1 end
-				end
+				elseif r < 0.68 then tree(base, d, Decor)
+				elseif r < 0.85 then rock(base, rng:NextNumber(1, 3), Decor) end
 			elseif d == "rocks" then
-				if r < 0.6 then rock(base, rng:NextNumber(1.5, 3.2), Decor) elseif r < 0.85 then tree(base, rng:NextNumber(1, 1.8), false, Decor) end
+				if r < 0.42 then rock(base, rng:NextNumber(0.8, 1.8) ^ 2, Decor) else tree(base, d, Decor) end
 			elseif d == "sparse" then
-				if r < 0.35 then tree(base, rng:NextNumber(1, 2), false, Decor)
-				elseif r < 0.6 then
+				if r < 0.55 then tree(base, d, Decor)
+				elseif r < 0.68 then rock(base, rng:NextNumber(0.8, 2.2), Decor)
+				elseif r < 0.85 then
 					local s = rng:NextNumber(4, 10)
 					local im = Instance.new("Model"); im.Name = "Ice"
 					local ic = part({Name = "IceChunk", Size = Vector3.new(s, s * 0.7, s * 1.2), CFrame = CFrame.new(base + Vector3.new(0, s * 0.2, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
@@ -345,9 +367,9 @@ function TrackGen.new(seed: number)
 					im.Parent = Decor
 				end
 			elseif d == "dense" then
-				if r < 0.95 then tree(base, rng:NextNumber(1.4, 2.8), false, Decor) else rock(base, rng:NextNumber(1, 2), Decor) end
+				if r < 0.9 then tree(base, d, Decor) else rock(base, rng:NextNumber(0.9, 1.6) ^ 2, Decor) end
 			else
-				if r < 0.82 then tree(base, rng:NextNumber(1.2, 2.4), false, Decor) else rock(base, rng:NextNumber(1, 2), Decor) end
+				if r < 0.82 then tree(base, d, Decor) else rock(base, rng:NextNumber(0.85, 1.65) ^ 2, Decor) end
 			end
 		end
 
@@ -430,12 +452,14 @@ function TrackGen.new(seed: number)
 
 			-- окружение (на развилке — не дальше середины между дорогами)
 			if not opts.bridge and not opts.noDecor then
-				local count = math.floor(len / (if env.decor == "dense" then 18 else 28))
+				local count = math.floor(len / (if env.decor == "dense" then Config.Forest.StepDense else Config.Forest.Step))
 				for _ = 1, count do
 					for _, sx in {-1, 1} do
 						local along = rng:NextNumber(-len / 2, len / 2)
-						local lat = sx * (w / 2 + 14 + 215 * rng:NextNumber() ^ 1.4)
+						local lat = sx * (w / 2 + 14 + Config.Forest.Width * rng:NextNumber() ^ 1.25)
 						local p = (cf * CFrame.new(lat, -2, -along)).Position
+						-- рощи и поляны
+						if math.noise(p.X / 95, p.Z / 95, 6.6) < Config.Forest.Glade and rng:NextNumber() < 0.65 then continue end
 						if not env.axis or (p - env.axis.p):Dot(env.axis.right) * (env.side or 1) > 10 then table.insert(decorQueue, {p = p, env = env}) end
 					end
 				end
@@ -451,7 +475,7 @@ function TrackGen.new(seed: number)
 							local lat = rng:NextNumber(-(w / 2 - 8), w / 2 - 8)
 							local base = (cf * CFrame.new(lat, -0.3, -along)).Position
 							local rocky = env.canyon or env.decor == "rocks" or env.decor == "sparse"
-							if rng:NextNumber() < 0.6 and not rocky then tree(base, rng:NextNumber(1, 1.5), true, Obst) else rock(base, rng:NextNumber(0.8, 1.3), Obst) end
+							if rng:NextNumber() < 0.6 and not rocky then tree(base, "road", Obst, 15 * rng:NextNumber(1, 1.5)) else rock(base, rng:NextNumber(0.8, 1.3), Obst) end
 						end
 					end
 				end
@@ -503,15 +527,21 @@ function TrackGen.new(seed: number)
 			local right = fwd:Cross(Vector3.yAxis).Unit
 			local away = right * side
 			local roadY = cf.Position.Y
-			local c0 = cf.Position + away * (w / 2 + 8 + 14)
+			local extra = rng:NextNumber(0, Config.Forest.StopSide)
+			local c0 = cf.Position + away * (w / 2 + 8 + 14 + extra)
 			local center = Vector3.new(c0.X, roadY, c0.Z)
 			local L = CFrame.lookAt(center, center - away)
 			local m = Instance.new("Model"); m.Name = "Stop_" .. kind
 			m:SetAttribute("Stage", stageIdx); m:SetAttribute("Kind", kind)
 			tag(m, "LootStop")
-			table.insert(stopPads, {cf = L, hx = 24, hz = 22, y = roadY - 2.4, margin = 26})
-			local padH = 2.1 + 7
-			part({Name = "Pad", Size = Vector3.new(40, padH, 36), CFrame = L * CFrame.new(0, -padH / 2, 0), Color = SNOW, Material = Enum.Material.Snow}, m)
+			table.insert(stopPads, {cf = L, hx = 16, hz = 15, y = roadY - Relief.SKIN, margin = 28})
+			if extra > 6 then
+				-- подход от дороги
+				local mid = cf.Position + away * (w / 2 + 4 + extra / 2)
+				local at = Vector3.new(mid.X, roadY, mid.Z)
+				table.insert(stopPads, {cf = CFrame.lookAt(at, at - away), hx = 10, hz = extra / 2, y = roadY - 3.1, y2 = roadY - Relief.SKIN, margin = 24})
+			end
+			part({Name = "Pad", Size = Vector3.new(32, 1, 30), CFrame = L * CFrame.new(0, -0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false}, m) -- только отметка места
 			if kind == "Cabin" then cabin(m, L, stageIdx) else truck(m, L, stageIdx) end
 			PlaceGen.mark(if kind == "Cabin" then "Cabin" else "Abandoned Truck", "⚙", center + Vector3.new(0, 22, 0), cur.dist, Obst)
 			-- знак за 70 studs, на обочине
@@ -524,7 +554,7 @@ function TrackGen.new(seed: number)
 			local lsb = lsm and lsm:FindFirstChild("SignYellow")
 			if lsb and lsb:IsA("BasePart") then board.Transparency = 1; Dress.hide(m, {"SignPost"}); board = lsb end
 			signText(board, (if kind == "Cabin" then "⚙ LOOT + 🔥 FIRE\n" else "⚙ LOOT\n") .. (if side > 0 then "→" else "←"), Color3.fromRGB(30, 42, 56))
-			table.insert(yards, Clutter.yard(m, kind, L, L, 20, 18, if kind == "Cabin" then 0 else math.rad(90)))
+			table.insert(yards, Clutter.yard(m, kind, L, L, 15, 14, if kind == "Cabin" then 0 else math.rad(90)))
 			m.Parent = Stops
 		end
 
@@ -890,13 +920,23 @@ function TrackGen.new(seed: number)
 		local terrainBlocks = relief.build()
 		-- своё зерно: обстановка не сдвигает остальную трассу
 		local yardRng = Random.new(seed + stageIdx * 7919)
+		local used: {{p: Vector3, r: number}} = {}
 		for _, yard in yards do
 			if o.cancelled and o.cancelled() then break end
-			Clutter.dress(yard, yardRng, relief.ground)
+			for _, u in Clutter.dress(yard, yardRng, relief.ground) do table.insert(used, u) end
+			-- роща за постройкой и по бокам: вход и дорога остаются открыты
+			for _ = 1, yardRng:NextInteger(Config.Forest.Grove[1], Config.Forest.Grove[2]) do
+				local a = yardRng:NextNumber(-0.35, math.pi + 0.35)
+				local away = yardRng:NextNumber(1, 1.9)
+				local p = yard.cf * Vector3.new(math.cos(a) * (yard.hx + 22) * away, 0, math.sin(a) * (yard.hz + 22) * away)
+				table.insert(decorQueue, {p = p, env = baseEnv})
+			end
 			task.wait()
 		end
 		for _, m in places do m.Parent = folder end
-		for i, d in decorQueue do
+		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
+		local clock, budget = os.clock(), if o.continued then Config.Relief.Budget else Config.Relief.StartBudget
+		for _, d in decorQueue do
 			if o.cancelled and o.cancelled() then break end
 			local y = relief.ground(d.p.X, d.p.Z)
 			local big = d.env.decor == "cliffs"
@@ -904,7 +944,7 @@ function TrackGen.new(seed: number)
 			if clear then
 				for _, f in relief.flats do
 					local lp = f.cf:PointToObjectSpace(Vector3.new(d.p.X, f.cf.Position.Y, d.p.Z))
-					local mg = if big then 22 else 7
+					local mg = if big then 22 else 14
 					if math.abs(lp.X) < f.hx + mg and math.abs(lp.Z) < f.hz + mg then clear = false break end
 				end
 			end
@@ -912,9 +952,20 @@ function TrackGen.new(seed: number)
 				-- на отвесных местах ничего не растёт
 				local a, b = relief.ground(d.p.X + 6, d.p.Z), relief.ground(d.p.X, d.p.Z + 6)
 				local tilt = if a and b then math.max(math.abs(a - y :: number), math.abs(b - y :: number)) / 6 else 0
-				if tilt < 1.1 then decorAt(Vector3.new(d.p.X, (y :: number) + 0.6 - tilt * 2, d.p.Z), d.env) end
+				if tilt < 1.1 then
+					-- не на вещах двора и не на тропинке ко входу
+					for _, u in used do
+						if (u.p.X - d.p.X) ^ 2 + (u.p.Z - d.p.Z) ^ 2 < (u.r + 3.5) ^ 2 then clear = false break end
+					end
+					for _, q in yards do
+						local lp = q.L:PointToObjectSpace(d.p)
+						if math.abs(lp.X) < 9 and lp.Z < 0 and lp.Z > -60 then clear = false break end
+					end
+					local hit = if clear then workspace:Raycast(Vector3.new(d.p.X, (y :: number) + 30, d.p.Z), Vector3.new(0, -60, 0), rp) else nil
+					if hit then decorAt(hit.Position - Vector3.new(0, 0.2 + tilt * 1.6, 0), d.env) end
+				end
 			end
-			if i % 60 == 0 then task.wait() end
+			if os.clock() - clock > budget then task.wait(); clock = os.clock() end
 		end
 		folder:SetAttribute("Places", #places) -- участок готов
 		if forkRoads then

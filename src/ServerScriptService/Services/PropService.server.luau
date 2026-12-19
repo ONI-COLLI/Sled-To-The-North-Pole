@@ -423,7 +423,7 @@ local function fellTree(p: Player, t: Model, dir: Vector3)
 	local parent = t.Parent
 	if not parent then return end
 	t:Destroy()
-	Dress.put("Stump", CFrame.new(base + Vector3.new(0, 0.7, 0)), parent, math.clamp(h / 34, 0.45, 1.1))
+	Dress.put("Stump", CFrame.new(base + Vector3.new(0, 0.2, 0)), parent, math.clamp(h / 34, 0.45, 1.1))
 	for i = 1, logs do
 		local d = math.min(h * 0.6, 3 + i * 3.5)
 		local m = makeProp("Firewood", CFrame.new(base.X + dir.X * d, ground(d) + 2, base.Z + dir.Z * d))

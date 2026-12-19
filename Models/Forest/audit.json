@@ -1,0 +1,511 @@
+{
+  "FirYoungA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1530,
+      "size": [
+        6.71,
+        6.0,
+        9.34
+      ],
+      "islands": 74
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirYoungB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1574,
+      "size": [
+        8.35,
+        7.15,
+        12.47
+      ],
+      "islands": 70
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirMidA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1928,
+      "size": [
+        14.63,
+        13.38,
+        21.82
+      ],
+      "islands": 91
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirMidB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2300,
+      "size": [
+        14.32,
+        15.54,
+        26.51
+      ],
+      "islands": 121
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirMidC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2054,
+      "size": [
+        17.13,
+        18.37,
+        23.95
+      ],
+      "islands": 100
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirTallA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2342,
+      "size": [
+        19.83,
+        18.31,
+        36.38
+      ],
+      "islands": 118
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirTallB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2506,
+      "size": [
+        14.69,
+        14.57,
+        40.64
+      ],
+      "islands": 132
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirTallC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2370,
+      "size": [
+        21.56,
+        22.56,
+        34.4
+      ],
+      "islands": 116
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirGiantA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 3182,
+      "size": [
+        26.49,
+        26.89,
+        55.21
+      ],
+      "islands": 166
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirGiantB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 3190,
+      "size": [
+        25.97,
+        26.17,
+        61.47
+      ],
+      "islands": 174
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirLean": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1758,
+      "size": [
+        16.19,
+        13.68,
+        29.2
+      ],
+      "islands": 80
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirBent": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2370,
+      "size": [
+        15.05,
+        14.12,
+        26.53
+      ],
+      "islands": 128
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirTwin": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 16.2 studs, в плане 12.0"
+      ],
+      "tris": 3770,
+      "size": [
+        19.46,
+        16.17,
+        33.32
+      ],
+      "islands": 183
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirDead": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по X: 7.8 studs, в плане 11.0",
+        "размер по Y: 6.8 studs, в плане 11.0"
+      ],
+      "tris": 612,
+      "size": [
+        7.85,
+        6.78,
+        30.73
+      ],
+      "islands": 104
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirBroken": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1160,
+      "size": [
+        24.56,
+        7.92,
+        14.67
+      ],
+      "islands": 49
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PineTallA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1762,
+      "size": [
+        21.53,
+        18.99,
+        46.03
+      ],
+      "islands": 28
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PineTallB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1588,
+      "size": [
+        22.73,
+        20.66,
+        38.44
+      ],
+      "islands": 25
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PineLow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1426,
+      "size": [
+        16.43,
+        15.42,
+        24.56
+      ],
+      "islands": 22
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BirchA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2116,
+      "size": [
+        14.34,
+        12.52,
+        33.28
+      ],
+      "islands": 174
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BirchB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 1708,
+      "size": [
+        12.71,
+        12.01,
+        25.15
+      ],
+      "islands": 138
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "OakBare": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 17.0 studs, в плане 24.0"
+      ],
+      "tris": 1804,
+      "size": [
+        18.12,
+        17.04,
+        29.44
+      ],
+      "islands": 156
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Larch": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 2596,
+      "size": [
+        13.44,
+        13.49,
+        35.7
+      ],
+      "islands": 222
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BushBare": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 5.6 studs, в плане 4.4"
+      ],
+      "tris": 224,
+      "size": [
+        4.18,
+        4.16,
+        5.58
+      ],
+      "islands": 37
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StoneA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 724,
+      "size": [
+        12.48,
+        10.56,
+        6.81
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StoneB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 620,
+      "size": [
+        14.56,
+        13.2,
+        7.2
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StoneC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 556,
+      "size": [
+        10.63,
+        9.68,
+        11.92
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StoneD": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 11.4 studs, в плане 9.0",
+        "размер по Z: 5.1 studs, в плане 4.0"
+      ],
+      "tris": 1476,
+      "size": [
+        12.64,
+        11.44,
+        5.12
+      ],
+      "islands": 13
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StoneE": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Y: 18.5 studs, в плане 14.0"
+      ],
+      "tris": 856,
+      "size": [
+        19.97,
+        18.48,
+        14.45
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "StoneF": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "размер по Z: 6.5 studs, в плане 5.0"
+      ],
+      "tris": 1004,
+      "size": [
+        12.02,
+        10.56,
+        6.46
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}
