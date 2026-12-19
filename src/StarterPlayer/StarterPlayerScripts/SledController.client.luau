@@ -200,6 +200,26 @@ end
 if player.Character then task.spawn(onCharacter, player.Character) end
 player.CharacterAdded:Connect(onCharacter)
 
+-- у саней не карабкаемся: борт и стойки Humanoid принимает за лестницу, и Space отбрасывал прочь вместо посадки
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local hum = humanoid
+		local root = hum and hum.RootPart
+		if not hum or not root then continue end
+		local s = workspace:FindFirstChild("Sled")
+		local b = if s and s:IsA("Model") then s.PrimaryPart else nil
+		local near = false
+		if b then
+			local lp = b.CFrame:PointToObjectSpace(root.Position)
+			near = math.abs(lp.X) < 8 and math.abs(lp.Z) < 17 and math.abs(lp.Y) < 10
+		end
+		if hum:GetStateEnabled(Enum.HumanoidStateType.Climbing) == near then
+			hum:SetStateEnabled(Enum.HumanoidStateType.Climbing, not near)
+		end
+	end
+end)
+
 ---------------------------------------------------------------- кооп: вес, наклон и синхронный подскок пассажиров
 local doJump: (() -> ())? = nil
 local rideInput = Remotes:WaitForChild("RideInput") :: RemoteEvent

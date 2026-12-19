@@ -115,8 +115,8 @@ local function setupSled(sled: Instance)
 	end
 	updateOwner()
 
-	-- посадка прыжком: запрыгнул на сани — сел на ближайшее свободное сиденье. Касанием не садимся:
-	-- иначе толкающий сзади сам сядет в заднее. Занять можно любое поставленное сиденье, даже если других ещё нет
+	-- посадка прыжком: запрыгнул на сани — сел на ближайшее свободное место. Касанием не садимся:
+	-- иначе толкающий сзади сам сядет в заднее. Сиденья ещё не стоят — садится на пол (поехать без сборки нельзя)
 	local leftAt: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
 	for _, seat in seatsOf(sled) do
 		seat.CanTouch = false
@@ -134,29 +134,23 @@ local function setupSled(sled: Instance)
 		if not Config.Kit.Enabled or sled:GetAttribute("Kit_Seats") ~= false then return true end
 		return sled:GetAttribute("KitIn_" .. (if seat == driverSeat then "Seat1" else seat.Name)) == true
 	end
-	local warnedAt: {[Player]: number} = setmetatable({}, { __mode = "k" }) :: any
-	local function hop(hum: Humanoid)
+	local function hop(hum: Humanoid, beside: boolean?)
 		local c = hum.Parent
 		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not c or not root or hum.Health <= 0 or hum.SeatPart then return end
 		if time() - (leftAt[hum] or 0) < 1.5 then return end -- только что встал: не сажаем обратно
 		if sled:GetAttribute("Broken") then return end
 		if c:GetAttribute("Frozen") or Ragdoll.isRagdolled(c :: Model) then return end
-		if not workspace:Raycast(root.Position, Vector3.new(0, -10, 0), hopRay) then return end -- приземлился не на сани
-		local best: (Seat | VehicleSeat)?, bd = nil, 9
-		local missing = false
+		if not beside and not workspace:Raycast(root.Position, Vector3.new(0, -10, 0), hopRay) then return end -- приземлился не на сани
+		-- сначала ближнее поставленное сиденье; нет ни одного рядом — садимся прямо на пол саней
+		local best: (Seat | VehicleSeat)?, bd = nil, math.huge
 		for _, seat in seatsOf(sled) do
 			local d = (seat.Position - root.Position).Magnitude
 			if seat.Occupant or d >= 9 then continue end
-			if not seatReady(seat) then missing = true
-			elseif d < bd then best, bd = seat, d end
+			if not seatReady(seat) then d += 100 end
+			if d < bd then best, bd = seat, d end
 		end
-		if best then best:Sit(hum) return end
-		local p = Players:GetPlayerFromCharacter(c)
-		if missing and p and time() - (warnedAt[p] or -9) > 4 then
-			warnedAt[p] = time()
-			Remotes.Notify:FireClient(p, "No seat here yet: find one and put it on the sled", "warn")
-		end
+		if best then best:Sit(hum) end
 	end
 	-- падает в кузов после прыжка — садится сразу, чтобы не перелететь сани с разбега.
 	-- Зашёл без прыжка — постоял полсекунды и сел.
@@ -193,7 +187,13 @@ local function setupSled(sled: Instance)
 					continue
 				end
 				local lp = base.CFrame:PointToObjectSpace(root.Position)
-				if math.abs(lp.X) > 2.7 or lp.Z < -6 or lp.Z > 8.4 then inside[hum] = 0 continue end
+				if math.abs(lp.X) > 2.7 or lp.Z < -6 or lp.Z > 8.4 then
+					inside[hum] = 0
+					-- подпрыгнул вплотную к борту: тоже садится (стоя на снегу корень на высоте ~1,4)
+					if math.abs(lp.X) < 5 and lp.Z > -8 and lp.Z < 9.5 and lp.Y > 2.6 and lp.Y < 10 and not carries(c)
+						and root.AssemblyLinearVelocity.Y < -5 then hop(hum, true) end
+					continue
+				end
 				local n = inside[hum] or 0
 				if n < 0 or lp.Y < 0.5 or lp.Y > 10 or carries(c) then continue end
 				if hum:GetState() == Enum.HumanoidStateType.Freefall then
