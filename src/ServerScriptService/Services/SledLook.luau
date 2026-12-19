@@ -23,6 +23,9 @@ local KIT = Config.Kit.Items :: {[string]: any}
 SledLook.Knocked = Instance.new("BindableEvent")
 
 local LOOK = "Look"
+-- чьи меши скина прячутся вместе: полозья с шишками на носу и сиденья с рамой и пуговицами
+local GROUP: {[string]: string} = { Metal = "Metal", Tip = "Metal", Seat = "Seat", Knob = "Seat", Stand = "Seat" }
+local function groupOf(d: Instance): string? return GROUP[string.match(d.Name, "^%u%l+(%u%l+)$") or ""] end
 local function slotName(slot: string): string return "Part_" .. slot end
 
 local function mount(sled: Model, source: Model, name: string): Model?
@@ -139,13 +142,13 @@ local function syncHidden(sled: Model)
 	local bentR = bf ~= nil and look:GetAttribute("BentRunners") == true
 	for _, d in look:GetChildren() do
 		if d:IsA("BasePart") then
-			local role = string.match(d.Name, "^%u%l+(%u%l+)$")
-			if role == "Metal" or role == "Seat" then d.Transparency = if hide[role] or kitOff[role] or (role == "Metal" and bentR) then 1 else 0 end
+			local role = groupOf(d)
+			if role then d.Transparency = if hide[role] or kitOff[role] or (role == "Metal" and bentR) then 1 else 0 end
 		end
 	end
 	if bf then
 		for _, b in bf:GetChildren() do
-			if b:IsA("BasePart") and string.match(b.Name, "^%u%l+(%u%l+)$") == "Metal" then
+			if b:IsA("BasePart") and groupOf(b) == "Metal" then
 				b.Transparency = if hide.Metal or kitOff.Metal or not bentR then 1 else 0
 			end
 		end
@@ -214,7 +217,7 @@ function SledLook.refresh(sled: Model)
 			if d:IsA("BasePart") then
 				local role = string.match(d.Name, "^%u%l+(%u%l+)$")
 				if role == "Body" then d.Color = paint.Body; d.Material = paint.BodyMaterial
-				elseif role == "Trim" then d.Color = paint.Trim; d.Material = Enum.Material.SmoothPlastic end
+				elseif role == "Trim" or role == "Tip" or role == "Knob" then d.Color = paint.Trim; d.Material = Enum.Material.SmoothPlastic end
 			end
 		end
 	end
@@ -341,7 +344,7 @@ local function bend(m: Instance, base: BasePart, k: number, role: string?)
 	local s = D.BendShift * k
 	for i, d in m:GetDescendants() do
 		if not d:IsA("BasePart") then continue end
-		if role and string.match(d.Name, "^%u%l+(%u%l+)$") ~= role then continue end
+		if role and groupOf(d) ~= role then continue end
 		local c0 = d:GetAttribute("C0") :: CFrame?
 		local w = d:FindFirstChildOfClass("WeldConstraint")
 		if not c0 or not w then continue end
@@ -393,40 +396,6 @@ function SledLook.installed(sled: Model): {[string]: string}
 	return res
 end
 
--- привести вид всех деталей к их прочности
--- изгиб корпуса: те же числа, что у погнутых мешей (blender/bent_sleighs.py → SleighsBent_params.json),
--- в осях Blender. По ним мелкие детали корпуса (накладки, бубенцы, ремни) едут вслед за вмятинами
-local WARP = {
-	c = Vector3.new(0, 1.16, 2.998), loz = 0.545, L = 13.06, bend = 0.28, sag = 0.3, sagEnd = 1, twist = -0.0611,
-	dents = {
-		{ p = Vector3.new(3.12, 2.721, 5.19), d = Vector3.new(-0.995, 0.044, -0.094), r = 2.21, depth = 0.694 },
-		{ p = Vector3.new(-3.12, -9.441, 3.058), d = Vector3.new(0.999, -0.049, -0.013), r = 2.41, depth = 0.7 },
-		{ p = Vector3.new(-3.12, 9.824, 2.233), d = Vector3.new(0.997, 0.042, 0.07), r = 2.047, depth = 0.684 },
-		{ p = Vector3.new(-3.12, -5.797, 3.026), d = Vector3.new(0.982, -0.111, 0.15), r = 2.636, depth = 0.75 },
-		{ p = Vector3.new(-3.12, -3.665, 2.805), d = Vector3.new(0.985, 0.167, -0.037), r = 2.505, depth = 0.63 },
-		{ p = Vector3.new(-3.12, 10.232, 2.018), d = Vector3.new(0.971, 0.237, -0.03), r = 1.824, depth = 0.694 },
-	},
-}
-local function warp(r: Vector3): Vector3 -- r и ответ: в осях саней от центра Base
-	local p = Vector3.new(-r.X, r.Z, r.Y + 1.6)
-	local q = p
-	local t = (p.Y - WARP.c.Y) / WARP.L
-	for _, d in WARP.dents do
-		local k = (p - d.p).Magnitude / d.r
-		if k < 1 then q += d.d * (d.depth * (1 - k * k) ^ 2) end
-	end
-	q += Vector3.new(WARP.bend * t * t, 0, if t * WARP.sagEnd > 0 then -WARP.sag * math.abs(t) ^ 1.6 else 0)
-	local a = WARP.twist * t
-	local x, z = q.X - WARP.c.X, q.Z - WARP.loz
-	return Vector3.new(-(WARP.c.X + x * math.cos(a) - z * math.sin(a)), WARP.loz + x * math.sin(a) + z * math.cos(a) - 1.6, q.Y)
-end
-local function warpCF(c0: CFrame): CFrame
-	local p, h = c0.Position, 0.4
-	local x = warp(p + Vector3.xAxis * h) - warp(p - Vector3.xAxis * h)
-	local y = warp(p + Vector3.yAxis * h) - warp(p - Vector3.yAxis * h)
-	return CFrame.fromMatrix(warp(p), x, y):Orthonormalize() * c0.Rotation
-end
-
 local function setWeldedCF(d: BasePart, cf: CFrame)
 	local w = d:FindFirstChildOfClass("WeldConstraint")
 	if w then w.Enabled = false end
@@ -434,32 +403,25 @@ local function setWeldedCF(d: BasePart, cf: CFrame)
 	if w then w.Enabled = true end
 end
 
-local function roleOf(d: Instance): string? return string.match(d.Name, "^%u%l+(%u%l+)$") end
-
 -- корпус и полозья скина: целые меши ↔ погнутые (папка Bent в Look, модель Sleigh<Скин>Bent).
 -- false — у скина нет погнутой модели
-local function syncLookBent(sled: Model, look: Instance, base: BasePart, bodyOn: boolean, runOn: boolean): boolean
+local function syncLookBent(sled: Model, look: Instance, bodyOn: boolean, runOn: boolean): boolean
 	local f = look:FindFirstChild("Bent")
 	if not f then return false end
 	if (look:GetAttribute("BentBody") == true) ~= bodyOn then
 		look:SetAttribute("BentBody", bodyOn)
 		for _, d in look:GetChildren() do
 			if not d:IsA("BasePart") then continue end
-			local role = roleOf(d)
-			if role == "Metal" or role == "Seat" then continue end
-			if d:IsA("MeshPart") and f:FindFirstChild(d.Name) then
-				if bodyOn then
-					d:SetAttribute("BentT0", d.Transparency); d.Transparency = 1
-				else
-					d.Transparency = (d:GetAttribute("BentT0") :: number?) or 0; d:SetAttribute("BentT0", nil)
-				end
+			if groupOf(d) then continue end
+			if not f:FindFirstChild(d.Name) then continue end
+			if bodyOn then
+				d:SetAttribute("BentT0", d.Transparency); d.Transparency = 1
 			else
-				local c0 = d:GetAttribute("C0") :: CFrame?
-				if c0 then setWeldedCF(d, base.CFrame * (if bodyOn then warpCF(c0) else c0)) end
+				d.Transparency = (d:GetAttribute("BentT0") :: number?) or 0; d:SetAttribute("BentT0", nil)
 			end
 		end
 		for _, b in f:GetChildren() do
-			if b:IsA("BasePart") and roleOf(b) ~= "Metal" then
+			if b:IsA("BasePart") and groupOf(b) ~= "Metal" then
 				b.Transparency = if bodyOn then (b:GetAttribute("BentT0") :: number?) or 0 else 1
 			end
 		end
@@ -469,7 +431,7 @@ local function syncLookBent(sled: Model, look: Instance, base: BasePart, bodyOn:
 	return true
 end
 
--- собранные руками полозья и сиденья (бруски KitBuilt): побитая деталь кренится и проседает целиком
+-- собранные руками полозья и сиденья (KitBuilt): побитая деталь кренится и проседает целиком
 local function leanBuilt(sled: Model, base: BasePart)
 	local folder = sled:FindFirstChild("KitBuilt")
 	if not folder then return end
@@ -497,6 +459,7 @@ local function leanBuilt(sled: Model, base: BasePart)
 	end
 end
 
+-- привести вид всех деталей к их прочности
 function SledLook.bendAll(sled: Model)
 	local base = sled.PrimaryPart
 	if not base then return end
@@ -528,7 +491,7 @@ function SledLook.bendAll(sled: Model)
 	-- у корпуса своей прочности нет: он мнётся, когда сани в целом побиты (средний изгиб всех деталей).
 	-- Голый кузов без единой детали остаётся каким был
 	local bodyOn = if count > 0 then total / count >= D.BodyBentAt else look:GetAttribute("BentBody") == true
-	if not syncLookBent(sled, look, base, bodyOn, (groupK.Runners or 0) >= D.BentAt) then
+	if not syncLookBent(sled, look, bodyOn, (groupK.Runners or 0) >= D.BentAt) then
 		bend(look, base, groupK.Runners or 0, "Metal")
 	end
 	bend(look, base, groupK.Seats or 0, "Seat")

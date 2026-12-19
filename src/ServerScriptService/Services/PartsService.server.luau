@@ -250,7 +250,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	loose[m] = nil
 	m:Destroy()
 	partSound("install", slot.Position, kd.Group == "Runners")
-	-- группа собрана: бруски убираем, возвращаем меш скина и украшение
+	-- группа собрана: её детали убираем, возвращаем меш скина и украшение
 	local done, left, total = true, 0, 0
 	for k, it in K.Items do
 		total += 1
@@ -435,19 +435,23 @@ spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number, b
 	return m
 end
 
--- деталь набора из брусков: та же форма, что runner() и seat() в blender/sled_models.py,
+-- деталь набора: меши HandRunner, HandSeatBack и HandSeat из blender/sled_models.py стоят в осях Base,
 -- цвет и материал — скина этих саней (или украшения той же роли). Меш скина один на обе лыжи
 -- и на все сиденья, поэтому по одной детали его не нести.
-local function blend(x: number, y: number, z: number): Vector3
-	return Vector3.new(x, z - 1.6, y) -- точка генератора Blender (перёд −Y, земля z 0) → оси Base
-end
+local KIT_TINT = { ClassicTrim = "Trim", LightWood = "Wood" }
 
 local function lookOf(sled: Model, role: string, decor: string?): (Color3, Enum.Material)
 	local dm = decor and sled:FindFirstChild("Decor_" .. decor)
 	if dm then
+		-- у украшения берём деталь той же роли, а если её нет — самую крупную
+		local best: BasePart?, size = nil, 0
 		for _, d in dm:GetDescendants() do
-			if d:IsA("BasePart") and ((d:GetAttribute("T0") :: number?) or d.Transparency) < 1 then return d.Color, d.Material end
+			if not d:IsA("BasePart") or ((d:GetAttribute("T0") :: number?) or d.Transparency) >= 1 then continue end
+			if string.match(d.Name, "^%u%l+(%u%l+)$") == role then return d.Color, d.Material end
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			if v > size then best, size = d, v end
 		end
+		if best then return best.Color, best.Material end
 	end
 	local look = sled:FindFirstChild("Look")
 	if look then
@@ -463,53 +467,19 @@ local function buildKit(sled: Model, base: BasePart, kind: string): Model
 	local gr = K.Groups[kd.Group]
 	local m = Instance.new("Model"); m.Name = "Kit_" .. kind
 	m:SetAttribute("KitPart", kind)
+	local src = store:FindFirstChild(if kd.Shape == "Runner" then "HandRunner" elseif kd.Back then "HandSeatBack" else "HandSeat")
+	local at = base.CFrame * CFrame.new(kd.X or 0, 0, kd.Z or 0)
 	local col, mat = lookOf(sled, gr.Role, gr.Decor)
 	local tc, tm = lookOf(sled, "Trim", nil)
-	local function brick(cf: CFrame, size: Vector3, c: Color3?, mt: Enum.Material?, shape: Enum.PartType?, tint: string?): Part
-		local d = Instance.new("Part")
-		d.Shape = shape or Enum.PartType.Block
-		d.Size = size; d.CFrame = base.CFrame * cf
-		d.Color = c or col; d.Material = mt or mat
-		d:SetAttribute("KitTint", tint or (if c then "Trim" else kd.Group))
-		d.TopSurface = Enum.SurfaceType.Smooth; d.BottomSurface = Enum.SurfaceType.Smooth
-		d.Parent = m
-		return d
-	end
-	local function bar(p: Vector3, q: Vector3, w: number, t: number, ext: number)
-		local dir = (q - p).Unit
-		brick(CFrame.fromMatrix((p + q) / 2, Vector3.xAxis, dir:Cross(Vector3.xAxis)), Vector3.new(w, t, (q - p).Magnitude + ext))
-	end
-	if kd.Shape == "Runner" then
-		local x = kd.X
-		m.PrimaryPart = brick(CFrame.new(blend(x, 1.85, 0.3)), Vector3.new(0.8, 0.6, 22.7))
-		bar(blend(x, 13.1, 0.3), blend(x, 13.9, 0.65), 0.8, 0.6, 0)
-		local pts = { {0, 0.3}, {-1.1, 0.5}, {-2.0, 1.15}, {-2.5, 2.0}, {-2.55, 2.9}, {-2.2, 3.6}, {-1.6, 3.85} }
-		for i = 1, #pts - 1 do
-			bar(blend(x, -9.5 + pts[i][1], pts[i][2]), blend(x, -9.5 + pts[i + 1][1], pts[i + 1][2]), 0.8, 0.5, 0.35)
-		end
-		brick(CFrame.new(blend(x, -11.0, 3.9)), Vector3.one * 0.84, tc, tm, Enum.PartType.Ball)
-	else
-		-- сиденье: мягкая подушка с валиком и швами на деревянной раме, у спинки — валик, стойки и пуговицы
-		local z = kd.Z
-		local WOOD, WM = Color3.fromRGB(92, 60, 38), Enum.Material.WoodPlanks
-		local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
-		m.PrimaryPart = brick(CFrame.new(0, 0.66, z), Vector3.new(2.5, 0.36, 2.3))
-		brick(CFrame.new(0, 0.44, z), Vector3.new(2.7, 0.14, 2.6), WOOD, WM, nil, "Wood")
-		brick(CFrame.new(0, 0.68, z - 1.15), Vector3.new(2.5, 0.44, 0.44), nil, nil, CYL)
-		for _, sx in {-0.42, 0.42} do brick(CFrame.new(sx, 0.845, z), Vector3.new(0.05, 0.02, 2.2), tc, tm) end
-		if kd.Back then
-			local back = CFrame.new(0, 1.42, z + 1.3) * CFrame.Angles(0.14, 0, 0)
-			brick(back, Vector3.new(2.4, 1.3, 0.3))
-			brick(back * CFrame.new(0, 0.66, 0), Vector3.new(2.5, 0.4, 0.4), nil, nil, CYL)
-			brick(back * CFrame.new(0, -0.05, 0.2), Vector3.new(2.6, 1.4, 0.12), WOOD, WM, nil, "Wood")
-			for _, sx in {-1.3, 1.3} do
-				brick(back * CFrame.new(sx, -0.25, 0.08), Vector3.new(0.18, 1.9, 0.22), WOOD, WM, nil, "Wood")
-				brick(back * CFrame.new(sx, 0.78, 0.08), Vector3.one * 0.3, tc, tm, BALL)
-			end
-			for _, sx in {-0.6, 0.6} do
-				for _, sy in {-0.25, 0.3} do brick(back * CFrame.new(sx, sy, -0.16), Vector3.one * 0.14, tc, tm, BALL) end
-			end
-		end
+	for _, d in (src :: Instance):GetChildren() do
+		if not d:IsA("BasePart") then continue end
+		local c = d:Clone()
+		local tint = KIT_TINT[c.Name] or kd.Group
+		c:SetAttribute("KitTint", tint)
+		if tint == "Trim" then c.Color = tc; c.Material = tm
+		elseif tint == kd.Group then c.Color = col; c.Material = mat; m.PrimaryPart = c end
+		c.CFrame = at * d.CFrame
+		c.Parent = m
 	end
 	m:SetAttribute("SlotCF", base.CFrame:ToObjectSpace((m.PrimaryPart :: BasePart).CFrame))
 	return m
@@ -733,7 +703,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	sled:SetAttribute("KitIn_" .. name, nil)
 	sled:SetAttribute("KitHP_" .. name, nil); sled:SetAttribute("KitQ_" .. name, nil); sled:SetAttribute("Knock_" .. name, nil)
 	sled:SetAttribute("Built", false)
-	-- группа больше не целая: меш скина прячем, оставшиеся детали показываем брусками
+	-- группа больше не целая: меш скина прячем, оставшиеся детали показываем по одной
 	local folder = sled:FindFirstChild("KitBuilt")
 	if folder then for _, c in folder:GetChildren() do if c:GetAttribute("Kind") == name then c:Destroy() end end end
 	if whole then

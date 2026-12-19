@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "WeatherStation": {
-      "tris": 7928,
+      "tris": 5193,
       "size_studs": [
         72,
         56,
@@ -89,7 +89,7 @@
       }
     },
     "FrozenFalls": {
-      "tris": 5440,
+      "tris": 5190,
       "size_studs": [
         127,
         186,
@@ -130,7 +130,7 @@
       }
     },
     "HerdersVillage": {
-      "tris": 10088,
+      "tris": 7613,
       "size_studs": [
         72,
         72,
@@ -213,7 +213,7 @@
       }
     },
     "Icebreaker": {
-      "tris": 6220,
+      "tris": 4170,
       "size_studs": [
         90,
         150,

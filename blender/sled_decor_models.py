@@ -30,10 +30,10 @@ def path(m, mat, pts, w, t, bevel=0.05):
 
 def tubes(m, mats, pts, r, n=8, step=0.8):
     """гладкая труба в полоску: путь делится на равные куски, цвета по очереди"""
-    P = smooth_pts(pts, 10)
+    P = smooth_pts(pts, 6)
     dense = [P[0]]
     for a, b in zip(P, P[1:]):
-        k = max(1, int((b - a).length / 0.14))
+        k = max(1, int((b - a).length / 0.3))
         dense += [a.lerp(b, i / k) for i in range(1, k + 1)]
     total = sum((b - a).length for a, b in zip(dense, dense[1:]))
     cnt = max(2, round(total / step)); cur, acc, idx = [dense[0]], 0.0, 0
@@ -49,7 +49,9 @@ def tubes(m, mats, pts, r, n=8, step=0.8):
         if acc >= total / cnt * (idx + 1) - 1e-6 or b is dense[-1]:
             if len(cur) > 1: flush()
             cur = [b]; idx += 1
-seg_ = lambda r: smooth_kit.seg(r, 10, 20)
+seg_ = lambda r: smooth_kit.seg(r, 6, 16)
+# полотна: сглаженные нормали прячут сетку, поэтому хватает половины делений
+sheet = lambda nu, nv, fn, t: smooth_kit.sheet(max(2, round(nu * 0.5)), nv if nv <= 3 else max(3, round(nv * 0.5)), fn, t)
 def star(r, depth, k=0.45, n=5):
     """выпуклая звезда с гранями-лучами и скруглённой кромкой"""
     prof = []
@@ -64,7 +66,7 @@ def star(r, depth, k=0.45, n=5):
         j = (i + 1) % len(rim)
         bm.faces.new((a, rim[i], rim[j])); bm.faces.new((b, rim[j], rim[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.045 * r, offset_type='OFFSET', segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.045 * r, offset_type='OFFSET', segments=1, profile=0.5, affect='EDGES', clamp_overlap=True)
     return bm
 
 def bow(m, mat, p, s=1.0, tails=True):
@@ -87,7 +89,7 @@ def bell(m, mat, p, s=1.0, down=True):
     """колокольчик: одно тело вращения с раструбом, ушко и язычок; p — верх"""
     p = Vector(p)
     prof = [(0.40, -0.84), (0.47, -0.86), (0.53, -0.90), (0.55, -0.86), (0.51, -0.79), (0.44, -0.68), (0.385, -0.54), (0.35, -0.40), (0.315, -0.27), (0.25, -0.16), (0.15, -0.09), (0.04, -0.07)]
-    put(m, mat, lathe([(r * s, z * s) for r, z in prof], 28), p, smooth=True)
+    put(m, mat, lathe([(r * s, z * s) for r, z in prof]), p, smooth=True)
     put(m, mat, torus(0.36 * s, 0.022 * s), p - Vector((0, 0, 0.44 * s)), smooth=True)
     put(m, mat, torus(0.09 * s, 0.03 * s), p - Vector((0, 0, 0.01 * s)), (math.pi / 2, 0, 0), smooth=True)
     put(m, mat, sphere(0.13 * s), p - Vector((0, 0, 0.93 * s)), smooth=True)
@@ -343,7 +345,7 @@ def seat_knit(m):
                 s_ = -1 if a < 1.5 else 1
                 return Vector((x, z + 1.42 + y + s_ * (rib + puff) - (h * 0.12 * -1 if False else 0), 3.0 + h))
             return Vector((x, z + 0.75 - t * 1.35, 2.58 + rib + puff - droop))
-        return sheet(45, 3 if back else 2, f, 0.05)
+        return sheet(36, 2, f, 0.05)
     for i, z in enumerate(SEATS):
         put(m, S, cushion(2.6, 2.6, 0.7, 0.35), W(0, z, 2.22), smooth=True)
         for j in range(4):
@@ -366,7 +368,7 @@ def seat_saddle(m):
         put(m, "Leather", sheet(16, 16, hide(z), 0.16), smooth=True)
         put(m, "Leather", cushion(1.3, 1.8, 0.5, 0.6), W(0, z + 0.05, 2.4), smooth=True)
         put(m, "Leather", tube([W(-0.75, z + 1.12, 2.5), W(-0.45, z + 1.2, 2.85), W(0, z + 1.22, 2.97), W(0.45, z + 1.2, 2.85), W(0.75, z + 1.12, 2.5)], 0.13), smooth=True)
-        put(m, "Leather", lathe([(0.2, 0), (0.13, 0.12), (0.1, 0.3), (0.14, 0.42), (0.2, 0.48), (0.19, 0.55), (0.1, 0.59)], 22), W(0, z - 1.05, 2.5), smooth=True)
+        put(m, "Leather", lathe([(0.2, 0), (0.13, 0.12), (0.1, 0.3), (0.14, 0.42), (0.2, 0.48), (0.19, 0.55), (0.1, 0.59)]), W(0, z - 1.05, 2.5), smooth=True)
         for sx in (-1, 1):
             put(m, "Leather", tube([W(sx * 0.95, z, 2.25), W(sx * 1.1, z, 2.05), W(sx * 1.1, z, 1.85)], 0.06), smooth=True)
             put(m, "Iron", tube([W(sx * 1.1, z, 1.88), W(sx * 1.1, z - 0.17, 1.72), W(sx * 1.1, z - 0.2, 1.5), W(sx * 1.1, z + 0.2, 1.5), W(sx * 1.1, z + 0.17, 1.72), W(sx * 1.1, z, 1.88)], 0.045), smooth=True)
@@ -382,7 +384,7 @@ def seat_snow(m):
             put(m, "Snow", lumpy(sphere(1.0, 14, 8, (1.25, 0.45, 0.85)), 0.06, 2.5, i + 3, False), W(0, z + 1.45, 3.1), smooth=True)
             put(m, "Coal", sphere(0.1, 6, 4), W(-0.35, z + 1.0, 3.35), smooth=True)
             put(m, "Coal", sphere(0.1, 6, 4), W(0.35, z + 1.0, 3.35), smooth=True)
-            put(m, "Carrot", lathe([(0.10, -0.25), (0.11, -0.2), (0.08, 0), (0.045, 0.2), (0.01, 0.28)], 18), W(0, z + 0.85, 3.15), (math.pi / 2, 0, 0), smooth=True)
+            put(m, "Carrot", lathe([(0.10, -0.25), (0.11, -0.2), (0.08, 0), (0.045, 0.2), (0.01, 0.28)]), W(0, z + 0.85, 3.15), (math.pi / 2, 0, 0), smooth=True)
     grips(m, "Snow")
 reg("SeatSnow", "Seats", "Snow Cushions", "Сиденья-сугробы, на спинках — рожицы снеговика.", (2.7, 13.4, 2.2))
 
@@ -419,7 +421,7 @@ reg("NoseDeer", "Nose", "Reindeer Head", "Голова оленя с рогам�
 def nose_snowman(m):
     put(m, "Snow", sphere(0.6, 14, 8), NB + W(0, 0, 0.55), smooth=True)
     put(m, "Snow", sphere(0.45, 14, 8), NB + W(0, 0, 1.35), smooth=True)
-    put(m, "Carrot", lathe([(0.11, -0.35), (0.12, -0.25), (0.085, 0), (0.05, 0.22), (0.012, 0.36)], 20), NB + W(0, -0.7, 1.35), (math.pi / 2, 0, 0), smooth=True)
+    put(m, "Carrot", lathe([(0.11, -0.35), (0.12, -0.25), (0.085, 0), (0.05, 0.22), (0.012, 0.36)]), NB + W(0, -0.7, 1.35), (math.pi / 2, 0, 0), smooth=True)
     for sx in (-1, 1):
         put(m, "Coal", sphere(0.07, 6, 4), NB + W(sx * 0.17, -0.4, 1.5), smooth=True)
     for k in (0.4, 0.65):
@@ -472,14 +474,14 @@ def nose_horn(m):
     put(m, "Gold", tube([c + W(0.12, 0.95, 0.0), c + W(0.12, -0.5, 0.0), c + W(0.1, -0.85, 0.22), c + W(0, -0.5, 0.45), c + W(-0.05, 0.45, 0.45), c + W(-0.1, 0.75, 0.22), c + W(-0.1, 0.45, 0.0), c + W(0, -0.9, 0.0)], 0.075), smooth=True)
     outer = [(0.08, 0.0), (0.095, 0.3), (0.13, 0.6), (0.2, 0.85), (0.33, 1.05), (0.52, 1.18), (0.66, 1.24), (0.68, 1.27)]
     inner = [(0.64, 1.26), (0.5, 1.2), (0.3, 1.07), (0.17, 0.87), (0.09, 0.6), (0.02, 0.5)]
-    put(m, "Gold", lathe(outer + inner, 40), c + W(0, -0.8, 0), (math.pi / 2, 0, 0), smooth=True)
-    put(m, "Gold", lathe([(0.06, 0), (0.07, 0.1), (0.14, 0.2), (0.15, 0.25), (0.08, 0.26)], 22), c + W(0.12, 0.9, 0), (-math.pi / 2, 0, 0), smooth=True)
+    put(m, "Gold", lathe(outer + inner), c + W(0, -0.8, 0), (math.pi / 2, 0, 0), smooth=True)
+    put(m, "Gold", lathe([(0.06, 0), (0.07, 0.1), (0.14, 0.2), (0.15, 0.25), (0.08, 0.26)]), c + W(0.12, 0.9, 0), (-math.pi / 2, 0, 0), smooth=True)
     for k in (-0.22, 0.0, 0.22):                                          # клапаны
         put(m, "Gold", cyl(0.085, 0.5), c + W(0.02, k, 0.24), smooth=True)
         put(m, "White", cyl(0.07, 0.08), c + W(0.02, k, 0.56), smooth=True)
     put(m, "Gold", cyl(0.1, 0.75), NB + W(0, 0, 0.36), smooth=True)
     put(m, "Red", tube([c + W(0.1, 0.5, 0.02), c + W(0.2, 0.45, -0.35), c + W(0.1, 0.35, -0.55), c + W(0, 0.3, -0.25), c + W(-0.1, 0.3, 0)], 0.04), smooth=True)
-    put(m, "Red", lathe([(0.1, -0.35), (0.08, -0.15), (0.05, -0.05), (0.07, 0.02), (0.03, 0.07)], 18), c + W(0.12, 0.38, -0.55), smooth=True)
+    put(m, "Red", lathe([(0.1, -0.35), (0.08, -0.15), (0.05, -0.05), (0.07, 0.02), (0.03, 0.07)]), c + W(0.12, 0.38, -0.55), smooth=True)
 reg("NoseHorn", "Nose", "Brass Horn", "Золотая труба-рожок раструбом вперёд.", (1.3, 2.6, 1.4))
 
 def nose_wreath(m):
@@ -554,7 +556,7 @@ reg("RearGifts", "Rear", "Gift Stack", "Горка подарков с золо�
 def rear_antlers(m):
     for sx in (-1, 1):
         b = W(sx * 2.4, 8.7, RB)
-        put(m, "Antler", lathe([(0.24, -0.1), (0.3, 0.0), (0.31, 0.1), (0.25, 0.2), (0.18, 0.26)], 28), b, smooth=True)
+        put(m, "Antler", lathe([(0.24, -0.1), (0.3, 0.0), (0.31, 0.1), (0.25, 0.2), (0.18, 0.26)]), b, smooth=True)
         main = [b, b + W(sx * 0.15, 0.1, 0.6), b + W(sx * 0.65, 0.35, 1.3), b + W(sx * 1.15, 0.6, 1.9), b + W(sx * 1.2, 0.9, 2.6)]
         horn(m, main, 0.19, 0.05)
         for j, d in ((1, (-0.45, -0.25, 0.75)), (2, (-0.2, -0.35, 0.95)), (3, (0.55, 0.05, 0.6)), (2, (0.45, 0.35, 0.35))):
@@ -570,7 +572,7 @@ def rear_fins(m):
         x = sx * 2.85
         fin(x, [(8.4, RB - 0.3), (9.1, RB - 0.3), (9.7, RB + 0.5), (10.6, RB + 2.1), (9.75, RB + 2.15), (8.9, RB + 1.0)],
             [W(x, 8.45, RB + 0.1), W(x, 8.95, RB + 1.05), W(x, 9.7, RB + 2.05), W(x, 10.5, RB + 2.2)], 0.2)
-        put(m, F, lathe([(0.14, -0.5), (0.2, -0.42), (0.22, 0), (0.2, 0.3), (0.12, 0.42)], 24), W(x, 9.15, RB + 0.15), (math.pi / 2, 0, 0), smooth=True)
+        put(m, F, lathe([(0.14, -0.5), (0.2, -0.42), (0.22, 0), (0.2, 0.3), (0.12, 0.42)]), W(x, 9.15, RB + 0.15), (math.pi / 2, 0, 0), smooth=True)
         put(m, "Ember", sphere(0.14, scale=(1, 1.5, 1)), W(x, 9.65, RB + 0.15), smooth=True)
     fin(0, [(8.4, RB), (9.0, RB), (9.5, RB + 0.6), (10.0, RB + 1.5), (9.4, RB + 1.55), (8.8, RB + 0.8)],
         [W(0, 8.45, RB + 0.25), W(0, 8.85, RB + 0.85), W(0, 9.35, RB + 1.5), W(0, 9.95, RB + 1.6)], 0.17)
@@ -590,7 +592,7 @@ def rear_flags(m):
     for sx, mat in ((-1, "Red"), (1, "Green")):
         b = W(sx * 2.7, 8.7, RB)
         put(m, "Iron", cyl(0.07, 3.2), b + W(0, 0, 1.6), smooth=True)
-        put(m, "Iron", lathe([(0.2, 0), (0.2, 0.08), (0.12, 0.16), (0.09, 0.3)], 22), b, smooth=True)
+        put(m, "Iron", lathe([(0.2, 0), (0.2, 0.08), (0.12, 0.16), (0.09, 0.3)]), b, smooth=True)
         put(m, "Gold", sphere(0.13), b + W(0, 0, 3.28), smooth=True)
         def cloth(u, v, b=b, sx=sx):
             h = (1 - 0.93 * u) * 0.5
@@ -624,7 +626,7 @@ def side_lights(m):
             pts.append(W(sx * (XO + 0.05), a, 3.15 - 0.3 * abs(math.sin((a + 6.5) / 15 * math.pi * 3))))
         put(m, "Coal", tube(pts, 0.035, 5), smooth=True)
         for i, p in enumerate(pts[1:-1:2]):
-            put(m, bulbs[i % 4], lathe([(0.01, -0.44), (0.05, -0.41), (0.095, -0.33), (0.115, -0.24), (0.1, -0.15), (0.06, -0.09)], 18), p, smooth=True)
+            put(m, bulbs[i % 4], lathe([(0.01, -0.44), (0.05, -0.41), (0.095, -0.33), (0.115, -0.24), (0.1, -0.15), (0.06, -0.09)]), p, smooth=True)
             put(m, "Coal", cyl(0.07, 0.13), p - W(0, 0, 0.05), smooth=True)
 reg("SideLights", "Sides", "Garland Lights", "Гирлянда разноцветных лампочек вдоль бортов.", (6.4, 15.0, 0.8))
 
@@ -697,7 +699,7 @@ def side_icicles(m):
             ln = 0.35 + 0.75 * ((i * 7) % 5) / 4
             r_ = 0.08 + 0.06 * ((i * 3) % 4) / 3
             prof = [(r_ * 1.5, 0.02), (r_ * 1.15, -0.06), (r_, -0.14), (r_ * 0.86, -0.32 * ln), (r_ * 0.74, -0.45 * ln), (r_ * 0.5, -0.66 * ln), (r_ * 0.3, -0.85 * ln), (0.012, -ln)]
-            put(m, "Ice", lathe(prof[::-1], 16), W(sx * (XO + 0.12), a, 3.24), smooth=True)
+            put(m, "Ice", lathe(prof[::-1]), W(sx * (XO + 0.12), a, 3.24), smooth=True)
 reg("SideIcicles", "Sides", "Icicles", "Сосульки свисают с верха бортов.", (6.5, 15.4, 1.4))
 
 def side_garland(m):
@@ -718,7 +720,7 @@ def side_gold(m):
     for sx in (-1, 1):
         for h in (2.15, 3.05):
             for i in range(16):
-                put(m, "Gold", lathe([(0.1, 0), (0.095, 0.03), (0.07, 0.065), (0.035, 0.085), (0.005, 0.09)], 16), W(sx * (XO - 0.01), -6.4 + i * 0.98, h), (0, sx * math.pi / 2, 0), smooth=True)
+                put(m, "Gold", lathe([(0.1, 0), (0.095, 0.03), (0.07, 0.065), (0.035, 0.085), (0.005, 0.09)]), W(sx * (XO - 0.01), -6.4 + i * 0.98, h), (0, sx * math.pi / 2, 0), smooth=True)
         for a in (-6.6, 8.6):
             put(m, "Gold", bx(0.05, 0.5, 1.2, 0.02), W(sx * (XO + 0.02), a - 0.1 * (1 if a > 0 else -1), 2.6))
         put(m, "Gold", prism([(-0.6, 0), (0, 0.45), (0.6, 0), (0, -0.45)], 0.05), W(sx * (XO + 0.03), 1.0, 2.6), (0, 0, math.pi / 2))
@@ -769,11 +771,11 @@ def top_candyflag(m):
 reg("TopCandyFlag", "Topper", "Candy Flag", "Флаг в красно-белую полоску на белом шесте.", (0.4, 2.5, 6.3))
 
 def top_balloon(m):
-    put(m, "Iron", lathe([(0.2, 0), (0.2, 0.1), (0.12, 0.2), (0.07, 0.28)], 22), PB, smooth=True)
+    put(m, "Iron", lathe([(0.2, 0), (0.2, 0.1), (0.12, 0.2), (0.07, 0.28)]), PB, smooth=True)
     put(m, "White", tube([PB + W(0, 0, 0.2), PB + W(0.1, 0.3, 2.5), PB + W(-0.1, 0.6, 5.0), PB + W(0, 0.7, 6.3)], 0.03), smooth=True)
     prof = [(0.13, -1.28), (0.16, -1.24), (0.06, -1.16), (0.12, -1.08), (0.34, -0.9), (0.6, -0.62), (0.82, -0.28), (0.95, 0.1), (0.97, 0.4), (0.88, 0.7), (0.7, 0.94), (0.42, 1.12), (0.15, 1.19), (0.01, 1.2)]
     P = smooth_pts([Vector((r, 0, z)) for r, z in prof[2:]], 4)
-    put(m, "BulbRed", lathe(prof[:2] + [(v.x, v.z) for v in P], 44), PB + W(0, 0.7, 7.45), smooth=True)
+    put(m, "BulbRed", lathe(prof[:2] + [(v.x, v.z) for v in P]), PB + W(0, 0.7, 7.45), smooth=True)
 reg("TopBalloon", "Topper", "Red Balloon", "Красный светящийся шарик на нитке.", (2.0, 2.3, 8.7))
 
 def top_star(m):

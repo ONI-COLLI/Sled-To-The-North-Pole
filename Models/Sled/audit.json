@@ -164,18 +164,29 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighClassic_DarkWood и SleighClassic_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighClassic_DarkWood и SleighClassic_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighClassic_DarkWood и SleighClassic_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 215"
+        "SleighClassic_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighClassic_ClassicFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighClassic_ClassicMetal: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "SleighClassic_ClassicTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighClassic_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighClassic_ClassicTrim: открытых (незамкнутых) кусков 33, краевых рёбер 314",
+        "SleighClassic_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighClassic_ClassicLamp: открытых (незамкнутых) кусков 4, краевых рёбер 44",
+        "SleighClassic_ClassicSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighClassic_ClassicStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighClassic_ClassicKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "накладка граней (мерцание): SleighClassic_ClassicBody и SleighClassic_ClassicBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighClassic_ClassicBody и SleighClassic_ClassicTrim, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighClassic_ClassicBody и SleighClassic_ClassicTrim, плоскость d≈3.12",
+        "…и ещё накладок: 187"
       ],
-      "tris": 17136,
+      "tris": 13429,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 265
+      "islands": 245
     },
     "fbx": {
       "errors": [],
@@ -186,18 +197,30 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighCandy_DarkWood и SleighCandy_CandyBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighCandy_DarkWood и SleighCandy_CandyBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighCandy_DarkWood и SleighCandy_CandyBody, плоскость d≈8.96",
-        "…и ещё накладок: 247"
+        "SleighCandy_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighCandy_CandyFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighCandy_CandyMetal: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "SleighCandy_CandyTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighCandy_CandyBody: открытых (незамкнутых) кусков 2, краевых рёбер 28",
+        "SleighCandy_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighCandy_CandyTrim: открытых (незамкнутых) кусков 44, краевых рёбер 490",
+        "SleighCandy_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighCandy_CandyLamp: открытых (незамкнутых) кусков 4, краевых рёбер 44",
+        "SleighCandy_CandySeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighCandy_CandyStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighCandy_CandyKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "накладка граней (мерцание): SleighCandy_CandyBody и SleighCandy_CandyBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighCandy_CandyBody и SleighCandy_CandyBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighCandy_CandyBody и SleighCandy_CandyBody, плоскость d≈3.12",
+        "…и ещё накладок: 142"
       ],
-      "tris": 17664,
+      "tris": 13725,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 281
+      "islands": 270
     },
     "fbx": {
       "errors": [],
@@ -208,18 +231,30 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighPine_DarkWood и SleighPine_PineBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighPine_DarkWood и SleighPine_PineBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighPine_DarkWood и SleighPine_PineBody, плоскость d≈8.96",
-        "…и ещё накладок: 215"
+        "SleighPine_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighPine_PineFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighPine_PineMetal: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "SleighPine_PineTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighPine_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighPine_PineTrim: открытых (незамкнутых) кусков 33, краевых рёбер 314",
+        "SleighPine_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighPine_PineLamp: открытых (незамкнутых) кусков 4, краевых рёбер 44",
+        "SleighPine_PineSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighPine_PineStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighPine_PineKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "SleighPine_BulbRed: открытых (незамкнутых) кусков 4, краевых рёбер 48",
+        "накладка граней (мерцание): SleighPine_PineBody и SleighPine_PineBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighPine_PineBody и SleighPine_PineTrim, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighPine_PineBody и SleighPine_PineTrim, плоскость d≈3.12",
+        "…и ещё накладок: 187"
       ],
-      "tris": 17520,
+      "tris": 13769,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 269
+      "islands": 249
     },
     "fbx": {
       "errors": [],
@@ -230,18 +265,30 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighIce_DarkWood и SleighIce_IceBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighIce_DarkWood и SleighIce_IceBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighIce_DarkWood и SleighIce_IceBody, плоскость d≈8.96",
-        "…и ещё накладок: 215"
+        "SleighIce_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighIce_IceFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighIce_IceMetal: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "SleighIce_IceTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighIce_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighIce_IceTrim: открытых (незамкнутых) кусков 33, краевых рёбер 318",
+        "SleighIce_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighIce_Ice: открытых (незамкнутых) кусков 15, краевых рёбер 100",
+        "SleighIce_IceLamp: открытых (незамкнутых) кусков 4, краевых рёбер 44",
+        "SleighIce_IceSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighIce_IceStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighIce_IceKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "накладка граней (мерцание): SleighIce_Ice и SleighIce_Ice, плоскость d≈-8.96",
+        "накладка граней (мерцание): SleighIce_Ice и SleighIce_Ice, плоскость d≈-8.96",
+        "накладка граней (мерцание): SleighIce_Ice и SleighIce_Ice, плоскость d≈-8.96",
+        "…и ещё накладок: 193"
       ],
-      "tris": 17372,
+      "tris": 13945,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 279
+      "islands": 259
     },
     "fbx": {
       "errors": [],
@@ -252,18 +299,29 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighGinger_DarkWood и SleighGinger_GingerBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighGinger_DarkWood и SleighGinger_GingerBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighGinger_DarkWood и SleighGinger_GingerBody, плоскость d≈8.96",
-        "…и ещё накладок: 215"
+        "SleighGinger_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighGinger_GingerFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighGinger_GingerMetal: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "SleighGinger_GingerTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighGinger_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighGinger_GingerTrim: открытых (незамкнутых) кусков 34, краевых рёбер 322",
+        "SleighGinger_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighGinger_GingerLamp: открытых (незамкнутых) кусков 4, краевых рёбер 44",
+        "SleighGinger_GingerSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighGinger_GingerStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighGinger_GingerKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "накладка граней (мерцание): SleighGinger_GingerBody и SleighGinger_GingerBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighGinger_GingerBody и SleighGinger_GingerTrim, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighGinger_GingerBody и SleighGinger_GingerTrim, плоскость d≈3.12",
+        "…и ещё накладок: 187"
       ],
-      "tris": 18884,
+      "tris": 14837,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 291
+      "islands": 271
     },
     "fbx": {
       "errors": [],
@@ -274,18 +332,29 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighMidnight_DarkWood и SleighMidnight_MidnightBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighMidnight_DarkWood и SleighMidnight_MidnightBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighMidnight_DarkWood и SleighMidnight_MidnightBody, плоскость d≈8.96",
-        "…и ещё накладок: 216"
+        "SleighMidnight_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighMidnight_MidnightFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighMidnight_MidnightMetal: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "SleighMidnight_MidnightTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighMidnight_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighMidnight_MidnightTrim: открытых (незамкнутых) кусков 33, краевых рёбер 314",
+        "SleighMidnight_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighMidnight_MidnightLamp: открытых (незамкнутых) кусков 8, краевых рёбер 86",
+        "SleighMidnight_MidnightSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighMidnight_MidnightStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighMidnight_MidnightKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "накладка граней (мерцание): SleighMidnight_MidnightBody и SleighMidnight_MidnightBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighMidnight_MidnightBody и SleighMidnight_MidnightTrim, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighMidnight_MidnightBody и SleighMidnight_MidnightTrim, плоскость d≈3.12",
+        "…и ещё накладок: 208"
       ],
-      "tris": 17168,
+      "tris": 13587,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 268
+      "islands": 249
     },
     "fbx": {
       "errors": [],
@@ -296,18 +365,29 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighGold_DarkWood и SleighGold_GoldBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighGold_DarkWood и SleighGold_GoldBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighGold_DarkWood и SleighGold_GoldBody, плоскость d≈8.96",
-        "…и ещё накладок: 215"
+        "SleighGold_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighGold_GoldFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighGold_GoldMetal: открытых (незамкнутых) кусков 9, краевых рёбер 78",
+        "SleighGold_GoldTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighGold_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighGold_GoldTrim: открытых (незамкнутых) кусков 33, краевых рёбер 314",
+        "SleighGold_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighGold_GoldLamp: открытых (незамкнутых) кусков 4, краевых рёбер 44",
+        "SleighGold_GoldSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighGold_GoldStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighGold_GoldKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "накладка граней (мерцание): SleighGold_GoldBody и SleighGold_GoldBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighGold_GoldBody и SleighGold_GoldTrim, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighGold_GoldBody и SleighGold_GoldTrim, плоскость d≈3.12",
+        "…и ещё накладок: 187"
       ],
-      "tris": 17620,
+      "tris": 13977,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 272
+      "islands": 252
     },
     "fbx": {
       "errors": [],
@@ -318,18 +398,29 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighAurora_DarkWood и SleighAurora_AuroraBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighAurora_DarkWood и SleighAurora_AuroraBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighAurora_DarkWood и SleighAurora_AuroraBody, плоскость d≈8.96",
-        "…и ещё накладок: 215"
+        "SleighAurora_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighAurora_AuroraFrame: открытых (незамкнутых) кусков 52, краевых рёбер 487",
+        "SleighAurora_AuroraMetal: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "SleighAurora_AuroraTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighAurora_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighAurora_AuroraTrim: открытых (незамкнутых) кусков 33, краевых рёбер 314",
+        "SleighAurora_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighAurora_AuroraLamp: открытых (незамкнутых) кусков 7, краевых рёбер 70",
+        "SleighAurora_AuroraSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighAurora_AuroraStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighAurora_AuroraKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "накладка граней (мерцание): SleighAurora_AuroraBody и SleighAurora_AuroraBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighAurora_AuroraBody и SleighAurora_AuroraTrim, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighAurora_AuroraBody и SleighAurora_AuroraTrim, плоскость d≈3.12",
+        "…и ещё накладок: 187"
       ],
-      "tris": 17304,
+      "tris": 13683,
       "size": [
-        6.85,
-        26.76,
-        6.33
+        6.86,
+        26.75,
+        6.31
       ],
-      "islands": 268
+      "islands": 248
     },
     "fbx": {
       "errors": [],
@@ -868,17 +959,25 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "SleighBroken_ClassicMetal: открытых (незамкнутых) кусков 2, краевых рёбер 14",
+        "SleighBroken_ClassicFrame: открытых (незамкнутых) кусков 4, краевых рёбер 20",
+        "SleighBroken_ClassicTrim: открытых (незамкнутых) кусков 21, краевых рёбер 123",
+        "SleighBroken_ClassicBody: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "SleighBroken_Coal: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "SleighBroken_LightWood: открытых (незамкнутых) кусков 15, краевых рёбер 143",
+        "SleighBroken_ClassicSeat: открытых (незамкнутых) кусков 12, краевых рёбер 162",
         "накладка граней (мерцание): SleighBroken_ClassicTrim и SleighBroken_Coal, плоскость d≈6.48",
         "накладка граней (мерцание): SleighBroken_ClassicBody и SleighBroken_ClassicBody, плоскость d≈3.04",
-        "накладка граней (мерцание): SleighBroken_ClassicBody и SleighBroken_ClassicBody, плоскость d≈3.04"
+        "накладка граней (мерцание): SleighBroken_ClassicBody и SleighBroken_ClassicBody, плоскость d≈3.04",
+        "…и ещё накладок: 1"
       ],
-      "tris": 4560,
+      "tris": 4700,
       "size": [
-        14.25,
-        29.69,
+        14.24,
+        29.67,
         4.95
       ],
-      "islands": 73
+      "islands": 84
     },
     "fbx": {
       "errors": [],
@@ -889,18 +988,17 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartPlow_ClassicFrame и PartPlow_ClassicFrame, плоскость d≈3.60",
-        "накладка граней (мерцание): PartPlow_ClassicFrame и PartPlow_ClassicFrame, плоскость d≈-0.32",
-        "накладка граней (мерцание): PartPlow_ClassicMetal и PartPlow_ClassicMetal, плоскость d≈3.80",
-        "…и ещё накладок: 3"
+        "PartPlow_ClassicTrim: открытых (незамкнутых) кусков 16, краевых рёбер 152",
+        "PartPlow_ClassicMetal: открытых (незамкнутых) кусков 5, краевых рёбер 53",
+        "PartPlow_ClassicFrame: открытых (незамкнутых) кусков 8, краевых рёбер 48"
       ],
-      "tris": 6972,
+      "tris": 2189,
       "size": [
-        7.39,
-        5.71,
-        3.7
+        7.38,
+        5.87,
+        4.0
       ],
-      "islands": 21
+      "islands": 42
     },
     "fbx": {
       "errors": [],
@@ -911,18 +1009,16 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartWolfGuard_ClassicFrame и PartWolfGuard_ClassicFrame, плоскость d≈3.04",
-        "накладка граней (мерцание): PartWolfGuard_ClassicFrame и PartWolfGuard_ClassicFrame, плоскость d≈3.04",
-        "накладка граней (мерцание): PartWolfGuard_ClassicFrame и PartWolfGuard_ClassicFrame, плоскость d≈-2.88",
-        "…и ещё накладок: 5"
+        "PartWolfGuard_ClassicFrame: открытых (незамкнутых) кусков 22, краевых рёбер 184",
+        "PartWolfGuard_ClassicTrim: открытых (незамкнутых) кусков 42, краевых рёбер 612"
       ],
-      "tris": 12096,
+      "tris": 3504,
       "size": [
-        7.35,
-        13.9,
-        2.3
+        7.49,
+        13.96,
+        2.49
       ],
-      "islands": 48
+      "islands": 96
     },
     "fbx": {
       "errors": [],
@@ -932,14 +1028,19 @@
   "PartCanopy": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 11512,
+      "warnings": [
+        "PartCanopy_Canvas: открытых (незамкнутых) кусков 1, краевых рёбер 76",
+        "PartCanopy_ClassicFrame: открытых (незамкнутых) кусков 15, краевых рёбер 154",
+        "PartCanopy_ClassicTrim: открытых (незамкнутых) кусков 19, краевых рёбер 184",
+        "PartCanopy_White: открытых (незамкнутых) кусков 14, краевых рёбер 104"
+      ],
+      "tris": 3002,
       "size": [
         6.66,
-        14.3,
+        14.28,
         5.88
       ],
-      "islands": 29
+      "islands": 55
     },
     "fbx": {
       "errors": [],
@@ -949,14 +1050,18 @@
   "PartLanterns": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 9992,
+      "warnings": [
+        "PartLanterns_ClassicFrame: открытых (незамкнутых) кусков 8, краевых рёбер 84",
+        "PartLanterns_ClassicTrim: открытых (незамкнутых) кусков 34, краевых рёбер 276",
+        "PartLanterns_ClassicLamp: открытых (незамкнутых) кусков 4, краевых рёбер 32"
+      ],
+      "tris": 2664,
       "size": [
         8.05,
         17.69,
         3.55
       ],
-      "islands": 48
+      "islands": 50
     },
     "fbx": {
       "errors": [],
@@ -967,18 +1072,23 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈1.40",
-        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈-1.20",
-        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈-1.20",
-        "…и ещё накладок: 1"
+        "PartStove_ClassicFrame: открытых (незамкнутых) кусков 3, краевых рёбер 18",
+        "PartStove_ClassicTrim: открытых (незамкнутых) кусков 4, краевых рёбер 72",
+        "PartStove_Coal: открытых (незамкнутых) кусков 7, краевых рёбер 96",
+        "PartStove_Ember: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "PartStove_ClassicBody: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "PartStove_Wood: открытых (незамкнутых) кусков 3, краевых рёбер 52",
+        "PartStove_LightWood: открытых (незамкнутых) кусков 3, краевых рёбер 32",
+        "накладка граней (мерцание): PartStove_Coal и PartStove_Ember, плоскость d≈16.48",
+        "накладка граней (мерцание): PartStove_LightWood и PartStove_LightWood, плоскость d≈2.36"
       ],
-      "tris": 5720,
+      "tris": 2524,
       "size": [
-        3.2,
-        3.32,
-        7.45
+        3.22,
+        3.28,
+        7.58
       ],
-      "islands": 19
+      "islands": 38
     },
     "fbx": {
       "errors": [],
@@ -988,14 +1098,20 @@
   "PartTrailer": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 6616,
-      "size": [
-        5.76,
-        12.84,
-        3.55
+      "warnings": [
+        "PartTrailer_DarkWood: открытых (незамкнутых) кусков 8, краевых рёбер 70",
+        "PartTrailer_ClassicMetal: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "PartTrailer_ClassicTrim: открытых (незамкнутых) кусков 9, краевых рёбер 68",
+        "PartTrailer_ClassicFrame: открытых (незамкнутых) кусков 11, краевых рёбер 166",
+        "PartTrailer_LightWood: открытых (незамкнутых) кусков 8, краевых рёбер 96"
       ],
-      "islands": 27
+      "tris": 3556,
+      "size": [
+        5.9,
+        12.88,
+        3.56
+      ],
+      "islands": 67
     },
     "fbx": {
       "errors": [],
@@ -1006,15 +1122,20 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartSail_Wood и PartSail_ClassicFrame, плоскость d≈-2.00"
+        "PartSail_Wood: открытых (незамкнутых) кусков 2, краевых рёбер 44",
+        "PartSail_ClassicFrame: открытых (незамкнутых) кусков 1, краевых рёбер 24",
+        "PartSail_ClassicTrim: открытых (незамкнутых) кусков 10, краевых рёбер 106",
+        "PartSail_Canvas: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "PartSail_ClassicBody: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "PartSail_Rope: открытых (незамкнутых) кусков 3, краевых рёбер 18"
       ],
-      "tris": 7372,
+      "tris": 1760,
       "size": [
         5.68,
-        7.54,
-        9.31
+        7.53,
+        9.33
       ],
-      "islands": 17
+      "islands": 24
     },
     "fbx": {
       "errors": [],
@@ -1025,18 +1146,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈13.24",
-        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈13.24",
-        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈13.24",
-        "…и ещё накладок: 3"
+        "PartEngine_ClassicFrame: открытых (незамкнутых) кусков 8, краевых рёбер 183",
+        "PartEngine_ClassicMetal: открытых (незамкнутых) кусков 9, краевых рёбер 104",
+        "PartEngine_ClassicTrim: открытых (незамкнутых) кусков 1, краевых рёбер 20",
+        "PartEngine_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 20"
       ],
-      "tris": 7644,
+      "tris": 4469,
       "size": [
         6.0,
-        4.2,
-        6.06
+        4.25,
+        6.08
       ],
-      "islands": 23
+      "islands": 48
     },
     "fbx": {
       "errors": [],
@@ -1046,14 +1167,18 @@
   "PartTracks": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 16328,
-      "size": [
-        8.94,
-        21.5,
-        2.0
+      "warnings": [
+        "PartTracks_ClassicMetal: открытых (незамкнутых) кусков 48, краевых рёбер 376",
+        "PartTracks_ClassicFrame: открытых (незамкнутых) кусков 4, краевых рёбер 16",
+        "PartTracks_ClassicTrim: открытых (незамкнутых) кусков 20, краевых рёбер 120"
       ],
-      "islands": 66
+      "tris": 5600,
+      "size": [
+        8.78,
+        21.42,
+        2.02
+      ],
+      "islands": 104
     },
     "fbx": {
       "errors": [],
@@ -1062,23 +1187,37 @@
   },
   "SleighKitA": {
     "geometry": {
-      "errors": [
-        "SleighKitA_ClassicTrim: 22008 треугольников — больше лимита Roblox 20000 на MeshPart"
-      ],
+      "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 234",
-        "всего 67424 треугольников — тяжёлая модель"
+        "SleighKitA_DarkWood: открытых (незамкнутых) кусков 20, краевых рёбер 186",
+        "SleighKitA_ClassicFrame: открытых (незамкнутых) кусков 119, краевых рёбер 1163",
+        "SleighKitA_ClassicMetal: открытых (незамкнутых) кусков 17, краевых рёбер 168",
+        "SleighKitA_ClassicTip: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "SleighKitA_ClassicBody: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "SleighKitA_LightWood: открытых (незамкнутых) кусков 25, краевых рёбер 288",
+        "SleighKitA_ClassicTrim: открытых (незамкнутых) кусков 133, краевых рёбер 1549",
+        "SleighKitA_Coal: открытых (незамкнутых) кусков 10, краевых рёбер 128",
+        "SleighKitA_ClassicLamp: открытых (незамкнутых) кусков 4, краевых рёбер 50",
+        "SleighKitA_ClassicSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighKitA_ClassicStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighKitA_ClassicKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "SleighKitA_Canvas: открытых (незамкнутых) кусков 2, краевых рёбер 92",
+        "SleighKitA_White: открытых (незамкнутых) кусков 14, краевых рёбер 104",
+        "SleighKitA_Ember: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "SleighKitA_Wood: открытых (незамкнутых) кусков 5, краевых рёбер 96",
+        "SleighKitA_Rope: открытых (незамкнутых) кусков 3, краевых рёбер 30",
+        "накладка граней (мерцание): SleighKitA_ClassicBody и SleighKitA_ClassicBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighKitA_ClassicBody и SleighKitA_ClassicBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighKitA_ClassicBody и SleighKitA_ClassicBody, плоскость d≈3.12",
+        "…и ещё накладок: 189"
       ],
-      "tris": 67424,
+      "tris": 29384,
       "size": [
-        7.39,
-        40.7,
-        11.31
+        7.49,
+        40.9,
+        11.27
       ],
-      "islands": 426
+      "islands": 569
     },
     "fbx": {
       "errors": [],
@@ -1091,18 +1230,28 @@
         "SleighKitB_ClassicFrame: кусок у (0.0, 12.0, 1.1) висит в воздухе — ничего не касается"
       ],
       "warnings": [
-        "накладка граней (мерцание): SleighKitB_DarkWood и SleighKitB_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitB_DarkWood и SleighKitB_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitB_DarkWood и SleighKitB_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 216"
+        "SleighKitB_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighKitB_ClassicFrame: открытых (незамкнутых) кусков 61, краевых рёбер 734",
+        "SleighKitB_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighKitB_ClassicTrim: открытых (незамкнутых) кусков 92, краевых рёбер 801",
+        "SleighKitB_Coal: открытых (незамкнутых) кусков 4, краевых рёбер 40",
+        "SleighKitB_ClassicLamp: открытых (незамкнутых) кусков 8, краевых рёбер 82",
+        "SleighKitB_ClassicSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighKitB_ClassicStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighKitB_ClassicKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "SleighKitB_ClassicMetal: открытых (незамкнутых) кусков 57, краевых рёбер 523",
+        "накладка граней (мерцание): SleighKitB_ClassicFrame и SleighKitB_ClassicBody, плоскость d≈-3.12",
+        "накладка граней (мерцание): SleighKitB_ClassicBody и SleighKitB_Coal, плоскость d≈-3.12",
+        "накладка граней (мерцание): SleighKitB_ClassicBody и SleighKitB_Coal, плоскость d≈-3.12",
+        "…и ещё накладок: 189"
       ],
-      "tris": 48040,
+      "tris": 22944,
       "size": [
-        8.94,
+        8.78,
         24.08,
-        8.0
+        8.05
       ],
-      "islands": 357
+      "islands": 422
     },
     "fbx": {
       "errors": [],
@@ -1112,14 +1261,21 @@
   "PartReindeer": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 5832,
+      "warnings": [
+        "PartReindeer_Wood: открытых (незамкнутых) кусков 3, краевых рёбер 38",
+        "PartReindeer_ClassicFrame: открытых (незамкнутых) кусков 2, краевых рёбер 40",
+        "PartReindeer_ClassicTrim: открытых (незамкнутых) кусков 2, краевых рёбер 8",
+        "PartReindeer_ClassicBody: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "PartReindeer_Rope: открытых (незамкнутых) кусков 3, краевых рёбер 25",
+        "PartReindeer_Green: открытых (незамкнутых) кусков 3, краевых рёбер 19"
+      ],
+      "tris": 2640,
       "size": [
         5.7,
         19.8,
-        3.51
+        3.33
       ],
-      "islands": 14
+      "islands": 35
     },
     "fbx": {
       "errors": [],
@@ -1129,14 +1285,23 @@
   "PartBoiler": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 12124,
-      "size": [
-        3.5,
-        7.83,
-        7.93
+      "warnings": [
+        "PartBoiler_ClassicFrame: открытых (незамкнутых) кусков 1, краевых рёбер 14",
+        "PartBoiler_ClassicTrim: открытых (незамкнутых) кусков 12, краевых рёбер 232",
+        "PartBoiler_ClassicMetal: открытых (незамкнутых) кусков 25, краевых рёбер 238",
+        "PartBoiler_Coal: открытых (незамкнутых) кусков 1, краевых рёбер 14",
+        "PartBoiler_Ember: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "PartBoiler_White: открытых (незамкнутых) кусков 2, краевых рёбер 20",
+        "PartBoiler_Tire: открытых (незамкнутых) кусков 1, краевых рёбер 36",
+        "PartBoiler_Wood: открытых (незамкнутых) кусков 3, краевых рёбер 48"
       ],
-      "islands": 33
+      "tris": 3044,
+      "size": [
+        3.67,
+        8.05,
+        7.89
+      ],
+      "islands": 74
     },
     "fbx": {
       "errors": [],
@@ -1146,14 +1311,22 @@
   "PartEMotor": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 10384,
+      "warnings": [
+        "PartEMotor_ClassicBody: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "PartEMotor_Coal: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "PartEMotor_ClassicLamp: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "PartEMotor_ClassicTrim: открытых (незамкнутых) кусков 5, краевых рёбер 100",
+        "PartEMotor_BulbRed: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "PartEMotor_ClassicMetal: открытых (незамкнутых) кусков 7, краевых рёбер 192",
+        "PartEMotor_Tire: открытых (незамкнутых) кусков 1, краевых рёбер 36"
+      ],
+      "tris": 3016,
       "size": [
         4.86,
-        7.63,
-        4.76
+        7.6,
+        4.74
       ],
-      "islands": 35
+      "islands": 53
     },
     "fbx": {
       "errors": [],
@@ -1163,14 +1336,20 @@
   "PartRockets": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 8352,
-      "size": [
-        4.7,
-        4.43,
-        2.61
+      "warnings": [
+        "PartRockets_ClassicBody: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "PartRockets_ClassicTrim: открытых (незамкнутых) кусков 6, краевых рёбер 192",
+        "PartRockets_White: открытых (незамкнутых) кусков 3, краевых рёбер 96",
+        "PartRockets_ClassicFrame: открытых (незамкнутых) кусков 12, краевых рёбер 140",
+        "PartRockets_Rope: открытых (незамкнутых) кусков 3, краевых рёбер 24"
       ],
-      "islands": 30
+      "tris": 3712,
+      "size": [
+        5.0,
+        4.69,
+        2.75
+      ],
+      "islands": 54
     },
     "fbx": {
       "errors": [],
@@ -1180,14 +1359,17 @@
   "PartRunnersSteel": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 5172,
-      "size": [
-        6.46,
-        26.92,
-        4.75
+      "warnings": [
+        "PartRunnersSteel_ClassicMetal: открытых (незамкнутых) кусков 10, краевых рёбер 60",
+        "PartRunnersSteel_ClassicTrim: открытых (незамкнутых) кусков 11, краевых рёбер 76"
       ],
-      "islands": 15
+      "tris": 1696,
+      "size": [
+        6.48,
+        26.83,
+        4.71
+      ],
+      "islands": 23
     },
     "fbx": {
       "errors": [],
@@ -1198,18 +1380,18 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartSkis_ClassicBody и PartSkis_ClassicFrame, плоскость d≈-0.28",
-        "накладка граней (мерцание): PartSkis_ClassicBody и PartSkis_ClassicFrame, плоскость d≈-0.28",
-        "накладка граней (мерцание): PartSkis_ClassicBody и PartSkis_Rope, плоскость d≈-0.28",
-        "…и ещё накладок: 15"
+        "PartSkis_ClassicBody: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "PartSkis_ClassicTrim: открытых (незамкнутых) кусков 23, краевых рёбер 168",
+        "PartSkis_ClassicFrame: открытых (незамкнутых) кусков 16, краевых рёбер 116",
+        "PartSkis_Rope: открытых (незамкнутых) кусков 8, краевых рёбер 60"
       ],
-      "tris": 13572,
+      "tris": 2756,
       "size": [
-        7.23,
-        24.79,
-        2.38
+        7.2,
+        24.73,
+        2.35
       ],
-      "islands": 47
+      "islands": 51
     },
     "fbx": {
       "errors": [],
@@ -1219,12 +1401,15 @@
   "PartSpikes": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 14252,
+      "warnings": [
+        "PartSpikes_ClassicMetal: открытых (незамкнутых) кусков 8, краевых рёбер 52",
+        "PartSpikes_ClassicFrame: открытых (незамкнутых) кусков 2, краевых рёбер 20"
+      ],
+      "tris": 2256,
       "size": [
-        6.7,
-        27.75,
-        4.3
+        6.9,
+        27.74,
+        4.28
       ],
       "islands": 43
     },
@@ -1237,18 +1422,17 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈1.52",
-        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈1.52",
-        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈1.52",
-        "…и ещё накладок: 6"
+        "PartHover_ClassicTrim: открытых (незамкнутых) кусков 5, краевых рёбер 94",
+        "PartHover_ClassicFrame: открытых (незамкнутых) кусков 7, краевых рёбер 164",
+        "PartHover_ClassicLamp: открытых (незамкнутых) кусков 6, краевых рёбер 84"
       ],
-      "tris": 4884,
+      "tris": 1624,
       "size": [
-        7.56,
-        24.56,
-        1.45
+        7.42,
+        24.42,
+        1.4
       ],
-      "islands": 15
+      "islands": 32
     },
     "fbx": {
       "errors": [],
@@ -1259,18 +1443,34 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 228"
+        "SleighKitC_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 86",
+        "SleighKitC_ClassicFrame: открытых (незамкнутых) кусков 57, краевых рёбер 439",
+        "SleighKitC_ClassicBody: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighKitC_LightWood: открытых (незамкнутых) кусков 16, краевых рёбер 164",
+        "SleighKitC_ClassicTrim: открытых (незамкнутых) кусков 68, краевых рёбер 720",
+        "SleighKitC_Coal: открытых (незамкнутых) кусков 3, краевых рёбер 38",
+        "SleighKitC_ClassicLamp: открытых (незамкнутых) кусков 4, краевых рёбер 44",
+        "SleighKitC_ClassicSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighKitC_ClassicStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighKitC_ClassicKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "SleighKitC_Rope: открытых (незамкнутых) кусков 8, краевых рёбер 62",
+        "SleighKitC_ClassicMetal: открытых (незамкнутых) кусков 25, краевых рёбер 238",
+        "SleighKitC_Ember: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "SleighKitC_White: открытых (незамкнутых) кусков 2, краевых рёбер 20",
+        "SleighKitC_Tire: открытых (незамкнутых) кусков 1, краевых рёбер 36",
+        "SleighKitC_Wood: открытых (незамкнутых) кусков 3, краевых рёбер 50",
+        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicFrame, плоскость d≈-1.84",
+        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicFrame, плоскость d≈-1.84",
+        "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicFrame, плоскость d≈-1.84",
+        "…и ещё накладок: 190"
       ],
-      "tris": 39772,
+      "tris": 16349,
       "size": [
-        7.23,
-        29.24,
-        7.98
+        7.2,
+        29.21,
+        7.94
       ],
-      "islands": 300
+      "islands": 342
     },
     "fbx": {
       "errors": [],
@@ -1281,18 +1481,31 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 219"
+        "SleighKitD_DarkWood: открытых (незамкнутых) кусков 11, краевых рёбер 88",
+        "SleighKitD_ClassicFrame: открытых (незамкнутых) кусков 59, краевых рёбер 651",
+        "SleighKitD_ClassicBody: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "SleighKitD_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighKitD_ClassicTrim: открытых (незамкнутых) кусков 44, краевых рёбер 600",
+        "SleighKitD_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "SleighKitD_ClassicLamp: открытых (незамкнутых) кусков 10, краевых рёбер 112",
+        "SleighKitD_ClassicSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighKitD_ClassicStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighKitD_ClassicKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "SleighKitD_Rope: открытых (незамкнутых) кусков 3, краевых рёбер 24",
+        "SleighKitD_ClassicMetal: открытых (незамкнутых) кусков 2, краевых рёбер 23",
+        "SleighKitD_White: открытых (незамкнутых) кусков 3, краевых рёбер 96",
+        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicBody, плоскость d≈-1.24",
+        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicBody, плоскость d≈-1.24",
+        "накладка граней (мерцание): SleighKitD_ClassicBody и SleighKitD_ClassicBody, плоскость d≈3.12",
+        "…и ещё накладок: 187"
       ],
-      "tris": 27312,
+      "tris": 15744,
       "size": [
-        7.56,
-        24.56,
-        6.28
+        7.42,
+        24.42,
+        6.33
       ],
-      "islands": 265
+      "islands": 302
     },
     "fbx": {
       "errors": [],
@@ -1301,22 +1514,96 @@
   },
   "SleighKitE": {
     "geometry": {
-      "errors": [
-        "SleighKitE_ClassicTrim: 23348 треугольников — больше лимита Roblox 20000 на MeshPart"
-      ],
+      "errors": [],
       "warnings": [
-        "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
-        "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 210"
+        "SleighKitE_DarkWood: открытых (незамкнутых) кусков 10, краевых рёбер 82",
+        "SleighKitE_ClassicFrame: открытых (незамкнутых) кусков 45, краевых рёбер 375",
+        "SleighKitE_ClassicBody: открытых (незамкнутых) кусков 4, краевых рёбер 40",
+        "SleighKitE_LightWood: открытых (незамкнутых) кусков 14, краевых рёбер 154",
+        "SleighKitE_ClassicTrim: открытых (незамкнутых) кусков 42, краевых рёбер 438",
+        "SleighKitE_Coal: открытых (незамкнутых) кусков 5, краевых рёбер 40",
+        "SleighKitE_ClassicLamp: открытых (незамкнутых) кусков 5, краевых рёбер 54",
+        "SleighKitE_ClassicSeat: открытых (незамкнутых) кусков 17, краевых рёбер 230",
+        "SleighKitE_ClassicStand: открытых (незамкнутых) кусков 13, краевых рёбер 90",
+        "SleighKitE_ClassicKnob: открытых (незамкнутых) кусков 28, краевых рёбер 168",
+        "SleighKitE_ClassicMetal: открытых (незамкнутых) кусков 15, краевых рёбер 246",
+        "SleighKitE_BulbRed: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "SleighKitE_Tire: открытых (незамкнутых) кусков 1, краевых рёбер 36",
+        "SleighKitE_Wood: открытых (незамкнутых) кусков 4, краевых рёбер 48",
+        "SleighKitE_Rope: открытых (незамкнутых) кусков 5, краевых рёбер 37",
+        "SleighKitE_Green: открытых (незамкнутых) кусков 3, краевых рёбер 19",
+        "накладка граней (мерцание): SleighKitE_ClassicBody и SleighKitE_ClassicBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighKitE_ClassicBody и SleighKitE_ClassicBody, плоскость d≈3.12",
+        "накладка граней (мерцание): SleighKitE_ClassicBody и SleighKitE_ClassicBody, плоскость d≈3.12",
+        "…и ещё накладок: 187"
       ],
-      "tris": 44544,
+      "tris": 18419,
       "size": [
-        6.85,
-        41.82,
-        6.33
+        6.9,
+        41.8,
+        6.31
       ],
-      "islands": 312
+      "islands": 348
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HandRunner": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "HandRunner_ClassicMetal: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 518,
+      "size": [
+        0.84,
+        26.37,
+        4.28
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HandSeatBack": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "HandSeatBack_LightWood: открытых (незамкнутых) кусков 3, краевых рёбер 26",
+        "HandSeatBack_ClassicSeat: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "HandSeatBack_ClassicTrim: открытых (незамкнутых) кусков 8, краевых рёбер 48"
+      ],
+      "tris": 878,
+      "size": [
+        2.7,
+        3.15,
+        2.05
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "HandSeat": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "HandSeat_ClassicSeat: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "HandSeat_ClassicTrim: открытых (незамкнутых) кусков 4, краевых рёбер 24"
+      ],
+      "tris": 374,
+      "size": [
+        2.59,
+        2.59,
+        0.66
+      ],
+      "islands": 7
     },
     "fbx": {
       "errors": [],

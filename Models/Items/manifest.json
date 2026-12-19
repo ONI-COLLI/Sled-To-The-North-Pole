@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "LootCrate": {
-      "tris": 1820,
+      "tris": 753,
       "size_studs": [
         4.6,
         3.6,
@@ -43,7 +43,7 @@
       }
     },
     "LootCrateOpen": {
-      "tris": 1976,
+      "tris": 766,
       "size_studs": [
         4.6,
         4.0,
@@ -88,7 +88,7 @@
       }
     },
     "Gift": {
-      "tris": 920,
+      "tris": 652,
       "size_studs": [
         2.7,
         2.7,
@@ -109,7 +109,7 @@
       }
     },
     "Axe": {
-      "tris": 384,
+      "tris": 242,
       "size_studs": [
         2.0,
         0.5,
@@ -140,7 +140,7 @@
       }
     },
     "Pickaxe": {
-      "tris": 380,
+      "tris": 306,
       "size_studs": [
         4.4,
         0.5,
@@ -171,7 +171,7 @@
       }
     },
     "Soup": {
-      "tris": 1332,
+      "tris": 848,
       "size_studs": [
         2.6,
         2.2,
@@ -210,7 +210,7 @@
       }
     },
     "Scrap": {
-      "tris": 396,
+      "tris": 267,
       "size_studs": [
         2.0,
         1.6,
@@ -235,7 +235,7 @@
       }
     },
     "Torch": {
-      "tris": 260,
+      "tris": 254,
       "size_studs": [
         0.6,
         0.6,
@@ -266,7 +266,7 @@
       }
     },
     "Thermos": {
-      "tris": 1012,
+      "tris": 928,
       "size_studs": [
         1.2,
         0.9,
@@ -293,7 +293,7 @@
       }
     },
     "RepairKit": {
-      "tris": 636,
+      "tris": 446,
       "size_studs": [
         2.2,
         1.2,
@@ -320,6 +320,194 @@
         "RepairKit_White": {
           "color": "#F2F2EE",
           "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Shovel": {
+      "tris": 576,
+      "size_studs": [
+        1.7,
+        0.5,
+        5.6
+      ],
+      "note": "Лопата: хват внизу, совок вверх.",
+      "parts": {
+        "Shovel_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Shovel_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Shovel_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "Shovel_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "Beans": {
+      "tris": 860,
+      "size_studs": [
+        0.8,
+        0.8,
+        0.9
+      ],
+      "note": "Банка фасоли.",
+      "parts": {
+        "Beans_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Beans_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "Beans_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Beans_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        }
+      }
+    },
+    "Cocoa": {
+      "tris": 1110,
+      "size_studs": [
+        0.8,
+        0.7,
+        1.6
+      ],
+      "note": "Термос с какао.",
+      "parts": {
+        "Cocoa_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "Cocoa_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Cocoa_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Cocoa_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Cocoa_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Chocolate": {
+      "tris": 276,
+      "size_studs": [
+        1.0,
+        1.4,
+        0.2
+      ],
+      "note": "Плитка шоколада, наполовину развёрнутая.",
+      "parts": {
+        "Chocolate_Choc": {
+          "color": "#4A2A1A",
+          "material": "SmoothPlastic"
+        },
+        "Chocolate_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Chocolate_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "Chocolate_Foil": {
+          "color": "#E1E1E6",
+          "material": "Foil"
+        }
+      }
+    },
+    "Revolver": {
+      "tris": 929,
+      "size_studs": [
+        0.5,
+        1.9,
+        1.2
+      ],
+      "note": "Револьвер: ствол в -Y.",
+      "parts": {
+        "Revolver_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "Revolver_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Revolver_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Revolver_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "Revolver_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        }
+      }
+    },
+    "Rifle": {
+      "tris": 1155,
+      "size_studs": [
+        0.6,
+        4.8,
+        1.2
+      ],
+      "note": "Винтовка с прицелом: ствол в -Y.",
+      "parts": {
+        "Rifle_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Rifle_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Rifle_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "Rifle_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        },
+        "Rifle_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Rifle_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
         }
       }
     }

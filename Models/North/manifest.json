@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "NorthPoleArch": {
-      "tris": 16868,
+      "tris": 8409,
       "size_studs": [
         112.0,
         6,
@@ -71,7 +71,7 @@
       }
     },
     "NorthPole": {
-      "tris": 6624,
+      "tris": 3290,
       "size_studs": [
         9,
         9,
@@ -120,7 +120,7 @@
       }
     },
     "SantaHouse": {
-      "tris": 13260,
+      "tris": 10914,
       "size_studs": [
         35.0,
         31.0,
@@ -235,7 +235,7 @@
       }
     },
     "Aurora": {
-      "tris": 384,
+      "tris": 246,
       "size_studs": [
         320.0,
         80,
@@ -252,7 +252,7 @@
       }
     },
     "RoadBank": {
-      "tris": 408,
+      "tris": 391,
       "size_studs": [
         8,
         40.0,
@@ -269,7 +269,7 @@
       }
     },
     "CampFunnel": {
-      "tris": 536,
+      "tris": 467,
       "size_studs": [
         190,
         64,

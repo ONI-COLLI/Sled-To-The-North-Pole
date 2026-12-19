@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "CampCabin": {
-      "tris": 3572,
+      "tris": 2089,
       "size_studs": [
         21.0,
         18.0,
@@ -71,7 +71,7 @@
       }
     },
     "CampFire": {
-      "tris": 1064,
+      "tris": 1048,
       "size_studs": [
         8,
         8,
@@ -102,7 +102,7 @@
       }
     },
     "CampBench": {
-      "tris": 560,
+      "tris": 490,
       "size_studs": [
         8.0,
         1.6,
@@ -131,7 +131,7 @@
       }
     },
     "Workbench": {
-      "tris": 2148,
+      "tris": 964,
       "size_studs": [
         10.0,
         5.0,
@@ -180,7 +180,7 @@
       }
     },
     "CampSign": {
-      "tris": 840,
+      "tris": 662,
       "size_studs": [
         25,
         2,
@@ -209,7 +209,7 @@
       }
     },
     "Tent": {
-      "tris": 582,
+      "tris": 463,
       "size_studs": [
         14.0,
         8.2,
@@ -248,7 +248,7 @@
       }
     },
     "Woodpile": {
-      "tris": 1660,
+      "tris": 1181,
       "size_studs": [
         8.8,
         4.6,
@@ -277,7 +277,7 @@
       }
     },
     "LampPost": {
-      "tris": 588,
+      "tris": 325,
       "size_studs": [
         3,
         1.6,

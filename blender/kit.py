@@ -173,7 +173,10 @@ TARGET = {}       # имя -> размер в studs (для проверки п�
 NOTES = {}
 AUDIT_SKIP = {}  # имя -> {"floating", "zfight"}: что не проверять у этой модели (задумано так)
 GEO_AUDIT = {}
-SMOOTH_ANGLE = None   # градусы: рёбра положе этого угла сглаживаются, крупные плоскости остаются ровными
+OPTIMIZE = True       # убрать невидимые грани и лишние разбиения (optimize.py)
+SMOOTH_ANGLE = 50      # градусы: рёбра положе этого угла сглаживаются, крупные плоскости остаются ровными
+# природные материалы вне гладких наборов остаются такими, как их построил скрипт (грани камня, льда, снега)
+RAW = ("Rock", "Stone", "RedRock", "Ice", "Snow", "ArchSnow", "Needles", "Ash", "Crystal")
 
 def outward(bm):
     """замкнутые куски с нормалями внутрь разворачивает наружу (Roblox рисует только лицевую сторону)"""
@@ -240,7 +243,7 @@ def box(sx, sy, sz, bevel=0.0, segs=2):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
-    _bevel(bm, bevel, segs)
+    _bevel(bm, bevel, 1 if segs == 2 else segs)      # одна фаска: круглой её делает сглаживание в finish
     return bm
 
 def cyl(r, h, n=12, r2=None, bevel=0.0):
@@ -431,9 +434,15 @@ def finish(name_collection="Models", blend_name="Models.blend"):
     scene.collection.children.link(col)
     objs = {}
     report = {}
+    import optimize as opt
     for name, mats in MODELS.items():
         objs[name] = []
         tris = 0
+        for bm in mats.values():
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+        if OPTIMIZE:
+            a, b = opt.optimize(name, mats)
+            print(f"OPT {name} {a} -> {b}")
         for mat, bm in mats.items():
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
             me = bpy.data.meshes.new(f"{name}_{mat}")
@@ -442,7 +451,7 @@ def finish(name_collection="Models", blend_name="Models.blend"):
             me.materials.append(material(mat))
             ob = bpy.data.objects.new(f"{name}_{mat}", me)
             col.objects.link(ob)
-            if SMOOTH_ANGLE:
+            if SMOOTH_ANGLE and (SMOOTH_ANGLE > 50 or mat not in RAW):
                 me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
                 me.set_sharp_from_angle(angle=math.radians(SMOOTH_ANGLE))
                 bpy.context.view_layer.objects.active = ob

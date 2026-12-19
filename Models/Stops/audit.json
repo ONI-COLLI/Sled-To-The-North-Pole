@@ -3,12 +3,15 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): StopHut_DarkWood и StopHut_DarkWood, плоскость d≈10.00",
-        "накладка граней (мерцание): StopHut_DarkWood и StopHut_DarkWood, плоскость d≈10.00",
-        "накладка граней (мерцание): StopHut_SignBoard и StopHut_Wood, плоскость d≈-0.60",
-        "…и ещё накладок: 13"
+        "StopHut_SignBoard: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "StopHut_Wood: открытых (незамкнутых) кусков 4, краевых рёбер 50",
+        "StopHut_LightWood: открытых (незамкнутых) кусков 4, краевых рёбер 16",
+        "накладка граней (мерцание): StopHut_DarkWood и StopHut_SignBoard, плоскость d≈0.60",
+        "накладка граней (мерцание): StopHut_DarkWood и StopHut_SignBoard, плоскость d≈0.60",
+        "накладка граней (мерцание): StopHut_DarkWood и StopHut_SignBoard, плоскость d≈0.60",
+        "…и ещё накладок: 6"
       ],
-      "tris": 3052,
+      "tris": 1830,
       "size": [
         20.4,
         19.33,
@@ -23,11 +26,23 @@
   },
   "AbandonedTruck": {
     "geometry": {
-      "errors": [],
+      "errors": [
+        "AbandonedTruck_Iron: деталь у (-3.6, -8.6, 1.8) вывернута (нормали внутрь)"
+      ],
       "warnings": [
+        "AbandonedTruck_Iron: открытых (незамкнутых) кусков 3, краевых рёбер 19",
+        "AbandonedTruck_TruckPaint: открытых (незамкнутых) кусков 3, краевых рёбер 61",
+        "AbandonedTruck_Glass: открытых (незамкнутых) кусков 3, краевых рёбер 14",
+        "AbandonedTruck_Rust: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "AbandonedTruck_Tire: открытых (незамкнутых) кусков 3, краевых рёбер 20",
+        "AbandonedTruck_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 14",
+        "накладка граней (мерцание): AbandonedTruck_TruckPaint и AbandonedTruck_Tire, плоскость d≈4.28",
+        "накладка граней (мерцание): AbandonedTruck_TruckPaint и AbandonedTruck_Tire, плоскость d≈4.28",
+        "накладка граней (мерцание): AbandonedTruck_TruckPaint и AbandonedTruck_Tire, плоскость d≈4.28",
+        "…и ещё накладок: 8",
         "размер по X: 11.6 studs, в плане 8.4"
       ],
-      "tris": 4346,
+      "tris": 3412,
       "size": [
         11.64,
         21.8,
@@ -61,13 +76,13 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): LootSign_DarkWood и LootSign_DarkWood, плоскость d≈6.32",
-        "накладка граней (мерцание): LootSign_DarkWood и LootSign_DarkWood, плоскость d≈6.32",
-        "накладка граней (мерцание): LootSign_DarkWood и LootSign_DarkWood, плоскость d≈6.32",
-        "…и ещё накладок: 5",
+        "LootSign_Wood: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "LootSign_SignYellow: открытых (незамкнутых) кусков 1, краевых рёбер 16",
+        "LootSign_DarkWood: открытых (незамкнутых) кусков 4, краевых рёбер 66",
+        "LootSign_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 4",
         "размер по Y: 2.2 studs, в плане 1.0"
       ],
-      "tris": 1124,
+      "tris": 630,
       "size": [
         12.8,
         2.18,

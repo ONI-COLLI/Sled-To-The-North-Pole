@@ -2,8 +2,10 @@
   "PineS": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 444,
+      "warnings": [
+        "PineS_Bark: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 438,
       "size": [
         9.35,
         9.15,
@@ -19,8 +21,10 @@
   "PineM": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 528,
+      "warnings": [
+        "PineM_Bark: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 522,
       "size": [
         13.88,
         13.11,
@@ -36,8 +40,10 @@
   "PineL": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 612,
+      "warnings": [
+        "PineL_Bark: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 606,
       "size": [
         16.11,
         16.62,
@@ -54,9 +60,10 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "PineRock_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 45",
         "размер по Z: 3.4 studs, в плане 4.5"
       ],
-      "tris": 752,
+      "tris": 459,
       "size": [
         9.88,
         8.41,
@@ -73,9 +80,10 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "SpruceA_Bark: открытых (незамкнутых) кусков 1, краевых рёбер 8",
         "накладка граней (мерцание): SpruceA_Needles и SpruceA_Snow, плоскость d≈8.60"
       ],
-      "tris": 876,
+      "tris": 870,
       "size": [
         17.25,
         17.44,
@@ -91,8 +99,10 @@
   "SpruceB": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 972,
+      "warnings": [
+        "SpruceB_Bark: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 966,
       "size": [
         19.4,
         19.32,
@@ -108,8 +118,10 @@
   "SpruceC": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 612,
+      "warnings": [
+        "SpruceC_Bark: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 606,
       "size": [
         18.41,
         20.38,
@@ -126,15 +138,17 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "IceBlockA_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 34",
+        "накладка граней (мерцание): IceBlockA_Snow и IceBlockA_Snow, плоскость d≈-3.20",
         "размер по X: 6.6 studs, в плане 10.0"
       ],
-      "tris": 120,
+      "tris": 88,
       "size": [
         6.57,
         7.0,
         3.93
       ],
-      "islands": 2
+      "islands": 3
     },
     "fbx": {
       "errors": [],
@@ -145,7 +159,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 20,
+      "tris": 18,
       "size": [
         4.91,
         4.71,
@@ -161,12 +175,15 @@
   "PressureRidge": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 4616,
+      "warnings": [
+        "PressureRidge_Ice: открытых (незамкнутых) кусков 1, краевых рёбер 3",
+        "PressureRidge_Snow: открытых (незамкнутых) кусков 9, краевых рёбер 116"
+      ],
+      "tris": 1031,
       "size": [
         31.14,
-        7.5,
-        7.55
+        7.37,
+        7.53
       ],
       "islands": 19
     },
@@ -178,8 +195,11 @@
   "BareTree": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 740,
+      "warnings": [
+        "BareTree_Bark: открытых (незамкнутых) кусков 7, краевых рёбер 36",
+        "BareTree_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 9"
+      ],
+      "tris": 713,
       "size": [
         10.87,
         11.01,
@@ -194,20 +214,24 @@
   },
   "PillarA": {
     "geometry": {
-      "errors": [],
+      "errors": [
+        "PillarA_Rock: деталь у (-0.1, 0.1, 25.4) вывернута (нормали внутрь)"
+      ],
       "warnings": [
-        "накладка граней (мерцание): PillarA_Rock и PillarA_Snow, плоскость d≈20.36",
+        "PillarA_Rock: открытых (незамкнутых) кусков 3, краевых рёбер 23",
+        "PillarA_Snow: открытых (незамкнутых) кусков 18, краевых рёбер 298",
+        "накладка граней (мерцание): PillarA_Rock и PillarA_Snow, плоскость d≈4.76",
         "накладка граней (мерцание): PillarA_Rock и PillarA_Snow, плоскость d≈23.28",
         "накладка граней (мерцание): PillarA_Rock и PillarA_Snow, плоскость d≈26.48",
-        "…и ещё накладок: 1"
+        "…и ещё накладок: 2"
       ],
-      "tris": 2544,
+      "tris": 2123,
       "size": [
         15.24,
         15.14,
         30.83
       ],
-      "islands": 17
+      "islands": 27
     },
     "fbx": {
       "errors": [],
@@ -218,18 +242,20 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "PillarB_Rock: открытых (незамкнутых) кусков 4, краевых рёбер 20",
+        "PillarB_Snow: открытых (незамкнутых) кусков 15, краевых рёбер 336",
         "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈18.08",
-        "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈18.04",
-        "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈26.48",
-        "…и ещё накладок: 1"
+        "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈-35.40",
+        "накладка граней (мерцание): PillarB_Rock и PillarB_Snow, плоскость d≈-35.40",
+        "…и ещё накладок: 3"
       ],
-      "tris": 2880,
+      "tris": 2428,
       "size": [
         18.34,
         18.01,
         41.05
       ],
-      "islands": 19
+      "islands": 25
     },
     "fbx": {
       "errors": [],
@@ -239,8 +265,15 @@
   "PillarC": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 1328,
+      "warnings": [
+        "PillarC_Rock: открытых (незамкнутых) кусков 1, краевых рёбер 11",
+        "PillarC_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 70",
+        "накладка граней (мерцание): PillarC_Rock и PillarC_Snow, плоскость d≈6.12",
+        "накладка граней (мерцание): PillarC_Rock и PillarC_Snow, плоскость d≈13.92",
+        "накладка граней (мерцание): PillarC_Rock и PillarC_Snow, плоскость d≈-16.60",
+        "…и ещё накладок: 3"
+      ],
+      "tris": 1151,
       "size": [
         21.49,
         21.0,
@@ -255,19 +288,23 @@
   },
   "PillarD": {
     "geometry": {
-      "errors": [],
-      "warnings": [
-        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈15.16",
-        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈23.84",
-        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈24.08"
+      "errors": [
+        "PillarD_Rock: деталь у (-1.7, 0.1, 31.8) вывернута (нормали внутрь)"
       ],
-      "tris": 3708,
+      "warnings": [
+        "PillarD_Rock: открытых (незамкнутых) кусков 4, краевых рёбер 24",
+        "PillarD_Snow: открытых (незамкнутых) кусков 26, краевых рёбер 542",
+        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈24.08",
+        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈18.32",
+        "накладка граней (мерцание): PillarD_Rock и PillarD_Snow, плоскость d≈23.84"
+      ],
+      "tris": 2988,
       "size": [
         12.24,
         12.04,
         35.8
       ],
-      "islands": 25
+      "islands": 39
     },
     "fbx": {
       "errors": [],
@@ -280,7 +317,7 @@
       "warnings": [
         "размер по Y: 11.2 studs, в плане 16.0"
       ],
-      "tris": 1680,
+      "tris": 990,
       "size": [
         80.08,
         11.19,
@@ -296,8 +333,11 @@
   "PassBoulderA": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 700,
+      "warnings": [
+        "PassBoulderA_Rock: открытых (незамкнутых) кусков 1, краевых рёбер 11",
+        "PassBoulderA_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 48"
+      ],
+      "tris": 519,
       "size": [
         16.05,
         14.4,
@@ -313,8 +353,11 @@
   "PassBoulderB": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 632,
+      "warnings": [
+        "PassBoulderB_Rock: открытых (незамкнутых) кусков 1, краевых рёбер 11",
+        "PassBoulderB_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 32"
+      ],
+      "tris": 425,
       "size": [
         12.07,
         11.26,
@@ -330,14 +373,17 @@
   "RockLedge": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 2656,
+      "warnings": [
+        "RockLedge_Rock: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "RockLedge_Snow: открытых (незамкнутых) кусков 4, краевых рёбер 127"
+      ],
+      "tris": 1661,
       "size": [
         25.67,
         18.0,
         9.61
       ],
-      "islands": 6
+      "islands": 7
     },
     "fbx": {
       "errors": [],
@@ -347,14 +393,19 @@
   "Bush": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 712,
+      "warnings": [
+        "Bush_Needles: открытых (незамкнутых) кусков 4, краевых рёбер 16",
+        "Bush_Snow: открытых (незамкнутых) кусков 4, краевых рёбер 51",
+        "накладка граней (мерцание): Bush_Needles и Bush_Snow, плоскость d≈-1.44",
+        "накладка граней (мерцание): Bush_Needles и Bush_Snow, плоскость d≈-1.48"
+      ],
+      "tris": 633,
       "size": [
         4.93,
         3.91,
         2.65
       ],
-      "islands": 8
+      "islands": 9
     },
     "fbx": {
       "errors": [],
@@ -364,8 +415,10 @@
   "Stump": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 408,
+      "warnings": [
+        "Stump_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 12"
+      ],
+      "tris": 342,
       "size": [
         4.78,
         4.61,
@@ -382,7 +435,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 320,
+      "tris": 178,
       "size": [
         24.0,
         8.0,
@@ -398,8 +451,10 @@
   "IcicleRow": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 488,
+      "warnings": [
+        "IcicleRow_Ice: открытых (незамкнутых) кусков 15, краевых рёбер 90"
+      ],
+      "tris": 428,
       "size": [
         8.04,
         1.4,

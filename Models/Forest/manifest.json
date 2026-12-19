@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "FirYoungA": {
-      "tris": 1530,
+      "tris": 1216,
       "size_studs": [
         7.3,
         7.3,
@@ -31,7 +31,7 @@
       }
     },
     "FirYoungB": {
-      "tris": 1574,
+      "tris": 1267,
       "size_studs": [
         7.8,
         7.8,
@@ -60,7 +60,7 @@
       }
     },
     "FirMidA": {
-      "tris": 1928,
+      "tris": 1691,
       "size_studs": [
         14.5,
         14.5,
@@ -89,7 +89,7 @@
       }
     },
     "FirMidB": {
-      "tris": 2300,
+      "tris": 2048,
       "size_studs": [
         14.5,
         14.5,
@@ -118,7 +118,7 @@
       }
     },
     "FirMidC": {
-      "tris": 2054,
+      "tris": 1838,
       "size_studs": [
         17.4,
         17.4,
@@ -147,7 +147,7 @@
       }
     },
     "FirTallA": {
-      "tris": 2342,
+      "tris": 2126,
       "size_studs": [
         19.7,
         19.7,
@@ -176,7 +176,7 @@
       }
     },
     "FirTallB": {
-      "tris": 2506,
+      "tris": 2269,
       "size_studs": [
         15.1,
         15.1,
@@ -205,7 +205,7 @@
       }
     },
     "FirTallC": {
-      "tris": 2370,
+      "tris": 2164,
       "size_studs": [
         22.7,
         22.7,
@@ -234,7 +234,7 @@
       }
     },
     "FirGiantA": {
-      "tris": 3182,
+      "tris": 2974,
       "size_studs": [
         29.0,
         29.0,
@@ -263,7 +263,7 @@
       }
     },
     "FirGiantB": {
-      "tris": 3190,
+      "tris": 2961,
       "size_studs": [
         25.0,
         25.0,
@@ -292,7 +292,7 @@
       }
     },
     "FirLean": {
-      "tris": 1758,
+      "tris": 1547,
       "size_studs": [
         16.3,
         16.3,
@@ -321,7 +321,7 @@
       }
     },
     "FirBent": {
-      "tris": 2370,
+      "tris": 2156,
       "size_studs": [
         13.4,
         13.4,
@@ -350,7 +350,7 @@
       }
     },
     "FirTwin": {
-      "tris": 3770,
+      "tris": 3312,
       "size_studs": [
         17,
         12,
@@ -379,7 +379,7 @@
       }
     },
     "FirDead": {
-      "tris": 612,
+      "tris": 508,
       "size_studs": [
         11,
         11,
@@ -400,7 +400,7 @@
       }
     },
     "FirBroken": {
-      "tris": 1160,
+      "tris": 1004,
       "size_studs": [
         24,
         9,
@@ -435,7 +435,7 @@
       }
     },
     "PineTallA": {
-      "tris": 1762,
+      "tris": 1344,
       "size_studs": [
         20.8,
         20.8,
@@ -462,7 +462,7 @@
       }
     },
     "PineTallB": {
-      "tris": 1588,
+      "tris": 1236,
       "size_studs": [
         22.4,
         22.4,
@@ -489,7 +489,7 @@
       }
     },
     "PineLow": {
-      "tris": 1426,
+      "tris": 1091,
       "size_studs": [
         18.4,
         18.4,
@@ -516,7 +516,7 @@
       }
     },
     "BirchA": {
-      "tris": 2116,
+      "tris": 1421,
       "size_studs": [
         15,
         15,
@@ -543,7 +543,7 @@
       }
     },
     "BirchB": {
-      "tris": 1708,
+      "tris": 1132,
       "size_studs": [
         14,
         14,
@@ -570,7 +570,7 @@
       }
     },
     "OakBare": {
-      "tris": 1804,
+      "tris": 1232,
       "size_studs": [
         24,
         24,
@@ -593,7 +593,7 @@
       }
     },
     "Larch": {
-      "tris": 2596,
+      "tris": 1878,
       "size_studs": [
         16,
         16,
@@ -620,7 +620,7 @@
       }
     },
     "BushBare": {
-      "tris": 224,
+      "tris": 222,
       "size_studs": [
         5,
         5,
@@ -643,7 +643,7 @@
       }
     },
     "StoneA": {
-      "tris": 724,
+      "tris": 612,
       "size_studs": [
         13,
         9,
@@ -666,7 +666,7 @@
       }
     },
     "StoneB": {
-      "tris": 620,
+      "tris": 565,
       "size_studs": [
         16,
         11,
@@ -689,7 +689,7 @@
       }
     },
     "StoneC": {
-      "tris": 556,
+      "tris": 521,
       "size_studs": [
         12,
         8,
@@ -712,7 +712,7 @@
       }
     },
     "StoneD": {
-      "tris": 1476,
+      "tris": 1300,
       "size_studs": [
         13,
         9,
@@ -735,7 +735,7 @@
       }
     },
     "StoneE": {
-      "tris": 856,
+      "tris": 821,
       "size_studs": [
         20,
         14,
@@ -758,7 +758,7 @@
       }
     },
     "StoneF": {
-      "tris": 1004,
+      "tris": 904,
       "size_studs": [
         13,
         9,

@@ -4,6 +4,8 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+import kit
+kit.OPTIMIZE, kit.SMOOTH_ANGLE = False, None        # части тела двигаются: скрытые грани показываются при анимации
 
 RIG = {}      # model -> mat -> {"bm": bmesh, "groups": [(bone, v0, v1)]}
 BONES = {}    # model -> [(name, head, tail, parent)]

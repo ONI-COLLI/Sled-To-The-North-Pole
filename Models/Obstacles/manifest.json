@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "LogBarricade": {
-      "tris": 1956,
+      "tris": 1840,
       "size_studs": [
         27,
         9,
@@ -43,7 +43,7 @@
       }
     },
     "BoulderA": {
-      "tris": 700,
+      "tris": 468,
       "size_studs": [
         10.6,
         8.8,
@@ -66,7 +66,7 @@
       }
     },
     "BoulderB": {
-      "tris": 560,
+      "tris": 447,
       "size_studs": [
         12.3,
         6.3,
@@ -89,7 +89,7 @@
       }
     },
     "BoulderC": {
-      "tris": 548,
+      "tris": 406,
       "size_studs": [
         10.8,
         9.9,
@@ -112,7 +112,7 @@
       }
     },
     "SnowRamp": {
-      "tris": 516,
+      "tris": 416,
       "size_studs": [
         27.0,
         30.0,
@@ -155,7 +155,7 @@
       }
     },
     "Bridge": {
-      "tris": 9148,
+      "tris": 5028,
       "size_studs": [
         58.0,
         82.0,
@@ -196,7 +196,7 @@
       }
     },
     "FallenTree": {
-      "tris": 3092,
+      "tris": 2406,
       "size_studs": [
         64.0,
         12,

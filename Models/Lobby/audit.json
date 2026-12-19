@@ -1,20 +1,31 @@
 {
   "StartLodge": {
     "geometry": {
-      "errors": [],
+      "errors": [
+        "StartLodge_Wood: деталь у (-12.1, 0.0, 14.0) вывернута (нормали внутрь)",
+        "StartLodge_Wood: деталь у (12.1, 0.0, 14.0) вывернута (нормали внутрь)",
+        "StartLodge_Gold: кусок у (3.0, -10.6, 6.9) висит в воздухе — ничего не касается"
+      ],
       "warnings": [
+        "StartLodge_Wood: открытых (незамкнутых) кусков 3, краевых рёбер 12",
+        "StartLodge_Window: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "StartLodge_LightWood: открытых (незамкнутых) кусков 11, краевых рёбер 160",
+        "StartLodge_RoofRed: открытых (незамкнутых) кусков 2, краевых рёбер 8",
+        "StartLodge_Snow: открытых (незамкнутых) кусков 9, краевых рёбер 113",
+        "StartLodge_Gold: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "StartLodge_Needles: открытых (незамкнутых) кусков 1, краевых рёбер 28",
         "накладка граней (мерцание): StartLodge_Window и StartLodge_LightWood, плоскость d≈8.88",
         "накладка граней (мерцание): StartLodge_Window и StartLodge_LightWood, плоскость d≈-5.52",
         "накладка граней (мерцание): StartLodge_Window и StartLodge_LightWood, плоскость d≈-9.52",
-        "…и ещё накладок: 13"
+        "…и ещё накладок: 51"
       ],
-      "tris": 9208,
+      "tris": 6835,
       "size": [
         27.6,
         25.73,
         20.86
       ],
-      "islands": 80
+      "islands": 83
     },
     "fbx": {
       "errors": [],
@@ -24,8 +35,12 @@
   "Fence": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 1852,
+      "warnings": [
+        "Fence_Wood: открытых (незамкнутых) кусков 4, краевых рёбер 41",
+        "Fence_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 38",
+        "Fence_LightWood: открытых (незамкнутых) кусков 8, краевых рёбер 36"
+      ],
+      "tris": 997,
       "size": [
         13.09,
         1.33,
@@ -41,8 +56,14 @@
   "Bunting": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 1020,
+      "warnings": [
+        "Bunting_Wood: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "Bunting_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 20",
+        "Bunting_Red: открытых (незамкнутых) кусков 2, краевых рёбер 20",
+        "Bunting_Rope: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "Bunting_Yellow: открытых (незамкнутых) кусков 1, краевых рёбер 4"
+      ],
+      "tris": 850,
       "size": [
         21.1,
         1.2,
@@ -59,13 +80,15 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "StartSign_Wood: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "StartSign_RoofRed: открытых (незамкнутых) кусков 2, краевых рёбер 19",
         "накладка граней (мерцание): StartSign_Wood и StartSign_Board, плоскость d≈7.52",
         "накладка граней (мерцание): StartSign_Wood и StartSign_Board, плоскость d≈7.52"
       ],
-      "tris": 1064,
+      "tris": 635,
       "size": [
         9.8,
-        2.75,
+        2.73,
         8.62
       ],
       "islands": 7
@@ -79,16 +102,20 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "Leaderboard_Wood: открытых (незамкнутых) кусков 2, краевых рёбер 8",
+        "Leaderboard_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 13",
+        "Leaderboard_DarkWood: открытых (незамкнутых) кусков 6, краевых рёбер 55",
+        "Leaderboard_RoofRed: открытых (незамкнутых) кусков 2, краевых рёбер 17",
         "накладка граней (мерцание): Leaderboard_DarkWood и Leaderboard_DarkWood, плоскость d≈0.40",
         "накладка граней (мерцание): Leaderboard_DarkWood и Leaderboard_DarkWood, плоскость d≈0.40",
         "накладка граней (мерцание): Leaderboard_DarkWood и Leaderboard_DarkWood, плоскость d≈0.40",
         "…и ещё накладок: 9",
         "размер по Y: 4.2 studs, в плане 3.0"
       ],
-      "tris": 1652,
+      "tris": 961,
       "size": [
         19.4,
-        4.21,
+        4.2,
         14.82
       ],
       "islands": 17
@@ -102,12 +129,19 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "ChristmasTree_Needles: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "ChristmasTree_BulbRed: открытых (незамкнутых) кусков 2, краевых рёбер 10",
+        "ChristmasTree_BulbBlue: открытых (незамкнутых) кусков 1, краевых рёбер 3",
+        "ChristmasTree_BulbGreen: открытых (незамкнутых) кусков 2, краевых рёбер 13",
+        "ChristmasTree_Red: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "ChristmasTree_Blue: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "ChristmasTree_Green: открытых (незамкнутых) кусков 1, краевых рёбер 6",
         "накладка граней (мерцание): ChristmasTree_Gold и ChristmasTree_Red, плоскость d≈-4.76",
         "накладка граней (мерцание): ChristmasTree_Gold и ChristmasTree_Gold, плоскость d≈1.84",
         "накладка граней (мерцание): ChristmasTree_Gold и ChristmasTree_Gold, плоскость d≈1.48",
         "…и ещё накладок: 3"
       ],
-      "tris": 6992,
+      "tris": 6752,
       "size": [
         19.04,
         19.0,
@@ -123,8 +157,13 @@
   "Snowman": {
     "geometry": {
       "errors": [],
-      "warnings": [],
-      "tris": 2788,
+      "warnings": [
+        "Snowman_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 42",
+        "Snowman_Coal: открытых (незамкнутых) кусков 6, краевых рёбер 57",
+        "Snowman_DarkWood: открытых (незамкнутых) кусков 3, краевых рёбер 15",
+        "Snowman_Red: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 2506,
       "size": [
         8.95,
         5.69,
@@ -141,7 +180,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 1280,
+      "tris": 678,
       "size": [
         9.02,
         6.07,
@@ -158,7 +197,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 1280,
+      "tris": 678,
       "size": [
         5.71,
         4.53,
@@ -175,12 +214,15 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): StartArch_RoofRed и StartArch_RoofRed, плоскость d≈-9.64",
-        "накладка граней (мерцание): StartArch_RoofRed и StartArch_RoofRed, плоскость d≈-9.64",
-        "накладка граней (мерцание): StartArch_RoofRed и StartArch_RoofRed, плоскость d≈15.16",
-        "…и ещё накладок: 1"
+        "StartArch_Wood: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "StartArch_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "StartArch_RoofRed: открытых (незамкнутых) кусков 3, краевых рёбер 44",
+        "накладка граней (мерцание): StartArch_Stone и StartArch_Wood, плоскость d≈1.60",
+        "накладка граней (мерцание): StartArch_Stone и StartArch_Wood, плоскость d≈1.60",
+        "накладка граней (мерцание): StartArch_Stone и StartArch_Wood, плоскость d≈1.60",
+        "…и ещё накладок: 25"
       ],
-      "tris": 4920,
+      "tris": 4360,
       "size": [
         32.5,
         3.6,

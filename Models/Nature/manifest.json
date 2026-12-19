@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "PineS": {
-      "tris": 444,
+      "tris": 438,
       "size_studs": [
         9.6,
         9.6,
@@ -31,7 +31,7 @@
       }
     },
     "PineM": {
-      "tris": 528,
+      "tris": 522,
       "size_studs": [
         13.2,
         13.2,
@@ -60,7 +60,7 @@
       }
     },
     "PineL": {
-      "tris": 612,
+      "tris": 606,
       "size_studs": [
         16.8,
         16.8,
@@ -89,7 +89,7 @@
       }
     },
     "PineRock": {
-      "tris": 752,
+      "tris": 459,
       "size_studs": [
         10,
         8,
@@ -112,7 +112,7 @@
       }
     },
     "SpruceA": {
-      "tris": 876,
+      "tris": 870,
       "size_studs": [
         18.0,
         18.0,
@@ -141,7 +141,7 @@
       }
     },
     "SpruceB": {
-      "tris": 972,
+      "tris": 966,
       "size_studs": [
         19.6,
         19.6,
@@ -170,7 +170,7 @@
       }
     },
     "SpruceC": {
-      "tris": 612,
+      "tris": 606,
       "size_studs": [
         20.0,
         20.0,
@@ -199,7 +199,7 @@
       }
     },
     "IceBlockA": {
-      "tris": 120,
+      "tris": 88,
       "size_studs": [
         10.0,
         7.7,
@@ -222,7 +222,7 @@
       }
     },
     "IceBlockB": {
-      "tris": 20,
+      "tris": 18,
       "size_studs": [
         5.9,
         5.3,
@@ -239,7 +239,7 @@
       }
     },
     "PressureRidge": {
-      "tris": 4616,
+      "tris": 1031,
       "size_studs": [
         30.0,
         9,
@@ -262,7 +262,7 @@
       }
     },
     "BareTree": {
-      "tris": 740,
+      "tris": 713,
       "size_studs": [
         14,
         14,
@@ -285,7 +285,7 @@
       }
     },
     "PillarA": {
-      "tris": 2544,
+      "tris": 2123,
       "size_studs": [
         15.0,
         15.0,
@@ -308,7 +308,7 @@
       }
     },
     "PillarB": {
-      "tris": 2880,
+      "tris": 2428,
       "size_studs": [
         18.0,
         18.0,
@@ -331,7 +331,7 @@
       }
     },
     "PillarC": {
-      "tris": 1328,
+      "tris": 1151,
       "size_studs": [
         21.0,
         21.0,
@@ -354,7 +354,7 @@
       }
     },
     "PillarD": {
-      "tris": 3708,
+      "tris": 2988,
       "size_studs": [
         12.0,
         12.0,
@@ -377,7 +377,7 @@
       }
     },
     "CanyonWall": {
-      "tris": 1680,
+      "tris": 990,
       "size_studs": [
         80.0,
         16.0,
@@ -400,7 +400,7 @@
       }
     },
     "PassBoulderA": {
-      "tris": 700,
+      "tris": 519,
       "size_studs": [
         18.7,
         14.4,
@@ -423,7 +423,7 @@
       }
     },
     "PassBoulderB": {
-      "tris": 632,
+      "tris": 425,
       "size_studs": [
         10.8,
         14.0,
@@ -446,7 +446,7 @@
       }
     },
     "RockLedge": {
-      "tris": 2656,
+      "tris": 1661,
       "size_studs": [
         26,
         18,
@@ -469,7 +469,7 @@
       }
     },
     "Bush": {
-      "tris": 712,
+      "tris": 633,
       "size_studs": [
         5,
         4.5,
@@ -492,7 +492,7 @@
       }
     },
     "Stump": {
-      "tris": 408,
+      "tris": 342,
       "size_studs": [
         5,
         5,
@@ -521,7 +521,7 @@
       }
     },
     "SnowdriftLong": {
-      "tris": 320,
+      "tris": 178,
       "size_studs": [
         25,
         8,
@@ -538,7 +538,7 @@
       }
     },
     "IcicleRow": {
-      "tris": 488,
+      "tris": 428,
       "size_studs": [
         8.0,
         1.4,

@@ -1,9 +1,9 @@
 """Погнутые корпуса и полозья саней для всех скинов (настоящая деформация геометрии).
 blender --background Models/Sled/Sled.blend --python blender/bent_sleighs.py -- Models/Sled/bent
 Sled.blend не меняется. Пишет SleighsBent.fbx, SleighsBent_meta.json, SleighsBent_params.json и превью SleighsBent.jpg.
-Имена: Sleigh<Скин>Bent_<роль>. Сиденья (роль Seat) не гнутся: в игре их заменяют бруски набора.
+Имена: Sleigh<Скин>Bent_<роль>. Сиденья (роль Seat) не гнутся: в игре их заменяют детали набора.
 Деформаций две, одинаковые для всех скинов: корпус (всё, кроме Metal) и полозья (Metal).
-Их параметры уходят в SleighsBent_params.json — по ним SledLook двигает мелкие детали корпуса.
+Их параметры пишутся в SleighsBent_params.json для справки.
 """
 import bpy, bmesh, sys, os, json, math, random
 from mathutils import Vector, Matrix, noise
@@ -18,7 +18,7 @@ for o in list(bpy.data.objects):
 
 def role(o):
     r = o.name.split("_", 1)[1]
-    for k in ("Body", "Trim", "Frame", "Metal", "Seat", "Lamp"):
+    for k in ("Body", "Trim", "Frame", "Metal", "Tip", "Seat", "Knob", "Stand", "Lamp"):
         if r.endswith(k): return k
     return r
 
@@ -67,7 +67,7 @@ def deformer(P, rough):
     return f
 
 ref = groups["SleighClassic"]
-PB = params(11, *bbox([o for o in ref if role(o) not in ("Metal", "Seat")]), bend=0.28, sag=0.3, twist_deg=3.5, ndents=6, depth=0.3)
+PB = params(11, *bbox([o for o in ref if role(o) not in ("Metal", "Tip", "Seat", "Knob", "Stand")]), bend=0.28, sag=0.3, twist_deg=3.5, ndents=6, depth=0.3)
 PR = params(23, *bbox([o for o in ref if role(o) == "Metal"]), bend=0.45, sag=0.35, twist_deg=6, ndents=3, depth=0.3)
 json.dump({"body": PB, "runners": PR}, open(os.path.join(out, "SleighsBent_params.json"), "w"), indent=1)
 fb, fr = deformer(PB, 0.03), deformer(PR, 0.03)
@@ -79,13 +79,13 @@ for name, objs in sorted(groups.items()):
     bent[name] = []
     for o in objs:
         r = role(o)
-        if r == "Seat": continue
-        f = fr if r == "Metal" else fb
+        if r in ("Seat", "Knob", "Stand"): continue
+        f = fr if r in ("Metal", "Tip") else fb
         me = o.data.copy()
         bm = bmesh.new(); bm.from_mesh(me)
         bm.transform(o.matrix_world)
         for _ in range(4):
-            long = [e for e in bm.edges if e.calc_length() > 0.8]
+            long = [e for e in bm.edges if e.calc_length() > 1.7]
             if not long: break
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
         bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -105,6 +105,8 @@ for name, objs in sorted(groups.items()):
 bpy.ops.object.select_all(action='DESELECT')
 for obs in bent.values():
     for ob in obs: ob.select_set(True)
+for nm in meta:                                                    # центр в имени: формат export_packed.py
+    bpy.data.objects[nm].name = nm + "".join("_" + ("n" if v < 0 else "") + str(abs(round(v * 1000))) for v in meta[nm]["c"])
 bpy.ops.export_scene.fbx(filepath=os.path.join(out, "SleighsBent.fbx"), use_selection=True, object_types={'MESH'},
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, apply_unit_scale=True,
                          apply_scale_options='FBX_SCALE_ALL', mesh_smooth_type='FACE', add_leaf_bones=False,
@@ -134,7 +136,7 @@ cam.data.type = 'ORTHO'
 for o in bpy.data.objects:
     if o.type == 'MESH': o.hide_render = True
 for i, name in enumerate(("SleighClassic", "SleighCandy")):
-    for objs, dx in (([o for o in groups[name] if role(o) != "Seat"], -6), (bent[name], 6)):
+    for objs, dx in (([o for o in groups[name] if role(o) not in ("Seat", "Knob", "Stand")], -6), (bent[name], 6)):
         for o in objs:
             o.hide_render = False
             o.matrix_world = Matrix.Translation(Vector((dx + i * 26, 0, 0))) @ o.matrix_world

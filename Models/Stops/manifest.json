@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "StopHut": {
-      "tris": 3052,
+      "tris": 1830,
       "size_studs": [
         20.4,
         17.0,
@@ -55,7 +55,7 @@
       }
     },
     "AbandonedTruck": {
-      "tris": 4346,
+      "tris": 3412,
       "size_studs": [
         8.4,
         24,
@@ -131,7 +131,7 @@
       }
     },
     "LootSign": {
-      "tris": 1124,
+      "tris": 630,
       "size_studs": [
         12.8,
         1,

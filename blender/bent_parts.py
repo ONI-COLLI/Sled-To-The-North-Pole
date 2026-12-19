@@ -75,7 +75,7 @@ for name, objs in sorted(groups.items()):
         bm = bmesh.new(); bm.from_mesh(me)
         bm.transform(o.matrix_world)
         for _ in range(4):                                         # дробим длинные рёбра, чтобы было что гнуть
-            long = [e for e in bm.edges if e.calc_length() > 0.7]
+            long = [e for e in bm.edges if e.calc_length() > 1.3]
             if not long: break
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
         bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -95,6 +95,8 @@ for name, objs in sorted(groups.items()):
 bpy.ops.object.select_all(action='DESELECT')
 for obs in bent.values():
     for ob in obs: ob.select_set(True)
+for nm in meta:                                                    # центр в имени: формат export_packed.py
+    bpy.data.objects[nm].name = nm + "".join("_" + ("n" if v < 0 else "") + str(abs(round(v * 1000))) for v in meta[nm]["c"])
 bpy.ops.export_scene.fbx(filepath=os.path.join(out, "PartsBent.fbx"), use_selection=True, object_types={'MESH'},
                          axis_forward='-Z', axis_up='Y', bake_space_transform=True, apply_unit_scale=True,
                          apply_scale_options='FBX_SCALE_ALL', mesh_smooth_type='FACE', add_leaf_bones=False,

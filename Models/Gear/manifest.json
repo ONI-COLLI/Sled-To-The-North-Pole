@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "Pistol": {
-      "tris": 1374,
+      "tris": 954,
       "size_studs": [
         0.5,
         2.3,
@@ -39,7 +39,7 @@
       }
     },
     "Shotgun": {
-      "tris": 1212,
+      "tris": 1068,
       "size_studs": [
         0.6,
         5.5,
@@ -78,7 +78,7 @@
       }
     },
     "AmmoBox": {
-      "tris": 1756,
+      "tris": 1190,
       "size_studs": [
         2.1,
         1.6,
@@ -113,7 +113,7 @@
       }
     },
     "Dynamite": {
-      "tris": 1552,
+      "tris": 1464,
       "size_studs": [
         1.7,
         2.1,
@@ -152,7 +152,7 @@
       }
     },
     "Firewood": {
-      "tris": 1104,
+      "tris": 1041,
       "size_studs": [
         2.4,
         2.7,
@@ -187,7 +187,7 @@
       }
     },
     "FuelCan": {
-      "tris": 1044,
+      "tris": 712,
       "size_studs": [
         1.9,
         0.9,
@@ -231,7 +231,7 @@
       }
     },
     "Fish": {
-      "tris": 908,
+      "tris": 790,
       "size_studs": [
         1.2,
         2.7,

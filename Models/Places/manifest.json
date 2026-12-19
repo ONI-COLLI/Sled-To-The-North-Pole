@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "HunterHut": {
-      "tris": 13112,
+      "tris": 9676,
       "size_studs": [
         25.4,
         23.0,
@@ -101,7 +101,7 @@
       }
     },
     "IceCave": {
-      "tris": 9072,
+      "tris": 8270,
       "size_studs": [
         36,
         36,
@@ -134,7 +134,7 @@
       }
     },
     "FishingHole": {
-      "tris": 2962,
+      "tris": 2439,
       "size_studs": [
         23,
         19,
@@ -219,7 +219,7 @@
       }
     },
     "Watchtower": {
-      "tris": 7876,
+      "tris": 3073,
       "size_studs": [
         17,
         20,
@@ -280,7 +280,7 @@
       }
     },
     "Airdrop": {
-      "tris": 4620,
+      "tris": 3037,
       "size_studs": [
         23,
         30,
@@ -341,7 +341,7 @@
       }
     },
     "CrashedPlane": {
-      "tris": 4810,
+      "tris": 3336,
       "size_studs": [
         38,
         46,
@@ -398,7 +398,7 @@
       }
     },
     "GasStation": {
-      "tris": 11484,
+      "tris": 8431,
       "size_studs": [
         36,
         32,
