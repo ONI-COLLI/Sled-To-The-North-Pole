@@ -136,7 +136,35 @@ const part = (w, h, d, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry
 part(.95, 2, .9, -.5, 1); part(.95, 2, .9, .5, 1); part(2, 2, 1, 0, 3); part(.9, 2, .9, -1.5, 3); part(.9, 2, .9, 1.5, 3);
 const head = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, 1.1, 16), mm); head.position.y = 4.55; head.castShadow = true; man.add(head);
 man.visible = false; scene.add(man);
-const sel = new THREE.Box3Helper(new THREE.Box3(), 0xe0342f); sel.visible = false; scene.add(sel);
+// выделение: один контур по силуэту модели (маска в stencil + копии, сдвинутые на пиксели экрана)
+const sel = new THREE.Group(); sel.visible = false; scene.add(sel);
+const selPx = new THREE.Vector2();
+const selMask = new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false, depthTest: false, transparent: true, side: THREE.DoubleSide,
+  stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp});
+const selEdge = Array.from({length: 12}, (_, k) => {
+  const m = new THREE.MeshBasicMaterial({color: 0x003cb8, fog: false, depthWrite: false, depthTest: false, transparent: true, side: THREE.DoubleSide,
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc});
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uPx = {value: selPx};
+    sh.vertexShader = 'uniform vec2 uPx;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      `#include <project_vertex>\ngl_Position.xy += uPx * vec2(${Math.cos(k * Math.PI / 6).toFixed(4)}, ${Math.sin(k * Math.PI / 6).toFixed(4)}) * gl_Position.w;`);
+  };
+  m.customProgramCacheKey = () => 'edge' + k;
+  return m;
+});
+function outline(obj) {
+  sel.clear(); sel.visible = !!obj; if (!obj) return;
+  scene.add(sel);                          // в конец сцены: матрицы модели к этому моменту уже обновлены
+  const px = 3 * 2; selPx.set(px / renderer.domElement.clientWidth, px / renderer.domElement.clientHeight);
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    [selMask, ...selEdge].forEach((mat, k) => {
+      let c;
+      if (o.isSkinnedMesh) { c = new THREE.SkinnedMesh(o.geometry, mat); c.bind(o.skeleton, o.bindMatrix); } else c = new THREE.Mesh(o.geometry, mat);
+      c.matrixAutoUpdate = false; c.updateMatrixWorld = () => { c.matrixWorld.copy(o.matrixWorld); if (o.isSkinnedMesh) c.bindMatrixInverse.copy(o.bindMatrixInverse); }; c.renderOrder = k ? 1001 : 1000; c.frustumCulled = false; sel.add(c);
+    });
+  });
+}
 
 function resize() {
   const w = view.clientWidth, h = view.clientHeight;
@@ -244,7 +272,7 @@ function overview() {
   const ws = WORLD.getSize(new THREE.Vector3()), wc = WORLD.getCenter(new THREE.Vector3());
   const d = Math.max(ws.x * 0.75, ws.z * 0.9);
   flyTo(wc, wc.clone().add(new THREE.Vector3(-d * 0.15, d * 0.55, d * 0.95)));
-  cur = -1; sel.visible = false; man.visible = false;
+  cur = -1; outline(null); man.visible = false;
   $('mName').textContent = 'Вся площадка'; $('mSec').textContent = 'Кликни модель на сцене или в каталоге';
   $('fTris').textContent = FLAT.reduce((a, f) => a + f.m.tris, 0).toLocaleString('ru-RU'); $('fSize').textContent = Math.round(ws.x) + '×' + Math.round(ws.z); $('fParts').textContent = FLAT.length;
   $('mNote').textContent = 'Все модели разделов 1–9 на одной площадке: ближние ряды — сани в 8 скинах, запчасти (стоят на своих местах относительно саней) и примеры сборки, дальше лобби, дальний — Северный полюс. Волки бегут на месте.';
@@ -260,7 +288,7 @@ function select(i, go) {
   $('mNote').textContent = it.m.note;
   document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.i == i));
   FLAT.forEach(f => f.lbl && f.lbl.classList.toggle('on', f === it));
-  sel.box.copy(it.box).expandByScalar(0.3); sel.visible = true;
+  outline(it.sky ? null : it.obj);
   man.visible = !it.sky; man.position.set(it.box.max.x + 2.5, 0, (it.box.min.z + it.box.max.z) / 2);
   if (location.hash.slice(1) !== it.m.name) history.replaceState(null, '', '#' + it.m.name);
   if (go) {
@@ -290,7 +318,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 // ---------- кнопки
 const toggle = (b, f) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); f(on); });
 toggle($('bLbl'), on => showLbl = on);
-toggle($('bWire'), on => { wire = on; scene.traverse(o => { if (o.isMesh && o !== ground && !man.children.includes(o)) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.wireframe = on); }); });
+toggle($('bWire'), on => { wire = on; scene.traverse(o => { if (o.isMesh && o !== ground && o.parent !== sel && !man.children.includes(o)) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.wireframe = on); }); });
 toggle($('bRot'), on => controls.autoRotate = on);
 toggle($('bPlay'), on => { playing = on; $('bPlay').textContent = on ? 'Анимации: идут' : 'Анимации: пауза'; });
 $('bAll').addEventListener('click', overview);
@@ -350,7 +378,7 @@ fetch('models.json').then(r => r.json()).then(async data => {
     const c = new THREE.Vector3(0, 0, s.z - s.depth / 2); const w = WORLD.getSize(new THREE.Vector3()).x;
     flyTo(c, c.clone().add(new THREE.Vector3(-w * 0.1, w * 0.3, w * 0.55))); view.scrollIntoView({block: 'nearest'}); });
   $('cat').innerHTML = data.map((s, k) => '<div class="sec-h"><h3>' + (k + 1) + '. ' + esc(s.title) + '</h3><span>' + s.models.length + ' моделей</span></div><div class="grid">' +
-    s.models.map(m => { const i = FLAT.findIndex(f => f.m === m); return '<button class="card" data-i="' + i + '"><img loading="lazy" src="thumb/' + esc(m.name) + '.jpg" alt=""><div class="t"><b>' + esc(m.name) + (m.anim ? '<span class="tag">анимация</span>' : '') + '</b><span>' + m.tris.toLocaleString('ru-RU') + '</span></div></button>'; }).join('') + '</div>').join('');
+    s.models.map(m => { const i = FLAT.findIndex(f => f.m === m); return '<button class="card" data-i="' + i + '"><img alt="" src="thumb/blank.png" style="background:url(thumb/atlas.jpg) ' + (i % 12) / 11 * 100 + '% ' + Math.floor(i / 12) / Math.max(1, Math.ceil(FLAT.length / 12) - 1) * 100 + '%/1200% auto"><div class="t"><b>' + esc(m.name) + (m.anim ? '<span class="tag">анимация</span>' : '') + '</b><span>' + m.tris.toLocaleString('ru-RU') + '</span></div></button>'; }).join('') + '</div>').join('');
   $('cat').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) { select(+c.dataset.i, true); view.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest'}); } });
   $('load').style.display = 'none';
   // старт: общий вид сразу, без полёта

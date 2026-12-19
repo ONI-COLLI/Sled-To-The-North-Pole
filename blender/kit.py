@@ -173,6 +173,7 @@ TARGET = {}       # имя -> размер в studs (для проверки п�
 NOTES = {}
 AUDIT_SKIP = {}  # имя -> {"floating", "zfight"}: что не проверять у этой модели (задумано так)
 GEO_AUDIT = {}
+SMOOTH_ANGLE = None   # градусы: рёбра положе этого угла сглаживаются, крупные плоскости остаются ровными
 
 def outward(bm):
     """замкнутые куски с нормалями внутрь разворачивает наружу (Roblox рисует только лицевую сторону)"""
@@ -441,6 +442,12 @@ def finish(name_collection="Models", blend_name="Models.blend"):
             me.materials.append(material(mat))
             ob = bpy.data.objects.new(f"{name}_{mat}", me)
             col.objects.link(ob)
+            if SMOOTH_ANGLE:
+                me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+                me.set_sharp_from_angle(angle=math.radians(SMOOTH_ANGLE))
+                bpy.context.view_layer.objects.active = ob
+                md = ob.modifiers.new("WN", 'WEIGHTED_NORMAL'); md.keep_sharp = True; md.weight = 80
+                bpy.ops.object.modifier_apply(modifier="WN")
             objs[name].append(ob)
             tris += sum(len(p.vertices) - 2 for p in me.polygons)
         report[name] = tris

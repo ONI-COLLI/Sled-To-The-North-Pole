@@ -505,7 +505,7 @@
       }
     },
     "PartPlow": {
-      "tris": 1164,
+      "tris": 6972,
       "size_studs": [
         7.2,
         5.6,
@@ -528,7 +528,7 @@
       }
     },
     "PartWolfGuard": {
-      "tris": 1024,
+      "tris": 12096,
       "size_studs": [
         7.3,
         13.9,
@@ -547,7 +547,7 @@
       }
     },
     "PartCanopy": {
-      "tris": 3508,
+      "tris": 11512,
       "size_studs": [
         6.6,
         14.0,
@@ -572,7 +572,7 @@
       }
     },
     "PartLanterns": {
-      "tris": 2336,
+      "tris": 9992,
       "size_studs": [
         7.8,
         17.6,
@@ -595,7 +595,7 @@
       }
     },
     "PartStove": {
-      "tris": 688,
+      "tris": 5720,
       "size_studs": [
         3.2,
         3.2,
@@ -628,7 +628,7 @@
       }
     },
     "PartTrailer": {
-      "tris": 1148,
+      "tris": 6616,
       "size_studs": [
         5.8,
         12.6,
@@ -663,7 +663,7 @@
       }
     },
     "PartSail": {
-      "tris": 1600,
+      "tris": 7372,
       "size_studs": [
         5.8,
         7.2,
@@ -704,7 +704,7 @@
       }
     },
     "PartEngine": {
-      "tris": 952,
+      "tris": 7644,
       "size_studs": [
         6.0,
         4.4,
@@ -737,7 +737,7 @@
       }
     },
     "PartTracks": {
-      "tris": 1456,
+      "tris": 16328,
       "size_studs": [
         8.8,
         21.5,
@@ -764,7 +764,7 @@
       }
     },
     "PartReindeer": {
-      "tris": 708,
+      "tris": 5832,
       "size_studs": [
         5.2,
         19.8,
@@ -799,7 +799,7 @@
       }
     },
     "PartBoiler": {
-      "tris": 932,
+      "tris": 12124,
       "size_studs": [
         4.4,
         8.5,
@@ -836,7 +836,7 @@
       }
     },
     "PartEMotor": {
-      "tris": 872,
+      "tris": 10384,
       "size_studs": [
         5.0,
         8.0,
@@ -871,7 +871,7 @@
       }
     },
     "PartRockets": {
-      "tris": 772,
+      "tris": 8352,
       "size_studs": [
         4.7,
         5.0,
@@ -904,7 +904,7 @@
       }
     },
     "PartRunnersSteel": {
-      "tris": 1980,
+      "tris": 5172,
       "size_studs": [
         6.3,
         27.0,
@@ -923,7 +923,7 @@
       }
     },
     "PartSkis": {
-      "tris": 3564,
+      "tris": 13572,
       "size_studs": [
         7.1,
         24.5,
@@ -958,7 +958,7 @@
       }
     },
     "PartSpikes": {
-      "tris": 2316,
+      "tris": 14252,
       "size_studs": [
         6.4,
         27.4,
@@ -981,7 +981,7 @@
       }
     },
     "PartHover": {
-      "tris": 576,
+      "tris": 4884,
       "size_studs": [
         7.6,
         24.6,
@@ -1008,7 +1008,7 @@
       }
     },
     "SleighKitA": {
-      "tris": 26268,
+      "tris": 67424,
       "size_studs": [
         7.3,
         40.4,
@@ -1085,7 +1085,7 @@
       }
     },
     "SleighKitB": {
-      "tris": 18820,
+      "tris": 48040,
       "size_studs": [
         8.8,
         23.5,
@@ -1150,7 +1150,7 @@
       }
     },
     "SleighKitC": {
-      "tris": 18572,
+      "tris": 39772,
       "size_studs": [
         7.1,
         28.0,
@@ -1221,7 +1221,7 @@
       }
     },
     "SleighKitD": {
-      "tris": 15424,
+      "tris": 27312,
       "size_studs": [
         7.6,
         24.6,
@@ -1282,7 +1282,7 @@
       }
     },
     "SleighKitE": {
-      "tris": 17972,
+      "tris": 44544,
       "size_studs": [
         6.4,
         42.0,

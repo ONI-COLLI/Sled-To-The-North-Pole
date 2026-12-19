@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "RunSwan": {
-      "tris": 1168,
+      "tris": 4216,
       "size_studs": [
         5.8,
         27.8,
@@ -21,7 +21,7 @@
       }
     },
     "RunTwin": {
-      "tris": 1936,
+      "tris": 5952,
       "size_studs": [
         6.5,
         26.0,
@@ -40,7 +40,7 @@
       }
     },
     "RunRacer": {
-      "tris": 672,
+      "tris": 2936,
       "size_studs": [
         5.9,
         25.0,
@@ -63,7 +63,7 @@
       }
     },
     "RunSkis": {
-      "tris": 1000,
+      "tris": 4648,
       "size_studs": [
         6.7,
         26.5,
@@ -92,7 +92,7 @@
       }
     },
     "RunCandy": {
-      "tris": 2016,
+      "tris": 28272,
       "size_studs": [
         5.9,
         25.0,
@@ -111,7 +111,7 @@
       }
     },
     "RunFrost": {
-      "tris": 1000,
+      "tris": 15048,
       "size_studs": [
         7.4,
         25.5,
@@ -132,7 +132,7 @@
       }
     },
     "RunRoyal": {
-      "tris": 2360,
+      "tris": 16488,
       "size_studs": [
         6.3,
         26.0,
@@ -151,7 +151,7 @@
       }
     },
     "RunTruss": {
-      "tris": 2728,
+      "tris": 10496,
       "size_studs": [
         5.7,
         25.0,
@@ -170,7 +170,7 @@
       }
     },
     "RunTube": {
-      "tris": 552,
+      "tris": 5224,
       "size_studs": [
         5.8,
         26.0,
@@ -185,7 +185,7 @@
       }
     },
     "RunSkate": {
-      "tris": 608,
+      "tris": 3008,
       "size_studs": [
         5.6,
         25.0,
@@ -204,7 +204,7 @@
       }
     },
     "SeatSofa": {
-      "tris": 1968,
+      "tris": 12864,
       "size_studs": [
         3.2,
         13.5,
@@ -223,7 +223,7 @@
       }
     },
     "SeatThrone": {
-      "tris": 1452,
+      "tris": 21208,
       "size_studs": [
         2.9,
         13.4,
@@ -246,7 +246,7 @@
       }
     },
     "SeatBucket": {
-      "tris": 1328,
+      "tris": 24648,
       "size_studs": [
         3.0,
         13.3,
@@ -261,11 +261,15 @@
         "SeatBucket_ClassicTrim": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
+        },
+        "SeatBucket_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
         }
       }
     },
     "SeatBench": {
-      "tris": 1420,
+      "tris": 5804,
       "size_studs": [
         2.9,
         13.2,
@@ -288,7 +292,7 @@
       }
     },
     "SeatFur": {
-      "tris": 1624,
+      "tris": 11772,
       "size_studs": [
         3.2,
         13.3,
@@ -309,7 +313,7 @@
       }
     },
     "SeatGifts": {
-      "tris": 1424,
+      "tris": 18984,
       "size_studs": [
         2.9,
         13.3,
@@ -338,7 +342,7 @@
       }
     },
     "SeatKnit": {
-      "tris": 1552,
+      "tris": 30212,
       "size_studs": [
         2.7,
         13.4,
@@ -361,7 +365,7 @@
       }
     },
     "SeatSaddle": {
-      "tris": 2168,
+      "tris": 23384,
       "size_studs": [
         2.4,
         13.6,
@@ -380,7 +384,7 @@
       }
     },
     "SeatSnow": {
-      "tris": 1704,
+      "tris": 18968,
       "size_studs": [
         2.7,
         13.4,
@@ -405,7 +409,7 @@
       }
     },
     "NoseStar": {
-      "tris": 132,
+      "tris": 1288,
       "size_studs": [
         2.4,
         0.5,
@@ -420,7 +424,7 @@
       }
     },
     "NoseBell": {
-      "tris": 508,
+      "tris": 4480,
       "size_studs": [
         1.6,
         1.4,
@@ -439,7 +443,7 @@
       }
     },
     "NoseDeer": {
-      "tris": 924,
+      "tris": 8232,
       "size_studs": [
         2.4,
         2.4,
@@ -468,7 +472,7 @@
       }
     },
     "NoseSnowman": {
-      "tris": 860,
+      "tris": 6780,
       "size_studs": [
         1.2,
         1.7,
@@ -493,11 +497,17 @@
         "NoseSnowman_Red": {
           "color": "#D63031",
           "material": "SmoothPlastic"
+        },
+        "NoseSnowman_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
         }
       }
     },
     "NoseCrystal": {
-      "tris": 80,
+      "tris": 1572,
       "size_studs": [
         2.0,
         0.9,
@@ -518,7 +528,7 @@
       }
     },
     "NoseBow": {
-      "tris": 524,
+      "tris": 2568,
       "size_studs": [
         2.3,
         0.6,
@@ -533,7 +543,7 @@
       }
     },
     "NoseCandle": {
-      "tris": 384,
+      "tris": 3056,
       "size_studs": [
         1.2,
         1.0,
@@ -564,7 +574,7 @@
       }
     },
     "NosePenguin": {
-      "tris": 964,
+      "tris": 7652,
       "size_studs": [
         1.3,
         1.2,
@@ -587,7 +597,7 @@
       }
     },
     "NoseHorn": {
-      "tris": 312,
+      "tris": 4884,
       "size_studs": [
         1.3,
         2.6,
@@ -599,6 +609,10 @@
           "color": "#F0BE3C",
           "material": "Metal"
         },
+        "NoseHorn_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
         "NoseHorn_Red": {
           "color": "#D63031",
           "material": "SmoothPlastic"
@@ -606,7 +620,7 @@
       }
     },
     "NoseWreath": {
-      "tris": 768,
+      "tris": 10576,
       "size_studs": [
         2.4,
         0.8,
@@ -631,7 +645,7 @@
       }
     },
     "RearSpoiler": {
-      "tris": 208,
+      "tris": 2444,
       "size_studs": [
         6.8,
         2.1,
@@ -650,7 +664,7 @@
       }
     },
     "RearTree": {
-      "tris": 1160,
+      "tris": 24732,
       "size_studs": [
         2.6,
         2.6,
@@ -689,7 +703,7 @@
       }
     },
     "RearGifts": {
-      "tris": 740,
+      "tris": 14216,
       "size_studs": [
         5.0,
         1.6,
@@ -722,7 +736,7 @@
       }
     },
     "RearAntlers": {
-      "tris": 264,
+      "tris": 3776,
       "size_studs": [
         7.2,
         1.6,
@@ -737,7 +751,7 @@
       }
     },
     "RearFins": {
-      "tris": 80,
+      "tris": 3952,
       "size_studs": [
         6.0,
         2.2,
@@ -752,11 +766,19 @@
         "RearFins_ClassicTrim": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
+        },
+        "RearFins_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "RearFins_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
         }
       }
     },
     "RearBells": {
-      "tris": 1664,
+      "tris": 10492,
       "size_studs": [
         5.6,
         0.6,
@@ -783,7 +805,7 @@
       }
     },
     "RearFlags": {
-      "tris": 192,
+      "tris": 6544,
       "size_studs": [
         5.6,
         2.0,
@@ -810,7 +832,7 @@
       }
     },
     "RearCanes": {
-      "tris": 852,
+      "tris": 7944,
       "size_studs": [
         2.6,
         0.6,
@@ -833,7 +855,7 @@
       }
     },
     "SideLights": {
-      "tris": 1452,
+      "tris": 16096,
       "size_studs": [
         6.4,
         15.0,
@@ -864,7 +886,7 @@
       }
     },
     "SideBells": {
-      "tris": 1880,
+      "tris": 9368,
       "size_studs": [
         7.0,
         15.0,
@@ -887,7 +909,7 @@
       }
     },
     "SideWings": {
-      "tris": 1328,
+      "tris": 13552,
       "size_studs": [
         6.8,
         4.0,
@@ -906,7 +928,7 @@
       }
     },
     "SideFlames": {
-      "tris": 152,
+      "tris": 3936,
       "size_studs": [
         6.3,
         7.0,
@@ -918,6 +940,10 @@
           "color": "#D63031",
           "material": "SmoothPlastic"
         },
+        "SideFlames_Carrot": {
+          "color": "#F0781E",
+          "material": "SmoothPlastic"
+        },
         "SideFlames_Yellow": {
           "color": "#FDCB3C",
           "material": "SmoothPlastic"
@@ -925,7 +951,7 @@
       }
     },
     "SideStripes": {
-      "tris": 80,
+      "tris": 264,
       "size_studs": [
         6.2,
         15.2,
@@ -940,7 +966,7 @@
       }
     },
     "SideFlakes": {
-      "tris": 5112,
+      "tris": 6456,
       "size_studs": [
         6.4,
         11.6,
@@ -961,7 +987,7 @@
       }
     },
     "SideIcicles": {
-      "tris": 632,
+      "tris": 15976,
       "size_studs": [
         6.5,
         15.4,
@@ -978,7 +1004,7 @@
       }
     },
     "SideGarland": {
-      "tris": 1984,
+      "tris": 29488,
       "size_studs": [
         6.8,
         15.4,
@@ -992,6 +1018,10 @@
           "colorMap": "T_Needles_Color.png",
           "normalMap": "T_Needles_Normal.png"
         },
+        "SideGarland_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
         "SideGarland_BulbRed": {
           "color": "#FF4646",
           "material": "Neon"
@@ -1003,7 +1033,7 @@
       }
     },
     "SideGold": {
-      "tris": 2512,
+      "tris": 10248,
       "size_studs": [
         6.3,
         15.4,
@@ -1018,7 +1048,7 @@
       }
     },
     "TopSnowFlag": {
-      "tris": 256,
+      "tris": 9536,
       "size_studs": [
         0.4,
         2.5,
@@ -1045,7 +1075,7 @@
       }
     },
     "TopChecker": {
-      "tris": 292,
+      "tris": 3268,
       "size_studs": [
         0.4,
         2.5,
@@ -1072,7 +1102,7 @@
       }
     },
     "TopCandyFlag": {
-      "tris": 172,
+      "tris": 3868,
       "size_studs": [
         0.4,
         2.5,
@@ -1095,7 +1125,7 @@
       }
     },
     "TopBalloon": {
-      "tris": 372,
+      "tris": 2468,
       "size_studs": [
         2.0,
         2.3,
@@ -1118,7 +1148,7 @@
       }
     },
     "TopStar": {
-      "tris": 216,
+      "tris": 1932,
       "size_studs": [
         1.6,
         0.4,
@@ -1141,7 +1171,7 @@
       }
     },
     "TopWindsock": {
-      "tris": 384,
+      "tris": 6872,
       "size_studs": [
         0.9,
         3.0,
@@ -1168,7 +1198,7 @@
       }
     },
     "TopPennants": {
-      "tris": 232,
+      "tris": 4388,
       "size_studs": [
         5.9,
         0.2,
@@ -1209,7 +1239,7 @@
       }
     },
     "TopLantern": {
-      "tris": 352,
+      "tris": 3184,
       "size_studs": [
         0.8,
         1.7,
@@ -1232,7 +1262,7 @@
       }
     },
     "ShowA": {
-      "tris": 7868,
+      "tris": 126472,
       "size_studs": [
         8.0,
         30.0,
@@ -1246,25 +1276,29 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
-        "ShowA_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
         "ShowA_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "ShowA_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
         },
         "ShowA_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "ShowA_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowA_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "ShowA_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "ShowA_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "ShowA_LightWood": {
           "color": "#CDAA78",
@@ -1272,12 +1306,12 @@
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
         },
+        "ShowA_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
         "ShowA_ClassicMetal": {
           "color": "#3A4A5C",
-          "material": "Metal"
-        },
-        "ShowA_Gold": {
-          "color": "#F0BE3C",
           "material": "Metal"
         },
         "ShowA_Wood": {
@@ -1304,10 +1338,6 @@
           "color": "#5AAAFF",
           "material": "Neon"
         },
-        "ShowA_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
-        },
         "ShowA_BulbGreen": {
           "color": "#5AE682",
           "material": "Neon"
@@ -1327,7 +1357,7 @@
       }
     },
     "ShowB": {
-      "tris": 4696,
+      "tris": 99856,
       "size_studs": [
         8.0,
         30.0,
@@ -1341,31 +1371,39 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
-        "ShowB_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
         "ShowB_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "ShowB_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
         },
         "ShowB_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "ShowB_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowB_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "ShowB_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "ShowB_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "ShowB_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowB_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         },
         "ShowB_ClassicMetal": {
           "color": "#3A4A5C",
@@ -1375,12 +1413,16 @@
           "color": "#BEC4CE",
           "material": "Metal"
         },
-        "ShowB_Gold": {
-          "color": "#F0BE3C",
-          "material": "Metal"
+        "ShowB_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
         },
         "ShowB_Red": {
           "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "ShowB_Carrot": {
+          "color": "#F0781E",
           "material": "SmoothPlastic"
         },
         "ShowB_Yellow": {
@@ -1390,19 +1432,11 @@
         "ShowB_Iron": {
           "color": "#3E424A",
           "material": "Metal"
-        },
-        "ShowB_White": {
-          "color": "#F2F2EE",
-          "material": "SmoothPlastic"
-        },
-        "ShowB_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
         }
       }
     },
     "ShowC": {
-      "tris": 6856,
+      "tris": 120336,
       "size_studs": [
         8.0,
         30.0,
@@ -1416,31 +1450,39 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
-        "ShowC_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
         "ShowC_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "ShowC_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
         },
         "ShowC_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "ShowC_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowC_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "ShowC_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "ShowC_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "ShowC_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowC_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         },
         "ShowC_White": {
           "color": "#F2F2EE",
@@ -1456,10 +1498,6 @@
           "colorMap": "T_GiftPaper_Color.png",
           "normalMap": "T_GiftPaper_Normal.png"
         },
-        "ShowC_Gold": {
-          "color": "#F0BE3C",
-          "material": "Metal"
-        },
         "ShowC_Green": {
           "color": "#2EA05A",
           "material": "SmoothPlastic"
@@ -1471,7 +1509,7 @@
       }
     },
     "ShowD": {
-      "tris": 5740,
+      "tris": 109764,
       "size_studs": [
         8.0,
         30.0,
@@ -1485,31 +1523,39 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
-        "ShowD_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
         "ShowD_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "ShowD_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
         },
         "ShowD_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "ShowD_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowD_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "ShowD_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "ShowD_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "ShowD_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowD_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         },
         "ShowD_Ice": {
           "color": "#A8D6F0",
@@ -1539,10 +1585,6 @@
           "color": "#3E424A",
           "material": "Metal"
         },
-        "ShowD_Gold": {
-          "color": "#F0BE3C",
-          "material": "Metal"
-        },
         "ShowD_Window": {
           "color": "#FFCD6E",
           "material": "Neon"
@@ -1550,7 +1592,7 @@
       }
     },
     "ShowE": {
-      "tris": 8220,
+      "tris": 149620,
       "size_studs": [
         8.0,
         30.0,
@@ -1564,31 +1606,39 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
-        "ShowE_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
         "ShowE_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "ShowE_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
         },
         "ShowE_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "ShowE_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowE_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "ShowE_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "ShowE_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "ShowE_LightWood": {
           "color": "#CDAA78",
           "material": "WoodPlanks",
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ShowE_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         },
         "ShowE_Red": {
           "color": "#D63031",
@@ -1616,10 +1666,6 @@
           "color": "#FF4646",
           "material": "Neon"
         },
-        "ShowE_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
-        },
         "ShowE_Antler": {
           "color": "#D6C4A0",
           "material": "SmoothPlastic"
@@ -1629,10 +1675,6 @@
           "material": "SmoothPlastic",
           "colorMap": "T_GiftPaper_Color.png",
           "normalMap": "T_GiftPaper_Normal.png"
-        },
-        "ShowE_Gold": {
-          "color": "#F0BE3C",
-          "material": "Metal"
         },
         "ShowE_Green": {
           "color": "#2EA05A",
@@ -1652,6 +1694,10 @@
           "colorMap": "T_Needles_Color.png",
           "normalMap": "T_Needles_Normal.png"
         },
+        "ShowE_BulbYellow": {
+          "color": "#FFD65A",
+          "material": "Neon"
+        },
         "ShowE_Iron": {
           "color": "#3E424A",
           "material": "Metal"
@@ -1669,7 +1715,7 @@
       }
     },
     "ShowF": {
-      "tris": 10500,
+      "tris": 123284,
       "size_studs": [
         8.0,
         30.0,
@@ -1683,25 +1729,29 @@
           "colorMap": "T_PlanksDark_Color.png",
           "normalMap": "T_PlanksDark_Normal.png"
         },
-        "ShowF_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
         "ShowF_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "ShowF_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
         },
         "ShowF_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "ShowF_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ShowF_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
         "ShowF_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
-        },
-        "ShowF_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
         },
         "ShowF_LightWood": {
           "color": "#CDAA78",
@@ -1709,9 +1759,9 @@
           "colorMap": "T_PlanksLight_Color.png",
           "normalMap": "T_PlanksLight_Normal.png"
         },
-        "ShowF_Gold": {
-          "color": "#F0BE3C",
-          "material": "Metal"
+        "ShowF_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
         },
         "ShowF_BulbRed": {
           "color": "#FF4646",

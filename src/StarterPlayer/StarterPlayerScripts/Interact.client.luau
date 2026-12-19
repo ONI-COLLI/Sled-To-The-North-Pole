@@ -171,7 +171,7 @@ local function show(pr: ProximityPrompt)
 	b.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then pr:InputHoldEnd() end
 	end)
-	local o = Outline.new(Color3.new(1, 1, 1), 0.03)
+	local o = Outline.new()
 	o:set(targetOf(pr))
 	local row: Row = { button = b, bar = bar, fill = fill, outline = o, holdAt = nil }
 	rows[pr] = row

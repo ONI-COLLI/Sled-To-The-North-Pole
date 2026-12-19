@@ -894,9 +894,9 @@
         "накладка граней (мерцание): PartPlow_ClassicMetal и PartPlow_ClassicMetal, плоскость d≈3.80",
         "…и ещё накладок: 3"
       ],
-      "tris": 1164,
+      "tris": 6972,
       "size": [
-        7.37,
+        7.39,
         5.71,
         3.7
       ],
@@ -916,7 +916,7 @@
         "накладка граней (мерцание): PartWolfGuard_ClassicFrame и PartWolfGuard_ClassicFrame, плоскость d≈-2.88",
         "…и ещё накладок: 5"
       ],
-      "tris": 1024,
+      "tris": 12096,
       "size": [
         7.35,
         13.9,
@@ -933,7 +933,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 3508,
+      "tris": 11512,
       "size": [
         6.66,
         14.3,
@@ -950,10 +950,10 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 2336,
+      "tris": 9992,
       "size": [
-        7.75,
-        17.42,
+        8.05,
+        17.69,
         3.55
       ],
       "islands": 48
@@ -967,15 +967,15 @@
     "geometry": {
       "errors": [],
       "warnings": [
+        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈1.40",
         "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈-1.20",
-        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈1.40",
-        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈1.40",
+        "накладка граней (мерцание): PartStove_ClassicFrame и PartStove_ClassicFrame, плоскость d≈-1.20",
         "…и ещё накладок: 1"
       ],
-      "tris": 688,
+      "tris": 5720,
       "size": [
         3.2,
-        3.31,
+        3.32,
         7.45
       ],
       "islands": 19
@@ -989,10 +989,10 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 1148,
+      "tris": 6616,
       "size": [
         5.76,
-        12.82,
+        12.84,
         3.55
       ],
       "islands": 27
@@ -1008,9 +1008,9 @@
       "warnings": [
         "накладка граней (мерцание): PartSail_Wood и PartSail_ClassicFrame, плоскость d≈-2.00"
       ],
-      "tris": 1600,
+      "tris": 7372,
       "size": [
-        5.69,
+        5.68,
         7.54,
         9.31
       ],
@@ -1025,16 +1025,16 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈-13.16",
-        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈-13.16",
-        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈-13.16",
+        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈13.24",
+        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈13.24",
+        "накладка граней (мерцание): PartEngine_Wood и PartEngine_Wood, плоскость d≈13.24",
         "…и ещё накладок: 3"
       ],
-      "tris": 952,
+      "tris": 7644,
       "size": [
         6.0,
         4.2,
-        6.05
+        6.06
       ],
       "islands": 23
     },
@@ -1047,7 +1047,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 1456,
+      "tris": 16328,
       "size": [
         8.94,
         21.5,
@@ -1062,16 +1062,19 @@
   },
   "SleighKitA": {
     "geometry": {
-      "errors": [],
+      "errors": [
+        "SleighKitA_ClassicTrim: 22008 треугольников — больше лимита Roblox 20000 на MeshPart"
+      ],
       "warnings": [
         "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitA_DarkWood и SleighKitA_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 234"
+        "…и ещё накладок: 234",
+        "всего 67424 треугольников — тяжёлая модель"
       ],
-      "tris": 26268,
+      "tris": 67424,
       "size": [
-        7.37,
+        7.39,
         40.7,
         11.31
       ],
@@ -1093,7 +1096,7 @@
         "накладка граней (мерцание): SleighKitB_DarkWood и SleighKitB_ClassicBody, плоскость d≈8.96",
         "…и ещё накладок: 216"
       ],
-      "tris": 18820,
+      "tris": 48040,
       "size": [
         8.94,
         24.08,
@@ -1110,7 +1113,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 708,
+      "tris": 5832,
       "size": [
         5.7,
         19.8,
@@ -1126,11 +1129,8 @@
   "PartBoiler": {
     "geometry": {
       "errors": [],
-      "warnings": [
-        "накладка граней (мерцание): PartBoiler_Wood и PartBoiler_Wood, плоскость d≈11.20",
-        "накладка граней (мерцание): PartBoiler_Wood и PartBoiler_Wood, плоскость d≈-9.60"
-      ],
-      "tris": 932,
+      "warnings": [],
+      "tris": 12124,
       "size": [
         3.5,
         7.83,
@@ -1147,9 +1147,9 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 872,
+      "tris": 10384,
       "size": [
-        4.85,
+        4.86,
         7.63,
         4.76
       ],
@@ -1163,17 +1163,12 @@
   "PartRockets": {
     "geometry": {
       "errors": [],
-      "warnings": [
-        "накладка граней (мерцание): PartRockets_ClassicBody и PartRockets_ClassicTrim, плоскость d≈5.68",
-        "накладка граней (мерцание): PartRockets_ClassicBody и PartRockets_ClassicTrim, плоскость d≈5.68",
-        "накладка граней (мерцание): PartRockets_ClassicBody и PartRockets_ClassicTrim, плоскость d≈2.08",
-        "…и ещё накладок: 21"
-      ],
-      "tris": 772,
+      "warnings": [],
+      "tris": 8352,
       "size": [
         4.7,
-        4.44,
-        2.6
+        4.43,
+        2.61
       ],
       "islands": 30
     },
@@ -1186,7 +1181,7 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 1980,
+      "tris": 5172,
       "size": [
         6.46,
         26.92,
@@ -1208,10 +1203,10 @@
         "накладка граней (мерцание): PartSkis_ClassicBody и PartSkis_Rope, плоскость d≈-0.28",
         "…и ещё накладок: 15"
       ],
-      "tris": 3564,
+      "tris": 13572,
       "size": [
-        7.22,
-        24.78,
+        7.23,
+        24.79,
         2.38
       ],
       "islands": 47
@@ -1225,9 +1220,9 @@
     "geometry": {
       "errors": [],
       "warnings": [],
-      "tris": 2316,
+      "tris": 14252,
       "size": [
-        6.71,
+        6.7,
         27.75,
         4.3
       ],
@@ -1242,12 +1237,12 @@
     "geometry": {
       "errors": [],
       "warnings": [
-        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈-1.08",
-        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈-1.08",
-        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈-1.08",
+        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈1.52",
+        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈1.52",
+        "накладка граней (мерцание): PartHover_ClassicFrame и PartHover_ClassicLamp, плоскость d≈1.52",
         "…и ещё накладок: 6"
       ],
-      "tris": 576,
+      "tris": 4884,
       "size": [
         7.56,
         24.56,
@@ -1267,12 +1262,12 @@
         "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitC_DarkWood и SleighKitC_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 230"
+        "…и ещё накладок: 228"
       ],
-      "tris": 18572,
+      "tris": 39772,
       "size": [
-        7.22,
-        29.23,
+        7.23,
+        29.24,
         7.98
       ],
       "islands": 300
@@ -1289,9 +1284,9 @@
         "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitD_DarkWood и SleighKitD_ClassicBody, плоскость d≈8.96",
-        "…и ещё накладок: 243"
+        "…и ещё накладок: 219"
       ],
-      "tris": 15424,
+      "tris": 27312,
       "size": [
         7.56,
         24.56,
@@ -1306,17 +1301,19 @@
   },
   "SleighKitE": {
     "geometry": {
-      "errors": [],
+      "errors": [
+        "SleighKitE_ClassicTrim: 23348 треугольников — больше лимита Roblox 20000 на MeshPart"
+      ],
       "warnings": [
         "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
         "накладка граней (мерцание): SleighKitE_DarkWood и SleighKitE_ClassicBody, плоскость d≈8.96",
         "…и ещё накладок: 210"
       ],
-      "tris": 17972,
+      "tris": 44544,
       "size": [
         6.85,
-        41.83,
+        41.82,
         6.33
       ],
       "islands": 312

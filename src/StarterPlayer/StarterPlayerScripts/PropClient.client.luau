@@ -40,8 +40,8 @@ local kick = 0 -- 0..1, отдача
 local nextShot = 0
 local hitFlash = 0 -- точка прицела краснеет при попадании
 
--- обводка предмета под прицелом (Highlight в Play не рисуется)
-local outline = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Outline")).new(Color3.new(1, 1, 1), 0.03)
+-- обводка предмета под прицелом: один контур по силуэту
+local outline = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Outline")).new()
 
 local gui = Instance.new("ScreenGui"); gui.Name = "PropHud"; gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")

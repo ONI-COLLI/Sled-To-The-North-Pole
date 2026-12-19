@@ -15,6 +15,8 @@
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+import kit
+kit.SMOOTH_ANGLE = 40
 
 G = 1.6                                     # высота центра Base над землёй
 
@@ -934,27 +936,36 @@ PARTS = {
     "PartSpikes":    (part_spikes,    (6.4, 27.4, 4.3), "полозья",  "Шипованные полозья с тормозными когтями: сцепление на льду. Вместо штатных полозьев."),
     "PartHover":     (part_hover,     (7.6, 24.6, 1.5), "полозья",  "Воздушная подушка: скользит над трещинами и тонким льдом. Вместо штатных полозьев."),
 }
+# запчасти строятся гладкими примитивами (много сегментов, скруглённые рёбра), сани — своими
+import smooth_kit
+_plain = {}
+def smooth_on(on):
+    for n_ in ("box", "bx", "cyl", "sphere", "torus", "ico", "tube", "prism"):
+        _plain.setdefault(n_, globals()[n_])
+        globals()[n_] = getattr(smooth_kit, n_) if on else _plain[n_]
+    smooth_kit.kit.SMOOTH_ANGLE = 40
+smooth_on(True)
 for name, (fn, size, slot, note) in PARTS.items():
     fn(name)
     TARGET[name] = size
     NOTES[name] = f"Запчасть саней, слот «{slot}». {note} Стоит в системе координат саней: приварить к Base без сдвига."
 # два примера сборки — только для просмотра, в игру не импортировать
-sleigh("SleighKitA")
+smooth_on(False); sleigh("SleighKitA")
 for f_ in (part_plow, part_wolfguard, part_canopy, part_stove, part_trailer, part_sail):
-    f_("SleighKitA")
+    smooth_on(True); f_("SleighKitA")
 TARGET["SleighKitA"] = (7.3, 40.4, 11.0)
 NOTES["SleighKitA"] = "Пример сборки (только для просмотра): сани + отвал, решётка от волков, тент, печка, прицеп, парус."
-sleigh("SleighKitB", runners=False)
+smooth_on(False); sleigh("SleighKitB", runners=False)
 for f_ in (part_tracks, part_engine, part_lanterns):
-    f_("SleighKitB")
+    smooth_on(True); f_("SleighKitB")
 TARGET["SleighKitB"] = (8.8, 23.5, 7.9)
 NOTES["SleighKitB"] = "Пример сборки (только для просмотра): сани на гусеницах + мотор с винтом и фонари."
 for kit, fns, txt in (("SleighKitC", (part_skis, part_boiler), "сани на широких лыжах с паровым котлом"),
                       ("SleighKitD", (part_hover, part_rockets), "сани на воздушной подушке с ракетами"),
                       ("SleighKitE", (part_spikes, part_emotor, part_reindeer), "сани на шипах с электромотором и оленьей упряжкой (в игре двигатель один)")):
-    sleigh(kit, runners=False)
+    smooth_on(False); sleigh(kit, runners=False)
     for f_ in fns:
-        f_(kit)
+        smooth_on(True); f_(kit)
     NOTES[kit] = f"Пример сборки (только для просмотра): {txt}."
     TARGET[kit] = {"SleighKitC": (7.1, 28.0, 7.8), "SleighKitD": (7.6, 24.6, 5.5), "SleighKitE": (6.4, 42.0, 5.5)}[kit]
 
