@@ -75,7 +75,7 @@ function FILL.Hut(c: Ctx)
 	end
 	c.item(if gun then "Ammo" else "Food", CFrame.new(-0.7, 3.35, 5.1))
 	c.item("Firewood", CFrame.new(-5, 0, -13), 0.8)
-	c.part(CFrame.new(12, 0, -18.5), 0.4)
+	c.part(CFrame.new(12, 0, -18.5), 0.7)
 	local ember = c.look:FindFirstChild("Ember")
 	if ember then
 		local f = Instance.new("Fire"); f.Size = 2; f.Heat = 2; f.Parent = ember
@@ -103,6 +103,7 @@ function FILL.Cave(c: Ctx)
 	end
 	if c.rng:NextNumber() < 0.5 then c.crate(CFrame.new(-1.8, 0.28, 4.5) * CFrame.Angles(0, 0.4, 0)) end
 	c.item("Torch", CFrame.new(-4, 0, -13), 0.5)
+	c.part(CFrame.new(10, 0, -22), 0.5)
 end
 
 function FILL.Fishing(c: Ctx)
@@ -110,6 +111,7 @@ function FILL.Fishing(c: Ctx)
 	CollectionService:AddTag(spot, "FishSpot")
 	c.item(pick(c.rng, {"Firewood", "Food"}), CFrame.new(-1, 0.4, 5), 0.8)
 	light(c.L * CFrame.new(0, 4, 4), WARM, 16, 1.2, c.m)
+	c.part(CFrame.new(12, 0, -14), 0.4)
 end
 
 function FILL.Tower(c: Ctx)
@@ -123,6 +125,7 @@ function FILL.Tower(c: Ctx)
 	if c.rng:NextNumber() < 0.6 then c.crate(CFrame.new(3.6, 26.3, 3.4)) end
 	c.item(pick(c.rng, {"Ammo", "Food", "Dynamite"}), CFrame.new(4, 26.3, -3.5))
 	light(c.L * CFrame.new(0, 33.6, 0), WARM, 30, 1.8, c.m)
+	c.part(CFrame.new(11, 0, -13), 0.5)
 end
 
 function FILL.Airdrop(c: Ctx)
@@ -131,7 +134,7 @@ function FILL.Airdrop(c: Ctx)
 	b:SetAttribute("NoLook", true) -- вид даёт модель места
 	b:SetAttribute("Stage", c.m:GetAttribute("Stage"))
 	b:SetAttribute("ScrapMin", P.AirdropScrap[1]); b:SetAttribute("ScrapMax", P.AirdropScrap[2])
-	b:SetAttribute("Gifts", c.rng:NextInteger(P.AirdropGifts[1], P.AirdropGifts[2]))
+	c.part(CFrame.new(10, 0, -19), 0.6)
 	b:SetAttribute("Items", 2)
 	CollectionService:AddTag(b, "LootCrate")
 	smoke(c.L * CFrame.new(6.35, 2, -3.9), Color3.fromRGB(230, 70, 60), 7, 14, 0.5, c.m)

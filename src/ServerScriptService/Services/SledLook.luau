@@ -231,7 +231,7 @@ function SledLook.refresh(sled: Model)
 	local light = lantern and lantern:FindFirstChildOfClass("PointLight")
 	if light then light.Color = skin.Lamp end
 	for _, c in sled:GetChildren() do
-		if c:IsA("Model") and string.sub(c.Name, 1, 5) == "Part_" then tint(c, skin) end
+		if c:IsA("Model") and (string.sub(c.Name, 1, 5) == "Part_" or c.Name == "Half_Runners") then tint(c, skin) end
 	end
 	SledLook.bendAll(sled) -- новый вид собран ровным: вернуть изгиб
 end
@@ -436,7 +436,7 @@ local function leanBuilt(sled: Model, base: BasePart)
 	local folder = sled:FindFirstChild("KitBuilt")
 	if not folder then return end
 	local groups: {[string]: {BasePart}} = {}
-	for _, c in folder:GetChildren() do
+	for _, c in folder:GetDescendants() do
 		local kind = c:GetAttribute("Kind") :: string?
 		if not c:IsA("BasePart") or not kind then continue end
 		if not c:GetAttribute("K0") then c:SetAttribute("K0", base.CFrame:ToObjectSpace(c.CFrame)) end
@@ -592,6 +592,23 @@ function SledLook.remove(sled: Model, slot: string): (string?, State?)
 	if def and not broke then applyEffects(sled, def, -1, q) end
 	if slot == "Runners" then syncRunners(sled) end
 	return id, state
+end
+
+-- найденные полозья лежат по одной лыже: первая уже стоит на санях, но прибавку даёт только пара.
+-- id = nil — снять её. Модель одной лыжи: Part<Имя>One
+function SledLook.setHalf(sled: Model, id: string?, state: State?)
+	local old = sled:FindFirstChild("Half_Runners")
+	if old then old:Destroy() end
+	sled:SetAttribute("Half_Id", id)
+	sled:SetAttribute("Half_Wear", if id then (state and state.Wear) or 100 else nil)
+	sled:SetAttribute("Half_Q", if id then state and state.Q else nil)
+	local def = id and PARTS[id]
+	local src = def and store:FindFirstChild(def.Model .. "One")
+	if not src or not src:IsA("Model") then return end
+	local m = mount(sled, src, "Half_Runners")
+	if not m then return end
+	tint(m, skinOf(sled))
+	if SledLook.looksBent(state and state.Wear, state and state.Q) then setBent(m, true) end
 end
 
 -- поставить запчасть: в слоте одна, старая снимается

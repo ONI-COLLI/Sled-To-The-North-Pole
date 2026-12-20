@@ -21,7 +21,12 @@ local StartArea = Track:WaitForChild("StartArea")
 local template = ServerStorage:WaitForChild("SledTemplate") :: Model
 local sledStart = (StartArea:WaitForChild("SledStart") :: BasePart).CFrame
 local START = Vector3.new(0, 1500, 0)
-require(ServerStorage.Dress).lobby(CFrame.new(START), StartArea)
+local StartCamp = require(ServerStorage:WaitForChild("StartCamp"))
+StartCamp.camp(CFrame.new(START), StartArea)
+-- лобби далеко за спиной старта: там выбирают класс и сани, к трассе ведут ворота.
+-- InLobby на игроке — он там; на выезде всех, кто ещё в лобби, переносит к саням
+local LOBBY = CFrame.new(START + Vector3.new(0, 0, 1500))
+local lobbySpawn, lobbyGate, gateSize = StartCamp.lobby(LOBBY)
 -- дорога идёт по огромному кольцу (длина ~75 км) и постоянно спускается: координаты не уходят далеко от центра
 local RING = 12000
 local CENTER = START + Vector3.new(RING, 0, 0)
@@ -102,6 +107,30 @@ local function teleportNearSled(p: Player, i: number?)
 	local side = if k % 2 == 0 then 1 else -1
 	local cf = sled.PrimaryPart.CFrame * CFrame.new(side * 7, 4, (k - 2.5) * 4)
 	c:PivotTo(CFrame.new(cf.Position) * CFrame.Angles(0, select(2, sled.PrimaryPart.CFrame:ToOrientation()), 0))
+end
+local function toLobby(p: Player, i: number?)
+	p:SetAttribute("InLobby", true)
+	local c = p.Character
+	if not c then return end
+	local hum = c:FindFirstChildOfClass("Humanoid")
+	if hum then hum.Sit = false end
+	if Ragdoll.isRagdolled(c) then Ragdoll.disable(c) end
+	local k = i or math.random(1, 4)
+	c:PivotTo(lobbySpawn * CFrame.new((k - 2.5) * 5, 0, 0))
+end
+local leaving: {[Player]: boolean} = {}
+local function leaveLobby(p: Player, i: number?)
+	if leaving[p] then return end
+	leaving[p] = true
+	task.spawn(function()
+		local sled = getSled()
+		if sled and sled.PrimaryPart then
+			pcall(function() p:RequestStreamAroundAsync((sled.PrimaryPart :: BasePart).Position, 3) end) -- снег у саней должен загрузиться раньше игрока
+		end
+		p:SetAttribute("InLobby", nil)
+		teleportNearSled(p, i)
+		leaving[p] = nil
+	end)
 end
 local function placeSled(sled: Model, cf: CFrame, anchored: boolean)
 	local base = sled.PrimaryPart :: BasePart
@@ -315,7 +344,7 @@ local function reset()
 	campZone, slowSince = nil, nil
 	runDist = 0
 	nextMilestone = T.Milestone
-	for i, p in Players:GetPlayers() do task.delay(0.5, teleportNearSled, p, i) end
+	for i, p in Players:GetPlayers() do task.delay(0.5, toLobby, p, i) end
 	RunState.RunReset:Fire()
 	RunState.set("Message", if Config.Kit.Enabled then "Build the sled: carry the runners and seats to it" else "Get in the sled!")
 	task.spawn(buildSection, startStage)
@@ -361,6 +390,7 @@ local function depart()
 	prevTriggerZ = nil
 	lastCp, nextCpIdx, spineIdx = nil, 1, 1
 	RunState.set("Deadline", 0)
+	for i, p in Players:GetPlayers() do if p:GetAttribute("InLobby") then leaveLobby(p, i) end end
 	-- из лагеря едем дальше по той же дороге: сани никуда не переносятся
 	RunState.section = sec
 	RunState.set("State", "Riding")
@@ -381,7 +411,6 @@ local function showResults(success: boolean, reason: string?)
 			distance = math.floor(runDist),
 			totalDistance = T.FinishDistance,
 			earned = RunState.earned[p] or 0,
-			gifts = RunState.get("Gifts") or 0,
 			time = math.floor(os.clock() - runStart),
 			restartIn = if success then R.RestartDelay else 10,
 		})
@@ -632,6 +661,16 @@ local function tick()
 		for i, p in players do
 			local root = rootOf(p)
 			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if p:GetAttribute("InLobby") then
+				if root and state == "Waiting" then
+					local lp = lobbyGate:PointToObjectSpace(root.Position)
+					if math.abs(lp.X) < gateSize.X and math.abs(lp.Y) < gateSize.Y and lp.Z < gateSize.Z then leaveLobby(p, i)
+					elseif root.Position.Y < LOBBY.Position.Y - 60 then toLobby(p, i) end
+				elseif root then
+					leaveLobby(p, i)
+				end
+				continue
+			end
 			if root and hum and hum.Health > 0 and not hum.SeatPart then
 				local refY = if lastCp then lastCp.cf.Position.Y else base.Position.Y
 				local limit = if state == "Riding" then R.FarFromSled else 250
@@ -645,13 +684,15 @@ end
 
 ----------------------------------------------------------------
 local function onPlayer(p: Player)
+	if (RunState.get("State") or "Waiting") == "Waiting" then p:SetAttribute("InLobby", true) end
 	p.CharacterAdded:Connect(function(char)
 		char:WaitForChild("HumanoidRootPart", 5)
 		task.wait(0.1)
-		teleportNearSled(p)
+		if p:GetAttribute("InLobby") then toLobby(p) else teleportNearSled(p) end
 	end)
 end
 Players.PlayerAdded:Connect(onPlayer)
+Players.PlayerRemoving:Connect(function(p) leaving[p] = nil end)
 for _, p in Players:GetPlayers() do onPlayer(p) end
 
 -- таблички выбора старта с лагеря больше нет: забег всегда начинается с 0 км

@@ -138,15 +138,7 @@ local function applyLook(l: any, time: number)
 	fadeDur = math.max(time, 0.01)
 end
 
--- подарки ночью светятся сильнее
-local function giftLight(l: Instance, night: boolean)
-	if l:IsA("PointLight") then
-		l.Range = if night then DN.GiftLight.Range else 10
-		l.Brightness = if night then DN.GiftLight.Brightness else 1.5
-	end
-end
 local lastNight = false
-CollectionService:GetInstanceAddedSignal("GiftLight"):Connect(function(l) giftLight(l, lastNight) end)
 
 local lightAcc = 0
 RunService.Heartbeat:Connect(function(dt)
@@ -156,7 +148,6 @@ RunService.Heartbeat:Connect(function(dt)
 	local night = n > 0.5
 	if night ~= lastNight then
 		lastNight = night
-		for _, l in CollectionService:GetTagged("GiftLight") do giftLight(l, night) end
 	end
 	lightAcc += dt
 	if lightAcc < 0.05 then return end -- свет 20 раз в секунду хватает
@@ -254,7 +245,7 @@ local stroke = Instance.new("UIStroke"); stroke.Thickness = 2; stroke.ApplyStrok
 
 local STYLE = {
 	Blizzard = { color = Color3.fromRGB(170, 215, 255), text = "❄ BLIZZARD  ·  cold x2  ·  %ds" },
-	Aurora = { color = Color3.fromRGB(120, 255, 190), text = "✨ NORTHERN LIGHTS  ·  gifts x2  ·  %ds" },
+	Aurora = { color = Color3.fromRGB(120, 255, 190), text = "✨ NORTHERN LIGHTS  ·  crates x2  ·  %ds" },
 	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling..." },
 	Avalanche = { color = Color3.fromRGB(255, 80, 80), text = "⚠ AVALANCHE  ·  %s  ·  %ds" },
 }

@@ -2,7 +2,7 @@
 -- Погодные ивенты на участке трассы (не больше одного на участок):
 --  Blizzard  — метель: плохо видно, тепло уходит быстрее (спасают суп и костёр из дров)
 --  Avalanche — лавина: снежная волна гонится за санями; догнала — авария, ушли — награда
---  Aurora    — северное сияние: подарки дают больше снежинок
+--  Aurora    — северное сияние: в ящиках больше лома
 -- Клиент читает RunInfo: Event, EventEnd, AvalancheGap и рисует эффекты (WeatherFX).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,7 +25,7 @@ end
 local TITLES = {
 	Blizzard = "❄ Blizzard! It's freezing — eat soup or light firewood",
 	Avalanche = "⚠ AVALANCHE! Push forward, don't stop!",
-	Aurora = "✨ Northern Lights! Gifts give x2 snowflakes",
+	Aurora = "✨ Northern Lights! Crates give x2 scrap",
 }
 
 -- план на текущий участок
@@ -73,45 +73,37 @@ local function clearWave()
 	if wave then
 		local w = wave
 		wave = nil
-		for _, p in w:GetDescendants() do
-			if p:IsA("ParticleEmitter") then p.Enabled = false end
-		end
-		task.spawn(function()
-			for i = 1, 10 do
-				for _, p in w:GetChildren() do
-					if p:IsA("BasePart") then p.Transparency = math.min(1, p.Transparency + 0.1) end
-				end
-				task.wait(0.12)
-			end
-			w:Destroy()
-		end)
+		w:SetAttribute("Fade", true) -- вид оседает у игроков (AvalancheFX)
+		task.delay(2, function() w:Destroy() end)
 	end
 	RunState.set("AvalancheGap", nil)
 end
 
+-- модели снежного вала игрокам: сам вал рисует и оживляет AvalancheFX
+do
+	local kit = Instance.new("Folder"); kit.Name = "AvalancheParts"
+	local src = game:GetService("ServerStorage"):FindFirstChild("Models")
+	src = src and src:FindFirstChild("Creatures")
+	for _, n in {"AvalancheWall", "SnowClumpS", "SnowClumpM", "SnowClumpL"} do
+		local m = src and src:FindFirstChild(n)
+		if m then m:Clone().Parent = kit end
+	end
+	kit.Parent = ReplicatedStorage
+end
+
+-- на сервере волна — невидимое тело: по нему считаются отрыв и удар
 local function buildWave(): Model
 	local m = Instance.new("Model"); m.Name = "AvalancheWave"
 	local body = Instance.new("Part")
-	body.Name = "Body"; body.Size = Vector3.new(A.Width, A.Height, 40)
-	body.Color = Color3.fromRGB(190, 206, 228); body.Material = Enum.Material.Snow
-	body.Anchored = true; body.CanCollide = false; body.CanQuery = false; body.CanTouch = false; body.CastShadow = true
+	body.Name = "Body"; body.Size = Vector3.new(A.Width, A.Height, 40); body.Transparency = 1
+	body.Anchored = true; body.CanCollide = false; body.CanQuery = false; body.CanTouch = false; body.CastShadow = false
 	body.Parent = m
-	-- нависающий гребень волны
-	local crest = Instance.new("Part")
-	crest.Name = "Crest"; crest.Shape = Enum.PartType.Cylinder; crest.Size = Vector3.new(A.Width, 28, 28)
-	crest.Color = Color3.fromRGB(225, 236, 252); crest.Material = Enum.Material.Snow
-	crest.Anchored = true; crest.CanCollide = false; crest.CanQuery = false; crest.CanTouch = false
-	crest.Parent = m
-	for i, rate in {260, 140} do
-		local pe = Instance.new("ParticleEmitter")
-		pe.Rate = rate; pe.Lifetime = NumberRange.new(1.2, 2.2); pe.Speed = NumberRange.new(10, 30)
-		pe.SpreadAngle = Vector2.new(60, 40); pe.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 9), NumberSequenceKeypoint.new(1, 24)})
-		pe.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1)})
-		pe.Color = ColorSequence.new(Color3.fromRGB(215, 228, 245)); pe.LightEmission = 0; pe.Drag = 1.5
-		pe.EmissionDirection = if i == 1 then Enum.NormalId.Top else Enum.NormalId.Front
-		pe.Parent = if i == 1 then crest else body
-	end
 	m.PrimaryPart = body
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	local pos, dir = Vector3.zero, Vector3.zAxis
+	local s = RunState.section
+	if s then pos, dir = spineAt(s.spine, waveDist) end
+	body.CFrame = CFrame.lookAlong(pos, dir)
 	m.Parent = workspace
 	return m
 end
@@ -175,8 +167,6 @@ local function startAvalanche()
 		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
 		local cf = CFrame.lookAt(pos, pos + flat) * CFrame.new(0, A.Height / 2 - 6, 0)
 		;(w.PrimaryPart :: BasePart).CFrame = cf
-		local crest = w:FindFirstChild("Crest") :: BasePart?
-		if crest then crest.CFrame = cf * CFrame.new(0, A.Height / 2, -12) end
 		acc += dt
 		if acc < 0.15 then return end
 		local step = acc
@@ -219,7 +209,7 @@ local function stopEvent(success: boolean?)
 	RunState.set("Event", "")
 	RunState.set("EventEnd", 0)
 	RunState.set("ColdMul", nil)
-	RunState.set("GiftMul", nil)
+	RunState.set("LootMul", nil)
 	if kind == "Avalanche" then
 		local escaped = wave ~= nil and not waveHit
 		clearWave()
@@ -258,7 +248,7 @@ local function startEvent(kind: string)
 	RunState.set("Event", kind)
 	RunState.set("EventEnd", now + def.Duration)
 	if kind == "Blizzard" then RunState.set("ColdMul", def.ColdMul) end
-	if kind == "Aurora" then RunState.set("GiftMul", def.GiftMul) end
+	if kind == "Aurora" then RunState.set("LootMul", def.LootMul) end
 	Remotes.Notify:FireAllClients(TITLES[kind], if kind == "Aurora" then "good" else "warn")
 end
 

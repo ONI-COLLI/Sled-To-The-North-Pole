@@ -89,9 +89,7 @@ function Dress.text(board: BasePart, text: string, color: Color3, face: Enum.Nor
 	t.TextScaled = true; t.TextColor3 = color; t.Text = text; t.Parent = sg
 end
 
-local WHITE = Color3.new(1, 1, 1)
 local LEFT = CFrame.Angles(0, math.pi / 2, 0)   -- перёд модели смотрит в -X
-local RIGHT = CFrame.Angles(0, -math.pi / 2, 0) -- перёд модели смотрит в +X
 local BACK = CFrame.Angles(0, math.pi, 0)
 
 local function lamp(cf: CFrame, parent: Instance)
@@ -100,32 +98,6 @@ local function lamp(cf: CFrame, parent: Instance)
 	if w then
 		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 190, 100); l.Range = 26; l.Brightness = 1.6; l.Parent = w
 	end
-end
-
--- старт: cf — начало трассы на поверхности площадки, вперёд -Z. Площадка: X ±45, Z от -10 до 110
-function Dress.lobby(cf: CFrame, parent: Instance)
-	local g = cf * CFrame.new(0, -2.1, 0) -- земля вокруг площадки
-	local arch = Dress.put("StartArch", cf * CFrame.new(0, 0, 6), parent, 2.9)
-	local board = arch and arch:FindFirstChild("Board")
-	if board and board:IsA("BasePart") then
-		Dress.text(board, "START", WHITE, Enum.NormalId.Front)
-		Dress.text(board, "START", WHITE, Enum.NormalId.Back)
-	end
-	Dress.put("StartLodge", g * CFrame.new(-72, 0, 55) * RIGHT, parent, 1, 0.85)
-	Dress.put("ChristmasTree", g * CFrame.new(72, 0, 70), parent, 1, 0.3)
-	Dress.put("Snowman", g * CFrame.new(58, 0, 28) * LEFT, parent, 1, 0.6)
-	Dress.put("Snowman", g * CFrame.new(-56, 0, 96) * RIGHT, parent, 0.8, 0.6)
-	local sign = Dress.put("StartSign", g * CFrame.new(-56, 0, 18) * RIGHT, parent, 1.4)
-	local sb = sign and sign:FindFirstChild("Board")
-	if sb and sb:IsA("BasePart") then Dress.text(sb, "SLED TO THE\nNORTH POLE", WHITE, Enum.NormalId.Front) end
-	for i = -7, 7 do Dress.put("Fence", g * CFrame.new(i * 12, 0, 124), parent) end
-	Dress.put("Bunting", g * CFrame.new(-52, 0, 88) * LEFT, parent)
-	Dress.put("Bunting", g * CFrame.new(54, 0, 52) * LEFT, parent)
-	Dress.put("SnowdriftA", g * CFrame.new(56, -0.3, 6), parent)
-	Dress.put("SnowdriftB", g * CFrame.new(-60, -0.3, 110), parent)
-	Dress.put("SnowdriftA", g * CFrame.new(84, -0.3, 104), parent)
-	lamp(g * CFrame.new(-54, 0, 40), parent)
-	lamp(g * CFrame.new(54, 0, 92) * BACK, parent)
 end
 
 -- лагерь: c — центр лагеря на поверхности, вперёд -Z. Палатка, поленница, фонари по краям

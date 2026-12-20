@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ui = require(Shared:WaitForChild("Ui"))
@@ -63,6 +64,21 @@ local function targetOf(pr: ProximityPrompt): Instance?
 		if m:FindFirstChildOfClass("Humanoid") then return m end
 		if m:FindFirstChildWhichIsA("VehicleSeat", true) then
 			-- подсказка висит на корпусе саней: обводим ту запчасть, к которой она относится
+			if pr.Name == "TakeOffPrompt" then
+				local what, name = pr:GetAttribute("What"), pr:GetAttribute("Part") :: string
+				if what == "Half" then return m:FindFirstChild("Half_Runners") end
+				if what == "Slot" then return m:FindFirstChild("Part_" .. name) end
+				local built = m:FindFirstChild("KitBuilt")
+				built = built and built:FindFirstChild("Built_" .. name)
+				if built then return built end
+				local look = m:FindFirstChild("Look") -- полозья собраны: у них один меш скина
+				if look and string.sub(name, 1, 6) == "Runner" then
+					for _, d in look:GetChildren() do
+						if d:IsA("BasePart") and d.Transparency < 1 and string.match(d.Name, "^%u%l+Metal$") then return d end
+					end
+				end
+				return nil
+			end
 			return if pr.Name ~= "StovePrompt" then nil else m:FindFirstChild(if m:GetAttribute("Slot_Rear") == "Stove" then "Part_Rear" else "Part_Engine")
 		end
 		if small(m) then return m end
@@ -84,7 +100,7 @@ end
 
 -- иконка действия вместо текста (эмодзи — ключ картинки в Ui.icon)
 local ICONS: {{string}} = {
-	{"take", "🎒"}, {"shop", "✨"}, {"open", "📦"}, {"firewood", "🔥"}, {"warm", "🔥"},
+	{"remove", "🔧"}, {"take", "🎒"}, {"shop", "✨"}, {"open", "📦"}, {"firewood", "🔥"}, {"warm", "🔥"},
 	{"carry", "🤸"}, {"hitch", "🔗"}, {"install", "🔧"}, {"fix", "🔧"}, {"repair", "🔧"},
 	{"upgrade", "⚙"}, {"drive", "🛷"}, {"sit", "🛷"}, {"fish", "🐟"}, {"look", "🔭"}, {"change", "🚀"},
 }
@@ -159,7 +175,8 @@ local function show(pr: ProximityPrompt)
 			icon:Destroy(); icon = fresh
 		end
 		-- нет иконки для действия: показать его словом, чтобы подсказка не была пустой
-		cost.Text = if c then c elseif em then "" else pr.ActionText
+		-- у саней рядом стоят несколько деталей: пишем, какую именно снимут
+		cost.Text = if c then c elseif pr.Name == "TakeOffPrompt" then pr.ObjectText elseif em then "" else pr.ActionText
 		cost.Visible = cost.Text ~= ""
 		costIcon.Visible = c ~= nil
 	end
@@ -214,6 +231,29 @@ end)
 ProximityPromptService.PromptButtonHoldEnded:Connect(function(pr)
 	local row = rows[pr]
 	if row then row.holdAt = nil end
+end)
+
+-- «снять деталь» видит только тот, кто стоит у остановленных саней с пустыми руками
+local offAcc = 0
+local function canTakeOff(): boolean
+	local c = player.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	if not c or not hum or hum.SeatPart then return false end
+	for _, m in c:GetChildren() do
+		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then return false end
+	end
+	local sled = workspace:FindFirstChild("Sled")
+	local base = sled and sled:IsA("Model") and sled.PrimaryPart
+	return base and base.AssemblyLinearVelocity.Magnitude < 4 or false
+end
+RunService.Heartbeat:Connect(function(dt)
+	offAcc += dt
+	if offAcc < 0.2 then return end
+	offAcc = 0
+	local on = canTakeOff()
+	for _, pr in CollectionService:GetTagged("TakeOffPrompt") do
+		if pr:IsA("ProximityPrompt") and pr.Enabled ~= on then pr.Enabled = on end
+	end
 end)
 
 RunService.RenderStepped:Connect(function()

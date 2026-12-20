@@ -72,9 +72,14 @@ local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 	local right = cf.RightVector
 	local m = carried(char)
 	if m then
-		-- несёт над головой: ладони под деталью, по краям
+		-- несёт перед собой: ладони под деталью, по краям
 		local bb, size = m:GetBoundingBox()
 		local under = bb.Position - Vector3.yAxis * (size.Y / 2)
+		if math.max(size.X, size.Z) > 8 then
+			-- длинная под правой рукой: держат её у тела, одна рука впереди другой
+			local side = cf.Position + right * 1.1 + Vector3.yAxis * 0.1
+			return side + cf.LookVector * 2.1, side + cf.LookVector * 1.1
+		end
 		local w = math.min(math.max(size.X, size.Z) / 2, 1.1)
 		return under - right * w, under + right * w
 	end
@@ -92,6 +97,15 @@ local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 	end
 	return nil, nil
 end
+
+-- от первого лица камера прячет всё, что внутри персонажа; деталь в руках должна быть видна
+RunService:BindToRenderStep("CarriedVisible", Enum.RenderPriority.Last.Value, function()
+	local m = player.Character and carried(player.Character)
+	if not m then return end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = 0 end
+	end
+end)
 
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()

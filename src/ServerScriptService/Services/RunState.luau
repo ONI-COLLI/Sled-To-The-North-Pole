@@ -38,13 +38,11 @@ function RunState.spendScrap(n: number): boolean
 	RunState.set("Scrap", cur - n)
 	return true
 end
-function RunState.addGift() RunState.set("Gifts", (RunState.get("Gifts") or 0) + 1) end
 
 function RunState.resetValues()
 	RunState.set("State", "Waiting")
 	RunState.set("Stage", 1)
 	RunState.set("Scrap", 0)
-	RunState.set("Gifts", 0)
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)

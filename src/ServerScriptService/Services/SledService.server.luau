@@ -141,6 +141,9 @@ local function setupSled(sled: Instance)
 		if time() - (leftAt[hum] or 0) < 1.5 then return end -- только что встал: не сажаем обратно
 		if sled:GetAttribute("Broken") then return end
 		if c:GetAttribute("Frozen") or Ragdoll.isRagdolled(c :: Model) then return end
+		for _, m in c:GetChildren() do
+			if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then return end -- с деталью в руках не сесть
+		end
 		if not beside and not workspace:Raycast(root.Position, Vector3.new(0, -10, 0), hopRay) then return end -- приземлился не на сани
 		-- сначала ближнее поставленное сиденье; нет ни одного рядом — садимся прямо на пол саней
 		local best: (Seat | VehicleSeat)?, bd = nil, math.huge

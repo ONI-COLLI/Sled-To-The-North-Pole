@@ -1,5 +1,5 @@
 --!strict
--- Интерфейс забега: этап, тепло, металлолом, подарки, снежинки, сообщения, верстак, итоги.
+-- Интерфейс забега: этап, тепло, металлолом, снежинки, сообщения, верстак, итоги.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -46,18 +46,17 @@ corner(warmBack)
 local warmFill = frame(warmBack, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 152, 0), BackgroundTransparency = 0})
 corner(warmFill)
 
--- ресурсы справа сверху
-local res = frame(gui, {Size = UDim2.fromOffset(300, 40), Position = UDim2.new(1, -16, 0, 16), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
-local resList = Instance.new("UIListLayout"); resList.FillDirection = Enum.FillDirection.Horizontal; resList.HorizontalAlignment = Enum.HorizontalAlignment.Right
-resList.Padding = UDim.new(0, 8); resList.Parent = res
+-- деньги сбоку: значок и число, без плашек
+local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(120, 84), Position = UDim2.new(1, -16, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundTransparency = 1})
+res:SetAttribute("NoSkin", true)
 local function counter(icon: string, order: number): TextLabel
-	local f = frame(res, {Size = UDim2.fromOffset(92, 40), LayoutOrder = order}); corner(f)
-	Ui.icon(f, icon, {Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(6, 5)})
-	return label(f, "0", 20, {Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(38, 0), TextXAlignment = Enum.TextXAlignment.Left})
+	Ui.icon(res, icon, {Size = UDim2.fromOffset(34, 34), Position = UDim2.new(1, 0, 0, (order - 1) * 42), AnchorPoint = Vector2.new(1, 0)})
+	local l = label(res, "0", 26, {Size = UDim2.new(1, -42, 0, 34), Position = UDim2.fromOffset(0, (order - 1) * 42), TextXAlignment = Enum.TextXAlignment.Right})
+	local st = Instance.new("UIStroke"); st.Thickness = 2.5; st.Color = Color3.fromRGB(16, 24, 36); st.Parent = l
+	return l
 end
 local scrapLabel = counter("⚙", 1)
-local giftLabel = counter("🎁", 2)
-local flakeLabel = counter("❄", 3)
+local flakeLabel = counter("❄", 2)
 
 -- этап сверху по центру
 local stagePill = frame(gui, {Size = UDim2.fromOffset(360, 40), Position = UDim2.new(0.5, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0)})
@@ -172,8 +171,8 @@ Remotes.RunResult.OnClientEvent:Connect(function(r)
 	rTitle.Text = if r.success then "NORTH POLE REACHED!" else "RUN OVER"
 	rTitle.TextColor3 = if r.success then GOLD else Color3.fromRGB(239, 83, 80)
 	rReason.Text = r.reason or "Great teamwork!"
-	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nGifts: %d\nSnowflakes earned: %d\nTime: %d:%02d"):format(
-		fmtNum(r.distance or 0), fmtNum(r.totalDistance or 100000), r.stages, r.gifts, r.earned, r.time // 60, r.time % 60)
+	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nSnowflakes earned: %d\nTime: %d:%02d"):format(
+		fmtNum(r.distance or 0), fmtNum(r.totalDistance or 100000), r.stages, r.earned, r.time // 60, r.time % 60)
 	restartAt = os.clock() + r.restartIn
 	result.Visible = true
 end)
@@ -206,14 +205,14 @@ local function refresh()
 			TweenService:Create(fadeText, TweenInfo.new(0.6), {TextTransparency = 1}):Play()
 		end)
 	end
-	msgLabel.Text = info:GetAttribute("Message") or ""
+	msgLabel.Text = if player:GetAttribute("InLobby") then "Pick your sled and class, then walk through the gate" else (info:GetAttribute("Message") or "")
 	scrapLabel.Text = tostring(info:GetAttribute("Scrap") or 0)
-	giftLabel.Text = tostring(info:GetAttribute("Gifts") or 0)
 	if state == "Waiting" or state == "Camp" or state == "Riding" then result.Visible = false end
 	if state ~= "Camp" then wbWin.Visible = false end
 	if wbWin.Visible then refreshWorkbench() end
 end
 info.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
 refresh()
 
 RunService.Heartbeat:Connect(function()

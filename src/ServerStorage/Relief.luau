@@ -11,7 +11,7 @@ local Relief = {}
 
 -- a — высота склона (меньше нуля — обрыв), run — на сколько растянут, st — где начинается от края дороги
 export type Side = {a: number, run: number, st: number}
-export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?} -- fill: под дорогой тоже земля
+export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа; fill: под дорогой тоже земля
 export type Road = {rows: {Row}, side: number?, openStart: boolean?, openEnd: boolean?, startW: number?}
 -- площадка: земля ровная на высоте y, от краёв плавно переходит в склон. y2 — высота дальнего края (+Z), если это съезд
 export type Flat = {cf: CFrame, hx: number, hz: number, y: number, y2: number?, margin: number}
@@ -23,6 +23,8 @@ local CELL = 64         -- сторона куска в studs: 16 x 16 стол�
 local FLAT = Vector3.new(1, 0, 1)
 local LIP = 3.1         -- земля у дороги ниже полотна (воксели рисуются на 2 выше заданного, выходит около 1): обочина уходит под снег
 local NEUTRAL: Side = {a = 60, run = 170, st = 60}
+local ABYSS: Side = {a = -300, run = 62, st = 1}   -- карниз: пропасть сразу за обочиной
+local CRAG: Side = {a = 120, run = 52, st = 16}   -- и скала с другой стороны
 local INNER: Side = {a = 28, run = 140, st = 50} -- между дорогами развилки
 
 -- виды местности: слева, справа
@@ -73,6 +75,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 	local D0, D1 = rows[1].dist, rows[#rows].dist
 	local bridges: {{number}} = {}
 	local dists: {number} = {}
+	local cliffs: {number} = {}
 	for i = 2, #rows do
 		local a, b = rows[i - 1], rows[i]
 		local len = b.dist - a.dist
@@ -90,6 +93,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 			table.insert(out, {x = p.X, y = p.Y, z = p.Z, ux = up.X / up.Y, uz = up.Z / up.Y, rx = -f.Z, rz = f.X, fx = f.X, fz = f.Z,
 				half = b.w / 2, hw = b.w / 2, depth = 0, la = 0, lr = 1, ls = 0, ra = 0, rr = 1, rs = 0, term = 0, fill = a.fill == true})
 			table.insert(dists, a.dist + len * k / n)
+			table.insert(cliffs, b.cliff or 0)
 		end
 	end
 	local n = #dists
@@ -121,10 +125,14 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 			-- начало ветки развилки: со стороны второй дороги низкий холм, чтобы её было видно
 			if road.side < 0 then r = INNER else l = INNER end
 		end
+		if cliffs[i] ~= 0 then
+			if cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
+		end
 		left[i], right[i] = l, r
 	end
-	local W = math.floor(C.Blend / 2 / STEP)
+	local far = math.floor(C.Blend / 2 / STEP)
 	for i = 1, n do
+		local W = if cliffs[i] ~= 0 then 4 else far -- карниз начинается резко
 		local la, lr, ls, ra, rr, rs, cnt = 0, 0, 0, 0, 0, 0, 0
 		for k = math.max(1, i - W), math.min(n, i + W) do
 			local l, r = left[k], right[k]

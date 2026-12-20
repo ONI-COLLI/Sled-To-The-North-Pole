@@ -94,8 +94,6 @@ return {
 	},
 	Loot = {
 		CrateScrap = {8, 20},
-		CrateGiftChance = 0.35,
-		GiftPickupRadius = 8,
 	},
 	Upgrades = {
 		-- по уровням: Cost — цена в ⚙, Mul — множитель (броня: урона по деталям; полозья первого уровня дают свой из Parts)
@@ -220,7 +218,6 @@ Difficulty = {
 	BarrierMul = 1.3,   -- шанс завала x(1 + 1.3d)
 	TreeMul = 0.5,      -- деревьев на дороге x(1 + 0.5d)
 	StopGapMul = 0.8,   -- стоянки реже: интервал x(1 + 0.8d)
-	GiftLess = 0.3,     -- подарков меньше x(1 - 0.3d)
 	CampCratesMin = 2,  -- ящиков в лагере: от 5 до 2
 	ExtraWolfPacks = 2, -- дополнительные стаи на участке
 	WolfCountAdd = 2, WolfSpeedAdd = 5,
@@ -243,7 +240,6 @@ DayNight = {
 	NightPackAfter = 35,  -- секунд ночной езды без стаи — и приходит ночная стая (одна на участок)
 	HeadlightRange = 50,  -- фара саней ночью (SpotLight, предел Roblox 60)
 	LanternBrightness = 5, -- фонари (деталь Lanterns) ночью ярче, днём 3
-	GiftLight = { Range = 24, Brightness = 3 }, -- подарки ночью светятся сильнее (днём 10 и 1,5)
 	SurviveReward = 15,   -- снежинок каждому, кто пережил ночь в забеге
 },
 -- погодные ивенты: не больше одного на участок, со второго участка
@@ -256,7 +252,7 @@ Events = {
 	-- буран: на полозья липнут снег и лёд (атрибут саней Ice, 0–100). Чем больше, тем медленнее сани;
 	-- на 100 не едут вовсе (толкать можно). Сбивают лопатой, после бурана лёд медленно сходит сам
 	Ice = { Enabled = true, Rate = 1.8, Melt = 0.4, StoveMelt = 1.2, SlowFrom = 20, MinSpeedMul = 0.3, ShovelRange = 18 },
-	Aurora = { Duration = 55, GiftMul = 2 },
+	Aurora = { Duration = 55, LootMul = 2 },
 	Avalanche = { Warning = 4, Duration = 40, StartBehind = 150, Speed = 60, Accel = 14, MaxSpeed = 105, -- числа объяснены в EventService.startAvalanche
 		NearGap = 90, FarGap = 220, NearMul = 0.9, FarMul = 1.3, PaceUp = 0.35, PaceDecay = 1.5,
 		Impact = 60, Reward = 15, Width = 100, Height = 34, KnockRadius = 60 },
@@ -334,7 +330,7 @@ Places = {
 	},
 	CrystalHits = 2, CrystalFlakes = {3, 5}, -- кристалл в пещере: ударов киркой и ❄ всем
 	FishTime = 5, FishCount = 2,             -- держать E у лунки; рыбы в одной лунке
-	AirdropScrap = {15, 30}, AirdropGifts = {1, 3},
+	AirdropScrap = {20, 40},
 	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
 },
 -- обстановка вокруг мест и стоянок (Clutter): сугробы, шины, ветки, хлам
@@ -397,18 +393,20 @@ Track = {
 	StartEvery = 3,
 	StartScrapPerStage = 15, -- с собой в дорогу: ⚙ на улучшения за пропущенные лагеря
 	SlotX = 8000, -- участки строятся поочерёдно в двух местах мира
-	SectionReward = {10, 2, 40}, -- ❄ за лагерь: 10 + 2 за каждый следующий, не больше 40
+	SectionReward = {30, 2, 60}, -- ❄ за лагерь: 30 + 2 за каждый следующий, не больше 60
 	Milestone = 10000, MilestoneReward = 25, -- каждые 10 км
 },
 -- волки: стая выбегает на контрольных точках. Быстрее толкания ногами, медленнее спуска
 Wolves = {
-	TriggerRadius = 45,
+	Ahead = 420,    -- стая появляется у дороги, когда сани ближе этого, и ждёт там
+	WakeDist = 95,  -- бросается, когда игрок ближе этого или в неё выстрелили
+	Side = {26, 58}, -- от края дороги
+	PassedDist = 380, -- проехали мимо: стая исчезает
 	SafeDist = 450, SafeTime = 60, -- стаи не приходят, пока сани не отъехали от старта на SafeDist и не прошло SafeTime секунд езды
 	Count = 3,
 	Speed = 34,
 	ChaseTime = 35,
 	GiveUpDist = 240,
-	SpawnBack = 60, SpawnSide = 50,
 	BiteRange = 10, BiteDamage = 3, BiteCooldown = 1.3, -- сани волки не трогают: кусают едущих
 	RiderBiteWarmth = 0.7, -- сколько тепла теряет едущий за укус: BiteDamage (у вожака Alpha.Bite) x это; по одному укусу за BiteCooldown на игрока
 	KnockRange = 5, KnockWarmth = 10, KnockRagdoll = 2, KnockCooldown = 4,
@@ -458,7 +456,7 @@ Enemies = {
 		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,
 		StuntmanDamage = 0.7, StuntmanRagdoll = 0.5,
 	},
-	Rewards = { Finish = 1000, Gift = 5 }, -- Finish — за все 100 км; со старта из лагеря — доля пройденного пути
+	Rewards = { Finish = 1000 }, -- Finish — за все 100 км; со старта из лагеря — доля пройденного пути
 	Run = {
 		RepairTimeout = 30,     -- сани сломаны и не починены → забег провален
 		FrozenFailTime = 4,     -- все замёрзли дольше этого → провал
@@ -594,14 +592,15 @@ Enemies = {
 		Enabled = true,
 		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Rockets" },
 		SpawnPerSection = 1,
-		SideOffset = 7,
+		SideOffset = {42, 85}, -- от края дороги: за первыми деревьями
 		TakeRange = 14,
 		InstallRange = 15,
-		CarryOffset = Vector3.new(0, 2.8, 0),
+		InstallTime = 1.2,          -- держать F у саней
+		OffTime = 1.1, OffRange = 9, -- держать E, чтобы снять деталь со стоящих саней
 		CrashMinImpact = 45,
 		-- тяжёлую деталь один несёт медленно, с помощником рядом — обычным шагом
 		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true },
-		HeavySpeedMul = 0.7, HelpRange = 14, HelpKeep = 22,
+		CarrySpeedMul = 0.65, HeavySpeedMul = 0.45, HelpRange = 14, HelpKeep = 22,
 		-- цены в лагере, ⚙; мотора в продаже нет, его находят
 		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35, RunnersSteel = 30, Spikes = 25, Skis = 30, Trailer = 40 },
 		PlowMinSpeed = 28, -- отвал сносит завал на этой скорости (сам отвал изнашивается: Care.PlowHit)

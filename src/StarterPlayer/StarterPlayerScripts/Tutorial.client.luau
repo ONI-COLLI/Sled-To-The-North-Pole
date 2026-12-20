@@ -227,7 +227,7 @@ local STEPS: {Step} = {
 		return ("You can skip ahead! Use the START sign (%s) to start from a camp you reached"):format(holdE():gsub("hold ", "press ")), sign
 	end },
 	{ id = "sit", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Waiting" then return nil end
+		if info:GetAttribute("State") ~= "Waiting" or player:GetAttribute("InLobby") then return nil end
 		local seated = seat()
 		if seated then done.sit = true return nil end
 		return "Jump into the sled to sit down. Friends can jump in the back!", sledBase()
@@ -249,20 +249,6 @@ local STEPS: {Step} = {
 		if os.clock() - crashedAt > 6 then return nil end
 		if not timedStep("crash", 6) then return nil end
 		return "Crashes break the sled! Run back and jump in, the team waits for you", sledBase()
-	end },
-	{ id = "gift", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Riding" then return nil end
-		local folder = workspace:FindFirstChild("Gifts")
-		local r = root()
-		if not folder or not r then return nil end
-		local target: BasePart? = nil
-		for _, g in folder:GetChildren() do
-			local p = if g:IsA("Model") then g.PrimaryPart or g:FindFirstChildWhichIsA("BasePart") elseif g:IsA("BasePart") then g else nil
-			if p and (p.Position - r.Position).Magnitude < 140 then target = p break end
-		end
-		if not target then return nil end
-		if not timedStep("gift", 6) then return nil end
-		return "Drive through gifts to get ❄ snowflakes for new sleds!", target
 	end },
 	-- придорожная стоянка с лутом: показываем до первого открытого там ящика
 	{ id = "stop", newbieOnly = true, check = function()
@@ -319,7 +305,7 @@ local STEPS: {Step} = {
 	end },
 	-- магазин: для всех, когда хватает на первый скин
 	{ id = "shop", newbieOnly = false, check = function()
-		if info:GetAttribute("State") ~= "Waiting" or seat() then return nil end
+		if not player:GetAttribute("InLobby") then return nil end
 		if ((player:GetAttribute("OwnedSkins") :: string?) or "Classic") ~= "Classic" then done.shop = true return nil end
 		local cheapest = math.huge
 		for _, s in Config.Skins do if s.Price > 0 then cheapest = math.min(cheapest, s.Price) end end

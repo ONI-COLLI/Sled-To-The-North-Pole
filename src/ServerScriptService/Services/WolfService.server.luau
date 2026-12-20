@@ -1,5 +1,5 @@
 --!strict
--- Волки: на контрольных точках из леса выбегает стая и гонится за санями.
+-- Волки: стая стоит у дороги впереди, её видно издалека. Подъехали близко или выстрелили — бросается в погоню.
 -- Быстрый спуск — ушли. Остановились — кусают сани, сбивают пеших. Огня боятся.
 -- Волка можно застрелить (RunState.WolfShot) или взорвать (RunState.Blast); когда осталась треть стаи, она убегает.
 local Players = game:GetService("Players")
@@ -112,6 +112,8 @@ end
 type Wolf = { model: Model, root: BasePart, pos: Vector3, phase: number, slot: number, nextBite: number, hp: number, stunTo: number, alpha: boolean }
 local pack: {Wolf} = {}
 local packStart = 0
+local waiting = false -- стая стоит у дороги и ещё не заметила игроков
+local den = Vector3.zero -- где она стоит
 local fleeing = false
 
 local knockCd: {[Player]: number} = {}
@@ -124,7 +126,7 @@ end
 local function clearPack()
 	for _, w in pack do w.model:Destroy() end
 	table.clear(pack)
-	fleeing = false
+	fleeing = false; waiting = false
 end
 
 local function sledBase(): BasePart?
@@ -140,12 +142,36 @@ local nightRide = 0 -- секунд ночной езды без стаи: по�
 local nightPackStage = 0 -- на каком участке уже была ночная стая
 local rideFrom: Vector3? = nil -- откуда и когда начали ехать: у старта стаи не приходят
 local rideTime = 0
-local function spawnPack(trigger: BasePart)
-	local base = sledBase()
-	if not base then return end
-	local dir = trigger.CFrame.LookVector * Vector3.new(1, 0, 1)
+-- точка на дороге впереди саней (метры считает RunManager); nil — дорога там ещё не построена
+local function roadAhead(meters: number): (Vector3?, Vector3)
+	local at = ((RunState.get("Distance") :: number?) or 0) + meters
+	for _, sec in RunState.sections do
+		local sp = sec.spine
+		for k = 1, #sp - 1 do
+			local a, b = sp[k], sp[k + 1]
+			if at >= a.dist and at <= b.dist and b.dist > a.dist then
+				return a.pos:Lerp(b.pos, (at - a.dist) / (b.dist - a.dist)), (b.pos - a.pos).Unit
+			end
+		end
+	end
+	return nil, Vector3.zAxis
+end
+
+-- at — точка на дороге, look — куда едут. false — рядом нет места, где стае стоять
+local function spawnPack(at: Vector3, look: Vector3): boolean
+	local dir = look * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(0, 0, -1)
 	local right = dir:Cross(Vector3.yAxis)
+	-- ровное место у дороги: не в обрыве и не на стене
+	local half = 30
+	local from: Vector3? = nil
+	for try = 1, 16 do
+		local side = if math.random() < 0.5 then 1 else -1
+		local p = at + right * side * (half + math.random(W.Side[1], W.Side[2])) + dir * math.random(-30, 30)
+		local y = groundY(p, -1e5)
+		if math.abs(y - at.Y) < (if try < 10 then 9 else 16) then from = Vector3.new(p.X, y, p.Z) break end
+	end
+	if not from then return false end
 	clearPack()
 	-- на дальних участках стая больше и быстрее
 	local D = Config.Difficulty
@@ -153,26 +179,35 @@ local function spawnPack(trigger: BasePart)
 	local diff = math.clamp((st - 1) / (D.FullAt - 1), 0, 1)
 	packCount = W.Count + math.floor(D.WolfCountAdd * diff + 0.5) + (if RunState.get("Night") then Config.DayNight.PackAdd else 0)
 	packSpeed = W.Speed + D.WolfSpeedAdd * diff
-	-- альфа: последний в стае, бежит в середине и чуть позади
 	local withAlpha = A.Enabled and st >= A.From and (RunState.get("Night") == true or math.random() < A.DayChance)
 	local total = packCount + (if withAlpha then 1 else 0)
 	for i = 1, total do
 		local alpha = withAlpha and i == total
-		local side = if i % 2 == 0 then 1 else -1
-		local p = base.Position - dir * (W.SpawnBack + i * 6) + right * (if alpha then 0 else side * (W.SpawnSide + i * 4))
-		p = Vector3.new(p.X, groundY(p, base.Position.Y) + HEIGHT, p.Z)
+		local a = i / total * 6.28 + math.random() * 0.8
+		local p = if alpha then from else from + Vector3.new(math.cos(a), 0, math.sin(a)) * (7 + math.random() * 8)
+		p = Vector3.new(p.X, groundY(p, from.Y) + HEIGHT, p.Z)
 		local m = buildWolf(alpha)
-		m:PivotTo(CFrame.lookAt(p, Vector3.new(base.Position.X, p.Y, base.Position.Z)))
+		m:PivotTo(CFrame.new(p) * CFrame.Angles(0, math.random() * 6.28, 0))
 		m.Parent = folder
 		table.insert(pack, { model = m, root = m.PrimaryPart :: BasePart, pos = p, phase = math.random() * 6, slot = i, nextBite = 0,
 			hp = if alpha then A.HP else W.HP, stunTo = 0, alpha = alpha })
 	end
-	packStart = time()
+	den = from
+	waiting = true
 	fleeing = false
 	guardTold = false
+	packStart = time()
+	return true
+end
+
+-- стая заметила игроков
+local function wake()
+	if not waiting then return end
+	waiting = false
+	packStart = time()
 	Remotes.Notify:FireAllClients("🐺 WOLVES! Shoot them, ride fast or stand by a fire!", "warn")
-	if withAlpha then task.delay(1.5, function() Remotes.Notify:FireAllClients("🐺 The alpha leads the pack! Take it down", "warn") end) end
-	Remotes.WolfAlert:FireAllClients("howl", base.Position)
+	if hasAlpha() then task.delay(1.5, function() Remotes.Notify:FireAllClients("🐺 The alpha leads the pack! Take it down", "warn") end) end
+	Remotes.WolfAlert:FireAllClients("howl", den)
 end
 
 local function startFlee(msg: string?)
@@ -212,6 +247,7 @@ local function killWolf(i: number, dir: Vector3, by: Player)
 end
 
 local function hurtWolf(i: number, damage: number, dir: Vector3, by: Player)
+	wake()
 	local w = pack[i]
 	w.hp -= damage
 	w.stunTo = time() + W.HitStun
@@ -312,8 +348,8 @@ RunService.Heartbeat:Connect(function(dt)
 			noise += dt
 			if noise > Config.Engine.NoiseTime then
 				noise = 0
-				Remotes.Notify:FireAllClients("🔊 Wolves heard the motor!", "warn")
-				spawnPack(base)
+				local at, look = roadAhead(W.Ahead)
+				if at and spawnPack(at, look) then Remotes.Notify:FireAllClients("🔊 Wolves ahead heard the motor!", "warn") end
 				return
 			end
 		end
@@ -322,25 +358,62 @@ RunService.Heartbeat:Connect(function(dt)
 			nightRide += dt
 			if nightRide > Config.DayNight.NightPackAfter then
 				nightRide = 0
-				nightPackStage = stage
-				Remotes.Notify:FireAllClients("🌙 Night wolves are hunting!", "warn")
-				spawnPack(base)
+				local at, look = roadAhead(W.Ahead)
+				if at and spawnPack(at, look) then
+					nightPackStage = stage
+					Remotes.Notify:FireAllClients("🌙 Night wolves are hunting!", "warn")
+				end
 				return
 			end
 		else
 			nightRide = 0
 		end
 		for _, t in CollectionService:GetTagged("WolfTrigger") do
-			if t:IsA("BasePart") and not t:GetAttribute("Fired") and (t.Position - base.Position).Magnitude < W.TriggerRadius then
+			if not t:IsA("BasePart") or t:GetAttribute("Fired") then continue end
+			local to = t.Position - base.Position
+			-- только впереди: за спиной стая не появляется
+			if to.Magnitude < W.Ahead and to.Magnitude > 160 and to:Dot(t.CFrame.LookVector) > 0 then
 				t:SetAttribute("Fired", true)
-				spawnPack(t)
-				break
+				if spawnPack(t.Position, t.CFrame.LookVector) then break end
 			end
 		end
 		return
 	end
 
 	local now = time()
+	if waiting then
+		if not base or state == "Waiting" or state == "Failed" then clearPack() return end
+		local near = math.huge
+		local seen = base.Position
+		for _, t in targets() do
+			local d = (t.pos - den).Magnitude
+			if d < near then near = d; seen = t.pos end
+		end
+		if near < W.WakeDist then
+			wake()
+		elseif (base.Position - den).Magnitude > W.Ahead + 120 or (now - packStart > 25 and near > W.PassedDist and base.AssemblyLinearVelocity:Dot(base.Position - den) > 0) then
+			clearPack()
+			return
+		else
+			-- стоят: дышат, поглядывают по сторонам, ближе к саням поворачиваются к ним
+			for _, w in pack do
+				local look = w.root.CFrame.LookVector * Vector3.new(1, 0, 1)
+				local want = look
+				if near < W.WakeDist * 2.2 then
+					local to = (seen - w.pos) * Vector3.new(1, 0, 1)
+					if to.Magnitude > 1 then want = to.Unit end
+				else
+					local a = math.noise(now * 0.12, w.phase) * 6.28
+					want = Vector3.new(math.cos(a), 0, math.sin(a))
+				end
+				look = look:Lerp(want, math.min(1, dt * 2))
+				look = if look.Magnitude > 0.05 then look.Unit else want
+				local at = w.pos + Vector3.yAxis * math.sin(now * 2.2 + w.phase) * 0.07
+				w.root.CFrame = CFrame.lookAlong(at, look)
+			end
+			return
+		end
+	end
 	if state ~= "Riding" or not base then
 		startFlee(nil)
 	elseif not fleeing and now - packStart > W.ChaseTime then

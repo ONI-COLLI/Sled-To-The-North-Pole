@@ -159,7 +159,7 @@ local function updateOne(p: Player, sled: Model, now: number)
 	local want = if onRoad then S.WalkSpeed else S.WalkSpeed * S.ShoulderMul
 	if RunState.get("State") ~= "Riding" then want = S.WalkSpeed end
 	if onIce(root) then want = if S.IceSlide then S.IceSpeed else S.WalkSpeed end
-	if p:GetAttribute("Dragging") then want *= Config.PartsLoot.HeavySpeedMul end
+	want *= (p:GetAttribute("CarrySlow") :: number?) or 1 -- с деталью саней в руках
 	if not char:GetAttribute("Frozen") and not Ragdoll.isRagdolled(char) then
 		if hum.WalkSpeed ~= want then hum.WalkSpeed = want; touched[p] = true end
 	end
