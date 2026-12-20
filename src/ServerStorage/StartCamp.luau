@@ -124,7 +124,14 @@ function StartCamp.camp(cf: CFrame, area: Instance)
 	for _, s in {Vector3.new(-118, 0, 24), Vector3.new(-122, 0, 84), Vector3.new(124, 0, 50), Vector3.new(-40, 0, 176)} do spot(g * CFrame.new(s)) end
 	for _, s in {Vector3.new(-112, 0, 118), Vector3.new(118, 0, 18), Vector3.new(96, 0, 148)} do spot(g * CFrame.new(s) * CFrame.Angles(0, s.X, 0), true) end
 	for _, p in camp:GetChildren() do
-		if p.Name == "KitSpot" and p:IsA("BasePart") then table.insert(blocks, {p = p.Position, r = if p:GetAttribute("Long") then 11 else 6}) end
+		if p.Name == "KitSpot" and p:IsA("BasePart") then
+			local long = p:GetAttribute("Long")
+			table.insert(blocks, {p = p.Position, r = if long then 14 else 6})
+			-- хлам не ложится туда, где будет деталь: полоз длинный, держим место по всей длине
+			for k = if long then -3 else 0, if long then 3 else 0 do
+				for _, y in yards do table.insert(y.keep, (p.CFrame * CFrame.new(0, 0, k * 4.5)).Position) end
+			end
+		end
 	end
 
 	-- лес и хлам ставим, когда вокруг старта готова земля (Relief первого участка); она каждый раз одинаковая

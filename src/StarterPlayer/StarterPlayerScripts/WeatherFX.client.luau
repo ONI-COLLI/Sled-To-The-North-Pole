@@ -12,7 +12,6 @@ local Lighting = game:GetService("Lighting")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local O = Config.OffRoad
 local DN = Config.DayNight
-local CollectionService = game:GetService("CollectionService")
 local player = Players.LocalPlayer
 local info = ReplicatedStorage:WaitForChild("RunInfo")
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere")

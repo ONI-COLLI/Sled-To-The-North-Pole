@@ -47,7 +47,7 @@ local warmFill = frame(warmBack, {Size = UDim2.fromScale(1, 1), BackgroundColor3
 corner(warmFill)
 
 -- деньги сбоку: значок и число, без плашек
-local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(120, 84), Position = UDim2.new(1, -16, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundTransparency = 1})
+local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(120, 84), Position = UDim2.new(1, -16, 0.5, 70), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
 res:SetAttribute("NoSkin", true)
 local function counter(icon: string, order: number): TextLabel
 	Ui.icon(res, icon, {Size = UDim2.fromOffset(34, 34), Position = UDim2.new(1, 0, 0, (order - 1) * 42), AnchorPoint = Vector2.new(1, 0)})

@@ -42,6 +42,13 @@ local function groundY(pos: Vector3, fallback: number): number
 	local hit = workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), ray)
 	return if hit then hit.Position.Y else fallback
 end
+-- волк стоит по склону, а не торчит из него
+local function onSlope(at: Vector3, look: Vector3): CFrame
+	local hit = workspace:Raycast(at + Vector3.new(0, 10, 0), Vector3.new(0, -30, 0), ray)
+	local up = if hit and hit.Normal.Y > 0.6 then hit.Normal else Vector3.yAxis
+	local right = look:Cross(up)
+	return if right.Magnitude > 0.1 then CFrame.fromMatrix(at, right.Unit, up) else CFrame.lookAlong(at, look)
+end
 
 ---------------------------------------------------------------- модель
 local FUR = Color3.fromRGB(95, 98, 110)
@@ -78,6 +85,17 @@ local function boxWolf(m: Model, body: BasePart)
 	body.Transparency = 0
 end
 
+-- суставы лап в покое (от земли под серединой волка, без масштаба): лапы крутит у игроков WolfFX
+local JOINTS = {
+	FrontUp = Vector3.new(0.72, 2.9, -1.8), FrontLow = Vector3.new(0.72, 1.55, -1.7),
+	BackUp = Vector3.new(0.72, 2.9, 1.75), BackLow = Vector3.new(0.72, 1.6, 2.25),
+}
+local function joint(p0: BasePart, p1: BasePart, at: CFrame)
+	local w = Instance.new("Weld"); w.Name = "Joint"
+	w.Part0 = p0; w.Part1 = p1; w.C0 = p0.CFrame:ToObjectSpace(at); w.C1 = p1.CFrame:ToObjectSpace(at)
+	w.Parent = p1
+end
+
 local function buildWolf(alpha: boolean?): Model
 	local m = Instance.new("Model"); m.Name = if alpha then "AlphaWolf" else "Wolf"
 	local body = part(m, "Body", if alpha then Vector3.new(2.2, 2.1, 5.3) else Vector3.new(1.7, 1.6, 4), CFrame.new(), FUR); body.Anchored = true
@@ -99,8 +117,19 @@ local function buildWolf(alpha: boolean?): Model
 		boxWolf(m, body)
 		if alpha then body.Color = Color3.fromRGB(50, 52, 60) end
 	end
+	local k = WOLF_SCALE * (if alpha and alphaSource then 1.35 else 1)
+	for _, leg in {"Front", "Back"} do
+		for side, x in {L = -1, R = 1} do
+			local up, low, paw = m:FindFirstChild(leg .. side .. "Up"), m:FindFirstChild(leg .. side .. "Low"), m:FindFirstChild(leg .. side .. "Paw")
+			if not (up and low and paw) then continue end
+			local function at(name: string): CFrame return CFrame.new(JOINTS[name] * Vector3.new(x, 1, 1) * k - Vector3.yAxis * HEIGHT) end
+			joint(body, up :: BasePart, at(leg .. "Up"))
+			joint(up :: BasePart, low :: BasePart, at(leg .. "Low"))
+			joint(low :: BasePart, paw :: BasePart, (paw :: BasePart).CFrame)
+		end
+	end
 	for _, p in m:GetChildren() do
-		if p ~= body and p:IsA("BasePart") then
+		if p ~= body and p:IsA("BasePart") and not p:FindFirstChild("Joint") then
 			local w = Instance.new("WeldConstraint"); w.Part0 = body; w.Part1 = p; w.Parent = p
 		end
 	end
@@ -162,12 +191,19 @@ local function spawnPack(at: Vector3, look: Vector3): boolean
 	local dir = look * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(0, 0, -1)
 	local right = dir:Cross(Vector3.yAxis)
-	-- ровное место у дороги: не в обрыве и не на стене
-	local half = 30
+	-- ровное место у дороги: не в обрыве и не на стене. Ширина дороги разная (река втрое шире лесной)
+	local function roadHalf(side: number): number
+		local half = 20
+		for d = 20, 150, 10 do
+			local hit = workspace:Raycast(at + right * side * d + Vector3.yAxis * 40, Vector3.yAxis * -120, ray)
+			if hit and hit.Instance.Parent and hit.Instance.Parent.Name == "Road" then half = d end
+		end
+		return half
+	end
 	local from: Vector3? = nil
 	for try = 1, 16 do
 		local side = if math.random() < 0.5 then 1 else -1
-		local p = at + right * side * (half + math.random(W.Side[1], W.Side[2])) + dir * math.random(-30, 30)
+		local p = at + right * side * (roadHalf(side) + math.random(W.Side[1], W.Side[2])) + dir * math.random(-30, 30)
 		local y = groundY(p, -1e5)
 		if math.abs(y - at.Y) < (if try < 10 then 9 else 16) then from = Vector3.new(p.X, y, p.Z) break end
 	end
@@ -409,7 +445,7 @@ RunService.Heartbeat:Connect(function(dt)
 				look = look:Lerp(want, math.min(1, dt * 2))
 				look = if look.Magnitude > 0.05 then look.Unit else want
 				local at = w.pos + Vector3.yAxis * math.sin(now * 2.2 + w.phase) * 0.07
-				w.root.CFrame = CFrame.lookAlong(at, look)
+				w.root.CFrame = onSlope(at, look)
 			end
 			return
 		end
@@ -419,8 +455,11 @@ RunService.Heartbeat:Connect(function(dt)
 	elseif not fleeing and now - packStart > W.ChaseTime then
 		startFlee("The wolves gave up the chase!")
 	elseif not fleeing then
-		local far = true
-		for _, w in pack do if (w.pos - base.Position).Magnitude < W.GiveUpDist then far = false end end
+		local near = targets()
+		local far = #near > 0 -- все сбиты с ног: стая ещё тут
+		for _, t in near do
+			for _, w in pack do if (w.pos - t.pos).Magnitude < W.GiveUpDist then far = false end end
+		end
 		if far then startFlee("You outran the wolves!") end
 	end
 
@@ -459,7 +498,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local moving = move.Magnitude > 0.01
 		local bob = if moving then math.abs(math.sin(now * 14 + w.phase)) * 0.7 else 0
 		local pitch = if moving then math.sin(now * 14 + w.phase) * 0.12 else 0
-		w.root.CFrame = CFrame.lookAt(np + Vector3.yAxis * bob, np + Vector3.yAxis * bob + look) * CFrame.Angles(pitch, 0, 0)
+		w.root.CFrame = onSlope(np + Vector3.yAxis * bob, look) * CFrame.Angles(pitch, 0, 0)
 
 		-- атака
 		if goal and not fleeing and not stunned then

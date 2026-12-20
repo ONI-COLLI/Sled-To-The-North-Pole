@@ -60,9 +60,9 @@ local function run(wave: Instance)
 		for i = 1, 3 do
 			local k = rng:NextNumber(0.9, 1.15)
 			local size = Vector3.new(W * 0.5 * k, H * (0.75 + 0.1 * row) * k, 26 * k)
-			local tone = 250 - row * 10 + rng:NextInteger(-4, 4)
+			local tone = 214 - row * 14 + rng:NextInteger(-4, 4)
 			table.insert(rolls, {
-				part = copy(wall, size, Color3.fromRGB(tone - 12, tone - 4, 255), box), size = size,
+				part = copy(wall, size, Color3.fromRGB(tone - 14, tone, tone + 26), box), size = size,
 				x = (i - 2) * W * 0.36 + (if row == 2 then W * 0.12 else 0), z = -14 + (row - 1) * 15,
 				phase = (row - 1) / 3 + i * 0.21 + rng:NextNumber(0, 0.1), speed = rng:NextNumber(0.42, 0.56),
 				lift = H * 0.3, flip = if rng:NextNumber() < 0.5 then -1 else 1,
@@ -70,7 +70,7 @@ local function run(wave: Instance)
 		end
 	end
 	-- спина: большой медленный вал, закрывает просветы
-	local back = copy(wall, Vector3.new(W * 1.25, H * 1.15, 44), Color3.fromRGB(206, 220, 242), box)
+	local back = copy(wall, Vector3.new(W * 1.25, H * 1.15, 44), Color3.fromRGB(142, 160, 192), box)
 
 	local clumps: {Clump} = {}
 	local names = {"SnowClumpS", "SnowClumpM", "SnowClumpM", "SnowClumpL"}
@@ -78,7 +78,7 @@ local function run(wave: Instance)
 		local src = meshOf(kit, names[rng:NextInteger(1, #names)])
 		if src then
 			local s = src.Size * rng:NextNumber(0.8, 1.5)
-			table.insert(clumps, { part = copy(src, s, Color3.fromRGB(240, 246, 255), box), size = s, x = 0, t = rng:NextNumber(0, 1), life = 0, up = 0, ahead = 0, drift = 0, spin = Vector3.zero, from = 0 })
+			table.insert(clumps, { part = copy(src, s, Color3.fromRGB(206, 218, 238), box), size = s, x = 0, t = rng:NextNumber(0, 1), life = 0, up = 0, ahead = 0, drift = 0, spin = Vector3.zero, from = 0 })
 		end
 	end
 	local function throw(c: Clump)

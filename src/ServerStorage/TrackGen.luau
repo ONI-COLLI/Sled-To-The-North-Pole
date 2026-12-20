@@ -782,11 +782,13 @@ function TrackGen.new(seed: number)
 		local MAXYAW = math.rad(40)
 
 		-- особые куски трассы, чтобы каждый заезд ощущался по-новому
-		local SEGMENTS = { basic = 34, sbend = 14, jumps = 9, drop = 10, narrow = 8, field = 8, hairpin = 15, cliffside = 17 }
+		local SEGMENTS = { basic = 40, sbend = 14, jumps = 9, drop = 10, narrow = 8, field = 8, hairpin = 8, cliffside = 9 }
 		if biome.canyon then SEGMENTS.narrow = 0; SEGMENTS.field = 2 end
 		if biome.ice then SEGMENTS.drop = 4; SEGMENTS.jumps = 5; SEGMENTS.hairpin = 5; SEGMENTS.cliffside = 10 end
 		if o.index == 1 then SEGMENTS.hairpin *= 0.5; SEGMENTS.cliffside *= 0.6 end -- первый участок спокойнее
 		local lastKind = "basic"
+		-- обрыв будет точно: не выпал сам — ставим его, когда подошло расстояние
+		local nextDanger = cur.dist + (if o.index == 1 then rng:NextInteger(800, 1200) else rng:NextInteger(300, 700))
 		local function pickSegment(): string
 			local total = 0
 			for k, wgt in SEGMENTS do if k == "basic" or k ~= lastKind then total += wgt end end
@@ -891,6 +893,9 @@ function TrackGen.new(seed: number)
 				local r = rng:NextNumber()
 				local slope = rng:NextNumber(biome.slope[1], biome.slope[2])
 				local kind = pickSegment()
+				if cur.dist >= nextDanger then kind = if rng:NextNumber() < (if biome.ice then 0.25 else 0.45) then "hairpin" else "cliffside" end
+				if o.index == 1 and cur.dist < o.startDist + 600 and (kind == "hairpin" or kind == "cliffside") then kind = "basic" end -- сразу у старта обрыва нет
+				if kind == "hairpin" or kind == "cliffside" then nextDanger = cur.dist + rng:NextInteger(900, 1400); lastKind = kind end
 				if kind ~= "basic" and cur.dist < endAt - (if kind == "hairpin" or kind == "cliffside" then 750 else 450) then
 					special(kind, slope)
 				elseif biome.bridges and r < biome.bridges * 0.5 then

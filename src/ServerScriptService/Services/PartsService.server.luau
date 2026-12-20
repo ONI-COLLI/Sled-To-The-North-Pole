@@ -238,7 +238,7 @@ local function mountSki(p: Player, id: string, state: SledLook.State): (boolean,
 			spawnOld(cur, side, yaw, s or {})
 		end
 		SledLook.setHalf(sled, id, state)
-		notifyAll(("%s put on one ski of %s (1/2). Find the second one!"):format(p.DisplayName, def.Title), "built")
+		notifyAll(("%s: 1 of 2 is on. Find the second!"):format(def.Title), "built")
 		bringSecond(id, base.Position)
 	end
 	partSound("install", base.Position, true)
@@ -440,7 +440,7 @@ local function takePart(p: Player, m: Model)
 	local _, size = m:GetBoundingBox()
 	if math.max(size.X, size.Z) > 8 then
 		local along = if size.X > size.Z then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity
-		centerAt(m, root.CFrame * CFrame.new(math.min(size.X, size.Z) / 2 + 1, 0.5 - size.Y / 2, -math.max(size.X, size.Z) * 0.2) * along)
+		centerAt(m, root.CFrame * CFrame.new(math.min(size.X, size.Z) / 2 + 1, size.Y / 2 - (if math.min(size.X, size.Z) < 5 then 0.5 else 2), -math.max(size.X, size.Z) * 0.2) * along)
 	else
 		centerAt(m, root.CFrame * CFrame.new(0, math.min(0.2, 0.7 - size.Y / 2), -(size.Z / 2 + 1.9)))
 	end
@@ -952,7 +952,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 end)
 
 -- для проверок из Studio: workspace:SetAttribute("DebugSled", "build") ставит все детали набора,
--- "hit 30" бьёт сани на 30 (деталь гнётся или отлетает)
+-- "hit 30" бьёт сани на 30 (деталь гнётся или отлетает), "take Skis" даёт деталь в руки
 if RunService:IsStudio() then
 	workspace:GetAttributeChangedSignal("DebugSled"):Connect(function()
 		local cmd = workspace:GetAttribute("DebugSled")
@@ -967,6 +967,9 @@ if RunService:IsStudio() then
 				if kind then installKit(p, m :: Model, kind, true) end
 			end
 		else
+			local id = string.match(cmd, "^take (%w+)$")
+			local root = rootOf(p)
+			if id and root and not carried[p] then takePart(p, spawnLoose(id, root.Position, workspace.Track, 0)) end
 			local n = tonumber(string.match(cmd, "^hit (%d+)$"))
 			if n then SledLook.damage(sled, n, nil) end
 		end
