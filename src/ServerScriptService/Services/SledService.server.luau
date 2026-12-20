@@ -24,6 +24,10 @@ if not rideInput then
 	rideInput.Parent = Remotes
 end
 local rideRemote = rideInput :: RemoteEvent
+local bailRemote = Remotes:FindFirstChild("SledBail") :: RemoteEvent
+if not bailRemote then
+	bailRemote = Instance.new("RemoteEvent"); bailRemote.Name = "SledBail"; bailRemote.Parent = Remotes
+end
 rideRemote.OnServerEvent:Connect(function(p: Player, lean: any, hop: any)
 	local char = p.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -50,6 +54,43 @@ local function seatsOf(sled: Model): {Seat | VehicleSeat}
 		if d:IsA("Seat") or d:IsA("VehicleSeat") then table.insert(list, d) end
 	end
 	return list
+end
+
+-- место стоит на санях? Сиденье сняли или оно отлетело — сесть туда нельзя
+local function seatReady(sled: Model, seat: Instance): boolean
+	if not Config.Kit.Enabled or sled:GetAttribute("Kit_Seats") ~= false then return true end
+	return sled:GetAttribute("KitIn_" .. (if seat.Name == "DriverSeat" then "Seat1" else seat.Name)) == true
+end
+
+-- какие полозья держат сани: пара-запчасть — оба, одна найденная лыжа — правый, иначе свои.
+-- У снятого полоза выключаем опору: сани кренятся на эту сторону, без обоих лежат на брюхе
+local function watchRunners(sled: Model, base: BasePart)
+	local queued = false
+	local shown: number? = nil
+	local function apply()
+		queued = false
+		if not sled.Parent then return end
+		local all = not Config.Kit.Enabled or sled:GetAttribute("Kit_Runners") ~= false or sled:GetAttribute("Slot_Runners") ~= nil
+		local l = all or sled:GetAttribute("KitIn_RunnerL") == true
+		local r = all or sled:GetAttribute("KitIn_RunnerR") == true or sled:GetAttribute("Half_Id") ~= nil
+		local n = (if l then 1 else 0) + (if r then 1 else 0)
+		-- полоз вернули: приподнимаем, чтобы он не оказался в снегу
+		if shown and n > shown and not base.Anchored then sled:PivotTo(sled:GetPivot() + Vector3.yAxis * 1.4) end
+		shown = n
+		for _, d in sled:GetChildren() do
+			if d:IsA("BasePart") and (d.Name == "Runner" or d.Name == "RunnerCurl" or d.Name == "Strut") then
+				d.CanCollide = if base.CFrame:PointToObjectSpace(d.Position).X < 0 then l else r
+			end
+		end
+		sled:SetAttribute("RunnersOn", n)
+		sled:SetAttribute("RunnerGap", if n ~= 1 then 0 elseif l then 1 else -1) -- с какой стороны нет полоза
+	end
+	for _, a in { "Kit_Runners", "Slot_Runners", "Half_Id", "KitIn_RunnerL", "KitIn_RunnerR" } do
+		sled:GetAttributeChangedSignal(a):Connect(function()
+			if not queued then queued = true; task.defer(apply) end
+		end)
+	end
+	apply()
 end
 
 local function eject(seat: Seat | VehicleSeat): Model?
@@ -90,6 +131,8 @@ local function setupSled(sled: Instance)
 	end
 	table.insert(conns, base:GetPropertyChangedSignal("Anchored"):Connect(updateOwner))
 
+	watchRunners(sled, base)
+
 	-- детектор аварий: резкая потеря скорости по направлению движения
 	local history: {{t: number, v: Vector3}} = {}
 	local immuneUntil = 0
@@ -106,7 +149,7 @@ local function setupSled(sled: Instance)
 			settle(0.5)
 			local hum = seat.Occupant
 			-- ragdoll или замёрзший игрок не садится
-			if hum and (Ragdoll.isRagdolled(hum.Parent :: Model) or sled:GetAttribute("Broken")) then
+			if hum and (Ragdoll.isRagdolled(hum.Parent :: Model) or not seatReady(sled, seat)) then
 				task.defer(eject, seat)
 				return
 			end
@@ -115,8 +158,8 @@ local function setupSled(sled: Instance)
 	end
 	updateOwner()
 
-	-- посадка прыжком: запрыгнул на сани — сел на ближайшее свободное место. Касанием не садимся:
-	-- иначе толкающий сзади сам сядет в заднее. Сиденья ещё не стоят — садится на пол (поехать без сборки нельзя)
+	-- посадка прыжком: запрыгнул на сани — сел на ближайшее свободное сиденье. Касанием не садимся:
+	-- иначе толкающий сзади сам сядет в заднее.
 	local leftAt: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
 	for _, seat in seatsOf(sled) do
 		seat.CanTouch = false
@@ -129,11 +172,7 @@ local function setupSled(sled: Instance)
 	local hopRay = RaycastParams.new()
 	hopRay.FilterType = Enum.RaycastFilterType.Include
 	hopRay.FilterDescendantsInstances = { sled }
-	-- место стоит на санях? Пока набор не собран (или сиденье отлетело), смотрим каждое отдельно
-	local function seatReady(seat: Instance): boolean
-		if not Config.Kit.Enabled or sled:GetAttribute("Kit_Seats") ~= false then return true end
-		return sled:GetAttribute("KitIn_" .. (if seat == driverSeat then "Seat1" else seat.Name)) == true
-	end
+	local toldAt: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
 	local function hop(hum: Humanoid, beside: boolean?)
 		local c = hum.Parent
 		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -145,15 +184,22 @@ local function setupSled(sled: Instance)
 			if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then return end -- с деталью в руках не сесть
 		end
 		if not beside and not workspace:Raycast(root.Position, Vector3.new(0, -10, 0), hopRay) then return end -- приземлился не на сани
-		-- сначала ближнее поставленное сиденье; нет ни одного рядом — садимся прямо на пол саней
+		-- ближнее свободное сиденье из поставленных. Без сиденья не сесть
 		local best: (Seat | VehicleSeat)?, bd = nil, math.huge
+		local any = false
 		for _, seat in seatsOf(sled) do
 			local d = (seat.Position - root.Position).Magnitude
+			if not seatReady(sled, seat) then continue end
+			any = true
 			if seat.Occupant or d >= 9 then continue end
-			if not seatReady(seat) then d += 100 end
 			if d < bd then best, bd = seat, d end
 		end
-		if best then best:Sit(hum) end
+		if best then best:Sit(hum)
+		elseif not any and time() - (toldAt[hum] or -99) > 6 then
+			toldAt[hum] = time()
+			local p = Players:GetPlayerFromCharacter(c)
+			if p then Remotes.Notify:FireClient(p, "No seats on the sled. Find one and put it on (F)", "warn") end
+		end
 	end
 	-- падает в кузов после прыжка — садится сразу, чтобы не перелететь сани с разбега.
 	-- Зашёл без прыжка — постоял полсекунды и сел.
@@ -243,6 +289,28 @@ local function setupSled(sled: Instance)
 		return true
 	end)
 
+	-- Space на ходу: прыжок с саней. Игрок летит кувырком, сани едут дальше сами
+	local coast = false
+	local roadRay = RaycastParams.new()
+	roadRay.FilterType = Enum.RaycastFilterType.Include
+	roadRay.FilterDescendantsInstances = { workspace:WaitForChild("Track") }
+	local coastT = 0
+	local BA = Config.Sled.Bail
+	table.insert(conns, bailRemote.OnServerEvent:Connect(function(p: Player, side: any)
+		local char = p.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local seat = hum and hum.SeatPart
+		if not char or not hum or not seat or not seat:IsDescendantOf(sled) or char:GetAttribute("Frozen") then return end
+		if not (seat:IsA("Seat") or seat:IsA("VehicleSeat")) or base.Anchored then return end
+		local v = base.AssemblyLinearVelocity
+		if v.Magnitude < Config.Sled.CoastBail then hum.Sit = false return end
+		if seat == driverSeat then coast = true; coastT = 0 end
+		local s = if tonumber(side) == -1 then -1 else 1
+		eject(seat)
+		Ragdoll.enable(char, v * BA.Keep + base.CFrame.RightVector * s * BA.Side + Vector3.yAxis * BA.Up)
+		Ragdoll.recover(char, BA.RagTime * (if classOf(p) == "Stuntman" then CB.StuntmanRagdoll else 1), C.RagdollMax)
+	end))
+
 	local function crash(impact: number, preVel: Vector3, forced: boolean?)
 		settle(C.ImmunityTime)
 		sled:SetAttribute("LastImpact", math.floor(impact + 0.5))
@@ -287,18 +355,40 @@ local function setupSled(sled: Instance)
 	table.insert(conns, RunState.ForceCrash.Event:Connect(function(impact: number, vel: Vector3)
 		if sled.Parent and not sled:GetAttribute("Broken") then crash(impact, vel, true) end
 	end))
-	table.insert(conns, RunService.Heartbeat:Connect(function()
+	table.insert(conns, RunService.Heartbeat:Connect(function(dt: number)
 		local now = time()
 		local v = base.AssemblyLinearVelocity
 		if base.Anchored then history = {}; return end
 
-		-- стояночный тормоз: без водителя сани не укатываются со склона
-		if not driverSeat.Occupant then
+		-- без водителя: брошенные на ходу (или хорошо толкнутые) сани катятся сами, стоящие держит стояночный тормоз
+		if driverSeat.Occupant then coast = false
+		else
 			local up = base.CFrame.UpVector
+			local look, right = base.CFrame.LookVector, base.CFrame.RightVector
+			local S = Config.Sled
+			local speed = v.Magnitude
+			-- в снежном завале сани вязнут и сами не катятся
+			local under = if speed > 1 then workspace:Raycast(base.Position, -up * 5, roadRay) else nil
+			local drift = under ~= nil and under.Instance:GetAttribute("Surface") == "Drift"
+			if drift and speed < S.CoastStart * 1.5 then coast = false
+			elseif not coast and speed > S.CoastStart then coast = true; coastT = 0 end
+			if coast and speed < S.CoastStop then coast = false end
+			local n = (sled:GetAttribute("RunnersOn") :: number?) or 2
+			local tilt = ((sled:GetAttribute("RunnerGap") :: number?) or 0) * Config.Ride.RunnerTilt
+			if coast then
+				coastT += dt
+				local m = base.AssemblyMass
+				local resist = S.SnowResistance + (2 - n) * 4 + math.max(0, coastT - S.CoastFree) * S.CoastSink
+				if drift then resist += 10 + speed * Config.Ride.Drift.Drag end
+				drive.Force = (-v * speed * S.CoastDrag - v.Unit * resist - right * v:Dot(right) * S.Grip * (if n == 2 then 0.7 else 0.25)) * m
+				turn.Torque = (-up * base.AssemblyAngularVelocity:Dot(up) * 60
+					+ look * ((right.Y + tilt) * S.AntiRoll - base.AssemblyAngularVelocity:Dot(look) * S.AntiRollDamping) * 6) * m
+			else
 			local g = Vector3.new(0, -workspace.Gravity, 0)
 			local gSlope = if up.Y > 0.9 then g - up * g:Dot(up) else Vector3.zero -- круче ~25° (нос на камне) не держим: съедут сами
-			drive.Force = -(gSlope + v * Config.Sled.ParkingBrake) * base.AssemblyMass
+			drive.Force = -(gSlope + v * S.ParkingBrake) * base.AssemblyMass
 			turn.Torque = -base.AssemblyAngularVelocity * base.AssemblyMass * 40
+			end
 		end
 		local mass = base.AssemblyMass
 		if math.abs(mass - lastMass) > 0.5 then

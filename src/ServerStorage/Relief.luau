@@ -11,7 +11,7 @@ local Relief = {}
 
 -- a — высота склона (меньше нуля — обрыв), run — на сколько растянут, st — где начинается от края дороги
 export type Side = {a: number, run: number, st: number}
-export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа; fill: под дорогой тоже земля
+export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа, 2 — скалы с обеих сторон; fill: под дорогой тоже земля
 export type Road = {rows: {Row}, side: number?, openStart: boolean?, openEnd: boolean?, startW: number?}
 -- площадка: земля ровная на высоте y, от краёв плавно переходит в склон. y2 — высота дальнего края (+Z), если это съезд
 export type Flat = {cf: CFrame, hx: number, hz: number, y: number, y2: number?, margin: number}
@@ -126,7 +126,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 			if road.side < 0 then r = INNER else l = INNER end
 		end
 		if cliffs[i] ~= 0 then
-			if cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
+			if cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
 		end
 		left[i], right[i] = l, r
 	end

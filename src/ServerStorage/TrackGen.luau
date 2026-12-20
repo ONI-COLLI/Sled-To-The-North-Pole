@@ -374,7 +374,7 @@ function TrackGen.new(seed: number)
 		end
 
 		-- один кусок дороги
-		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean? }
+		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean? }
 		local piece: (Cursor, number, number, Env, PieceOpts) -> CFrame
 		function piece(c: Cursor, len: number, slopeDeg: number, env: Env, opts: PieceOpts): CFrame
 			-- дорога становится круче: уклон меняем по 1° на коротких кусках, иначе на перегибе торчит край предыдущего куска
@@ -422,6 +422,14 @@ function TrackGen.new(seed: number)
 			local road = part({Name = "Road", Size = Vector3.new(w, 4, len + OVERLAP), CFrame = cf * CFrame.new(0, -2, 0),
 				Color = if ice then ICE else SNOW, Material = if ice then Enum.Material.Glacier else Enum.Material.Snow}, Road)
 			if ice then road:SetAttribute("Surface", "Ice") end
+			if opts.drift then
+				-- снежный завал: полотно без следов, сугробы сани проминают
+				road:SetAttribute("Surface", "Drift"); road.Color = SNOW; road.Material = Enum.Material.Snow
+				for _ = 1, math.max(1, math.round(len / 4)) do
+					local k = rng:NextInteger(1, 3)
+					Dress.put(({"DriftA", "DriftB", "DriftC"})[k], cf * CFrame.new(rng:NextNumber(-6, 6), rng:NextNumber(-1, -0.4), rng:NextNumber(-len / 2, len / 2)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Decor, rng:NextNumber(0.8, 1.15))
+				end
+			end
 			if opts.bridge then
 				for _, sx in {-1, 1} do
 					part({Name = "BridgeRail", Size = Vector3.new(1.2, 3, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 - 0.6), 1.5, 0), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CustomPhysicalProperties = BOUNCY}, Road)
@@ -441,7 +449,7 @@ function TrackGen.new(seed: number)
 					for _, sz in {-1, 1} do
 						shoulder(Vector3.new(w, 3, SHOULDER), CFrame.new(0, 0, sz * full / 2) * CFrame.Angles(sz * SHOULDER_TILT, 0, 0) * CFrame.new(0, -1.5, sz * SHOULDER / 2))
 					end
-				elseif not ice then
+				elseif not ice and not opts.drift then
 					local tx = Instance.new("Texture")
 					tx.Texture = ROAD_TEX; tx.Face = Enum.NormalId.Top
 					tx.StudsPerTileU = w; tx.StudsPerTileV = TEX_LEN
@@ -492,7 +500,7 @@ function TrackGen.new(seed: number)
 
 			-- вешки по краю обрыва: столбик с красной полосой, сани не держит
 			local cliff = c.cliff
-			if cliff and not opts.bridge and not opts.camp then
+			if cliff and cliff ~= 2 and not opts.bridge and not opts.camp then
 				c.stake = (c.stake or 0) + len
 				if (c.stake :: number) >= 22 then
 					c.stake = 0
@@ -782,13 +790,14 @@ function TrackGen.new(seed: number)
 		local MAXYAW = math.rad(40)
 
 		-- особые куски трассы, чтобы каждый заезд ощущался по-новому
-		local SEGMENTS = { basic = 40, sbend = 14, jumps = 9, drop = 10, narrow = 8, field = 8, hairpin = 8, cliffside = 9 }
+		local SEGMENTS = { basic = 40, sbend = 14, jumps = 9, drop = 10, narrow = 8, field = 8, hairpin = 8, cliffside = 9, pass = 6, gates = 8 }
 		if biome.canyon then SEGMENTS.narrow = 0; SEGMENTS.field = 2 end
 		if biome.ice then SEGMENTS.drop = 4; SEGMENTS.jumps = 5; SEGMENTS.hairpin = 5; SEGMENTS.cliffside = 10 end
 		if o.index == 1 then SEGMENTS.hairpin *= 0.5; SEGMENTS.cliffside *= 0.6 end -- первый участок спокойнее
 		local lastKind = "basic"
 		-- обрыв будет точно: не выпал сам — ставим его, когда подошло расстояние
 		local nextDanger = cur.dist + (if o.index == 1 then rng:NextInteger(800, 1200) else rng:NextInteger(300, 700))
+		local nextPass = cur.dist + (if o.index == 1 then rng:NextInteger(900, 1400) else rng:NextInteger(250, 1100)) -- завал в проходе: примерно раз в 2 км
 		local function pickSegment(): string
 			local total = 0
 			for k, wgt in SEGMENTS do if k == "basic" or k ~= lastKind then total += wgt end end
@@ -800,6 +809,48 @@ function TrackGen.new(seed: number)
 				end
 			end
 			return "basic"
+		end
+		-- валун, который сани не сдвинут
+		local function boulder(cf: CFrame, s: number)
+			local at = flatCF(cf.Position, rng:NextNumber(0, 6.28))
+			local b = part({Name = "PassRock", Shape = Enum.PartType.Cylinder, Size = Vector3.new(s * 0.95, s * 0.86, s * 0.86), CFrame = CFrame.new(at.Position + Vector3.new(0, s * 0.27, 0)) * UPCYL, Color = ROCK, Material = Enum.Material.Slate}, Obst)
+			local big = rng:NextNumber() < 0.5
+			if Dress.put(if big then "PassBoulderA" else "PassBoulderB", at - Vector3.new(0, s * 0.08, 0), Obst, s / (if big then 14 else 11)) then b.Transparency = 1; b.CastShadow = false end
+		end
+		-- каменный ряд поперёк дороги с одним проёмом: gx — где проём, gap — его ширина, reach — докуда ряд тянется
+		local function rockRow(cf: CFrame, gx: number, gap: number, reach: number)
+			for _, sx in {-1, 1} do
+				local x = gx + sx * gap / 2
+				while x * sx < reach do
+					local s = rng:NextNumber(10, 14)
+					boulder(cf * CFrame.new(x + sx * s * 0.43, -0.4, rng:NextNumber(-2, 2)), s)
+					x += sx * s * 0.8
+				end
+			end
+		end
+		-- припасы в кольце камней у дороги: вход узкий, только пешком
+		local function stash(cf: CFrame, w: number, side: number)
+			local fwd = (cf.LookVector * Vector3.new(1, 0, 1)).Unit
+			local away = fwd:Cross(Vector3.yAxis).Unit * side
+			local at = cf.Position + away * (w / 2 + 34)
+			local L = CFrame.lookAt(at, at - away) -- -Z к дороге
+			local mid = cf.Position + away * (w / 2 + 13)
+			table.insert(stopPads, {cf = L, hx = 15, hz = 15, y = at.Y - Relief.SKIN, margin = 26})
+			table.insert(stopPads, {cf = CFrame.lookAt(mid, mid - away), hx = 9, hz = 9, y = at.Y - 3.1, y2 = at.Y - Relief.SKIN, margin = 24})
+			for k = 1, 7 do
+				local a = math.pi * 2 * k / 8 - math.pi / 2 -- место k = 0 (к дороге) пустое: это вход
+				boulder(L * CFrame.new(math.cos(a) * 13.5, -0.4, math.sin(a) * 13.5), rng:NextNumber(9, 11.5))
+			end
+			local m = Instance.new("Model"); m.Name = "Stash"
+			part({Name = "Pad", Size = Vector3.new(30, 1, 30), CFrame = L * CFrame.new(0, -0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false}, m) -- отметка места для PlaceGen
+			Dress.put("OldSled", L * CFrame.new(2, 0, 5) * CFrame.Angles(0, 1.2, 0), m)
+			crate(m, L * CFrame.new(-5, 0, 2) * CFrame.Angles(0, 0.4, 0), stageIdx, true)
+			local foods = {"Food", "Beans", "Cocoa", "Chocolate"}
+			for k = 1, rng:NextInteger(2, 3) do
+				local g = marker("PropSpawn", L * CFrame.new(k * 2.6 - 4, 0, -3), m, {ItemId = foods[rng:NextInteger(1, #foods)]})
+				tag(g, "PropSpawn")
+			end
+			m.Parent = Stops
 		end
 		local function special(kind: string, slope: number)
 			folder:SetAttribute("Seg_" .. kind, ((folder:GetAttribute("Seg_" .. kind) :: number?) or 0) + 1)
@@ -844,6 +895,31 @@ function TrackGen.new(seed: number)
 				end
 				cur.cliff = nil
 				taper(cur, 60, env.width, w, slope, baseEnv)
+			elseif kind == "pass" then
+				-- снежный завал в узком проходе между скалами: сани вязнут. Толкать пешком, найти гусеницы или поесть в тайнике рядом
+				local env: Env = table.clone(baseEnv)
+				env.width = 30
+				stash(piece(cur, 50, biome.slope[1], baseEnv, {noObst = true, noDecor = true}), w, if rng:NextNumber() < 0.5 then -1 else 1)
+				taper(cur, 90, w, 30, biome.slope[1], baseEnv)
+				cur.cliff = 2
+				for k = 1, 8 do
+					local pcf = piece(cur, 10, if k < 3 then 4 else 2.5, env, {noObst = true, noDecor = true, drift = true})
+					rockRow(pcf, rng:NextNumber(-1, 1), rng:NextNumber(14.5, 17), if k == 1 or k == 5 then 40 else 14)
+				end
+				piece(cur, 20, 4, env, {noObst = true, noDecor = true})
+				cur.cliff = nil
+				taper(cur, 60, 30, w, biome.slope[1], baseEnv)
+			elseif kind == "gates" then
+				-- каменные ворота вразнобой: притормози и пролезь в проём
+				local s = math.min(slope, biome.slope[1] + 1)
+				local side = if rng:NextNumber() < 0.5 then -1 else 1
+				straight(cur, 50, s, baseEnv, {noObst = true})
+				for _ = 1, rng:NextInteger(2, 4) do
+					local pcf = piece(cur, 30, s, baseEnv, {noObst = true})
+					rockRow(pcf, side * rng:NextNumber(0.1, 0.5) * (w / 2 - 10), rng:NextNumber(15, 18), w / 2 + 10)
+					straight(cur, rng:NextInteger(50, 80), s, baseEnv, {noObst = true})
+					side = -side
+				end
 			elseif kind == "jumps" then
 				-- серия трамплинов без препятствий
 				for _ = 1, rng:NextInteger(2, 3) do
@@ -894,7 +970,11 @@ function TrackGen.new(seed: number)
 				local slope = rng:NextNumber(biome.slope[1], biome.slope[2])
 				local kind = pickSegment()
 				if cur.dist >= nextDanger then kind = if rng:NextNumber() < (if biome.ice then 0.25 else 0.45) then "hairpin" else "cliffside" end
-				if o.index == 1 and cur.dist < o.startDist + 600 and (kind == "hairpin" or kind == "cliffside") then kind = "basic" end -- сразу у старта обрыва нет
+				if cur.dist >= nextPass then kind = "pass" end
+				if o.index == 1 and cur.dist < o.startDist + 600 and kind ~= "sbend" and kind ~= "field" then kind = "basic" end
+				if kind == "pass" then
+					if cur.dist < nextPass - 600 then kind = "gates" else nextPass = cur.dist + rng:NextInteger(1800, 2600) end
+				end -- сразу у старта обрыва нет
 				if kind == "hairpin" or kind == "cliffside" then nextDanger = cur.dist + rng:NextInteger(900, 1400); lastKind = kind end
 				if kind ~= "basic" and cur.dist < endAt - (if kind == "hairpin" or kind == "cliffside" then 750 else 450) then
 					special(kind, slope)

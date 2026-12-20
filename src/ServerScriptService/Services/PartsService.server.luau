@@ -226,7 +226,7 @@ local function mountSki(p: Player, id: string, state: SledLook.State): (boolean,
 		SledLook.setHalf(sled, nil)
 		local ok, reason = SledLook.install(sled, id, { Wear = ((h.Wear or 100) + (state.Wear or 100)) / 2, Q = math.min(h.Q or 1, state.Q or 1) })
 		if not ok then SledLook.setHalf(sled, id, h) return false, reason end
-		notifyAll(("%s installed the second ski: %s"):format(p.DisplayName, def.Title), "built")
+		notifyAll(("%s installed the second runner: %s"):format(p.DisplayName, def.Title), "built")
 		if def.Text then notifyAll(def.Icon .. " " .. def.Text, "built") end
 	else
 		if half then
@@ -936,9 +936,8 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	local hp, q = detachKit(sled, base, name)
 	if kd.Group == "Seats" then
 		-- без сиденья не усидеть
-		for _, s in sled:GetDescendants() do
-			if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then s.Occupant.Sit = false end
-		end
+		local s = sled:FindFirstChild(if name == "Seat1" then "DriverSeat" else name)
+		if s and (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then s.Occupant.Sit = false end
 	end
 	if broken then
 		q = math.max(D.MinQ, q * D.BrokenQ)
@@ -947,7 +946,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	local m = spawnKit(sled, name, pos)
 	if m then keepState(m, { Wear = hp, Q = q }) end
 	partSound(if broken then "break" else "off", pos, kd.Group == "Runners")
-	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled won't go without it: put it back (F)"):format(string.lower(kd.Title))
+	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled drags to one side without it: put it back (F)"):format(string.lower(kd.Title))
 		else ("💥 The %s came off! Put it back (F) to sit again"):format(string.lower(kd.Title)), "warn")
 end)
 

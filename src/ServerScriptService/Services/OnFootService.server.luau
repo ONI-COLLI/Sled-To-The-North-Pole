@@ -112,7 +112,7 @@ end
 
 local function freeSeat(sled: Model): Seat?
 	for _, d in sled:GetChildren() do
-		if d:IsA("Seat") and not d.Occupant then return d end
+		if d:IsA("Seat") and not d.Occupant and (sled:GetAttribute("Kit_Seats") ~= false or sled:GetAttribute("KitIn_" .. d.Name)) then return d end
 	end
 	return nil
 end

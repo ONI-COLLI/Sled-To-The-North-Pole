@@ -23,6 +23,9 @@ return {
 		GroundRay = 3.2,
 		ResetCooldown = 5,
 		ParkingBrake = 4,
+		-- сани без водителя: на ходу (быстрее CoastStart) катятся сами, через CoastFree секунд начинают вязнуть и встают
+		CoastStart = 9, CoastBail = 5, CoastStop = 2.5, CoastFree = 5, CoastDrag = 0.008, CoastSink = 5,
+		Bail = { Keep = 0.85, Side = 18, Up = 26, RagTime = 1.1 }, -- прыжок с саней на ходу (Space)
 		FallPenalty = 20,       -- падение с трассы: урон случайной детали
 	},
 	-- Физика катания (аркада, не симулятор): состояния Stick / Carve / Slide,
@@ -62,6 +65,14 @@ return {
 		AirSteerMul = 1.0, DragMul = 1.0,
 		BumpHeight = 2.0, BumpKick = 1.0, BumpCooldown = 0.5,
 		LandingSpeed = 14.0, LandingSlow = 0.04, LandingWobble = 0.4,
+		-- не хватает полозьев: с одним сани кренятся и их тянет в сторону, без обоих ползут на брюхе — толчок слабый, везёт склон
+		Runners = {
+			[1] = { Push = 0.85, MaxSpeed = 0.75, Grip = 0.65, Steer = 0.7, Resist = 2, Drag = 2, Pull = 0.16 },
+			[0] = { Push = 0.9, MaxSpeed = 0.4, Grip = 0.22, Steer = 0.35, Resist = 1, Drag = 3.5, Pull = 0 },
+		},
+		RunnerTilt = 0.2, -- крен без одного полоза, рад
+		-- снежный завал в каменном проходе: сам не проедешь — толкают сзади пешком, выручают гусеницы, широкие лыжи, мотор
+		Drift = { Push = 0.2, Drag = 2.2, Resist = 8, Skis = 0.45, SkisPush = 0.7, Tracks = 0.2, TracksPush = 1.3 },
 		Debug = false,
 	},
 	-- урон по деталям: у саней своего HP нет. Удар достаётся ближней к нему детали (запчасть или
@@ -474,7 +485,8 @@ Enemies = {
 			Icon = "🎿", Text = "Half the drag in deep snow, easier uphill" },
 		Spikes       = { Slot = "Runners", Title = "Spikes",        Model = "PartSpikes",       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true },
 			Icon = "🦔", Text = "No sliding on ice. -5% speed" },
-		Tracks       = { Slot = "Runners", Title = "Tracks",        Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { OffroadMul = 2 } },
+		Tracks       = { Slot = "Runners", Title = "Tracks",        Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { DeepSnowProof = true, DriftProof = true },
+			Icon = "🚜", Text = "Drive through snow-blocked passes and deep snow. -15% speed" },
 		Hover        = { Slot = "Runners", Title = "Hover cushion", Model = "PartHover",        Mul = { SteerMul = 0.7 }, Set = { Hover = true } },
 		Sail         = { Slot = "Engine", Title = "Sail",            Model = "PartSail",     Set = { Engine = "Sail" } },
 		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Set = { Engine = "Reindeer" },
@@ -590,7 +602,7 @@ Enemies = {
 	-- M9: где и как искать запчасти. Слоты и эффекты — в Config.Parts (Opus).
 	PartsLoot = {
 		Enabled = true,
-		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Rockets" },
+		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Tracks", "Rockets" },
 		SpawnPerSection = 1,
 		SideOffset = {42, 85}, -- от края дороги: за первыми деревьями
 		TakeRange = 14,
@@ -602,7 +614,7 @@ Enemies = {
 		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true },
 		CarrySpeedMul = 0.65, HeavySpeedMul = 0.45, HelpRange = 14, HelpKeep = 22,
 		-- цены в лагере, ⚙; мотора в продаже нет, его находят
-		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35, RunnersSteel = 30, Spikes = 25, Skis = 30, Trailer = 40 },
+		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35, RunnersSteel = 30, Spikes = 25, Skis = 30, Tracks = 45, Trailer = 40 },
 		PlowMinSpeed = 28, -- отвал сносит завал на этой скорости (сам отвал изнашивается: Care.PlowHit)
 	},
 }

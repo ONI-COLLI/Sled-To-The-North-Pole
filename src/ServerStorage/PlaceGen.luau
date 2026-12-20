@@ -211,6 +211,8 @@ function PlaceGen.build(a: Args): {Model}
 		local k = 1
 		while k < #rows - 1 and rows[k + 1].dist < at do k += 1 end
 		local r0, r1 = rows[k], rows[k + 1]
+		-- у карниза и каменного прохода постройка срезала бы скалу: вышел бы объезд
+		for _, r in rows do if (r :: any).cliff and math.abs(r.dist - at) < 75 then return false end end
 		local pos = r0.p:Lerp(r1.p, math.clamp((at - r0.dist) / math.max(r1.dist - r0.dist, 0.01), 0, 1))
 		local fwd = ((r1.p - r0.p) * FLAT).Unit
 		local away = fwd:Cross(Vector3.yAxis).Unit * side
