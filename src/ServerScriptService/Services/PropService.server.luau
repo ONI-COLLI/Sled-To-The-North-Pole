@@ -334,6 +334,41 @@ local function grab(p: Player, m: Model, at: Vector3?)
 	pcall(function() h:SetNetworkOwner(p) end)
 end
 
+-- как в The Long Drive: брошенный или уроненный предмет, который улёгся на сани (или прицеп), там и остаётся —
+-- прилипает в том месте и повороте, где лёг, и едет с санями. Следим несколько секунд после броска
+local function settleOnSled(m: Model)
+	task.spawn(function()
+		local h = m.PrimaryPart
+		if not h then return end
+		local t0, still = os.clock(), 0
+		while os.clock() - t0 < 6 do
+			local dt = task.wait(0.1)
+			if not m.Parent or m:GetAttribute("Holder") or m:GetAttribute("Attached") then return end
+			local base = sledBase()
+			if not base then return end
+			local sled = base.Parent :: Instance
+			local tb = sled:FindFirstChild("TrailerBody", true) :: BasePart?
+			-- под предметом (луч вниз) — пол, сиденье или груз саней: значит лежит на них, а не прислонён к борту
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Include
+			rp.FilterDescendantsInstances = if tb and tb:IsA("BasePart") and tb.Parent then { sled, tb.Parent :: Instance } else { sled }
+			local cf, size = m:GetBoundingBox()
+			local hit = workspace:Raycast(cf.Position, Vector3.new(0, -(size.Y / 2 + 0.8), 0), rp)
+			local touch: BasePart? = if hit and hit.Instance.Name ~= "PushWall" and (hit.Instance.CanCollide or hit.Instance.Name == "Handle")
+				and not hit.Instance:IsDescendantOf(m) then hit.Instance else nil
+			local to = if touch and tb and touch:IsDescendantOf(tb.Parent :: Instance) and (tb.Parent :: Instance) ~= sled then tb :: BasePart else base
+			-- лежит на санях и почти не движется относительно них
+			if touch and (h.AssemblyLinearVelocity - to.AssemblyLinearVelocity).Magnitude < 2.5 then still += dt else still = 0 end
+			if still >= 0.3 then
+				weldTo(m, to)
+				m:SetAttribute("OnTrailer", if to ~= base then true else nil)
+				m.Parent = sled
+				return
+			end
+		end
+	end)
+end
+
 local function drop(p: Player, vel: Vector3?)
 	local m = release(p)
 	if not m then return end
@@ -343,6 +378,7 @@ local function drop(p: Player, vel: Vector3?)
 		h.AssemblyLinearVelocity = v
 	end
 	setLoose(m, true)
+	settleOnSled(m)
 	task.delay(4, function()
 		if h.Parent and not m:GetAttribute("Holder") and not m:GetAttribute("Attached") then
 			pcall(function() h:SetNetworkOwnershipAuto() end)

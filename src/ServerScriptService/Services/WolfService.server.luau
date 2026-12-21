@@ -39,13 +39,31 @@ refreshGround()
 Track.ChildAdded:Connect(function() task.defer(refreshGround) end)
 Track.ChildRemoved:Connect(refreshGround)
 
+-- лапы: всё твёрдое (скалы, камни, стены построек), кроме самих волков, саней и игроков.
+-- Сугробы без коллизии пропускаем — по ним не ходят, они сквозные
+local feet = RaycastParams.new()
+feet.FilterType = Enum.RaycastFilterType.Exclude
+feet.RespectCanCollide = true
+local function refreshFeet()
+	local list: {Instance} = { folder }
+	local sled = workspace:FindFirstChild("Sled"); if sled then table.insert(list, sled) end
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(list, p.Character) end end
+	feet.FilterDescendantsInstances = list
+end
+local feetAt = 0
+
+-- земля под волком. Ищем от уровня чуть выше лап: так он поднимается на склон и камень,
+-- но не запрыгивает на крышу или дерево над собой. Ничего не нашли (провалился) — ищем сверху
 local function groundY(pos: Vector3, fallback: number): number
-	local hit = workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), ray)
+	if os.clock() > feetAt then feetAt = os.clock() + 1; refreshFeet() end
+	local hit = workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -60, 0), feet)
+		or workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), feet)
+		or workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), ray)
 	return if hit then hit.Position.Y else fallback
 end
 -- волк стоит по склону, а не торчит из него
 local function onSlope(at: Vector3, look: Vector3): CFrame
-	local hit = workspace:Raycast(at + Vector3.new(0, 10, 0), Vector3.new(0, -30, 0), ray)
+	local hit = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -8, 0), feet)
 	local up = if hit and hit.Normal.Y > 0.6 then hit.Normal else Vector3.yAxis
 	local right = look:Cross(up)
 	return if right.Magnitude > 0.1 then CFrame.fromMatrix(at, right.Unit, up) else CFrame.lookAlong(at, look)
@@ -128,7 +146,9 @@ local function hasAlpha(): boolean
 	return false
 end
 
+local restUntil = 0 -- передышка после стаи: следующая не приходит сразу
 local function clearPack()
+	if #pack > 0 and not waiting then restUntil = time() + W.Rest end
 	for _, w in pack do w.model:Destroy() end
 	table.clear(pack)
 	fleeing = false; waiting = false
@@ -356,6 +376,7 @@ RunService.Heartbeat:Connect(function(dt)
 			noise = 0; nightRide = 0
 			return
 		end
+		if time() < restUntil then return end
 		if (base.Parent :: Instance):GetAttribute("EngineOn") then
 			noise += dt
 			if noise > Config.Engine.NoiseTime then
@@ -469,7 +490,15 @@ RunService.Heartbeat:Connect(function(dt)
 		local stunned = now < w.stunTo
 		if stunned then move *= 0.2 end
 		local np = avoidFire(w.pos + move, torches)
-		np = Vector3.new(np.X, groundY(np, w.pos.Y - HEIGHT) + HEIGHT, np.Z)
+		local gy = groundY(np - Vector3.yAxis * HEIGHT, w.pos.Y - HEIGHT)
+		-- стена или скала выше прыжка — обходит её сбоку, а не взлетает на неё
+		if gy > w.pos.Y - HEIGHT + 3.5 then
+			local side = Vector3.new(-move.Z, 0, move.X)
+			np = avoidFire(w.pos + side * (if w.slot % 2 == 0 then 1 else -1), torches)
+			gy = groundY(np - Vector3.yAxis * HEIGHT, w.pos.Y - HEIGHT)
+			if gy > w.pos.Y - HEIGHT + 3.5 then np = w.pos; gy = w.pos.Y - HEIGHT end
+		end
+		np = Vector3.new(np.X, gy + HEIGHT, np.Z)
 		w.pos = np
 		local moving = move.Magnitude > 0.01
 		local bob = if moving then math.abs(math.sin(now * 14 + w.phase)) * 0.7 else 0

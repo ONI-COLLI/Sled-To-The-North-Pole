@@ -1,5 +1,5 @@
 --!strict
--- Магазин скинов саней: покупка за ❄ и выбор. На санях виден скин водителя.
+-- Магазин скинов саней: покупка за ❄ и выбор. На санях всегда скин владельца группы (hostOf), кто бы ни правил.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,28 +49,35 @@ local function getSled(): Model?
 	return if s and s:IsA("Model") then s else nil
 end
 
-local function driverOf(sled: Model): Player?
-	local seat = sled:FindFirstChild("DriverSeat") :: VehicleSeat?
-	local hum = seat and seat.Occupant
-	return hum and Players:GetPlayerFromCharacter(hum.Parent) or nil
+-- владелец группы: хозяин приватного сервера, если он здесь, иначе тот, кто зашёл на сервер раньше всех.
+-- Вышел — владельцем становится следующий по времени входа
+local joinedAt: {[Player]: number} = {}
+local joinSeq = 0
+local function hostOf(): Player?
+	local owner = game.PrivateServerOwnerId
+	if owner ~= 0 then
+		local p = Players:GetPlayerByUserId(owner)
+		if p then return p end
+	end
+	local best, bestT = nil, math.huge
+	for _, p in Players:GetPlayers() do
+		local t = joinedAt[p] or math.huge
+		if t < bestT then best, bestT = p, t end
+	end
+	return best or Players:GetPlayers()[1]
 end
-
--- сани без водителя на старте показывают скин того, кто последним выбрал
-local lastChooser: Player? = nil
 
 local function refreshSled()
 	local sled = getSled()
 	if not sled then return end
-	local driver = driverOf(sled)
-	local who = driver or (if lastChooser and lastChooser.Parent then lastChooser else Players:GetPlayers()[1])
+	local who = hostOf()
+	workspace:SetAttribute("GroupOwner", if who then who.UserId else nil)
 	applySkin(sled, if who then DataService.equippedSkin(who) else Config.DefaultSkin)
 	SledLook.setDecor(sled, if who then DataService.decorOf(who) else {})
 end
 
 local function watchSled(sled: Instance)
 	if sled.Name ~= "Sled" or not sled:IsA("Model") then return end
-	local seat = sled:WaitForChild("DriverSeat", 5) :: VehicleSeat?
-	if seat then seat:GetPropertyChangedSignal("Occupant"):Connect(refreshSled) end
 	-- сломанные сани выглядят сломанными
 	sled:GetAttributeChangedSignal("Broken"):Connect(function() SledLook.refresh(sled :: Model) end)
 	refreshSled()
@@ -80,11 +87,10 @@ local function watchPlayer(p: Player)
 	p:GetAttributeChangedSignal("Class"):Connect(function() updateTag(p) end)
 	p.CharacterAdded:Connect(function(c) c:WaitForChild("Head", 5); updateTag(p) end)
 	if p.Character then task.spawn(updateTag, p) end
+	joinSeq += 1
+	joinedAt[p] = joinSeq
 	local function changed()
-		local sled = getSled()
-		if not sled then return end
-		local d = driverOf(sled)
-		if d == p or (d == nil and RunState.get("State") == "Waiting") then refreshSled() end
+		if hostOf() == p then refreshSled() end
 	end
 	p:GetAttributeChangedSignal("EquippedSkin"):Connect(changed)
 	p:GetAttributeChangedSignal("Decor"):Connect(changed)
@@ -136,7 +142,7 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 			local on = DataService.decorOf(p)[def.Slot] == id
 			ok, msg = DataService.equipDecor(p, if on then nil else id, def.Slot)
 		end
-		if ok then lastChooser = p end
+		if ok and hostOf() == p then refreshSled() end
 		return ok, msg
 	end
 	local skin = SKINS[id]
@@ -151,15 +157,15 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 		return false, "Bad request"
 	end
 	if ok then
-		lastChooser = p
-		local state = RunState.get("State")
-		local sled = getSled()
-		if sled and (driverOf(sled) == p or (driverOf(sled) == nil and state == "Waiting")) then refreshSled() end
+		if hostOf() == p then refreshSled()
+		elseif action == "equip" then msg = "Saved: the group owner's sled skin is shown" end
 	end
 	return ok, msg
 end
 
 Players.PlayerRemoving:Connect(function(p)
 	lastCall[p] = nil
-	if lastChooser == p then lastChooser = nil end
+	local was = hostOf() == p
+	joinedAt[p] = nil
+	if was then task.defer(refreshSled) end
 end)
