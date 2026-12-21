@@ -64,7 +64,7 @@ local scrapLabel = counter("⚙", 1)
 local flakeLabel = counter("❄", 2)
 
 -- путь до полюса сверху по центру: только текст, без плашки и полоски
-local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 34), Position = UDim2.new(0.5, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})
+local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 34), Position = UDim2.new(0.5, 0, 0, -46), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})
 stagePill:SetAttribute("NoSkin", true)
 local stageLabel = label(stagePill, "", 24)
 do local st = Instance.new("UIStroke"); st.Thickness = 2.5; st.Color = Color3.fromRGB(16, 24, 36); st.Parent = stageLabel end
