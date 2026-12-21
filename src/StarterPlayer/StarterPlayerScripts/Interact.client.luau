@@ -1,6 +1,7 @@
 --!strict
--- Взаимодействие без стандартных плашек Roblox (E, H, F над предметом):
--- предмет обводится, а сбоку экрана плашка: клавиша и иконка действия, без текста.
+-- Взаимодействие без стандартных плашек Roblox: всё, с чем можно что-то сделать рядом, обведено контуром.
+-- У предмета, на который смотрит прицел, — подсветка и подсказка простым текстом прямо над ним
+-- (клавиша и действие, по строке на каждую подсказку).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,25 +21,34 @@ end
 for _, d in workspace:GetDescendants() do strip(d) end
 workspace.DescendantAdded:Connect(strip)
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "InteractHud"
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 3
-gui.Parent = player:WaitForChild("PlayerGui")
+-- подсказка над предметом: текст на экране, каждый кадр ставится в точку над верхом предмета под прицелом
+local tag = Instance.new("ScreenGui")
+tag.Name = "InteractTag"
+tag.ResetOnSpawn = false
+tag.DisplayOrder = 3
+tag.IgnoreGuiInset = true -- координаты как у WorldToViewportPoint
+tag.Enabled = false
+tag.Parent = player:WaitForChild("PlayerGui")
 local list = Instance.new("Frame")
-list.AnchorPoint = Vector2.new(1, 0.5)
-list.Position = UDim2.new(1, -16, 0.5, 0) -- справа по центру
-list.Size = UDim2.fromOffset(200, 0)
-list.AutomaticSize = Enum.AutomaticSize.Y
+list.AnchorPoint = Vector2.new(0.5, 1) -- низ строк на точке: текст стоит над предметом
+list.Size = UDim2.fromOffset(420, 120)
 list.BackgroundTransparency = 1
-list.Parent = gui
+list.Parent = tag
 local layout = Instance.new("UIListLayout")
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-layout.Padding = UDim.new(0, 8)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Padding = UDim.new(0, 2)
 layout.Parent = list
 
-type Row = { button: TextButton, bar: Frame, fill: Frame, outline: Outline.Outline, holdAt: number? }
+type Row = { outline: Outline.Outline, target: Instance?, holdAt: number? }
 local rows: {[ProximityPrompt]: Row} = {}
+-- строки подсказки у предмета под прицелом
+type Line = { label: TextButton, bar: Frame, fill: Frame }
+local lines: {[ProximityPrompt]: Line} = {}
+local focusKey: Instance? = nil
+local focusList = ""
+local focusOutline = Outline.new(nil, 0.6) -- предмет под прицелом: контур и лёгкая подсветка
 
 local function keyText(pr: ProximityPrompt): string
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then return "tap" end
@@ -99,120 +109,18 @@ local function targetOf(pr: ProximityPrompt): Instance?
 	return p
 end
 
--- иконка действия вместо текста (эмодзи — ключ картинки в Ui.icon)
-local ICONS: {{string}} = {
-	{"remove", "🔧"}, {"take", "🎒"}, {"shop", "✨"}, {"open", "📦"}, {"firewood", "🔥"}, {"warm", "🔥"},
-	{"carry", "🤸"}, {"hitch", "🔗"}, {"install", "🔧"}, {"fix", "🔧"}, {"repair", "🔧"},
-	{"upgrade", "⚙"}, {"drive", "🛷"}, {"sit", "🛷"}, {"fish", "🐟"}, {"look", "🔭"}, {"change", "🚀"},
-}
-local function iconOf(pr: ProximityPrompt): string?
-	local t = string.lower(pr.ActionText)
-	for _, e in ICONS do
-		if string.find(t, e[1], 1, true) then return e[2] end
-	end
-	return nil
-end
--- цена в ломе, если она есть в тексте действия («Fix (16 ⚙)»)
-local function costOf(pr: ProximityPrompt): string?
-	return string.match(pr.ActionText, "%((%d+)")
-end
-
 local function show(pr: ProximityPrompt)
 	if rows[pr] then return end
 	pr.Style = Enum.ProximityPromptStyle.Custom
-	-- плашка: клавиша в «колпачке» и иконка действия
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(0, 44)
-	b.AutomaticSize = Enum.AutomaticSize.X
-	b.BackgroundColor3 = Color3.fromRGB(32, 74, 138)
-	b.BorderSizePixel = 0
-	b.AutoButtonColor = false
-	b.Text = ""
-	b:SetAttribute("NoSkin", true)
-	b.Parent = list
-	local bCorner = Instance.new("UICorner"); bCorner.CornerRadius = UDim.new(0, 12); bCorner.Parent = b
-	local bEdge = Instance.new("UIStroke"); bEdge.Thickness = 3; bEdge.Color = Color3.fromRGB(10, 22, 44)
-	bEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; bEdge.Parent = b
-	local bPad = Instance.new("UIPadding"); bPad.PaddingLeft = UDim.new(0, 8); bPad.PaddingRight = UDim.new(0, 8); bPad.Parent = b
-	local line = Instance.new("UIListLayout")
-	line.FillDirection = Enum.FillDirection.Horizontal
-	line.VerticalAlignment = Enum.VerticalAlignment.Center
-	line.SortOrder = Enum.SortOrder.LayoutOrder
-	line.Padding = UDim.new(0, 8)
-	line.Parent = b
-	local cap = Instance.new("TextLabel")
-	cap.LayoutOrder = 1
-	cap.Size = UDim2.fromOffset(28, 28)
-	cap.AutomaticSize = Enum.AutomaticSize.X
-	cap.BackgroundColor3 = Color3.fromRGB(245, 248, 255)
-	cap.BorderSizePixel = 0
-	cap.Font = Enum.Font.FredokaOne
-	cap.TextSize = 17
-	cap.TextColor3 = Color3.fromRGB(10, 22, 44)
-	cap.Text = keyText(pr)
-	cap.Parent = b
-	local capPad = Instance.new("UIPadding"); capPad.PaddingLeft = UDim.new(0, 6); capPad.PaddingRight = UDim.new(0, 6); capPad.Parent = cap
-	local capCorner = Instance.new("UICorner"); capCorner.CornerRadius = UDim.new(0, 7); capCorner.Parent = cap
-	local capEdge = Instance.new("UIStroke"); capEdge.Thickness = 2; capEdge.Color = Color3.fromRGB(10, 22, 44)
-	capEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; capEdge.Parent = cap
-	-- иконка действия; цена (число и шестерёнка) и запасной текст, если иконки нет
-	local icon = Ui.icon(b, iconOf(pr) or "", {Size = UDim2.fromOffset(32, 32), LayoutOrder = 2})
-	local cost = Instance.new("TextLabel")
-	cost.LayoutOrder = 3
-	cost.Size = UDim2.fromOffset(0, 28)
-	cost.AutomaticSize = Enum.AutomaticSize.X
-	cost.BackgroundTransparency = 1
-	cost.Font = Enum.Font.FredokaOne
-	cost.TextSize = 18
-	cost.TextColor3 = Color3.fromRGB(255, 226, 140)
-	cost.Parent = b
-	local costIcon = Ui.icon(b, "⚙", {Size = UDim2.fromOffset(22, 22), LayoutOrder = 4})
-	local function refresh()
-		local em = iconOf(pr)
-		local c = costOf(pr)
-		icon.Visible = em ~= nil
-		if em then
-			local fresh = Ui.icon(b, em, {Size = UDim2.fromOffset(32, 32), LayoutOrder = 2})
-			icon:Destroy(); icon = fresh
-		end
-		-- нет иконки для действия: показать его словом, чтобы подсказка не была пустой
-		-- у саней рядом стоят несколько деталей: пишем, какую именно снимут
-		cost.Text = if c then c elseif pr.Name == "TakeOffPrompt" then pr.ObjectText elseif em then "" else pr.ActionText
-		cost.Visible = cost.Text ~= ""
-		costIcon.Visible = c ~= nil
-	end
-	refresh()
-	-- полоска удержания под колпачком
-	local bar = Instance.new("Frame")
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 1, 2)
-	bar.Size = UDim2.new(1, 12, 0, 5)
-	bar.BackgroundColor3 = Color3.fromRGB(10, 22, 44)
-	bar.BackgroundTransparency = 0.3
-	bar.BorderSizePixel = 0
-	bar.Visible = false
-	bar:SetAttribute("NoSkin", true)
-	bar.Parent = cap
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 196, 0)
-	fill.BorderSizePixel = 0
-	fill:SetAttribute("NoSkin", true)
-	fill.Parent = bar
-	-- касание и геймпад без курсора: нажать на строку
-	b.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then pr:InputHoldBegin() end
-	end)
-	b.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then pr:InputHoldEnd() end
-	end)
 	local o = Outline.new()
-	o:set(targetOf(pr))
-	local row: Row = { button = b, bar = bar, fill = fill, outline = o, holdAt = nil }
-	rows[pr] = row
-	pr:GetPropertyChangedSignal("ActionText"):Connect(function()
-		if rows[pr] == row then refresh() end
-	end)
+	local t = targetOf(pr)
+	o:set(t)
+	rows[pr] = { outline = o, target = t, holdAt = nil }
+end
+
+local function clearLines()
+	for _, l in lines do l.label:Destroy() end
+	table.clear(lines)
 end
 
 local function hide(pr: ProximityPrompt)
@@ -220,7 +128,72 @@ local function hide(pr: ProximityPrompt)
 	if not row then return end
 	rows[pr] = nil
 	row.outline:set(nil)
-	row.button:Destroy()
+	if lines[pr] then focusList = "" end -- строки перестроятся в следующем кадре
+end
+
+-- текст строки: клавиша белым, действие и предмет жёлтым
+local function lineText(pr: ProximityPrompt): string
+	local what = pr.ActionText
+	if pr.ObjectText ~= "" then what ..= " " .. pr.ObjectText end
+	local hold = if pr.HoldDuration > 0 then "hold " else ""
+	return ('<font color="#FFFFFF">%s%s</font>  %s'):format(hold, keyText(pr), what)
+end
+
+local function makeLine(pr: ProximityPrompt, order: number): Line
+	local b = Instance.new("TextButton")
+	b.LayoutOrder = order
+	b.Size = UDim2.fromOffset(0, 28)
+	b.AutomaticSize = Enum.AutomaticSize.X
+	b.BackgroundTransparency = 1
+	b.AutoButtonColor = false
+	b.RichText = true
+	b.Font = Enum.Font.FredokaOne
+	b.TextSize = 24
+	b.TextColor3 = Color3.fromRGB(255, 226, 140)
+	b.TextStrokeColor3 = Color3.fromRGB(10, 22, 44)
+	b.TextStrokeTransparency = 0.2
+	b.Text = lineText(pr)
+	b:SetAttribute("NoSkin", true)
+	b.Parent = list
+	-- полоска удержания под строкой
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Position = UDim2.new(0.5, 0, 1, 0)
+	bar.Size = UDim2.new(1, 0, 0, 4)
+	bar.BackgroundColor3 = Color3.fromRGB(10, 22, 44)
+	bar.BackgroundTransparency = 0.3
+	bar.BorderSizePixel = 0
+	bar.Visible = false
+	bar:SetAttribute("NoSkin", true)
+	bar.Parent = b
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(255, 196, 0)
+	fill.BorderSizePixel = 0
+	fill:SetAttribute("NoSkin", true)
+	fill.Parent = bar
+	-- касание: нажать на строку
+	b.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.Touch then pr:InputHoldBegin() end
+	end)
+	b.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.Touch then pr:InputHoldEnd() end
+	end)
+	return { label = b, bar = bar, fill = fill }
+end
+
+-- где у предмета верх (туда ставится подсказка) и его середина (по ней ищется предмет под прицелом)
+local function spotOf(pr: ProximityPrompt, t: Instance?): (Vector3?, Vector3?)
+	if t and t:IsA("Model") then
+		local cf, size = t:GetBoundingBox()
+		return cf.Position + Vector3.yAxis * (size.Y / 2 + 0.3), cf.Position
+	elseif t and t:IsA("BasePart") then
+		return t.Position + Vector3.yAxis * (t.Size.Y / 2 + 0.3), t.Position
+	end
+	local at = pr.Parent
+	if at and at:IsA("Attachment") then return at.WorldPosition + Vector3.yAxis * 0.8, at.WorldPosition end
+	if at and at:IsA("BasePart") then return at.Position + Vector3.yAxis * (at.Size.Y / 2 + 0.3), at.Position end
+	return nil, nil
 end
 
 ProximityPromptService.PromptShown:Connect(show)
@@ -266,7 +239,12 @@ grabAction.Pressed:Connect(function()
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then return end -- у геймпада свои кнопки подсказок
 	local cam = workspace.CurrentCamera
 	local best: ProximityPrompt?, bd = nil, -2
+	-- сначала — подсказка у предмета под прицелом: что написано над ним, то и делает ЛКМ
+	for pr in lines do
+		if pr:GetAttribute("Mouse") and pr.Enabled and rows[pr] then best, bd = pr, 2 end
+	end
 	for pr in rows do
+		if bd > 1 then break end
 		if not pr:GetAttribute("Mouse") or not pr.Enabled then continue end
 		local at = pr.Parent
 		if at and at:IsA("Attachment") then at = at.Parent end
@@ -298,13 +276,57 @@ grabAction.Released:Connect(function()
 end)
 
 RunService.RenderStepped:Connect(function()
-	gui.Enabled = not player:GetAttribute("MenuOpen")
-	for pr, row in rows do
-		if not pr.Parent then hide(pr) continue end
-		local k = if row.holdAt and pr.HoldDuration > 0 then math.clamp((os.clock() - row.holdAt) / pr.HoldDuration, 0, 1) else 0
-		row.bar.Visible = k > 0
-		row.fill.Size = UDim2.fromScale(k, 1)
+	local cam = workspace.CurrentCamera
+	-- предмет под прицелом: из всех подсказок рядом — та, чей предмет ближе всего к центру экрана.
+	-- Пока прицел на предмете груза (PropClient), подсказку показывает он
+	local key: Instance?, top: Vector3?, best = nil, nil, 0.55
+	if not player:GetAttribute("MenuOpen") and not player:GetAttribute("PropHover") then
+		for pr, row in rows do
+			if not pr.Parent then continue end
+			local up, mid = spotOf(pr, row.target)
+			if not mid then continue end
+			local d = cam.CFrame.LookVector:Dot((mid - cam.CFrame.Position).Unit)
+			if d > best then best = d; key = row.target or pr.Parent; top = up end
+		end
 	end
+	-- у длинного предмета верх середины далеко от прицела: ставим подсказку над точкой, куда смотрит прицел
+	if key and (key:IsA("Model") or key:IsA("BasePart")) then
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include
+		rp.FilterDescendantsInstances = { key }
+		local ray = cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 40, rp)
+			or workspace:Spherecast(ray.Origin, 0.8, ray.Direction * 40, rp) -- тонкие полозья луч проскакивает
+		if hit then top = hit.Position + Vector3.yAxis * 0.6 end
+	end
+	-- строки: все подсказки этого предмета
+	local group: {ProximityPrompt} = {}
+	if key then
+		for pr, row in rows do
+			if pr.Parent and (row.target or pr.Parent) == key then table.insert(group, pr) end
+		end
+		table.sort(group, function(a, b) return a.Name < b.Name end)
+	end
+	local sig = ""
+	for _, pr in group do sig ..= pr:GetFullName() .. lineText(pr) .. "|" end
+	if key ~= focusKey or sig ~= focusList then
+		focusKey, focusList = key, sig
+		clearLines()
+		for i, pr in group do lines[pr] = makeLine(pr, i) end
+		local t = key and (key:IsA("Model") or key:IsA("BasePart")) and key or nil
+		focusOutline:set(t)
+	end
+	local sp, onScreen = Vector3.zero, false
+	if top then sp, onScreen = cam:WorldToViewportPoint(top) end
+	tag.Enabled = key ~= nil and onScreen
+	if onScreen then list.Position = UDim2.fromOffset(sp.X, sp.Y - 8) end
+	for pr, l in lines do
+		local row = rows[pr]
+		local k = if row and row.holdAt and pr.HoldDuration > 0 then math.clamp((os.clock() - row.holdAt) / pr.HoldDuration, 0, 1) else 0
+		l.bar.Visible = k > 0
+		l.fill.Size = UDim2.fromScale(k, 1)
+	end
+	for pr in rows do if not pr.Parent then hide(pr) end end
 	-- точка прицела подрастает, когда есть с чем взаимодействовать
 	player:SetAttribute("CanInteract", next(rows) ~= nil)
 end)

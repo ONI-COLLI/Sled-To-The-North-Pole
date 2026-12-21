@@ -27,7 +27,7 @@ local function arm(char: Model, hum: Humanoid, side: string): Arm?
 	ik.ChainRoot = upper :: Instance
 	ik.EndEffector = hand :: Instance
 	ik.Target = target
-	ik.SmoothTime = 0.08
+	ik.SmoothTime = 0.03 -- больше — рука догоняет тело с опозданием и дрожит на ходу
 	ik.Weight = 0
 	ik.Enabled = false
 	ik.Parent = hum

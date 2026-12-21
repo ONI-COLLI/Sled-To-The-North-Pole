@@ -16,12 +16,14 @@ local function home(): Folder
 end
 
 export type Outline = typeof(setmetatable({} :: {
-	color: Color3, target: Instance?, line: Highlight?,
+	color: Color3, fill: number, target: Instance?, line: Highlight?,
 }, Outline))
 
-function Outline.new(color: Color3?): Outline
+-- fill — прозрачность заливки: 1 — только контур; меньше — предмет ещё и подсвечен (тот, на который смотрят)
+function Outline.new(color: Color3?, fill: number?): Outline
 	return setmetatable({
 		color = color or Color3.fromRGB(255, 176, 0), -- белый на снегу не виден
+		fill = fill or 1,
 		target = nil :: Instance?,
 		line = nil :: Highlight?,
 	}, Outline)
@@ -33,7 +35,8 @@ function Outline.set(self: Outline, target: Instance?)
 	if self.line then self.line:Destroy(); self.line = nil end
 	if not target or not (target:IsA("Model") or target:IsA("BasePart")) then return end
 	local h = Instance.new("Highlight")
-	h.FillTransparency = 1
+	h.FillTransparency = self.fill
+	h.FillColor = self.color
 	h.OutlineColor = self.color
 	h.OutlineTransparency = 0
 	h.DepthMode = Enum.HighlightDepthMode.Occluded -- сквозь стены и сани не светится

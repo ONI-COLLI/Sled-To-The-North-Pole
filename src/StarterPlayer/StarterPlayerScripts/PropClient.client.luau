@@ -53,15 +53,37 @@ local aimDown = false
 local aimT = 0 -- 0..1, насколько вскинуто к глазу
 
 -- обводка предмета под прицелом: один контур по силуэту
-local outline = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Outline")).new()
+local outline = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Outline")).new(nil, 0.6)
 
 local gui = Instance.new("ScreenGui"); gui.Name = "PropHud"; gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
+-- подсказка простым текстом прямо над предметом: под прицелом — «взять», в руках — что с ним можно сделать
+local tag = Instance.new("ScreenGui"); tag.Name = "PropTag"; tag.ResetOnSpawn = false; tag.DisplayOrder = 3; tag.IgnoreGuiInset = true
+tag.Enabled = false; tag.Parent = player:WaitForChild("PlayerGui")
 local hint = Instance.new("TextLabel")
-hint.AnchorPoint = Vector2.new(0.5, 1); hint.Position = UDim2.new(0.5, 0, 1, -112); hint.Size = UDim2.fromOffset(640, 26)
-hint.BackgroundTransparency = 1; hint.Font = Enum.Font.FredokaOne; hint.TextSize = 20
-hint.TextColor3 = Color3.fromRGB(255, 226, 140); hint.TextStrokeTransparency = 0.4; hint.Text = ""; hint.Parent = gui
+hint.AnchorPoint = Vector2.new(0.5, 1); hint.Size = UDim2.fromOffset(520, 60)
+hint.TextYAlignment = Enum.TextYAlignment.Bottom; hint.TextWrapped = true
+hint.BackgroundTransparency = 1; hint.Font = Enum.Font.FredokaOne; hint.TextSize = 24
+hint.TextColor3 = Color3.fromRGB(255, 226, 140); hint.TextStrokeColor3 = Color3.fromRGB(10, 22, 44); hint.TextStrokeTransparency = 0.2
+hint.Text = ""; hint:SetAttribute("NoSkin", true); hint.Parent = tag
+-- поставить подсказку над предметом (nil — убрать)
+local function tagOn(target: Instance?, text: string, at: Vector3?)
+	Ui.setText(hint, text)
+	local pos: Vector3? = if at and target then at + Vector3.yAxis * 0.6 else nil -- над точкой под прицелом
+	if pos then
+	elseif target and target:IsA("Model") then
+		local cf, size = target:GetBoundingBox()
+		pos = cf.Position + Vector3.yAxis * (size.Y / 2 + 0.25)
+	elseif target and target:IsA("BasePart") then
+		pos = target.Position + Vector3.yAxis * (target.Size.Y / 2 + 0.25)
+	end
+	local cam = workspace.CurrentCamera
+	local sp, onScreen = Vector3.zero, false
+	if pos then sp, onScreen = cam:WorldToViewportPoint(pos) end
+	tag.Enabled = onScreen and text ~= ""
+	if onScreen then hint.Position = UDim2.fromOffset(sp.X, sp.Y - 8) end
+end
 -- точка прицела от первого лица
 local dot = Instance.new("Frame")
 dot.AnchorPoint = Vector2.new(0.5, 0.5); dot.Position = UDim2.fromScale(0.5, 0.5); dot.Size = UDim2.fromOffset(6, 6)
@@ -307,7 +329,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
 	setSeeThrough(chop)
 	if not root or not char or char:GetAttribute("Ragdolled") then
-		outline:set(nil); hovered = nil; Ui.setText(hint, "")
+		outline:set(nil); hovered = nil; tagOn(nil, "")
 		return
 	end
 
@@ -348,7 +370,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		if os.clock() - grabbedAt < 0.25 and (h.Position - target.Position).Magnitude > 6 and ((holding:GetAttribute("Kg") :: number?) or 1) < 3 then
 			h.AssemblyLinearVelocity = (target.Position - h.Position) * 12
 		end
-		local title = def.Icon .. " " .. def.Title
+		local title = def.Title
 		local useText = if def.Breaks then "hit" else USE_TEXT[id]
 		if chop then useText = "chop the tree" elseif mine then useText = "break it" end
 		if def.Gun then
@@ -361,11 +383,18 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		elseif def.BurnTime then
 			title ..= (" %d s"):format((holding:GetAttribute("Burn") :: number?) or 0)
 		end
-		local useHint = if useText then ("  ·  %s %s"):format(keyName(grabAction), useText) else ""
 		local attachText = if touchingSled(holding) then ("hold %s attach here"):format(keyName(grabAction))
 			elseif inAttachZone(h.Position) then ("hold %s attach to sled"):format(keyName(grabAction)) else "touch the sled to attach"
-		Ui.setText(hint, ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction)))
 		outline:set(chop or mine)
+		if chop or mine then
+			-- топор у дерева, кирка у камня: подсказка на том, что рубят
+			tagOn(chop or mine, ("%s %s"):format(keyName(grabAction), useText or "hit"))
+		else
+			local acts = {}
+			if useText then table.insert(acts, ("%s %s"):format(keyName(grabAction), useText)) end
+			table.insert(acts, attachText); table.insert(acts, keyName(dropAction) .. " drop")
+			tagOn(holding, title .. "\n" .. table.concat(acts, "  ·  "))
+		end
 		return
 	end
 
@@ -373,9 +402,9 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	outline:set(hovered)
 	if hovered then
 		local def = ITEMS[hovered:GetAttribute("ItemId") :: string]
-		Ui.setText(hint, ("%s take %s %s"):format(keyName(grabAction), def.Icon, def.Title))
+		tagOn(hovered, ("%s take %s"):format(keyName(grabAction), def.Title), hoverAt)
 	else
-		Ui.setText(hint, "")
+		tagOn(nil, "")
 	end
 end)
 
@@ -426,6 +455,7 @@ local function canAttach(): boolean
 end
 RunService.RenderStepped:Connect(function(dt)
 	player:SetAttribute("PropBusy", holding ~= nil or hovered ~= nil)
+	player:SetAttribute("PropHover", hovered ~= nil or nil) -- Interact не ставит свою подсказку поверх
 	local def = holding and ITEMS[holding:GetAttribute("ItemId") :: string]
 	local gun = def and def.Gun and def or nil
 	player:SetAttribute("HoldingGun", gun ~= nil or nil)
@@ -446,7 +476,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- коллиматор: красная точка вместо белой
 	if gun and gun.Sight == "RedDot" and aimT > 0.5 then dot.BackgroundColor3 = Color3.fromRGB(255, 40, 40); dot.Size = UDim2.fromOffset(5, 5) end
 	if scoped then dot.Visible = false end
-	hint.Visible = not scoped -- подсказка не лезет в круг оптики
+	if scoped then tag.Enabled = false end -- подсказка не лезет в круг оптики
 	-- автомат: очередь, пока зажата ЛКМ
 	if triggerDown and gun and gun.Auto and holding and not attachHold then
 		local h, root = holding.PrimaryPart, rootOf()

@@ -488,7 +488,7 @@ local function takePart(p: Player, m: Model)
 	att.WorldPosition = bb * grabLocal
 	local mass = primary.AssemblyMass
 	local ap = Instance.new("AlignPosition"); ap.Name = "KitHold"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = 25; ap.MaxVelocity = Heft.speed(kg)
+	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = Heft.resp(kg); ap.MaxVelocity = Heft.MAX_SPEED
 	ap.MaxForce = Heft.force(kg); ap.Position = root.Position + root.CFrame.LookVector * 3; ap.Parent = primary
 	-- лёгкое трение в воздухе: качается, но не крутится юлой
 	local av = Instance.new("AngularVelocity"); av.Name = "KitDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World

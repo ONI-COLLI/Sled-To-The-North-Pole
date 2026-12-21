@@ -299,8 +299,8 @@ local function grab(p: Player, m: Model, at: Vector3?)
 	end
 	-- сила руки ограничена (Heft): держит вес предмета и немного сверх, сани и себя ею не поднять
 	local ap = Instance.new("AlignPosition"); ap.Name = "HoldPos"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.Responsiveness = if rigid then 60 else 40
-	ap.MaxForce = Heft.force(kg) * (if rigid then 2 else 1); ap.MaxVelocity = math.min(120, Heft.speed(kg) * 2)
+	ap.Attachment0 = att; ap.Responsiveness = if rigid then math.clamp(60 - kg * 3, 30, 60) else Heft.resp(kg)
+	ap.MaxForce = Heft.force(kg) * (if rigid then 2 else 1); ap.MaxVelocity = Heft.MAX_SPEED
 	ap.Position = att.WorldPosition; ap.Parent = h
 	p:SetAttribute("PropSlow", if kg >= 3 then math.floor(Heft.walk(kg) * 100 + 0.5) / 100 else nil)
 	if rigid then

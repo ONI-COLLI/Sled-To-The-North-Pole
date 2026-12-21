@@ -27,9 +27,12 @@ function Heft.force(kg: number): number
 	return (kg + Heft.STRENGTH) * Heft.MASS_PER_KG * workspace.Gravity
 end
 
--- скорость, с которой рука тянет вещь за собой: лёгкое — быстро, тяжёлое — с запозданием
-function Heft.speed(kg: number): number
-	return math.clamp(90 / (kg + 2), 6, 60)
+-- предел скорости вещи: выше бега, чтобы вещь не отставала от тела и руки не дёргались
+Heft.MAX_SPEED = 100
+
+-- жёсткость хвата: лёгкое идёт за рукой сразу, тяжёлое чуть запаздывает и качается
+function Heft.resp(kg: number): number
+	return math.clamp(50 - kg * 1.2, 12, 50)
 end
 
 -- доля шага с вещью в руках
