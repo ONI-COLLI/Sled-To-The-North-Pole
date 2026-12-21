@@ -22,11 +22,16 @@ RunService.RenderStepped:Connect(function()
 		local prim = m.PrimaryPart
 		local hold = prim and prim:FindFirstChild("KitHold") :: AlignPosition?
 		if not hold then continue end
-		local at = if firstPerson() then (camera.CFrame * CFrame.new(0.7, -1.2, -2.8)).Position
-			else (root.CFrame * CFrame.new(0.9, 0.5, -2.4)).Position
+		-- вперёд считаем по горизонтали взгляда: глядя под ноги, точка не должна уходить в плечо
+		local look = camera.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
+		local right = Vector3.new(-flat.Z, 0, flat.X)
+		local at = if firstPerson() then camera.CFrame.Position + flat * 1.9 + right * 0.55 + Vector3.yAxis * (look.Y * 1.2 - 1.25)
+			else (root.CFrame * CFrame.new(0.9, 0.5, -2.2)).Position
 		-- не выше головы и не ниже колен, чтобы не поднимать полоз над собой, глядя вверх;
 		-- длинную деталь держат за край у плеча, второй конец волочится сзади по снегу
-		local y = if m:GetAttribute("CarryLong") then root.Position.Y + 1.2
+		local y = if m:GetAttribute("CarryLong") then root.Position.Y + 1.0
 			else math.clamp(at.Y, root.Position.Y - 1.6, root.Position.Y + 1.6)
 		hold.Position = Vector3.new(at.X, y, at.Z)
 	end

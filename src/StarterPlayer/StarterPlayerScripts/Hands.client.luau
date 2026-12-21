@@ -12,7 +12,7 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HandsWork") :: RemoteEvent
 
 type Arm = { ik: IKControl, target: Attachment }
-type Rig = { char: Model, root: BasePart, hum: Humanoid, left: Arm, right: Arm, weight: number, wl: number, wr: number }
+type Rig = { char: Model, root: BasePart, hum: Humanoid, left: Arm, right: Arm, weight: number, wl: number, wr: number, sl: Vector3?, sr: Vector3? }
 local rigs: {[Model]: Rig} = {}
 
 local function arm(char: Model, hum: Humanoid, side: string): Arm?
@@ -60,7 +60,7 @@ Players.PlayerAdded:Connect(watch)
 -- что персонаж несёт: деталь саней или кузова (PartsService кладёт её в персонажа)
 local function carried(char: Model): Model?
 	for _, c in char:GetChildren() do
-		if c:IsA("Model") and (c:GetAttribute("KitPart") or c:GetAttribute("PartId")) then return c end
+		if c:IsA("Model") and (c:GetAttribute("KitPart") or c:GetAttribute("PartId")) and not c:GetAttribute("Flying") then return c end
 	end
 	return nil
 end
@@ -100,8 +100,10 @@ local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 	local m = carried(char)
 	local grab = m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitGrab") :: Attachment?
 	if grab then
-		-- деталь висит на точке хвата: обе ладони на ней, рядом
-		local g = grab.WorldPosition
+		-- деталь висит на точке хвата: обе ладони на ней, рядом. Свой игрок держит руки в точке у тела,
+		-- куда деталь тянут (KitHold), а не на качающейся детали: иначе руки болтаются вместе с ней
+		local hold = owner == player and m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitHold") :: AlignPosition?
+		local g = if hold then hold.Position else grab.WorldPosition
 		return g - right * 0.35, g + right * 0.35
 	end
 	if m then
@@ -170,10 +172,27 @@ RunService.RenderStepped:Connect(function(dt)
 		rig.wl += ((if a then 1 else 0) - rig.wl) * k
 		rig.wr += ((if b then 1 else 0) - rig.wr) * k
 		rig.weight = math.max(rig.wl, rig.wr)
+		-- цель руки сглаживаем в осях тела: за телом рука идёт сразу, а качание предмета гасится;
+		-- и не дальше вытянутой руки от плеча, чтобы руку не дёргало за отлетевшим предметом
+		local cf = rig.root.CFrame
+		local fk = 1 - math.exp(-dt * 14)
 		for i, side in {rig.left, rig.right} do
 			local g = if i == 1 then a else b
 			local w = if i == 1 then rig.wl else rig.wr
-			if g then side.target.WorldPosition = g end
+			if g then
+				local shoulder = Vector3.new(if i == 1 then -1 else 1, 1.1, 0)
+				local lp = cf:PointToObjectSpace(g)
+				lp = Vector3.new(lp.X, lp.Y, math.min(lp.Z, -0.9)) -- всегда перед грудью: цель у самого плеча выворачивает руку
+				lp -= shoulder
+				if lp.Magnitude > 2.2 then lp = lp.Unit * 2.2 end
+				lp += shoulder
+				local prev = if i == 1 then rig.sl else rig.sr
+				local sm = if prev then prev:Lerp(lp, fk) else lp
+				if i == 1 then rig.sl = sm else rig.sr = sm end
+				side.target.WorldPosition = cf * sm
+			elseif w < 0.02 then
+				if i == 1 then rig.sl = nil else rig.sr = nil end
+			end
 			side.ik.Weight = w
 			local on = w > 0.02
 			if side.ik.Enabled ~= on then side.ik.Enabled = on end

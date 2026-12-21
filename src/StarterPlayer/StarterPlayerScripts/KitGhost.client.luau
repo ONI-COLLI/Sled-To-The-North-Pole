@@ -26,7 +26,7 @@ local function carried(): Model?
 	local c = player.Character
 	if not c then return nil end
 	for _, m in c:GetChildren() do
-		if m:IsA("Model") and m:GetAttribute("KitPart") and m:GetAttribute("SlotCF") and m.PrimaryPart then return m end
+		if m:IsA("Model") and m:GetAttribute("KitPart") and m:GetAttribute("SlotCF") and m.PrimaryPart and not m:GetAttribute("Flying") then return m end
 	end
 	return nil
 end

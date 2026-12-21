@@ -53,6 +53,8 @@ GrabAt.OnServerEvent:Connect(function(p: Player, m: any, pos: any)
 	end
 end)
 Players.PlayerRemoving:Connect(function(p) grabAt[p] = nil end)
+-- бросить деталь из рук: клиент шлёт направление взгляда
+local DropPart = Instance.new("RemoteEvent"); DropPart.Name = "DropPart"; DropPart.Parent = Remotes
 
 local function rootOf(p: Player): BasePart?
 	local c = p.Character
@@ -140,7 +142,7 @@ local function helpCarry(h: Player, m: Model)
 	notifyAll(("%s helps %s carry the %s: stay close"):format(h.DisplayName, cp.DisplayName, titleOf(m)), "info")
 end
 
-local dropCarried: (Player) -> ()
+local dropCarried: (Player, Vector3?) -> ()
 -- CarrySlow на игроке: доля скорости с деталью в руках (OnFootService). С деталью в сани не сесть:
 -- если игрока всё же усадили (возврат отставшего), деталь остаётся на снегу
 local function tickCarriers()
@@ -174,9 +176,11 @@ end
 local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	local primary = primaryOf(m)
 	if not primary then return end
-	local take = primary:FindFirstChild("TakePrompt") :: ProximityPrompt?
+	-- у длинной детали подсказка «взять» есть и в середине, и у обоих концов
+	for _, d in primary:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d.Name == "TakePrompt" then d.Enabled = canTake end
+	end
 	local install = installPrompts[m]
-	if take then take.Enabled = canTake end
 	if install then install.Enabled = canInstall end
 	local help = helpPrompts[m]
 	if help then help.Enabled = m:GetAttribute("Carrier") ~= nil and helperOf[m] == nil and #Players:GetPlayers() > 1 end
@@ -393,12 +397,42 @@ local function installPart(p: Player, m: Model)
 	m:Destroy()
 end
 
-dropCarried = function(p: Player)
+-- бросок (ЛКМ коротким нажатием): деталь летит по физике и, когда уляжется, ложится на снег как обычно
+local function throwFlight(m: Model, vel: Vector3, root: BasePart?)
+	local primary = primaryOf(m)
+	if not primary then return end
+	for _, d in allParts(m) do
+		for _, n in {"KitGrab", "KitHold", "KitDamp"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+	end
+	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
+	-- в полёте деталь остаётся у бросившего: перенос в мир отдал бы физику серверу и сбросил скорость броска
+	m:SetAttribute("Flying", true)
+	-- физикой в полёте по-прежнему владеет бросивший: скорость он задал у себя (Interact), так полёт плавный.
+	-- Ушёл из игры — летит у сервера с той же скоростью
+	if not root then
+		pcall(function() primary:SetNetworkOwner(nil) end)
+		primary.AssemblyLinearVelocity = vel
+	end
+	local t0, still = os.clock(), 0
+	while m.Parent and os.clock() - t0 < 5 and not m:GetAttribute("Carrier") do
+		local dt = task.wait(0.1)
+		if primary.AssemblyLinearVelocity.Magnitude < 1.5 then still += dt else still = 0 end
+		if still > 0.4 and os.clock() - t0 > 0.4 then break end
+	end
+	m:SetAttribute("Flying", nil)
+end
+
+dropCarried = function(p: Player, throwVel: Vector3?)
 	local m = carried[p]
 	carried[p] = nil
 	if m then helperOf[m] = nil end
 	if not m or not m.Parent then return end
 	local root = rootOf(p)
+	if throwVel then
+		throwFlight(m, throwVel, root)
+		if not m.Parent or m:GetAttribute("Carrier") then return end
+		root = nil -- лежит там, куда долетела
+	end
 	-- кладём там, где деталь сейчас висит, а не под ногами
 	local pos = m:GetBoundingBox().Position
 	if root and (pos - root.Position).Magnitude > 16 then pos = root.Position end
@@ -412,7 +446,8 @@ dropCarried = function(p: Player)
 	local ip, prim = installPrompts[m], primaryOf(m)
 	if ip and prim then ip.Parent = prim end
 	m.Parent = workspace.Track
-	local yaw = if root then math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z) else 0
+	local face = if root then root.CFrame.LookVector else (primaryOf(m) :: BasePart).CFrame.LookVector
+	local yaw = math.atan2(-face.X, -face.Z)
 	placeOnGround(m, pos, yaw)
 	setPrompts(m, true, false)
 end
@@ -424,7 +459,13 @@ local function takePart(p: Player, m: Model)
 	if not char or not root or not primary then return end
 	if char:GetAttribute("Frozen") or char:GetAttribute("Ragdolled") then return end
 	if m:GetAttribute("Carrier") then return end
-	if (primary.Position - root.Position).Magnitude > L.TakeRange + 4 then return end
+	if m:GetAttribute("Flying") then return end
+	do -- до ближней точки детали, а не до её середины: длинную берут и с края
+		local bcf, bsz = m:GetBoundingBox()
+		local lp = bcf:PointToObjectSpace(root.Position)
+		local near = bcf * Vector3.new(math.clamp(lp.X, -bsz.X / 2, bsz.X / 2), math.clamp(lp.Y, -bsz.Y / 2, bsz.Y / 2), math.clamp(lp.Z, -bsz.Z / 2, bsz.Z / 2))
+		if (near - root.Position).Magnitude > L.TakeRange + 4 then return end
+	end
 	if carried[p] then dropCarried(p) end
 	m:SetAttribute("Carrier", p.UserId)
 	m:SetAttribute("Seen", true)
@@ -496,7 +537,7 @@ local function takePart(p: Player, m: Model)
 	m.Parent = char
 	pcall(function() primary:SetNetworkOwner(p) end)
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
-	notify(p, ("%s: carry it to the sled, then hold LMB"):format(titleOf(m)), "info")
+	notify(p, ("%s: carry it to the sled, then hold LMB. Click LMB to throw"):format(titleOf(m)), "info")
 	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end
 end
 
@@ -512,6 +553,20 @@ local function armLoose(m: Model)
 		take.KeyboardKeyCode = Enum.KeyCode.Unknown; take:SetAttribute("Mouse", true)
 		take.Parent = primary
 		take.Triggered:Connect(function(p: Player) takePart(p, m) end)
+		-- длинная деталь (полоз, лыжи): ещё по подсказке у каждого конца, иначе с края её не видно
+		local bcf, bsz = m:GetBoundingBox()
+		if math.max(bsz.X, bsz.Z) > 6 then
+			local ax = if bsz.X > bsz.Z then Vector3.xAxis else Vector3.zAxis
+			local half = math.max(bsz.X, bsz.Z) / 2
+			for i, sgn in {-1, 1} do
+				local a = Instance.new("Attachment"); a.Name = "TakeEnd" .. i
+				a.Parent = primary
+				a.WorldPosition = bcf * (ax * sgn * (half - 1.5))
+				local e = take:Clone()
+				e.Parent = a
+				e.Triggered:Connect(function(p: Player) takePart(p, m) end)
+			end
+		end
 
 		local install = Instance.new("ProximityPrompt")
 		install.Name = "InstallPrompt"; install.ActionText = "Install"; install.ObjectText = title
@@ -1039,6 +1094,12 @@ task.defer(startKit) -- первый забег уже ждёт на старт�
 
 Players.PlayerRemoving:Connect(function(p)
 	dropCarried(p)
+end)
+DropPart.OnServerEvent:Connect(function(p: Player, vel: any)
+	if not carried[p] then return end
+	local v = if typeof(vel) == "Vector3" and vel.Magnitude == vel.Magnitude then vel else Vector3.zero
+	if v.Magnitude > 60 then v = v.Unit * 60 end
+	task.spawn(dropCarried, p, v)
 end)
 
 -- магазин в лагере (PartsShopService) ставит купленную деталь тем же путём

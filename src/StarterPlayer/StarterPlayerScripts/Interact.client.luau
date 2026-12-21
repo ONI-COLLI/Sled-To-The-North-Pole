@@ -234,17 +234,33 @@ end)
 -- Предмет в руках или под прицелом — ЛКМ его (PropClient, атрибут PropBusy).
 local grabAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext"):WaitForChild("GrabUse") :: InputAction
 local mouseHeld: ProximityPrompt? = nil
+-- деталь саней в руках: короткий клик ЛКМ — бросить, удержание у саней — поставить
+local function carriedPart(): Model?
+	local c = player.Character
+	if not c then return nil end
+	for _, m in c:GetChildren() do
+		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) and not m:GetAttribute("Flying") then return m end
+	end
+	return nil
+end
+local THROW_CLICK = 0.3
+local carryPress: number? = nil
 grabAction.Pressed:Connect(function()
-	if player:GetAttribute("PropBusy") or player:GetAttribute("MenuOpen") then return end
+	if player:GetAttribute("MenuOpen") then return end
+	local carryingPart = carriedPart() ~= nil
+	carryPress = if carryingPart then os.clock() else nil
+	if player:GetAttribute("PropBusy") and not carryingPart then return end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then return end -- у геймпада свои кнопки подсказок
 	local cam = workspace.CurrentCamera
 	local best: ProximityPrompt?, bd = nil, -2
 	-- сначала — подсказка у предмета под прицелом: что написано над ним, то и делает ЛКМ
 	for pr in lines do
+		if carryingPart and pr.Name ~= "InstallPrompt" then continue end -- с деталью в руках чужую не берут
 		if pr:GetAttribute("Mouse") and pr.Enabled and rows[pr] then best, bd = pr, 2 end
 	end
 	for pr in rows do
 		if bd > 1 then break end
+		if carryingPart and pr.Name ~= "InstallPrompt" then continue end
 		if not pr:GetAttribute("Mouse") or not pr.Enabled then continue end
 		local at = pr.Parent
 		if at and at:IsA("Attachment") then at = at.Parent end
@@ -273,6 +289,28 @@ grabAction.Released:Connect(function()
 	local pr = mouseHeld
 	mouseHeld = nil
 	if pr then pr:InputHoldEnd() end
+	local at = carryPress
+	carryPress = nil
+	local part = carriedPart()
+	if at and os.clock() - at < THROW_CLICK and part then
+		local drop = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("DropPart") :: RemoteEvent?
+		local prim = part.PrimaryPart
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if drop and prim and root then
+			-- физика детали у нас: отпускаем и бросаем сразу, не дожидаясь сервера. Тяжёлое летит ближе
+			for _, n in {"KitHold", "KitDamp"} do
+				local c = prim:FindFirstChild(n) :: Constraint?
+				if c then c.Enabled = false end
+			end
+			local kg = (part:GetAttribute("Kg") :: number?) or 10
+			local look = workspace.CurrentCamera.CFrame.LookVector
+			local vel = (look * 24 + Vector3.new(0, 8, 0)) * math.clamp(16 / (kg + 6), 0.3, 1) + root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+			part:SetAttribute("Flying", true) -- у себя сразу: руки отпускают, ЛКМ снова берёт; сервер ставит то же
+			prim.AssemblyLinearVelocity = vel
+			prim.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3
+			drop:FireServer(vel)
+		end
+	end
 end)
 
 RunService.RenderStepped:Connect(function()
@@ -286,6 +324,9 @@ RunService.RenderStepped:Connect(function()
 			local up, mid = spotOf(pr, row.target)
 			if not mid then continue end
 			local d = cam.CFrame.LookVector:Dot((mid - cam.CFrame.Position).Unit)
+			-- у длинной детали середина далеко от края, на который смотрят: считаем и по точке самой подсказки
+			local _, own = spotOf(pr, nil)
+			if own then d = math.max(d, cam.CFrame.LookVector:Dot((own - cam.CFrame.Position).Unit)) end
 			if d > best then best = d; key = row.target or pr.Parent; top = up end
 		end
 	end
@@ -302,9 +343,20 @@ RunService.RenderStepped:Connect(function()
 	-- строки: все подсказки этого предмета
 	local group: {ProximityPrompt} = {}
 	if key then
-		for pr, row in rows do
-			if pr.Parent and (row.target or pr.Parent) == key then table.insert(group, pr) end
+		-- у длинной детали одна и та же подсказка стоит в нескольких точках: строка одна, ближняя к прицелу
+		local byText: {[string]: ProximityPrompt} = {}
+		local function aim(pr: ProximityPrompt): number
+			local _, mid = spotOf(pr, nil)
+			return if mid then cam.CFrame.LookVector:Dot((mid - cam.CFrame.Position).Unit) else -2
 		end
+		for pr, row in rows do
+			if pr.Parent and pr.Enabled and (row.target or pr.Parent) == key then
+				local k = pr.Name .. pr.ActionText .. pr.ObjectText
+				local was = byText[k]
+				if not was or aim(pr) > aim(was) then byText[k] = pr end
+			end
+		end
+		for _, pr in byText do table.insert(group, pr) end
 		table.sort(group, function(a, b) return a.Name < b.Name end)
 	end
 	local sig = ""
