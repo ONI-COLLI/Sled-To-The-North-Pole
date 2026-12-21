@@ -30,13 +30,14 @@ tag.IgnoreGuiInset = true -- координаты как у WorldToViewportPoint
 tag.Enabled = false
 tag.Parent = player:WaitForChild("PlayerGui")
 local list = Instance.new("Frame")
-list.AnchorPoint = Vector2.new(0.5, 1) -- низ строк на точке: текст стоит над предметом
+list.AnchorPoint = Vector2.new(0.5, 0) -- под прицелом по центру экрана; предмет отмечен обводкой
+list.Position = UDim2.new(0.5, 0, 0.5, 40)
 list.Size = UDim2.fromOffset(420, 120)
 list.BackgroundTransparency = 1
 list.Parent = tag
 local layout = Instance.new("UIListLayout")
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+layout.VerticalAlignment = Enum.VerticalAlignment.Top
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Padding = UDim.new(0, 2)
 layout.Parent = list
@@ -371,7 +372,6 @@ RunService.RenderStepped:Connect(function()
 	local sp, onScreen = Vector3.zero, false
 	if top then sp, onScreen = cam:WorldToViewportPoint(top) end
 	tag.Enabled = key ~= nil and onScreen
-	if onScreen then list.Position = UDim2.fromOffset(sp.X, sp.Y - 8) end
 	for pr, l in lines do
 		local row = rows[pr]
 		local k = if row and row.holdAt and pr.HoldDuration > 0 then math.clamp((os.clock() - row.holdAt) / pr.HoldDuration, 0, 1) else 0

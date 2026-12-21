@@ -62,8 +62,8 @@ local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):W
 local tag = Instance.new("ScreenGui"); tag.Name = "PropTag"; tag.ResetOnSpawn = false; tag.DisplayOrder = 3; tag.IgnoreGuiInset = true
 tag.Enabled = false; tag.Parent = player:WaitForChild("PlayerGui")
 local hint = Instance.new("TextLabel")
-hint.AnchorPoint = Vector2.new(0.5, 1); hint.Size = UDim2.fromOffset(520, 60)
-hint.TextYAlignment = Enum.TextYAlignment.Bottom; hint.TextWrapped = true
+hint.AnchorPoint = Vector2.new(0.5, 0); hint.Size = UDim2.fromOffset(520, 60); hint.Position = UDim2.new(0.5, 0, 0.5, 40) -- под прицелом по центру
+hint.TextYAlignment = Enum.TextYAlignment.Top; hint.TextWrapped = true
 hint.BackgroundTransparency = 1; hint.Font = Enum.Font.FredokaOne; hint.TextSize = 24
 hint.TextColor3 = Color3.fromRGB(255, 226, 140); hint.TextStrokeColor3 = Color3.fromRGB(10, 22, 44); hint.TextStrokeTransparency = 0.2
 hint.Text = ""; hint:SetAttribute("NoSkin", true); hint.Parent = tag
@@ -82,7 +82,6 @@ local function tagOn(target: Instance?, text: string, at: Vector3?)
 	local sp, onScreen = Vector3.zero, false
 	if pos then sp, onScreen = cam:WorldToViewportPoint(pos) end
 	tag.Enabled = onScreen and text ~= ""
-	if onScreen then hint.Position = UDim2.fromOffset(sp.X, sp.Y - 8) end
 end
 -- точка прицела от первого лица
 local dot = Instance.new("Frame")
