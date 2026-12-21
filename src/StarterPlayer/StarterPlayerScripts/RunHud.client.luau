@@ -63,15 +63,11 @@ end
 local scrapLabel = counter("⚙", 1)
 local flakeLabel = counter("❄", 2)
 
--- этап сверху по центру
-local stagePill = frame(gui, {Size = UDim2.fromOffset(360, 40), Position = UDim2.new(0.5, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0)})
-corner(stagePill)
-local stageLabel = label(stagePill, "", 20)
--- полоска пути до Северного полюса
-local pathBack = frame(stagePill, {Size = UDim2.new(1, -40, 0, 4), Position = UDim2.new(0, 20, 1, -7), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
-corner(pathBack)
-local pathFill = frame(pathBack, {Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BackgroundTransparency = 0})
-corner(pathFill)
+-- путь до полюса сверху по центру: только текст, без плашки и полоски
+local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 34), Position = UDim2.new(0.5, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})
+stagePill:SetAttribute("NoSkin", true)
+local stageLabel = label(stagePill, "", 24)
+do local st = Instance.new("UIStroke"); st.Thickness = 2.5; st.Color = Color3.fromRGB(16, 24, 36); st.Parent = stageLabel end
 -- затемнение при переезде из лагеря на следующий участок
 local fade = frame(gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, ZIndex = 50})
 local fadeText = label(fade, "", 34, {ZIndex = 51, TextTransparency = 1})
@@ -188,16 +184,10 @@ local function refresh()
 	local state = info:GetAttribute("State") or "Waiting"
 	local dist = (info:GetAttribute("Distance") :: number?) or 0
 	local total = Config.Track.FinishDistance
-	local biome = (info:GetAttribute("Biome") :: string?) or ""
-	local m = fmtNum(dist) .. " m"
-	stageLabel.Text = if state == "Riding" then ("%s  ·  %s"):format(m, biome)
-		elseif state == "Camp" then ("Camp  ·  %s"):format(m)
-		elseif state == "Waiting" then (if ((info:GetAttribute("StartStage") :: number?) or 1) > 1
-			then ("Start: %s km  ·  North Pole: %s m"):format(fmtNum(math.floor(((info:GetAttribute("StartDist") :: number?) or 0) / 1000)), fmtNum(total))
-			else ("North Pole: %s m"):format(fmtNum(total)))
-		elseif state == "Finished" then "North Pole reached!" else "Run failed"
 	local shownDist = if state == "Waiting" then ((info:GetAttribute("StartDist") :: number?) or 0) else dist
-	pathFill.Size = UDim2.fromScale(math.clamp(shownDist / total, 0, 1), 1)
+	stageLabel.Text = if state == "Finished" then "North Pole reached!"
+		elseif state == "Failed" then "Run failed"
+		else ("North Pole: %d / %d m"):format(math.floor(math.min(shownDist, total)), total)
 	local travel = (info:GetAttribute("Travel") :: number?) or 0
 	if travel ~= lastTravel and workspace:GetServerTimeNow() - travel < 3 then
 		lastTravel = travel
