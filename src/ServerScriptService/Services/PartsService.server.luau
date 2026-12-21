@@ -90,6 +90,16 @@ local function placeOnGround(m: Model, pos: Vector3, yaw: number)
 end
 
 local K = Config.Kit
+
+-- деталь в руках упирается в сани: группа CarriedKit сталкивается только с видимыми деталями саней (SledLook, их
+-- заводит PropService), но не с землёй, постройками и людьми — игрока не подкидывает и не толкает
+local PhysicsService = game:GetService("PhysicsService")
+for _, g in {"CarriedKit", "SledLook", "Carried", "Characters", "Ragdoll"} do
+	if not PhysicsService:IsCollisionGroupRegistered(g) then PhysicsService:RegisterCollisionGroup(g) end
+end
+for _, g in PhysicsService:GetRegisteredCollisionGroups() do
+	PhysicsService:CollisionGroupSetCollidable("CarriedKit", g.name, g.name == "SledLook")
+end
 local function kitDef(m: Model): any
 	local k = m:GetAttribute("KitPart") :: string?
 	return k and K.Items[k]
@@ -377,6 +387,7 @@ dropCarried = function(p: Player)
 	local pos = if root then root.Position else Vector3.zero
 	for _, d in allParts(m) do
 		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
+		d.CollisionGroup = "Default"
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
 	m:SetAttribute("Carrier", nil)
@@ -423,7 +434,7 @@ local function takePart(p: Player, m: Model)
 	end
 	local parts = allParts(m)
 	for _, d in parts do
-		d.Anchored = false; d.CanCollide = false; d.CanTouch = false; d.CanQuery = false; d.Massless = true
+		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = "CarriedKit"; d.CanTouch = false; d.CanQuery = false; d.Massless = true
 	end
 	-- несут в руках, деталь видна от первого лица: длинную под мышкой вперёд, остальные перед собой
 	local _, size = m:GetBoundingBox()
