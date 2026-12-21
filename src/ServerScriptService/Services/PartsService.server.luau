@@ -154,6 +154,11 @@ local function tickCarriers()
 		-- зацепилась за дерево или камень и осталась позади: выпускаем из рук
 		local grab = m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitGrab") :: Attachment?
 		local r = rootOf(p)
+		-- провалилась под снег (ниже ног): выпускаем, dropCarried положит к ногам
+		local sunk = m and m.PrimaryPart and r and m.PrimaryPart.Position.Y < r.Position.Y - 12
+		if sunk then
+			dropCarried(p); m = nil; grab = nil
+		end
 		if m and grab and r and (grab.WorldPosition - r.Position).Magnitude > 11 then
 			dropCarried(p); m = nil
 			notify(p, "It got stuck and slipped out of your hands", "warn")
@@ -428,11 +433,14 @@ local function installPart(p: Player, m: Model)
 end
 
 -- бросок (ЛКМ коротким нажатием): деталь летит по физике и, когда уляжется, ложится на снег как обычно
-local function throwFlight(m: Model, vel: Vector3, root: BasePart?)
+-- true — провалилась (под снег, под карту): тогда кладём к бросившему
+local function throwFlight(m: Model, vel: Vector3, root: BasePart?): boolean
 	local primary = primaryOf(m)
-	if not primary then return end
+	if not primary then return false end
 	for _, d in allParts(m) do
 		for _, n in {"KitGrab", "KitHold", "KitDamp"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		-- брошенная сразу после взятия ещё не твёрдая (Lifting): без этого пролетела бы сквозь снег под карту
+		if d.CollisionGroup == "Lifting" then d.CollisionGroup = "Carried" end
 	end
 	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
 	-- в полёте деталь остаётся у бросившего: перенос в мир отдал бы физику серверу и сбросил скорость броска
@@ -443,13 +451,15 @@ local function throwFlight(m: Model, vel: Vector3, root: BasePart?)
 		pcall(function() primary:SetNetworkOwner(nil) end)
 		primary.AssemblyLinearVelocity = vel
 	end
-	local t0, still = os.clock(), 0
+	local t0, still, y0, fell = os.clock(), 0, primary.Position.Y, false
 	while m.Parent and os.clock() - t0 < 5 and not m:GetAttribute("Carrier") do
 		local dt = task.wait(0.1)
+		if primary.Position.Y < y0 - 30 then fell = true break end
 		if primary.AssemblyLinearVelocity.Magnitude < 1.5 then still += dt else still = 0 end
 		if still > 0.4 and os.clock() - t0 > 0.4 then break end
 	end
 	m:SetAttribute("Flying", nil)
+	return fell
 end
 
 dropCarried = function(p: Player, throwVel: Vector3?)
@@ -459,13 +469,13 @@ dropCarried = function(p: Player, throwVel: Vector3?)
 	if not m or not m.Parent then return end
 	local root = rootOf(p)
 	if throwVel then
-		throwFlight(m, throwVel, root)
+		local fell = throwFlight(m, throwVel, root)
 		if not m.Parent or m:GetAttribute("Carrier") then return end
-		root = nil -- лежит там, куда долетела
+		if not fell then root = nil end -- лежит там, куда долетела; провалилась — к бросившему
 	end
-	-- кладём там, где деталь сейчас висит, а не под ногами
+	-- кладём там, где деталь сейчас висит, а не под ногами; ушла далеко или провалилась под снег — к ногам
 	local pos = m:GetBoundingBox().Position
-	if root and (pos - root.Position).Magnitude > 16 then pos = root.Position end
+	if root and ((pos - root.Position).Magnitude > 16 or pos.Y < root.Position.Y - 12) then pos = root.Position end
 	for _, d in allParts(m) do
 		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
 		for _, n in {"KitGrab", "KitHold", "KitDamp"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
@@ -546,7 +556,13 @@ local function takePart(p: Player, m: Model)
 	end
 	-- пока летит к руке (полсекунды) — ни с чем не сталкивается (группа Lifting из PropService):
 	-- деталь, лежавшая в санях, иначе выстрелит наружу и упрётся в сани. Потом — Carried
-	local lifting = PhysicsService:IsCollisionGroupRegistered("Lifting")
+	-- только если деталь лежит в санях или вплотную к ним: лежащая на снегу сразу твёрдая, иначе провалится сквозь снег
+	local lifting = PhysicsService:IsCollisionGroupRegistered("Lifting") and (function(): boolean
+		local s = RunState.sled()
+		if not s then return false end
+		local op = OverlapParams.new(); op.FilterType = Enum.RaycastFilterType.Include; op.FilterDescendantsInstances = {s}
+		return #workspace:GetPartBoundsInBox(bb, size, op) > 0
+	end)()
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = if lifting then "Lifting" else "Carried"
 		d.CanTouch = false; d.CanQuery = false; d.Massless = false

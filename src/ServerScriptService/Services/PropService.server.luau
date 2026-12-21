@@ -280,15 +280,19 @@ local function grab(p: Player, m: Model, at: Vector3?)
 	if m:GetAttribute("Holder") or m:GetAttribute("CrowCarried") or Ragdoll.isRagdolled(char) or char:GetAttribute("Frozen") then return end
 	if (h.Position - root.Position).Magnitude > C.GrabRange + 4 then return end
 	if held[p] then release(p) end
-	if m:GetAttribute("Attached") then unweld(m) end
+	local fromSled = m:GetAttribute("Attached") == true
+	if fromSled then unweld(m) end
 	h.Anchored = false
 	for _, part in partsOf(m) do part.Massless = false end
 	setCarried(m, true) -- твёрдый: упирается в сани и стены, сквозь людей проходит
-	-- пока летит к руке — ни с чем не сталкивается (группа Lifting), потом снова твёрдый
-	for _, part in partsOf(m) do part.CollisionGroup = "Lifting" end
-	task.delay(0.5, function()
-		if held[p] == m and m.Parent then setCarried(m, true) end
-	end)
+	-- взятый из саней, пока летит к руке, ни с чем не сталкивается (группа Lifting), потом снова твёрдый.
+	-- С земли — сразу твёрдый, иначе провалится сквозь снег
+	if fromSled then
+		for _, part in partsOf(m) do part.CollisionGroup = "Lifting" end
+		task.delay(0.5, function()
+			if held[p] == m and m.Parent then setCarried(m, true) end
+		end)
+	end
 	local id = m:GetAttribute("ItemId") :: string
 	local def = ITEMS[id]
 	-- у каждого предмета свой вес (Cargo.Kg): тяжёлое отстаёт от руки, качается сильнее и замедляет шаг
