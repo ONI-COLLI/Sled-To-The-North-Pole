@@ -46,13 +46,18 @@ corner(warmBack)
 local warmFill = frame(warmBack, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 152, 0), BackgroundTransparency = 0})
 corner(warmFill)
 
--- деньги сбоку: значок и число, без плашек
-local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(120, 84), Position = UDim2.new(1, -16, 0.5, 70), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
+-- деньги снизу справа в ряд: число и значок, без плашек
+local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -18, 1, -16), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1})
 res:SetAttribute("NoSkin", true)
+local row = Instance.new("UIListLayout"); row.FillDirection = Enum.FillDirection.Horizontal; row.HorizontalAlignment = Enum.HorizontalAlignment.Right
+row.VerticalAlignment = Enum.VerticalAlignment.Center; row.SortOrder = Enum.SortOrder.LayoutOrder; row.Padding = UDim.new(0, 22); row.Parent = res
 local function counter(icon: string, order: number): TextLabel
-	Ui.icon(res, icon, {Size = UDim2.fromOffset(34, 34), Position = UDim2.new(1, 0, 0, (order - 1) * 42), AnchorPoint = Vector2.new(1, 0)})
-	local l = label(res, "0", 26, {Size = UDim2.new(1, -42, 0, 34), Position = UDim2.fromOffset(0, (order - 1) * 42), TextXAlignment = Enum.TextXAlignment.Right})
+	local cell = frame(res, {Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, LayoutOrder = order})
+	local cl = Instance.new("UIListLayout"); cl.FillDirection = Enum.FillDirection.Horizontal; cl.VerticalAlignment = Enum.VerticalAlignment.Center
+	cl.SortOrder = Enum.SortOrder.LayoutOrder; cl.Padding = UDim.new(0, 8); cl.Parent = cell
+	local l = label(cell, "0", 26, {Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1})
 	local st = Instance.new("UIStroke"); st.Thickness = 2.5; st.Color = Color3.fromRGB(16, 24, 36); st.Parent = l
+	Ui.icon(cell, icon, {Size = UDim2.fromOffset(34, 34), LayoutOrder = 2})
 	return l
 end
 local scrapLabel = counter("⚙", 1)
