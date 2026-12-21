@@ -71,6 +71,12 @@ local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 	local cf = root.CFrame
 	local right = cf.RightVector
 	local m = carried(char)
+	local grab = m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitGrab") :: Attachment?
+	if grab then
+		-- деталь висит на точке хвата: обе ладони на ней, рядом
+		local g = grab.WorldPosition
+		return g - right * 0.35, g + right * 0.35
+	end
 	if m then
 		-- несёт перед собой: ладони под деталью, по краям
 		local bb, size = m:GetBoundingBox()

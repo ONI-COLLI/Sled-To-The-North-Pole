@@ -91,15 +91,6 @@ end
 
 local K = Config.Kit
 
--- деталь в руках упирается в сани: группа CarriedKit сталкивается только с видимыми деталями саней (SledLook, их
--- заводит PropService), но не с землёй, постройками и людьми — игрока не подкидывает и не толкает
-local PhysicsService = game:GetService("PhysicsService")
-for _, g in {"CarriedKit", "SledLook", "Carried", "Characters", "Ragdoll"} do
-	if not PhysicsService:IsCollisionGroupRegistered(g) then PhysicsService:RegisterCollisionGroup(g) end
-end
-for _, g in PhysicsService:GetRegisteredCollisionGroups() do
-	PhysicsService:CollisionGroupSetCollidable("CarriedKit", g.name, g.name == "SledLook")
-end
 local function kitDef(m: Model): any
 	local k = m:GetAttribute("KitPart") :: string?
 	return k and K.Items[k]
@@ -142,6 +133,13 @@ local function tickCarriers()
 		local m = carried[p]
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 		if m and hum and hum.SeatPart then dropCarried(p); m = nil end
+		-- зацепилась за дерево или камень и осталась позади: выпускаем из рук
+		local grab = m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitGrab") :: Attachment?
+		local r = rootOf(p)
+		if m and grab and r and (grab.WorldPosition - r.Position).Magnitude > 11 then
+			dropCarried(p); m = nil
+			notify(p, "It got stuck and slipped out of your hands", "warn")
+		end
 		local slow = m ~= nil and isHeavy(m)
 		if m and slow then
 			local h = helperOf[m]
@@ -384,13 +382,16 @@ dropCarried = function(p: Player)
 	if m then helperOf[m] = nil end
 	if not m or not m.Parent then return end
 	local root = rootOf(p)
-	local pos = if root then root.Position else Vector3.zero
+	-- кладём там, где деталь сейчас висит, а не под ногами
+	local pos = m:GetBoundingBox().Position
+	if root and (pos - root.Position).Magnitude > 16 then pos = root.Position end
 	for _, d in allParts(m) do
 		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
-		d.CollisionGroup = "Default"
+		for _, n in {"KitGrab", "KitHold", "KitDamp"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		d.CollisionGroup = "Default"; d.CustomPhysicalProperties = nil
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
-	m:SetAttribute("Carrier", nil)
+	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
 	local ip, prim = installPrompts[m], primaryOf(m)
 	if ip and prim then ip.Parent = prim end
 	m.Parent = workspace.Track
@@ -432,23 +433,40 @@ local function takePart(p: Player, m: Model)
 			ip.Parent = sled.PrimaryPart
 		end
 	end
+	-- несут по физике, как в жизни: деталь висит на точке хвата у руки, остальное качается и волочится по снегу.
+	-- Хват — ближний к игроку край длинной детали или верх короткой. Деталь твёрдая для всего мира (группа Carried:
+	-- деревья, камни, постройки, сани), но не для людей. Точку у руки двигает клиент несущего (PartsCarry), он владеет физикой
 	local parts = allParts(m)
+	local bb, size = m:GetBoundingBox()
+	local lp = bb:PointToObjectSpace(root.Position)
+	local long = math.max(size.X, size.Z) > 6
+	local grabLocal = Vector3.new(0, size.Y / 2 - 0.25, 0)
+	if long then
+		local ax = if size.X > size.Z then Vector3.xAxis else Vector3.zAxis
+		local half = math.max(size.X, size.Z) / 2 - 0.6
+		grabLocal += ax * math.clamp(lp:Dot(ax), -half, half)
+		-- за край у самого полоза, а не за верх загнутого носка: так задний конец ложится на снег
+		grabLocal = Vector3.new(grabLocal.X, -size.Y / 2 + math.min(0.6, size.Y / 2), grabLocal.Z)
+		m:SetAttribute("CarryLong", true)
+	end
 	for _, d in parts do
-		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = "CarriedKit"; d.CanTouch = false; d.CanQuery = false; d.Massless = true
+		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = "Carried"; d.CanTouch = false; d.CanQuery = false; d.Massless = false
+		d.CustomPhysicalProperties = PhysicalProperties.new(0.35, 0.6, 0.1, 1, 1)
+		if d ~= primary then
+			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = primary; w.Part1 = d; w.Parent = d
+		end
 	end
-	-- несут в руках, деталь видна от первого лица: длинную под мышкой вперёд, остальные перед собой
-	local _, size = m:GetBoundingBox()
-	if math.max(size.X, size.Z) > 8 then
-		local along = if size.X > size.Z then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity
-		centerAt(m, root.CFrame * CFrame.new(math.min(size.X, size.Z) / 2 + 1, size.Y / 2 - (if math.min(size.X, size.Z) < 5 then 0.5 else 2), -math.max(size.X, size.Z) * 0.2) * along)
-	else
-		centerAt(m, root.CFrame * CFrame.new(0, math.min(0.2, 0.7 - size.Y / 2), -(size.Z / 2 + 1.9)))
-	end
-	for _, d in parts do
-		local w = Instance.new("WeldConstraint")
-		w.Name = "CarryWeld"; w.Part0 = root; w.Part1 = d; w.Parent = d
-	end
+	local att = Instance.new("Attachment"); att.Name = "KitGrab"; att.Parent = primary
+	att.WorldPosition = bb * grabLocal
+	local mass = primary.AssemblyMass
+	local ap = Instance.new("AlignPosition"); ap.Name = "KitHold"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
+	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = 30; ap.MaxVelocity = 60
+	ap.MaxForce = math.max(mass * workspace.Gravity * 5, 3000); ap.Position = root.Position + root.CFrame.LookVector * 3; ap.Parent = primary
+	-- лёгкое трение в воздухе: качается, но не крутится юлой
+	local av = Instance.new("AngularVelocity"); av.Name = "KitDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
+	av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 25; av.Parent = primary
 	m.Parent = char
+	pcall(function() primary:SetNetworkOwner(p) end)
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
 	notify(p, ("%s: carry it to the sled, then hold LMB"):format(titleOf(m)), "info")
 	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end
