@@ -35,6 +35,39 @@ horn.OnServerEvent:Connect(function(p: Player)
 	horn:FireAllClients(base.Position)
 end)
 
+-- бег: Shift пешком (Sprint.client шлёт «держу / отпустил»), скорость и выносливость считает сервер.
+-- Выносливость — атрибут игрока Stamina, полоску по нему рисует клиент
+local SP = S.Sprint
+local sprintRemote = Instance.new("RemoteEvent"); sprintRemote.Name = "SprintInput"; sprintRemote.Parent = Remotes
+local wantSprint: {[Player]: boolean} = {}
+local tired: {[Player]: boolean} = {}
+local restAt: {[Player]: number} = {}
+sprintRemote.OnServerEvent:Connect(function(p: Player, on: any)
+	wantSprint[p] = if on == true then true else nil
+end)
+-- множитель скорости на этот шаг; выносливость меняется здесь же
+local function sprintMul(p: Player, hum: Humanoid, root: BasePart, dt: number, now: number, ice: boolean?): number
+	if not SP then return 1 end
+	local st = (p:GetAttribute("Stamina") :: number?) or SP.Max
+	local moving = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > 3
+	-- с деталью саней в руках не бегают: длинная деталь на бегу бьёт и подкидывает
+	local run = wantSprint[p] and moving and not tired[p] and hum.SeatPart == nil and not p:GetAttribute("CarrySlow") and not ice
+		and not hum.Parent:GetAttribute("Frozen") or false
+	if run then
+		st = math.max(0, st - SP.Drain * dt)
+		restAt[p] = now + SP.RegenDelay
+		if st <= 0 then tired[p] = true end
+	elseif now >= (restAt[p] or 0) then
+		st = math.min(SP.Max, st + SP.Regen * dt)
+		if tired[p] and st >= SP.Recover then tired[p] = nil end
+	end
+	st = math.floor(st * 10 + 0.5) / 10
+	if p:GetAttribute("Stamina") ~= st then p:SetAttribute("Stamina", st) end
+	p:SetAttribute("Tired", tired[p])
+	p:SetAttribute("Sprinting", if run then true else nil)
+	return if run then SP.Mul else 1
+end
+
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 rayParams.FilterDescendantsInstances = {workspace:WaitForChild("Track"), workspace.Terrain}
@@ -136,7 +169,7 @@ local function returnToSled(p: Player, sled: Model)
 	farSince[p], bestDist[p] = nil, nil
 end
 
-local function updateOne(p: Player, sled: Model, now: number)
+local function updateOne(p: Player, sled: Model, now: number, dt: number)
 	local char = p.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = rootOf(p)
@@ -144,6 +177,7 @@ local function updateOne(p: Player, sled: Model, now: number)
 		farSince[p], bestDist[p] = nil, nil
 		return
 	end
+	local run = sprintMul(p, hum, root :: BasePart, dt, now, onIce(root :: BasePart)) -- на льду бег не тратит силы: там не разбежишься
 	local seated = hum.SeatPart ~= nil and hum.SeatPart:IsDescendantOf(sled)
 	if seated then
 		if touched[p] then hum.WalkSpeed = S.WalkSpeed; touched[p] = nil end
@@ -158,7 +192,8 @@ local function updateOne(p: Player, sled: Model, now: number)
 	local wild = d > S.ShoulderDistance
 	local want = if onRoad then S.WalkSpeed else S.WalkSpeed * S.ShoulderMul
 	if RunState.get("State") ~= "Riding" then want = S.WalkSpeed end
-	if onIce(root) then want = if S.IceSlide then S.IceSpeed else S.WalkSpeed end
+	if onIce(root) then want = if S.IceSlide then S.IceSpeed else S.WalkSpeed
+	else want *= run end -- по льду не разбежишься: там своя инерция (IceSlide)
 	want *= (p:GetAttribute("CarrySlow") :: number?) or 1 -- с деталью саней в руках
 	want *= (p:GetAttribute("PropSlow") :: number?) or 1 -- с тяжёлым предметом (канистра, дрова)
 	-- кофе, батончик, яблоко: бегом быстрее, пока действует (PropService)
@@ -205,15 +240,27 @@ local function updateOne(p: Player, sled: Model, now: number)
 	end
 end
 
+-- без саней (лобби): только бег
+local function lobbyOne(p: Player, now: number, dt: number)
+	local char = p.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = rootOf(p)
+	if not char or not hum or not root or hum.Health <= 0 or hum.SeatPart then return end
+	local want = S.WalkSpeed * sprintMul(p, hum, root :: BasePart, dt, now)
+	if not char:GetAttribute("Frozen") and not Ragdoll.isRagdolled(char) and hum.WalkSpeed ~= want then
+		hum.WalkSpeed = want; touched[p] = true
+	end
+end
+
 RunService.Heartbeat:Connect(function(dt)
 	acc += dt
 	if acc < 0.25 then return end
+	local step = acc
 	acc = 0
 	local sled = RunState.sled()
-	if not sled or not sled.PrimaryPart then return end
 	local now = os.clock()
 	for _, p in Players:GetPlayers() do
-		updateOne(p, sled, now)
+		if sled and sled.PrimaryPart then updateOne(p, sled, now, step) else lobbyOne(p, now, step) end
 	end
 end)
 
@@ -229,4 +276,5 @@ end)
 
 Players.PlayerRemoving:Connect(function(p)
 	farSince[p], bestDist[p], touched[p] = nil, nil, nil
+	wantSprint[p], tired[p], restAt[p] = nil, nil, nil
 end)
