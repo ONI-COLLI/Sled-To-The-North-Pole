@@ -42,6 +42,7 @@ local rows: {[ProximityPrompt]: Row} = {}
 
 local function keyText(pr: ProximityPrompt): string
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then return "tap" end
+	if pr:GetAttribute("Mouse") and UserInputService.PreferredInput ~= Enum.PreferredInput.Gamepad then return "LMB" end
 	local code = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then pr.GamepadKeyCode else pr.KeyboardKeyCode
 	local s = UserInputService:GetStringForKeyCode(code)
 	return if s ~= "" then s else code.Name
@@ -254,6 +255,34 @@ RunService.Heartbeat:Connect(function(dt)
 	for _, pr in CollectionService:GetTagged("TakeOffPrompt") do
 		if pr:IsA("ProximityPrompt") and pr.Enabled ~= on then pr.Enabled = on end
 	end
+end)
+
+-- детали саней: взять — ЛКМ, поставить — удерживать ЛКМ. Подсказка с атрибутом Mouse, ближайшая к прицелу.
+-- Предмет в руках или под прицелом — ЛКМ его (PropClient, атрибут PropBusy).
+local grabAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext"):WaitForChild("GrabUse") :: InputAction
+local mouseHeld: ProximityPrompt? = nil
+grabAction.Pressed:Connect(function()
+	if player:GetAttribute("PropBusy") or player:GetAttribute("MenuOpen") then return end
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then return end -- у геймпада свои кнопки подсказок
+	local cam = workspace.CurrentCamera
+	local best: ProximityPrompt?, bd = nil, -2
+	for pr in rows do
+		if not pr:GetAttribute("Mouse") or not pr.Enabled then continue end
+		local at = pr.Parent
+		if at and at:IsA("Attachment") then at = at.Parent end
+		if not at or not at:IsA("BasePart") then continue end
+		local d = cam.CFrame.LookVector:Dot((at.Position - cam.CFrame.Position).Unit)
+		if d > bd then best, bd = pr, d end
+	end
+	if best then
+		mouseHeld = best
+		best:InputHoldBegin()
+	end
+end)
+grabAction.Released:Connect(function()
+	local pr = mouseHeld
+	mouseHeld = nil
+	if pr then pr:InputHoldEnd() end
 end)
 
 RunService.RenderStepped:Connect(function()

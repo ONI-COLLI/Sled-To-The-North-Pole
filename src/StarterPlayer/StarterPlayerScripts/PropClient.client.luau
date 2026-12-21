@@ -319,8 +319,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			title ..= (" %d s"):format((holding:GetAttribute("Burn") :: number?) or 0)
 		end
 		local useHint = if useText then ("  ·  %s %s"):format(keyName(grabAction), useText) else ""
-		local attachText = if touchingSled(holding) then ("%s attach here"):format(keyName(attachAction))
-			elseif inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "touch the sled to attach"
+		local attachText = if touchingSled(holding) then ("hold %s attach here"):format(keyName(grabAction))
+			elseif inAttachZone(h.Position) then ("hold %s attach to sled"):format(keyName(grabAction)) else "touch the sled to attach"
 		Ui.setText(hint, ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction)))
 		outline:set(chop or mine)
 		return
@@ -352,20 +352,46 @@ local function throwHeld(action: string, speed: number, spin: number)
 	PropAction:FireServer(action, vel)
 end
 
+local function useHeld()
+	local char = player.Character
+	if not holding or not char then return end
+	local id = holding:GetAttribute("ItemId") :: string
+	local h, root = holding.PrimaryPart, rootOf()
+	if ITEMS[id].Gun then
+		if h and root and not char:GetAttribute("Frozen") then fire(holding, h, ITEMS[id], root) end
+	elseif id == "Dynamite" then
+		if not char:GetAttribute("Frozen") then throwHeld("use", ITEMS[id].Throw, 1) end
+	else
+		swing = 1
+		PropAction:FireServer("use")
+	end
+end
+-- предмет у саней: короткое нажатие ЛКМ — использовать, удержание — прикрепить
+local ATTACH_HOLD = 0.45
+local attachHold: number? = nil
+local function canAttach(): boolean
+	local h = holding and holding.PrimaryPart
+	return h ~= nil and (touchingSled(holding :: Model) or inAttachZone(h.Position))
+end
+RunService.RenderStepped:Connect(function()
+	player:SetAttribute("PropBusy", holding ~= nil or hovered ~= nil)
+	if attachHold and os.clock() - attachHold >= ATTACH_HOLD then
+		attachHold = nil
+		if holding then PropAction:FireServer("attach") end
+	end
+end)
+grabAction.Released:Connect(function()
+	if attachHold then
+		attachHold = nil
+		useHeld()
+	end
+end)
+
 grabAction.Pressed:Connect(function()
 	local char = player.Character
 	if not char or char:GetAttribute("Ragdolled") or player:GetAttribute("MenuOpen") then return end
 	if holding then
-		local id = holding:GetAttribute("ItemId") :: string
-		local h, root = holding.PrimaryPart, rootOf()
-		if ITEMS[id].Gun then
-			if h and root and not char:GetAttribute("Frozen") then fire(holding, h, ITEMS[id], root) end
-		elseif id == "Dynamite" then
-			if not char:GetAttribute("Frozen") then throwHeld("use", ITEMS[id].Throw, 1) end
-		else
-			swing = 1
-			PropAction:FireServer("use")
-		end
+		if canAttach() then attachHold = os.clock() else useHeld() end
 	elseif hovered then
 		grabbedAt = os.clock()
 		PropAction:FireServer("grab", hovered)

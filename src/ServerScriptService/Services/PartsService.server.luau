@@ -439,7 +439,7 @@ local function takePart(p: Player, m: Model)
 	end
 	m.Parent = char
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
-	notify(p, ("%s: carry it to the sled, then hold F"):format(titleOf(m)), "info")
+	notify(p, ("%s: carry it to the sled, then hold LMB"):format(titleOf(m)), "info")
 	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end
 end
 
@@ -451,6 +451,8 @@ local function armLoose(m: Model)
 		local take = Instance.new("ProximityPrompt")
 		take.Name = "TakePrompt"; take.ActionText = "Take"; take.ObjectText = title
 		take.HoldDuration = 0; take.MaxActivationDistance = L.TakeRange; take.RequiresLineOfSight = false
+		-- берут и ставят левой кнопкой мыши (Interact: ЛКМ жмёт подсказки с атрибутом Mouse), клавиша не нужна
+		take.KeyboardKeyCode = Enum.KeyCode.Unknown; take:SetAttribute("Mouse", true)
 		take.Parent = primary
 		take.Triggered:Connect(function(p: Player) takePart(p, m) end)
 
@@ -458,7 +460,7 @@ local function armLoose(m: Model)
 		install.Name = "InstallPrompt"; install.ActionText = "Install"; install.ObjectText = title
 		install.HoldDuration = L.InstallTime; install.MaxActivationDistance = L.InstallRange; install.RequiresLineOfSight = false
 		install.Enabled = false
-		install.KeyboardKeyCode = Enum.KeyCode.F -- E занята: «Take» на запчасти и печка на санях
+		install.KeyboardKeyCode = Enum.KeyCode.Unknown; install:SetAttribute("Mouse", true) -- удержание ЛКМ
 		install.Parent = primary
 		installPrompts[m] = install
 		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
@@ -618,7 +620,7 @@ local function scatterSpot(base: BasePart): Vector3?
 	return nil
 end
 
--- места для деталей вокруг старта расставляет StartCamp: в избе, у заправки, у грузовика, за деревьями.
+-- места для деталей вокруг старта расставляет StartCamp: в ангаре, палатке, радиорубке, у склада топлива, за деревьями.
 -- Long — сюда ляжет полоз, Inside — под крышей (пол известен, землю не ищем)
 local usedSpots: {[BasePart]: boolean} = {}
 local function kitSpot(kind: string): BasePart?

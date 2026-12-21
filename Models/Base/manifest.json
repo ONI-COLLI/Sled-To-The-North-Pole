@@ -1,0 +1,580 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "SledHangar": {
+      "tris": 7714,
+      "size_studs": [
+        36.0,
+        30.0,
+        22.7
+      ],
+      "note": "Ангар для саней на старте: откатные ворота 18x9.5 открыты, внутри бетонный пол (места для деталей), верстак, щит с инструментом, стеллаж, лампы.",
+      "parts": {
+        "SledHangar_Concrete": {
+          "color": "#969692",
+          "material": "Concrete"
+        },
+        "SledHangar_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SledHangar_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SledHangar_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SledHangar_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "SledHangar_Tin": {
+          "color": "#9EA6B0",
+          "material": "CorrodedMetal"
+        },
+        "SledHangar_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "SledHangar_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "SledHangar_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "SledHangar_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SledHangar_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "SledHangar_Board": {
+          "color": "#222E3C",
+          "material": "SmoothPlastic",
+          "colorMap": "T_Board_Color.png",
+          "normalMap": "T_Board_Normal.png"
+        },
+        "SledHangar_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "SledHangar_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "SledHangar_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "SledHangar_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "SledHangar_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "SledHangar_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "SledHangar_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "SledHangar_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "ExpeditionTent": {
+      "tris": 1738,
+      "size_studs": [
+        19.0,
+        22.0,
+        10.0
+      ],
+      "note": "Палатка экспедиции: оранжевый брезент, вход спереди открыт (полы подвязаны), внутри две раскладушки, ящики, фонарь (Window).",
+      "parts": {
+        "ExpeditionTent_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "ExpeditionTent_Tarp": {
+          "color": "#DE6A26",
+          "material": "Fabric"
+        },
+        "ExpeditionTent_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "ExpeditionTent_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "ExpeditionTent_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "ExpeditionTent_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "ExpeditionTent_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "ExpeditionTent_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "ExpeditionTent_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "ExpeditionTent_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "ExpeditionTent_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "ExpeditionTent_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "ExpeditionTent_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "RadioShack": {
+      "tris": 2304,
+      "size_studs": [
+        28.0,
+        24.0,
+        30.0
+      ],
+      "note": "Радиорубка: домик 10x8 с крыльцом и дверным проёмом, внутри стол с рацией. Рядом решётчатая мачта 26 studs с красным огнём и тарелкой, генератор.",
+      "parts": {
+        "RadioShack_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "RadioShack_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "RadioShack_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "RadioShack_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "RadioShack_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
+        "RadioShack_Tin": {
+          "color": "#9EA6B0",
+          "material": "CorrodedMetal"
+        },
+        "RadioShack_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "RadioShack_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "RadioShack_Board": {
+          "color": "#222E3C",
+          "material": "SmoothPlastic",
+          "colorMap": "T_Board_Color.png",
+          "normalMap": "T_Board_Normal.png"
+        },
+        "RadioShack_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "RadioShack_Concrete": {
+          "color": "#969692",
+          "material": "Concrete"
+        },
+        "RadioShack_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "RadioShack_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "RadioShack_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "RadioShack_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "RadioShack_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        }
+      }
+    },
+    "FuelDepot": {
+      "tris": 4502,
+      "size_studs": [
+        17.0,
+        13.0,
+        10.0
+      ],
+      "note": "Топливный склад: красная цистерна на деревянном помосте с лестницей, ручная колонка со шлангом, ряд бочек, канистры на поддоне.",
+      "parts": {
+        "FuelDepot_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "FuelDepot_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "FuelDepot_FuelRed": {
+          "color": "#BE2A26",
+          "material": "Metal"
+        },
+        "FuelDepot_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "FuelDepot_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "FuelDepot_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "FuelDepot_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "FuelDepot_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "FuelDepot_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "FuelDepot_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal",
+          "colorMap": "T_Rust_Color.png",
+          "normalMap": "T_Rust_Normal.png"
+        },
+        "FuelDepot_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "FuelDepot_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        }
+      }
+    },
+    "Woodshed": {
+      "tris": 2623,
+      "size_studs": [
+        16.0,
+        12.0,
+        8
+      ],
+      "note": "Дровяник: навес на столбах с двумя поленницами, колода с топором и козлы с бревном спереди.",
+      "parts": {
+        "Woodshed_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Woodshed_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Woodshed_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "Woodshed_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Woodshed_Bark": {
+          "color": "#5C483C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Woodshed_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "DogKennel": {
+      "tris": 3186,
+      "size_studs": [
+        21,
+        15,
+        5
+      ],
+      "note": "Псарня: три будки ездовых собак с разноцветными крышами, солома, миски, цепи; спереди нарты упряжки и мешок корма.",
+      "parts": {
+        "DogKennel_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "DogKennel_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "DogKennel_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "DogKennel_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        },
+        "DogKennel_Straw": {
+          "color": "#DEBA60",
+          "material": "Fabric"
+        },
+        "DogKennel_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "DogKennel_Soup": {
+          "color": "#D67828",
+          "material": "SmoothPlastic"
+        },
+        "DogKennel_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "DogKennel_Blue": {
+          "color": "#3478DC",
+          "material": "SmoothPlastic"
+        },
+        "DogKennel_Green": {
+          "color": "#2EA05A",
+          "material": "SmoothPlastic"
+        },
+        "DogKennel_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        }
+      }
+    },
+    "SupplyPallet": {
+      "tris": 1402,
+      "size_studs": [
+        7,
+        8,
+        5.5
+      ],
+      "note": "Груз экспедиции на поддоне: ящики, сверху брезент под стяжками и снег.",
+      "parts": {
+        "SupplyPallet_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "SupplyPallet_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SupplyPallet_Iron": {
+          "color": "#3E424A",
+          "material": "Metal"
+        },
+        "SupplyPallet_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "SupplyPallet_Tarp": {
+          "color": "#DE6A26",
+          "material": "Fabric"
+        },
+        "SupplyPallet_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        },
+        "SupplyPallet_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "SnowFence": {
+      "tris": 1448,
+      "size_studs": [
+        13.5,
+        4,
+        4.5
+      ],
+      "note": "Секция снегозадерживающего забора 12 studs: столбы, две жерди, красно-белые рейки, сугроб с наветренной стороны (+Y). Ставить цепочкой по X.",
+      "parts": {
+        "SnowFence_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "SnowFence_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "SnowFence_RoofRed": {
+          "color": "#B72828",
+          "material": "WoodPlanks",
+          "colorMap": "T_Shingles_Color.png",
+          "normalMap": "T_Shingles_Normal.png"
+        },
+        "SnowFence_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SnowFence_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    },
+    "Outhouse": {
+      "tris": 736,
+      "size_studs": [
+        7.0,
+        8.0,
+        9.0
+      ],
+      "note": "Уличный туалет: дощатая будка, дверь с месяцем приоткрыта, крыша из профнастила со снегом.",
+      "parts": {
+        "Outhouse_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Outhouse_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Outhouse_DoorGreen": {
+          "color": "#287846",
+          "material": "WoodPlanks"
+        },
+        "Outhouse_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Outhouse_LightWood": {
+          "color": "#CDAA78",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksLight_Color.png",
+          "normalMap": "T_PlanksLight_Normal.png"
+        },
+        "Outhouse_Tin": {
+          "color": "#9EA6B0",
+          "material": "CorrodedMetal"
+        },
+        "Outhouse_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow",
+          "colorMap": "T_Snow_Color.png",
+          "normalMap": "T_Snow_Normal.png"
+        }
+      }
+    }
+  }
+}

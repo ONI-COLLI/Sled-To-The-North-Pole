@@ -1,10 +1,9 @@
 --!strict
--- Старт: лагерь у начала дороги (постройки и лес, по ним разложены детали саней) и отдельное лобби,
+-- Старт: лагерь экспедиции у начала дороги (свои постройки из Models.Base, не те, что у дороги; по ним разложены детали саней) и отдельное лобби,
 -- где ждут забег и выбирают класс и вид саней. Строится один раз, между забегами не меняется.
 -- Места для деталей — метки KitSpot (PartsService): Long — сюда ляжет полоз, Inside — под крышей, пол в самой метке.
 local CollectionService = game:GetService("CollectionService")
 local Dress = require(script.Parent.Dress)
-local Clutter = require(script.Parent.Clutter)
 
 local StartCamp = {}
 
@@ -74,10 +73,9 @@ function StartCamp.camp(cf: CFrame, area: Instance)
 		p:SetAttribute("Long", long); p:SetAttribute("Inside", inside)
 		CollectionService:AddTag(p, "KitSpot")
 	end
-	local yards: {Clutter.Yard} = {}
 	local blocks: {{p: Vector3, r: number}} = {}
-	-- L — вход постройки, смотрит в -Z
-	local function place(name: string, kind: string, at: CFrame, turn: number?): CFrame
+	-- постройка лагеря экспедиции (Models.Base). Войти можно: столкновения как у модели. L — вход, смотрит в -Z
+	local function place(name: string, kind: string, at: CFrame): CFrame
 		local L = g * at
 		local m = Instance.new("Model"); m.Name = "Start_" .. kind
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -85,72 +83,71 @@ function StartCamp.camp(cf: CFrame, area: Instance)
 		if src then
 			local bcf, size = src:GetBoundingBox()
 			local off = src:GetPivot():PointToObjectSpace(bcf.Position)
-			if turn then Dress.put(name, L * CFrame.Angles(0, turn, 0), m, 1, 0.85) else Dress.place(name, L, m) end
-			local hx, hz = size.X / 2 + 2, size.Z / 2 + 2
-			if turn then hx, hz = hz, hx; off = Vector3.zero end
-			table.insert(yards, Clutter.yard(m, kind, L, L * CFrame.new(off.X, 0, off.Z), hx, hz, turn))
-			table.insert(blocks, {p = (L * CFrame.new(off.X, 0, off.Z)).Position, r = math.max(hx, hz) + 5})
+			Dress.place(name, L, m)
+			table.insert(blocks, {p = (L * CFrame.new(off.X, 0, off.Z)).Position, r = math.max(size.X, size.Z) / 2 + 6})
 		end
 		m.Parent = camp
 		return L
 	end
+	-- мелочь: вид без столкновений и невидимая коробка
+	local function prop(name: string, at: CFrame, solid: number?)
+		Dress.put(name, g * at, camp, 1, solid or 0.85)
+		table.insert(blocks, {p = (g * at).Position, r = 8})
+	end
 
-	local hut = place("HunterHut", "Hut", CFrame.new(-76, 0, 50) * RIGHT)
-	spot(hut * CFrame.new(6.5, 0.5, -6), false, true)
-	spot(hut * CFrame.new(-6, 0.5, 0.5), false, true)
-	spot(hut * CFrame.new(15.5, 0, 0), true)
-	light(hut * CFrame.new(-4, 4, 2), 26, 1.6, camp)
-	light(hut * CFrame.new(4.2, 6, -11.5), 18, 1.4, camp)
+	-- ангар за стартом, ворота к дороге: сани будто только что выкатили
+	local hangar = place("SledHangar", "Hangar", CFrame.new(0, 0, 136))
+	spot(hangar * CFrame.new(-5, 0.7, -1), false, true)
+	spot(hangar * CFrame.new(6, 0.7, 2), false, true)
+	spot(hangar * CFrame.new(0, 0.7, -6) * LEFT, true, true)
+	light(hangar * CFrame.new(0, 9, 0), 34, 1.4, camp)
 
-	local gas = place("GasStation", "Gas", CFrame.new(80, 0, 92) * LEFT)
-	spot(gas * CFrame.new(-6, 0.4, 7), false, true)
-	spot(gas * CFrame.new(4, 0.4, 6), false, true)
-	spot(gas * CFrame.new(-9, 0.4, -4), false, true)
-	spot(gas * CFrame.new(0, 0, 20) * LEFT, true)
-	light(gas * CFrame.new(0, 8, 7), 22, 1.4, camp)
-	for _, x in {-5, 5} do light(gas * CFrame.new(x, 12.4, -6.2), 22, 1.4, camp) end
+	local tent = place("ExpeditionTent", "Tent", CFrame.new(-70, 0, 34) * RIGHT)
+	spot(tent * CFrame.new(0, 0.3, -3), false, true)
+	light(tent * CFrame.new(0, 6, 0), 20, 1.2, camp)
 
-	local plane = place("CrashedPlane", "Plane", CFrame.new(18, 0, 158))
-	spot(plane * CFrame.new(9, 0, 8))
-	spot(plane * CFrame.new(14, 0, 13), true)
+	local radio = place("RadioShack", "Radio", CFrame.new(74, 0, 28) * LEFT)
+	spot(radio * CFrame.new(-2.5, 0.9, -1.2), false, true)
+	light(radio * CFrame.new(0, 5, 0), 16, 1.2, camp)
 
-	local truck = place("AbandonedTruck", "Truck", CFrame.new(-66, 0, 112) * RIGHT, math.pi / 2)
-	spot(truck * CFrame.new(-4, 0, 9.5))
-	spot(truck * CFrame.new(3, 0, -10) * LEFT, true)
-	Dress.put("CarBuried", g * CFrame.new(72, 0, 34) * CFrame.Angles(0, 0.7, 0), camp, 1, 0.6)
-	table.insert(blocks, {p = (g * CFrame.new(72, 0, 34)).Position, r = 14})
-	spot(g * CFrame.new(82, 0, 42))
+	local fuel = place("FuelDepot", "Fuel", CFrame.new(76, 0, 92) * LEFT)
+	spot(fuel * CFrame.new(1, 0, -6.5))
+	spot(fuel * CFrame.new(0, 0, -13) * LEFT, true)
+
+	local shed = place("Woodshed", "Woodshed", CFrame.new(-74, 0, 98) * RIGHT)
+	spot(shed * CFrame.new(0, 0, -11) * LEFT, true)
+
+	local kennel = place("DogKennel", "Kennel", CFrame.new(-44, 0, 150) * CFrame.Angles(0, 0.5, 0))
+	spot(kennel * CFrame.new(-9, 0, -5))
+	place("Outhouse", "Outhouse", CFrame.new(46, 0, 152) * CFrame.Angles(0, -0.6, 0))
+
+	-- груз экспедиции, забор от ветра
+	prop("SupplyPallet", CFrame.new(30, 0, 116) * CFrame.Angles(0, 0.3, 0))
+	prop("SupplyPallet", CFrame.new(-30, 0, 118) * CFrame.Angles(0, -0.4, 0))
+	prop("SupplyPallet", CFrame.new(58, 0, 58) * CFrame.Angles(0, 1.2, 0))
+	spot(g * CFrame.new(34, 0, 110))
+	for k = 0, 4 do prop("SnowFence", CFrame.new(-96, 0, 8 + k * 12.5) * RIGHT * CFrame.Angles(0, (k % 2) * 0.06, 0), 0.9) end
+	for k = 0, 3 do prop("SnowFence", CFrame.new(100, 0, 50 + k * 12.5) * LEFT, 0.9) end
 	-- чуть дальше, за первыми деревьями
 	for _, s in {Vector3.new(-118, 0, 24), Vector3.new(-122, 0, 84), Vector3.new(124, 0, 50), Vector3.new(-40, 0, 176)} do spot(g * CFrame.new(s)) end
 	for _, s in {Vector3.new(-112, 0, 118), Vector3.new(118, 0, 18), Vector3.new(96, 0, 148)} do spot(g * CFrame.new(s) * CFrame.Angles(0, s.X, 0), true) end
 	for _, p in camp:GetChildren() do
 		if p.Name == "KitSpot" and p:IsA("BasePart") then
-			local long = p:GetAttribute("Long")
-			table.insert(blocks, {p = p.Position, r = if long then 14 else 6})
-			-- хлам не ложится туда, где будет деталь: полоз длинный, держим место по всей длине
-			for k = if long then -3 else 0, if long then 3 else 0 do
-				for _, y in yards do table.insert(y.keep, (p.CFrame * CFrame.new(0, 0, k * 4.5)).Position) end
-			end
+			table.insert(blocks, {p = p.Position, r = if p:GetAttribute("Long") then 14 else 6})
 		end
 	end
 
-	-- лес и хлам ставим, когда вокруг старта готова земля (Relief первого участка); она каждый раз одинаковая
+	-- лес ставим, когда вокруг старта готова земля (Relief первого участка); она каждый раз одинаковая
 	task.spawn(function()
-		local c = hut.Position
+		local c = tent.Position
 		while not land(c.X, c.Y, c.Z) do task.wait(0.5) end
 		task.wait(1)
 		local rng = Random.new(2812)
-		local function ground(x: number, z: number): number?
-			local lp = g:PointToObjectSpace(Vector3.new(x, g.Position.Y, z))
-			if math.abs(lp.X) < 49 and lp.Z < 114 then return nil end
-			return land(x, g.Position.Y, z)
-		end
-		for _, y in yards do Clutter.dress(y, rng, ground) end
 		local placed: {Vector3} = {}
 		for _ = 1, 900 do
-			if #placed >= 85 then break end
+			if #placed >= 110 then break end
 			local x, z = rng:NextNumber(-165, 165), rng:NextNumber(-2, 225)
-			if math.abs(x) < 90 and z < 128 then continue end
+			if math.abs(x) < 52 and z < 128 then continue end -- лес и между постройками, но не на площадке у дороги
 			local w = g * Vector3.new(x, 0, z)
 			local clear = true
 			for _, b in blocks do if ((b.p - w) * Vector3.new(1, 0, 1)).Magnitude < b.r then clear = false break end end
