@@ -6,12 +6,13 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local CollectionService = game:GetService("CollectionService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HandsWork") :: RemoteEvent
 
 type Arm = { ik: IKControl, target: Attachment }
-type Rig = { char: Model, root: BasePart, hum: Humanoid, left: Arm, right: Arm, weight: number }
+type Rig = { char: Model, root: BasePart, hum: Humanoid, left: Arm, right: Arm, weight: number, wl: number, wr: number }
 local rigs: {[Model]: Rig} = {}
 
 local function arm(char: Model, hum: Humanoid, side: string): Arm?
@@ -41,7 +42,7 @@ local function setup(char: Model)
 	char:WaitForChild("RightHand", 5)
 	local l, r = arm(char, hum, "Left"), arm(char, hum, "Right")
 	if not l or not r then return end
-	rigs[char] = { char = char, root = root, hum = hum, left = l, right = r, weight = 0 }
+	rigs[char] = { char = char, root = root, hum = hum, left = l, right = r, weight = 0, wl = 0, wr = 0 }
 	char.Destroying:Connect(function()
 		local rig = rigs[char]
 		rigs[char] = nil
@@ -64,12 +65,38 @@ local function carried(char: Model): Model?
 	return nil
 end
 
--- куда тянуть руки; nil — руки свободны
+-- предметы в руках по игрокам (PropService ставит Holder = UserId), собираются раз за кадр
+local propOf: {[number]: Model} = {}
+local function collectProps()
+	table.clear(propOf)
+	for _, m in CollectionService:GetTagged("Prop") do
+		local id = m:GetAttribute("Holder") :: number?
+		if id then propOf[id] = m end
+	end
+end
+
+-- куда тянуть руки (левая, правая); nil — эта рука свободна
 local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 	local char, root = rig.char, rig.root
 	if rig.hum.Health <= 0 or rig.hum.SeatPart or char:GetAttribute("Ragdolled") then return nil, nil end
 	local cf = root.CFrame
 	local right = cf.RightVector
+	local owner = Players:GetPlayerFromCharacter(char)
+	local prop = owner and propOf[owner.UserId]
+	local ph = prop and prop.PrimaryPart
+	local att = ph and ph:FindFirstChild("HoldAtt") :: Attachment?
+	if ph and att then
+		if ph:FindFirstChild("HoldRot") then
+			-- оружие и инструмент: правая на рукояти (задняя часть), левая под стволом впереди
+			local look = ph.CFrame.LookVector
+			local grip = ph.Position - look * (ph.Size.Z * 0.22) - ph.CFrame.UpVector * (ph.Size.Y * 0.25)
+			local fore = ph.Position + look * (ph.Size.Z * 0.2) - ph.CFrame.UpVector * (ph.Size.Y * 0.2)
+			if ph.Size.Z < 1.6 then return nil, grip end -- пистолет, ракетница: одной рукой
+			return fore, grip
+		end
+		-- висит в руке там, где взяли: правая держит, левая свободна
+		return nil, att.WorldPosition
+	end
 	local m = carried(char)
 	local grab = m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitGrab") :: Attachment?
 	if grab then
@@ -120,17 +147,35 @@ RunService:BindToRenderStep("CarriedVisible", Enum.RenderPriority.Last.Value, fu
 	end
 end)
 
+-- от первого лица свои руки видны, пока чем-то заняты (камера прячет персонажа целиком)
+-- плечо у самой камеры и закрыло бы пол-экрана, поэтому видно только предплечье и кисть
+local ARM_PARTS = { "LeftLowerArm", "LeftHand", "RightLowerArm", "RightHand" }
+RunService:BindToRenderStep("ArmsVisible", Enum.RenderPriority.Last.Value, function()
+	local char = player.Character
+	local rig = char and rigs[char]
+	if not rig then return end
+	for i, n in ARM_PARTS do
+		local w = if i <= 2 then rig.wl else rig.wr
+		local part = char:FindFirstChild(n) :: BasePart?
+		if part and w > 0.3 and part.LocalTransparencyModifier > 0 then part.LocalTransparencyModifier = 0 end
+	end
+end)
+
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
+	collectProps()
 	for _, rig in rigs do
 		local a, b = goals(rig, t)
-		local want = if a then 1 else 0
-		rig.weight += (want - rig.weight) * math.min(1, dt * 10)
-		local on = rig.weight > 0.02
+		local k = math.min(1, dt * 10)
+		rig.wl += ((if a then 1 else 0) - rig.wl) * k
+		rig.wr += ((if b then 1 else 0) - rig.wr) * k
+		rig.weight = math.max(rig.wl, rig.wr)
 		for i, side in {rig.left, rig.right} do
 			local g = if i == 1 then a else b
+			local w = if i == 1 then rig.wl else rig.wr
 			if g then side.target.WorldPosition = g end
-			side.ik.Weight = rig.weight
+			side.ik.Weight = w
+			local on = w > 0.02
 			if side.ik.Enabled ~= on then side.ik.Enabled = on end
 		end
 	end

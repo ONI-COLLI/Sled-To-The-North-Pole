@@ -275,6 +275,13 @@ Cargo = {
 	ThrowSpeed = 45,
 	-- зона саней, в которой можно прикрепить предмет (в координатах Base)
 	AttachZone = { Min = Vector3.new(-5, -2, -11), Max = Vector3.new(5, 7, 16) },
+	-- вес в руках, кг (Shared/Heft): лёгкое прилипает к руке, тяжёлое отстаёт, качается и замедляет шаг
+	Kg = { Pickaxe = 4, Axe = 3, Food = 1.2, Fish = 1, Beans = 0.6, Cocoa = 0.9, Chocolate = 0.2,
+		Coffee = 0.4, Tea = 1.4, Bread = 0.7, CanStew = 0.6, CanFish = 0.5, CanPeas = 0.5, CanPeach = 0.6,
+		Sausages = 0.8, Apple = 0.2, Honey = 1.1, EnergyBar = 0.1, Canteen = 1.5,
+		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5,
+		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8 },
+	AttachHold = 1, -- сколько держать ЛКМ, чтобы прикрепить предмет к саням
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
 	CrateItems = { FuelCan = 3, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
@@ -636,6 +643,12 @@ Enemies = {
 		-- тяжёлую деталь один несёт медленно, с помощником рядом — обычным шагом
 		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true },
 		CarrySpeedMul = 0.65, HeavySpeedMul = 0.45, HelpRange = 14, HelpKeep = 22,
+		-- вес деталей в руках, кг (Shared/Heft); шаг с деталью — Heft.walk(кг), тяжёлая без помощника — не быстрее HeavySpeedMul
+		Kg = { RunnerL = 9, RunnerR = 9, Seat1 = 8, Seat2 = 7, Seat3 = 7, Seat4 = 3,
+			RunnersSteel = 11, Skis = 8, Spikes = 13, Tracks = 32, Hover = 18,
+			Sail = 10, Reindeer = 60, Boiler = 45, Propeller = 34, EMotor = 26, Rockets = 22,
+			Plow = 40, WolfGuard = 28, Canopy = 24, Stove = 42, Trailer = 50, Lanterns = 4 },
+		DefaultKg = 12,
 		-- цены в лагере, ⚙; мотора в продаже нет, его находят
 		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35, RunnersSteel = 30, Spikes = 25, Skis = 30, Tracks = 45, Trailer = 40 },
 		PlowMinSpeed = 28, -- отвал сносит завал на этой скорости (сам отвал изнашивается: Care.PlowHit)

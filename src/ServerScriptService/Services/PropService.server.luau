@@ -12,6 +12,7 @@ local Debris = game:GetService("Debris")
 
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Heft = require(ReplicatedStorage.Shared.Heft)
 local Plow = require(ReplicatedStorage.Shared.Plow)
 local Ui = require(ReplicatedStorage.Shared.Ui)
 local Trees = require(ReplicatedStorage.Shared.Trees)
@@ -53,6 +54,8 @@ PhysicsService:CollisionGroupSetCollidable("SledLook", "Default", false)
 PhysicsService:CollisionGroupSetCollidable("SledLook", "Characters", false)
 PhysicsService:CollisionGroupSetCollidable("SledLook", "SledLook", false)
 pcall(function() PhysicsService:CollisionGroupSetCollidable("SledLook", "Ragdoll", false) end)
+-- упавший (ragdoll) тоже не стоит на вещи в руках и не подбрасывается ею
+pcall(function() PhysicsService:CollisionGroupSetCollidable("Carried", "Ragdoll", false) end)
 PhysicsService:CollisionGroupSetCollidable("SledLook", "Carried", true)
 
 local function lookPart(d: Instance, sled: Instance)
@@ -252,6 +255,7 @@ local function notify(p: Player, text: string, kind: string?) Remotes.Notify:Fir
 local function release(p: Player): Model?
 	local m = held[p]
 	held[p] = nil
+	p:SetAttribute("PropSlow", nil)
 	if not m or not m.Parent then return nil end
 	local h = m.PrimaryPart :: BasePart
 	for _, n in {"HoldPos", "HoldRot", "HoldAtt", "HoldDamp"} do
@@ -262,7 +266,7 @@ local function release(p: Player): Model?
 	return m
 end
 
-local function grab(p: Player, m: Model)
+local function grab(p: Player, m: Model, at: Vector3?)
 	local h = m.PrimaryPart
 	local root = rootOf(p)
 	local char = p.Character
@@ -274,18 +278,34 @@ local function grab(p: Player, m: Model)
 	h.Anchored = false
 	for _, part in partsOf(m) do part.Massless = false end
 	setCarried(m, true) -- твёрдый: упирается в сани и стены, сквозь людей проходит
+	local id = m:GetAttribute("ItemId") :: string
+	local def = ITEMS[id]
+	-- у каждого предмета свой вес (Cargo.Kg): тяжёлое отстаёт от руки, качается сильнее и замедляет шаг
+	local kg = (C.Kg :: {[string]: number})[id] or 1
+	Heft.apply(partsOf(m), kg)
+	m:SetAttribute("Kg", kg)
 	local mass = h.AssemblyMass
-	local def = ITEMS[m:GetAttribute("ItemId") :: string]
-	-- оружие и инструменты держат твёрдо (целиться, рубить); всё остальное висит в руке за верх и качается
+	-- оружие и инструменты держат твёрдо (целиться, рубить); всё остальное висит в руке там, где взяли, и качается
 	local rigid = def.Gun or def.Breaks or def.Clear or def.WolfFear
 	local att = Instance.new("Attachment"); att.Name = "HoldAtt"; att.Parent = h
-	if not rigid then att.Position = Vector3.new(0, h.Size.Y / 2, 0) end
-	-- сила — несколько весов предмета: держит в руке, но не таранит сани и не пролезает сквозь них
+	if not rigid then
+		local lp = Vector3.new(0, h.Size.Y / 2, 0)
+		if at and (at - h.Position).Magnitude < h.Size.Magnitude + 2 then
+			local half = h.Size / 2
+			local q = h.CFrame:PointToObjectSpace(at)
+			lp = Vector3.new(math.clamp(q.X, -half.X, half.X), math.clamp(q.Y, -half.Y, half.Y), math.clamp(q.Z, -half.Z, half.Z))
+		end
+		att.Position = lp
+	end
+	-- сила руки ограничена (Heft): держит вес предмета и немного сверх, сани и себя ею не поднять
 	local ap = Instance.new("AlignPosition"); ap.Name = "HoldPos"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.Responsiveness = if rigid then 60 else 40; ap.MaxForce = math.max(mass * workspace.Gravity * 12, 4000); ap.MaxVelocity = 120; ap.Position = att.WorldPosition; ap.Parent = h
+	ap.Attachment0 = att; ap.Responsiveness = if rigid then 60 else 40
+	ap.MaxForce = Heft.force(kg) * (if rigid then 2 else 1); ap.MaxVelocity = math.min(120, Heft.speed(kg) * 2)
+	ap.Position = att.WorldPosition; ap.Parent = h
+	p:SetAttribute("PropSlow", if kg >= 3 then math.floor(Heft.walk(kg) * 100 + 0.5) / 100 else nil)
 	if rigid then
 		local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
-		ao.Attachment0 = att; ao.Responsiveness = 40; ao.MaxTorque = math.max(mass * 4000, 20000); ao.CFrame = h.CFrame; ao.Parent = h
+		ao.Attachment0 = att; ao.Responsiveness = math.clamp(55 - kg * 4, 22, 50); ao.MaxTorque = math.max(mass * 4000, 20000); ao.CFrame = h.CFrame; ao.Parent = h
 	else
 		ap.ApplyAtCenterOfMass = false
 		local av = Instance.new("AngularVelocity"); av.Name = "HoldDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
@@ -846,12 +866,12 @@ end
 
 ---------------------------------------------------------------- запросы клиента
 local lastCall: {[Player]: number} = {}
-Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: any)
+Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: any, arg2: any)
 	local now = os.clock()
 	if (lastCall[p] or 0) > now then return end
 	lastCall[p] = now + 0.12
 	if action == "grab" then
-		if typeof(arg) == "Instance" and arg:IsA("Model") and CollectionService:HasTag(arg, "Prop") then grab(p, arg) end
+		if typeof(arg) == "Instance" and arg:IsA("Model") and CollectionService:HasTag(arg, "Prop") then grab(p, arg, if typeof(arg2) == "Vector3" then arg2 else nil) end
 	elseif action == "drop" then
 		drop(p, if typeof(arg) == "Vector3" then arg else nil)
 	elseif action == "attach" then

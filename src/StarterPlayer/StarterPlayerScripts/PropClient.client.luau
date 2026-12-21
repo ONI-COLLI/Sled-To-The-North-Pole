@@ -41,6 +41,7 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 local hovered: Model? = nil
+local hoverAt: Vector3? = nil -- куда попал прицел на предмете: за это место его и возьмут
 local holding: Model? = nil
 local swing = 0 -- 0..1, анимация взмаха
 local grabbedAt = 0
@@ -128,6 +129,7 @@ local function findHover(root: BasePart): Model?
 	local m = hit.Instance:FindFirstAncestorOfClass("Model")
 	if not m or not CollectionService:HasTag(m, "Prop") then return nil end
 	if (hit.Position - root.Position).Magnitude > C.GrabRange then return nil end
+	hoverAt = hit.Position
 	return m
 end
 
@@ -343,7 +345,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		local hide = if def.Sight == "Scope" and aimT > 0.8 and firstPerson() then 1 else 0
 		for _, d in holding:GetChildren() do if d:IsA("BasePart") and d.LocalTransparencyModifier ~= hide then d.LocalTransparencyModifier = hide end end
 		-- сразу после захвата притягиваем предмет быстрее
-		if os.clock() - grabbedAt < 0.25 and (h.Position - target.Position).Magnitude > 6 then
+		if os.clock() - grabbedAt < 0.25 and (h.Position - target.Position).Magnitude > 6 and ((holding:GetAttribute("Kg") :: number?) or 1) < 3 then
 			h.AssemblyLinearVelocity = (target.Position - h.Position) * 12
 		end
 		local title = def.Icon .. " " .. def.Title
@@ -408,7 +410,15 @@ local function useHeld()
 	end
 end
 -- предмет у саней: короткое нажатие ЛКМ — использовать, удержание — прикрепить
-local ATTACH_HOLD = 0.45
+local ATTACH_HOLD = C.AttachHold or 1
+-- полоска удержания под прицелом, пока крепим предмет к саням
+local attachBar = Instance.new("Frame")
+attachBar.AnchorPoint = Vector2.new(0.5, 0); attachBar.Position = UDim2.new(0.5, 0, 0.5, 16); attachBar.Size = UDim2.fromOffset(54, 5)
+attachBar.BackgroundColor3 = Color3.fromRGB(10, 22, 44); attachBar.BackgroundTransparency = 0.3; attachBar.BorderSizePixel = 0
+attachBar.Visible = false; attachBar:SetAttribute("NoSkin", true); attachBar.Parent = gui
+local attachFill = Instance.new("Frame")
+attachFill.Size = UDim2.fromScale(0, 1); attachFill.BackgroundColor3 = Color3.fromRGB(255, 196, 0); attachFill.BorderSizePixel = 0
+attachFill:SetAttribute("NoSkin", true); attachFill.Parent = attachBar
 local attachHold: number? = nil
 local function canAttach(): boolean
 	local h = holding and holding.PrimaryPart
@@ -442,6 +452,8 @@ RunService.RenderStepped:Connect(function(dt)
 		local h, root = holding.PrimaryPart, rootOf()
 		if h and root and char and not char:GetAttribute("Frozen") then fire(holding, h, gun, root) end
 	end
+	attachBar.Visible = attachHold ~= nil
+	if attachHold then attachFill.Size = UDim2.fromScale(math.clamp((os.clock() - attachHold) / ATTACH_HOLD, 0, 1), 1) end
 	if attachHold and os.clock() - attachHold >= ATTACH_HOLD then
 		attachHold = nil
 		if holding then PropAction:FireServer("attach") end
@@ -465,7 +477,7 @@ grabAction.Pressed:Connect(function()
 		if canAttach() then attachHold = os.clock() else useHeld() end
 	elseif hovered then
 		grabbedAt = os.clock()
-		PropAction:FireServer("grab", hovered)
+		PropAction:FireServer("grab", hovered, hoverAt)
 	end
 end)
 

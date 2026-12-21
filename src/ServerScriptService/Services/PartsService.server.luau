@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
 local Settle = require(game:GetService("ServerStorage").Settle)
+local Heft = require(ReplicatedStorage.Shared.Heft)
 
 local PARTS = Config.Parts :: {[string]: any}
 local L = Config.PartsLoot
@@ -43,6 +44,15 @@ local PartSound = Instance.new("RemoteEvent"); PartSound.Name = "PartSound"; Par
 local function partSound(kind: string, pos: Vector3, metal: boolean?)
 	PartSound:FireAllClients(kind, pos, metal == true)
 end
+-- где игрок нажал ЛКМ на детали (Interact шлёт перед нажатием подсказки): за это место её и берут
+local GrabAt = Instance.new("RemoteEvent"); GrabAt.Name = "GrabAt"; GrabAt.Parent = Remotes
+local grabAt: {[Player]: {m: Model, pos: Vector3, t: number}} = {}
+GrabAt.OnServerEvent:Connect(function(p: Player, m: any, pos: any)
+	if typeof(m) == "Instance" and m:IsA("Model") and typeof(pos) == "Vector3" then
+		grabAt[p] = { m = m, pos = pos, t = os.clock() }
+	end
+end)
+Players.PlayerRemoving:Connect(function(p) grabAt[p] = nil end)
 
 local function rootOf(p: Player): BasePart?
 	local c = p.Character
@@ -94,6 +104,11 @@ local K = Config.Kit
 local function kitDef(m: Model): any
 	local k = m:GetAttribute("KitPart") :: string?
 	return k and K.Items[k]
+end
+
+local function kgOf(m: Model): number
+	local id = (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) :: string?
+	return (id and (L.Kg :: {[string]: number})[id]) or L.DefaultKg
 end
 
 local function isHeavy(m: Model): boolean
@@ -149,7 +164,9 @@ local function tickCarriers()
 				else helperOf[m] = nil; notify(p, "You carry it alone again", "warn") end
 			end
 		end
-		local v = if not m then nil elseif slow then L.HeavySpeedMul else L.CarrySpeedMul
+		-- шаг зависит от веса детали; тяжёлую в одиночку несут не быстрее HeavySpeedMul
+		local v = if not m then nil else math.floor(Heft.walk(kgOf(m)) * 100 + 0.5) / 100
+		if v and slow then v = math.min(v, L.HeavySpeedMul) end
 		if p:GetAttribute("CarrySlow") ~= v then p:SetAttribute("CarrySlow", v) end
 	end
 end
@@ -441,7 +458,14 @@ local function takePart(p: Player, m: Model)
 	local lp = bb:PointToObjectSpace(root.Position)
 	local long = math.max(size.X, size.Z) > 6
 	local grabLocal = Vector3.new(0, size.Y / 2 - 0.25, 0)
-	if long then
+	-- нажал ЛКМ на деталь — берут ровно за это место
+	local at = grabAt[p]
+	grabAt[p] = nil
+	local clicked = at and at.m == m and os.clock() - at.t < 2 and bb:PointToObjectSpace(at.pos) or nil
+	if clicked and math.abs(clicked.X) <= size.X / 2 + 0.6 and math.abs(clicked.Y) <= size.Y / 2 + 0.6 and math.abs(clicked.Z) <= size.Z / 2 + 0.6 then
+		grabLocal = clicked
+		if long then m:SetAttribute("CarryLong", true) end
+	elseif long then
 		local ax = if size.X > size.Z then Vector3.xAxis else Vector3.zAxis
 		local half = math.max(size.X, size.Z) / 2 - 0.6
 		grabLocal += ax * math.clamp(lp:Dot(ax), -half, half)
@@ -451,17 +475,21 @@ local function takePart(p: Player, m: Model)
 	end
 	for _, d in parts do
 		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = "Carried"; d.CanTouch = false; d.CanQuery = false; d.Massless = false
-		d.CustomPhysicalProperties = PhysicalProperties.new(0.35, 0.6, 0.1, 1, 1)
 		if d ~= primary then
 			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = primary; w.Part1 = d; w.Parent = d
 		end
 	end
+	-- у каждой детали свой вес (PartsLoot.Kg): лёгкая идёт за рукой сразу, тяжёлая отстаёт и качается.
+	-- Сила руки ограничена (Heft), поэтому деталью нельзя приподнять сани или себя
+	local kg = kgOf(m)
+	Heft.apply(parts, kg)
+	m:SetAttribute("Kg", kg)
 	local att = Instance.new("Attachment"); att.Name = "KitGrab"; att.Parent = primary
 	att.WorldPosition = bb * grabLocal
 	local mass = primary.AssemblyMass
 	local ap = Instance.new("AlignPosition"); ap.Name = "KitHold"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = 30; ap.MaxVelocity = 60
-	ap.MaxForce = math.max(mass * workspace.Gravity * 5, 3000); ap.Position = root.Position + root.CFrame.LookVector * 3; ap.Parent = primary
+	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = 25; ap.MaxVelocity = Heft.speed(kg)
+	ap.MaxForce = Heft.force(kg); ap.Position = root.Position + root.CFrame.LookVector * 3; ap.Parent = primary
 	-- лёгкое трение в воздухе: качается, но не крутится юлой
 	local av = Instance.new("AngularVelocity"); av.Name = "KitDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
 	av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 25; av.Parent = primary

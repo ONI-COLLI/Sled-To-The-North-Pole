@@ -276,6 +276,18 @@ grabAction.Pressed:Connect(function()
 	end
 	if best then
 		mouseHeld = best
+		-- берут деталь там, куда смотрит прицел (PartsService.GrabAt), а не всегда за середину
+		local m = best.Name == "TakePrompt" and best:FindFirstAncestorOfClass("Model")
+		local grabAt = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("GrabAt") :: RemoteEvent?
+		if m and grabAt then
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Include
+			rp.FilterDescendantsInstances = { m }
+			local ray = cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+			local hit = workspace:Raycast(ray.Origin, ray.Direction * 40, rp)
+				or workspace:Spherecast(ray.Origin, 0.8, ray.Direction * 40, rp)
+			if hit then grabAt:FireServer(m, hit.Position) end
+		end
 		best:InputHoldBegin()
 	end
 end)
