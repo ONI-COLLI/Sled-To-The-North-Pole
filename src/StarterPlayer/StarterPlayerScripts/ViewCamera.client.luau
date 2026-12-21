@@ -1,5 +1,5 @@
 --!strict
--- Камера: только от первого лица.
+-- Камера: от первого лица; колесом мыши можно отъехать в третье лицо и вернуться.
 -- При аварии (ragdoll) камера отъезжает и летит за телом, потом возвращается.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -8,25 +8,30 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
-local firstPerson = true -- вида от третьего лица нет
+local firstPerson = true -- колесо мыши: приблизил до упора — первое лицо, отъехал — третье
+local MAX_ZOOM = 20
 local crashCam = false
 local crashPos = Vector3.zero
 local crashDir = Vector3.new(0, 0, -1)
 
+-- на спавне и после аварии — снова от первого лица: максимум на миг 0.5 прижимает камеру к голове
 local function applyView()
-	player:SetAttribute("FirstPerson", firstPerson)
-	if firstPerson then
-		player.CameraMinZoomDistance = 0.5
-		player.CameraMaxZoomDistance = 0.5
-	else
-		player.CameraMaxZoomDistance = 40
-		player.CameraMinZoomDistance = 14 -- сразу отодвинуть камеру
-		task.delay(0.2, function()
-			if not firstPerson then player.CameraMinZoomDistance = 6 end
-		end)
-	end
+	firstPerson = true
+	player:SetAttribute("FirstPerson", true)
+	player.CameraMinZoomDistance = 0.5
+	player.CameraMaxZoomDistance = 0.5
+	task.delay(0.1, function() player.CameraMaxZoomDistance = MAX_ZOOM end)
 end
 applyView()
+-- вид определяется по тому, насколько камера отъехала от головы
+RunService:BindToRenderStep("ViewMode", Enum.RenderPriority.Camera.Value + 2, function()
+	if crashCam or camera.CameraType ~= Enum.CameraType.Custom then return end
+	local fp = (camera.Focus.Position - camera.CFrame.Position).Magnitude < 1.5
+	if fp ~= firstPerson then
+		firstPerson = fp
+		player:SetAttribute("FirstPerson", fp)
+	end
+end)
 
 ---------------------------------------------------------------- камера полёта
 local function torsoOf(char: Model): BasePart?
@@ -91,8 +96,9 @@ RunService:BindToRenderStep("MenuCursor", Enum.RenderPriority.Last.Value, functi
 	if isMenu then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = true
-	elseif firstPerson and not crashCam then
-		-- от первого лица курсора нет: мышь в центре, вместо курсора точка прицела (PropClient)
+	elseif not crashCam then
+		-- курсора нет и от третьего лица: мышь в центре, вместо курсора точка прицела (PropClient).
+		-- Камера крутится мышью без ПКМ: ПКМ занята (толкать сани)
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		UserInputService.MouseIconEnabled = false
 	else

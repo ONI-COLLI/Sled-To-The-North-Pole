@@ -318,7 +318,7 @@ end
 RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	local root = rootOf()
 	local char = player.Character
-	dot.Visible = firstPerson() and camera.CameraType == Enum.CameraType.Custom
+	dot.Visible = camera.CameraType == Enum.CameraType.Custom -- прицел и от третьего лица
 	hitFlash = math.max(0, hitFlash - dt * 4)
 	kick = math.max(0, kick - dt * 5)
 	dot.BackgroundColor3 = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 70, 50), math.min(1, hitFlash * 2))
