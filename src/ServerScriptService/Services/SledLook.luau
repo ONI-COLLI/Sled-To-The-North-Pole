@@ -381,6 +381,31 @@ local function bendOf(hp: number, q: number): number
 	return math.clamp((1 - hp / 100) * 0.7 + (1 - q) * 0.6, 0, 1)
 end
 
+-- видимые сейчас полозья, что бы ни стояло: найденная деталь, одна лыжа из пары, украшение,
+-- полозья набора на старте или меш скина (и его гнутый вариант). На них нарастает лёд в буран (CareService)
+function SledLook.runnerParts(sled: Model): {BasePart}
+	local out: {BasePart} = {}
+	local function add(root: Instance?, filter: ((BasePart) -> boolean)?)
+		if not root then return end
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.9 and (not filter or filter(d)) then table.insert(out, d) end
+		end
+	end
+	add(sled:FindFirstChild("Part_Runners"))
+	add(sled:FindFirstChild("Half_Runners"))
+	add(sled:FindFirstChild("Decor_Runners"))
+	local kit = sled:FindFirstChild("KitBuilt")
+	if kit then for _, h in kit:GetChildren() do if h:GetAttribute("Group") == "Runners" then add(h) end end end
+	local look = sled:FindFirstChild(LOOK)
+	if look then
+		for _, d in look:GetChildren() do
+			if d:IsA("BasePart") and d.Transparency < 0.9 and groupOf(d) == "Metal" then table.insert(out, d) end
+		end
+		add(look:FindFirstChild("Bent"), function(d) return groupOf(d) == "Metal" end)
+	end
+	return out
+end
+
 -- выглядит ли деталь с такой прочностью и качеством погнутой (для лежащих на снегу запчастей)
 function SledLook.looksBent(wear: number?, q: number?): boolean
 	return bendOf(wear or 100, q or 1) >= D.BentAt

@@ -130,27 +130,40 @@ RunState.RunReset.Event:Connect(function() table.clear(warned) end)
 -- Сбивают лопатой (PropService). После бурана лёд сходит сам, но медленно; печка помогает.
 local I = Config.Events.Ice
 local iceTold = 0
+-- лёд и снег нарастают поверх тех полозьев, что сейчас стоят (траки, лыжи, полозья скина):
+-- копия каждой их части чуть крупнее, в снегу и льду, тем плотнее, чем больше наледь
+local ICE_C, SNOW_C = Color3.fromRGB(190, 225, 245), Color3.fromRGB(240, 246, 252)
 local function iceLook(sled: Model, ice: number)
 	local base = sled.PrimaryPart :: BasePart
 	local step = math.floor(ice / 10 + 0.5)
+	local src = if step > 0 then SledLook.runnerParts(sled) else {}
+	local key = step .. ":" .. #src
+	for _, d in src do key ..= ":" .. d.Name .. string.format("%.1f", base.CFrame:PointToObjectSpace(d.Position).X) end
 	local old = sled:FindFirstChild("IceLook")
-	if old and old:GetAttribute("Step") == step then return end
+	if old and old:GetAttribute("Key") == key then return end
 	if old then old:Destroy() end
-	if step <= 0 then return end
-	local f = Instance.new("Folder"); f.Name = "IceLook"; f:SetAttribute("Step", step)
+	if step <= 0 or #src == 0 then return end
+	local f = Instance.new("Folder"); f.Name = "IceLook"; f:SetAttribute("Key", key)
 	local k = step / 10
-	local rng = Random.new(7)
-	for _, x in {-2.6, 2.6} do
-		for i = 0, 5 do
-			local d = Instance.new("Part")
-			d.Size = Vector3.new(1 + 0.9 * k, 0.35 + 1.1 * k * rng:NextNumber(0.6, 1), 3.4 + rng:NextNumber(0, 1))
-			d.CFrame = base.CFrame * CFrame.new(x, -1.35 + d.Size.Y * 0.3, -8.5 + i * 3.6) * CFrame.Angles(0, rng:NextNumber(-0.25, 0.25), rng:NextNumber(-0.15, 0.15))
-			d.Material = if i % 2 == 0 then Enum.Material.Ice else Enum.Material.Snow
-			d.Color = if i % 2 == 0 then Color3.fromRGB(190, 225, 245) else Color3.fromRGB(240, 246, 252)
-			d.Massless = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.CastShadow = false
-			d.Parent = f
-			local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = d; w.Parent = d
+	local grow = 1.03 + 0.07 * k
+	for i, d in src do
+		local c = d:Clone()
+		for _, x in c:GetChildren() do if not x:IsA("SpecialMesh") then x:Destroy() end end
+		local sm = c:FindFirstChildOfClass("SpecialMesh")
+		if sm then
+			sm.TextureId = ""
+			sm.Scale *= grow
 		end
+		if c:IsA("MeshPart") then c.TextureID = "" end
+		c.Size *= grow
+		-- снег ложится сверху: копия чуть приподнята
+		c.CFrame = d.CFrame + base.CFrame.UpVector * (0.04 + 0.12 * k)
+		c.Material = if i % 3 == 0 then Enum.Material.Ice else Enum.Material.Snow
+		c.Color = if i % 3 == 0 then ICE_C else SNOW_C
+		c.Transparency = 0.75 - 0.65 * k
+		c.Anchored = false; c.Massless = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false; c.CastShadow = false
+		c.Parent = f
+		local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = c; w.Parent = c
 	end
 	f.Parent = sled
 end
