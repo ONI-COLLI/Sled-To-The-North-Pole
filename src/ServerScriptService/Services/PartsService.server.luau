@@ -328,6 +328,18 @@ end
 -- сани на старте закреплены и стоят на том, что уже поставлено: без полозьев лежат днищем на снегу,
 -- с одним — завалены на сторону без полоза, с обоими — ровно. Иначе одинокий полоз «висит» под санями
 local RUN_LIFT = 1.16 -- от днища (Base) до низа полоза
+-- что уже стоит в слоте: деталь набора той же группы, найденная деталь, одна лыжа из пары.
+-- Новую деталь ставят только на пустое место: старую сначала снимают (ЛКМ по ней)
+local function slotBusy(sled: Model, slot: string, newId: string?): string?
+	for k, it in K.Items do
+		if it.Group == slot and sled:GetAttribute("KitIn_" .. k) then return it.Title end
+	end
+	local cur = sled:GetAttribute("Slot_" .. slot) :: string?
+	if cur then return partDef(cur).Title end
+	local half = if slot == "Runners" then sled:GetAttribute("Half_Id") :: string? else nil
+	if half and half ~= newId then return partDef(half).Title end
+	return nil
+end
 local function poseSled(sled: Model)
 	local base = sled.PrimaryPart
 	if not base or not base.Anchored or RunState.get("State") ~= "Waiting" then return end
@@ -364,6 +376,12 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 		return
 	end
 	if sled:GetAttribute("KitIn_" .. kind) then return end
+	-- на месте полозьев стоят найденные лыжи: сначала их снять
+	local other = sled:GetAttribute("Slot_" .. kd.Group) or (kd.Group == "Runners" and sled:GetAttribute("Half_Id"))
+	if other then
+		notify(p, ("Take off the %s first"):format(partDef(other :: string).Title), "warn")
+		return
+	end
 	showBuilt(sled, base, m, kd.Group)
 	sled:SetAttribute("KitIn_" .. kind, true)
 	poseSled(sled)
@@ -418,6 +436,13 @@ local function installPart(p: Player, m: Model)
 	if not sled or not base or not root or not primary then return end
 	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
 		notify(p, "Bring it closer to the sled", "warn")
+		return
+	end
+	-- место занято: старую деталь сначала снимают, детали друг на друга не ставятся (покраска меняется сразу)
+	local slot = partDef(id).Slot
+	local busy = slot ~= "Paint" and slotBusy(sled, slot, id)
+	if busy then
+		notify(p, ("Take off the %s first"):format(busy), "warn")
 		return
 	end
 	local ok, reason = (if partDef(id).Slot == "Runners" then mountSki else mountPart)(p, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number?, Q = m:GetAttribute("Q") :: number? })

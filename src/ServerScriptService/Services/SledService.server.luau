@@ -295,6 +295,9 @@ local function setupSled(sled: Instance)
 	roadRay.FilterType = Enum.RaycastFilterType.Include
 	roadRay.FilterDescendantsInstances = { workspace:WaitForChild("Track") }
 	local coastT = 0
+	-- когда сани в последний раз вёл водитель или толкали руками: катиться сами могут только после этого.
+	-- Задел телом или запрыгнул — они не разгоняются и не уезжают сами
+	local activeAt = 0
 	local BA = Config.Sled.Bail
 	table.insert(conns, bailRemote.OnServerEvent:Connect(function(p: Player, side: any)
 		local char = p.Character
@@ -361,8 +364,9 @@ local function setupSled(sled: Instance)
 		if base.Anchored then history = {}; return end
 
 		-- без водителя: брошенные на ходу (или хорошо толкнутые) сани катятся сами, стоящие держит стояночный тормоз
-		if driverSeat.Occupant then coast = false
+		if driverSeat.Occupant then coast = false; activeAt = time()
 		else
+			if sled:GetAttribute("Pushed") then activeAt = time() end
 			local up = base.CFrame.UpVector
 			local look, right = base.CFrame.LookVector, base.CFrame.RightVector
 			local S = Config.Sled
@@ -371,7 +375,7 @@ local function setupSled(sled: Instance)
 			local under = if speed > 1 then workspace:Raycast(base.Position, -up * 5, roadRay) else nil
 			local drift = under ~= nil and under.Instance:GetAttribute("Surface") == "Drift"
 			if drift and speed < S.CoastStart * 1.5 then coast = false
-			elseif not coast and speed > S.CoastStart then coast = true; coastT = 0 end
+			elseif not coast and speed > S.CoastStart and time() - activeAt < 1 then coast = true; coastT = 0 end
 			if coast and speed < S.CoastStop then coast = false end
 			local n = (sled:GetAttribute("RunnersOn") :: number?) or 2
 			local tilt = ((sled:GetAttribute("RunnerGap") :: number?) or 0) * Config.Ride.RunnerTilt
@@ -386,8 +390,9 @@ local function setupSled(sled: Instance)
 			else
 			local g = Vector3.new(0, -workspace.Gravity, 0)
 			local gSlope = if up.Y > 0.9 then g - up * g:Dot(up) else Vector3.zero -- круче ~25° (нос на камне) не держим: съедут сами
-			-- никто не толкает и сани почти стоят — держим крепко: предмет в руках не должен их сдвигать
-			local brake = if not sled:GetAttribute("Pushed") and v.Magnitude < 3 then Config.Push.HoldBrake else S.ParkingBrake
+			-- только что вели или толкали — тормозим мягко, без рывка. Стоят давно — держим крепко:
+			-- ни предмет в руках, ни задевший их человек сани не сдвинет
+			local brake = if time() - activeAt < 1.5 then S.ParkingBrake else Config.Push.HoldBrake
 			local vt = v - up * v:Dot(up) -- крепко держим только вдоль снега: падать и садиться на снег сани должны свободно
 			drive.Force = -(gSlope + vt * brake + (v - vt) * S.ParkingBrake) * base.AssemblyMass
 			turn.Torque = -base.AssemblyAngularVelocity * base.AssemblyMass * 40

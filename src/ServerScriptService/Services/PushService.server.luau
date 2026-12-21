@@ -152,6 +152,7 @@ RunService.Heartbeat:Connect(function()
 			if s:IsA("Model") and s.PrimaryPart then weighSled(s, s.PrimaryPart) end
 		end
 	end
+	table.clear(pushed) -- кого толкают, считаем заново каждый кадр
 	for sled, rig in rigs do
 		local base = sled.PrimaryPart
 		if not base or not base.Parent then continue end
@@ -189,6 +190,8 @@ RunService.Heartbeat:Connect(function()
 		local move = hum.MoveDirection * Vector3.new(1, 0, 1)
 		local n = (count[h.sled] or 0) + 1
 		count[h.sled] = n
+		-- держат и идут — толкают, даже на пределе скорости (иначе тормоз стоящих саней дёргал бы их)
+		if move.Magnitude >= 0.1 and not base.Anchored then pushed[h.sled] = true end
 		if base.Anchored or (state ~= "Riding" and state ~= "Camp") or move.Magnitude < 0.1 or n > P.MaxPushers
 			or base.AssemblyLinearVelocity:Dot(move.Unit) > P.MaxSpeed then
 			h.force.Force = Vector3.zero
