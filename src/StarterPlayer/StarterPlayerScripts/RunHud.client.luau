@@ -200,7 +200,10 @@ local function refresh()
 			TweenService:Create(fadeText, TweenInfo.new(0.6), {TextTransparency = 1}):Play()
 		end)
 	end
-	msgLabel.Text = if player:GetAttribute("InLobby") then "Pick your sled and class, then walk through the gate" else (info:GetAttribute("Message") or "")
+	-- в лобби сверху ничего не пишем: ни пути до полюса, ни сообщений забега
+	local inLobby = player:GetAttribute("InLobby") == true
+	stagePill.Visible = not inLobby
+	msgLabel.Text = if inLobby then "" else (info:GetAttribute("Message") or "")
 	scrapLabel.Text = tostring(info:GetAttribute("Scrap") or 0)
 	if state == "Waiting" or state == "Camp" or state == "Riding" then result.Visible = false end
 	if state ~= "Camp" then wbWin.Visible = false end
