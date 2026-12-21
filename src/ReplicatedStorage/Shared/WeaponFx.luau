@@ -10,11 +10,16 @@ local SFX = {
 	Shotgun = "rbxassetid://9112912106",
 	Revolver = "rbxassetid://9117399569",
 	Rifle = "rbxassetid://9112912106",
+	SMG = "rbxassetid://9117399569",
+	Marksman = "rbxassetid://9112912106",
+	LeverRifle = "rbxassetid://9117399569",
+	Crossbow = "rbxassetid://9120093264",
+	FlareGun = "rbxassetid://9112912106",
 	Reload = "rbxassetid://9114704367",
 	Click = "rbxassetid://9120093264",
 	Debris = "rbxassetid://9120828793",
 }
-local VOLUME: {[string]: number} = { Pistol = 0.6, Shotgun = 0.8, Revolver = 0.75, Rifle = 0.9, Reload = 0.8, Click = 0.8, Debris = 0.8 }
+local VOLUME: {[string]: number} = { Pistol = 0.6, Shotgun = 0.8, Revolver = 0.75, Rifle = 0.9, SMG = 0.45, Marksman = 1, LeverRifle = 0.7, Crossbow = 0.5, FlareGun = 0.6, Reload = 0.8, Click = 0.8, Debris = 0.8 }
 
 local WeaponFx = {}
 
@@ -65,7 +70,39 @@ end
 
 WeaponFx.puff = puff
 
+-- ракета: красный огонь, который медленно опускается и светит FLARE_TIME секунд
+local FLARE_TIME = 12
+local function flare(pos: Vector3)
+	local p = marker(pos + Vector3.new(0, 1.5, 0), FLARE_TIME)
+	p.Shape = Enum.PartType.Ball; p.Size = Vector3.one * 0.6; p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 60, 40); p.Transparency = 0
+	local l = Instance.new("PointLight"); l.Range = 50; l.Brightness = 5; l.Color = Color3.fromRGB(255, 90, 60); l.Parent = p
+	local e = Instance.new("ParticleEmitter"); e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 150, 120)); e.Size = NumberSequence.new(0.6, 2.2); e.Transparency = NumberSequence.new(0.4, 1)
+	e.Lifetime = NumberRange.new(1, 2); e.Rate = 14; e.Speed = NumberRange.new(1, 2); e.Parent = p
+	TweenService:Create(p, TweenInfo.new(FLARE_TIME, Enum.EasingStyle.Linear), { Position = pos + Vector3.new(0, 0.4, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(FLARE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 0 }):Play()
+end
+
 function WeaponFx.shot(id: string, from: Vector3, ends: {Vector3}, own: boolean)
+	if id == "Crossbow" then
+		-- болт: без вспышки, тёмный след и тихий щелчок тетивы
+		for _, to in ends do
+			local len = (to - from).Magnitude
+			if len > 1 then
+				local t = marker(from, 0.18)
+				t.Size = Vector3.new(0.05, 0.05, len); t.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -len / 2)
+				t.Color = Color3.fromRGB(120, 90, 60); t.Transparency = 0.5; t.CastShadow = false
+				TweenService:Create(t, TweenInfo.new(0.15), { Transparency = 1 }):Play()
+			end
+			puff(to, 4, 0.4, Color3.fromRGB(240, 246, 255))
+		end
+		WeaponFx.sound(id, if own then nil else from, 1.4)
+		return
+	end
+	if id == "FlareGun" then
+		for _, to in ends do flare(to) end
+	end
 	local f = marker(from, 0.07)
 	f.Shape = Enum.PartType.Ball; f.Size = Vector3.one * (if id == "Shotgun" then 1.1 else 0.7)
 	f.Material = Enum.Material.Neon; f.Color = Color3.fromRGB(255, 205, 110); f.Transparency = 0.15

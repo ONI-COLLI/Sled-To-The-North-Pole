@@ -91,7 +91,8 @@ end
 -- Предмет = невидимая коробка Handle (физика и захват) и приваренные к ней детали модели из ServerStorage.Models.
 -- Size — коробка, стоит на земле; At — где внутри неё модель (её точка опоры на земле); вперёд -Z
 local LIE = CFrame.Angles(-math.pi / 2, 0, 0) -- стоячий инструмент ложится головой вперёд
-local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3, At: CFrame}} = {
+-- Auto = true: коробка и место модели считаются по её габариту (новые предметы из Models.Supply)
+local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame?, Auto: boolean?}} = {
 	Pickaxe  = { Model = "Pickaxe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Axe      = { Model = "Axe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Food     = { Model = "Soup", Scale = 0.65, Size = Vector3.new(1.4, 0.75, 1.3), At = CFrame.new() },
@@ -109,19 +110,46 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3, At: CFrame}
 	Dynamite = { Model = "Dynamite", Scale = 0.8, Size = Vector3.new(1.2, 0.8, 1.5), At = CFrame.new(0, 0.05, 0) },
 	FuelCan  = { Model = "FuelCan", Scale = 0.8, Size = Vector3.new(1.45, 2.05, 0.7), At = CFrame.new() },
 	Shovel   = { Model = "Shovel", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
+	Coffee   = { Model = "Coffee", Scale = 0.8, Auto = true },
+	Tea      = { Model = "Thermos", Scale = 0.65, Auto = true },
+	Bread    = { Model = "Bread", Scale = 0.8, Auto = true },
+	CanStew  = { Model = "CanStew", Scale = 0.85, Auto = true },
+	CanFish  = { Model = "CanFish", Scale = 0.85, Auto = true },
+	CanPeas  = { Model = "CanPeas", Scale = 0.85, Auto = true },
+	CanPeach = { Model = "CanPeach", Scale = 0.85, Auto = true },
+	Sausages = { Model = "Sausages", Scale = 0.9, Auto = true },
+	Apple    = { Model = "Apple", Scale = 1, Auto = true },
+	Honey    = { Model = "Honey", Scale = 0.8, Auto = true },
+	EnergyBar = { Model = "EnergyBar", Scale = 1, Auto = true },
+	Canteen  = { Model = "Canteen", Scale = 0.8, Auto = true },
+	SMG      = { Model = "SMG", Scale = 0.85, Auto = true },
+	Marksman = { Model = "Marksman", Scale = 0.85, Auto = true },
+	LeverRifle = { Model = "LeverRifle", Scale = 0.95, Auto = true },
+	Crossbow = { Model = "Crossbow", Scale = 0.85, Auto = true },
+	FlareGun = { Model = "FlareGun", Scale = 0.9, Auto = true },
 }
 local RAG_OFF, RAG_ON = Color3.fromRGB(70, 48, 34), Color3.fromRGB(255, 140, 40)
 
 -- модель стоит на (0,0,0)
 local function buildItem(id: string, parent: Instance): BasePart
 	local def = LOOK[id]
-	local h = Instance.new("Part"); h.Name = "Handle"; h.Size = def.Size; h.CFrame = CFrame.new(0, def.Size.Y / 2, 0)
-	h.Transparency = 1; h.CanTouch = false; h.CanCollide = true; h.Parent = parent
 	local src = Dress.source(def.Model)
-	if not src then h.Transparency = 0 warn("[PropService] no model " .. def.Model) return h end
-	local look = src:Clone()
-	look:ScaleTo(def.Scale)
-	look:PivotTo(def.At)
+	local look = src and src:Clone()
+	local size = def.Size or Vector3.one
+	if look then
+		look:ScaleTo(def.Scale)
+		if def.Auto then
+			-- коробка по габариту модели, модель по центру коробки, низ на земле
+			local bcf, bsize = look:GetBoundingBox()
+			size = bsize * Vector3.new(0.92, 0.96, 0.92)
+			look:PivotTo(look:GetPivot() + (Vector3.new(0, bsize.Y / 2, 0) - bcf.Position))
+		else
+			look:PivotTo(def.At or CFrame.new())
+		end
+	end
+	local h = Instance.new("Part"); h.Name = "Handle"; h.Size = size; h.CFrame = CFrame.new(0, size.Y / 2, 0)
+	h.Transparency = 1; h.CanTouch = false; h.CanCollide = true; h.Parent = parent
+	if not look then h.Transparency = 0 warn("[PropService] no model " .. def.Model) return h end
 	for _, p in look:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = false; p.CanCollide = false; p.CanTouch = false; p.CanQuery = true; p.Massless = true
@@ -167,6 +195,7 @@ local function makeProp(id: string, cf: CFrame): Model
 	local def = ITEMS[id]
 	if def.Gun then m:SetAttribute("Ammo", def.Mag) end
 	if def.Rounds then m:SetAttribute("Rounds", def.Rounds) end
+	if def.Sips then m:SetAttribute("Sips", def.Sips) end
 	if id == "Torch" then
 		-- факел горит только в руках
 		m:SetAttribute("Burn", def.BurnTime)
@@ -225,7 +254,7 @@ local function release(p: Player): Model?
 	held[p] = nil
 	if not m or not m.Parent then return nil end
 	local h = m.PrimaryPart :: BasePart
-	for _, n in {"HoldPos", "HoldRot", "HoldAtt"} do
+	for _, n in {"HoldPos", "HoldRot", "HoldAtt", "HoldDamp"} do
 		local x = h:FindFirstChild(n); if x then x:Destroy() end
 	end
 	m:SetAttribute("Holder", nil)
@@ -246,12 +275,22 @@ local function grab(p: Player, m: Model)
 	for _, part in partsOf(m) do part.Massless = false end
 	setCarried(m, true) -- твёрдый: упирается в сани и стены, сквозь людей проходит
 	local mass = h.AssemblyMass
+	local def = ITEMS[m:GetAttribute("ItemId") :: string]
+	-- оружие и инструменты держат твёрдо (целиться, рубить); всё остальное висит в руке за верх и качается
+	local rigid = def.Gun or def.Breaks or def.Clear or def.WolfFear
 	local att = Instance.new("Attachment"); att.Name = "HoldAtt"; att.Parent = h
+	if not rigid then att.Position = Vector3.new(0, h.Size.Y / 2, 0) end
 	-- сила — несколько весов предмета: держит в руке, но не таранит сани и не пролезает сквозь них
 	local ap = Instance.new("AlignPosition"); ap.Name = "HoldPos"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.Responsiveness = 60; ap.MaxForce = math.max(mass * workspace.Gravity * 12, 4000); ap.MaxVelocity = 120; ap.Position = h.Position; ap.Parent = h
-	local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
-	ao.Attachment0 = att; ao.Responsiveness = 40; ao.MaxTorque = math.max(mass * 4000, 20000); ao.CFrame = h.CFrame; ao.Parent = h
+	ap.Attachment0 = att; ap.Responsiveness = if rigid then 60 else 40; ap.MaxForce = math.max(mass * workspace.Gravity * 12, 4000); ap.MaxVelocity = 120; ap.Position = att.WorldPosition; ap.Parent = h
+	if rigid then
+		local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		ao.Attachment0 = att; ao.Responsiveness = 40; ao.MaxTorque = math.max(mass * 4000, 20000); ao.CFrame = h.CFrame; ao.Parent = h
+	else
+		ap.ApplyAtCenterOfMass = false
+		local av = Instance.new("AngularVelocity"); av.Name = "HoldDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
+		av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 8; av.Parent = h
+	end
 	m.Parent = sectionFolder()
 	m:SetAttribute("Holder", p.UserId)
 	setLoose(m, false)
@@ -753,8 +792,18 @@ local function use(p: Player, arg: any)
 		if hp <= 0 then breakBarrier(b, p.DisplayName) else notify(p, ("%s %d more hits"):format(def.Icon, hp)) end
 	elseif def.Warmth then
 		p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + def.Warmth))
-		consume(p)
-		Remotes.Notify:FireAllClients(("%s ate %s %s +warmth"):format(p.DisplayName, def.Title, def.Icon), "good")
+		local now = workspace:GetServerTimeNow()
+		-- действие еды держится Speed[2] / Insulate[2] секунд (OnFootService, WarmthService); новое сменяет старое
+		if def.Speed then p:SetAttribute("FoodSpeed", def.Speed[1]); p:SetAttribute("FoodSpeedUntil", now + def.Speed[2]) end
+		if def.Insulate then p:SetAttribute("FoodInsulate", def.Insulate[1]); p:SetAttribute("FoodInsulateUntil", now + def.Insulate[2]) end
+		local sips = ((m:GetAttribute("Sips") :: number?) or 1) - 1
+		if sips > 0 then
+			m:SetAttribute("Sips", sips)
+			notify(p, ("%s %s +%d warmth · %d left"):format(def.Icon, def.Title, def.Warmth, sips), "good")
+		else
+			consume(p)
+			Remotes.Notify:FireAllClients(("%s ate %s %s +warmth"):format(p.DisplayName, def.Title, def.Icon), "good")
+		end
 	elseif id == "Firewood" then
 		local ahead = root.Position + root.CFrame.LookVector * 5
 		local params = RaycastParams.new(); params.FilterType = Enum.RaycastFilterType.Exclude

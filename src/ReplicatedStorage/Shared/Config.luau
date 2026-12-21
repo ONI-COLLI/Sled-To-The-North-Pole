@@ -278,7 +278,9 @@ Cargo = {
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
 	CrateItems = { FuelCan = 3, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
-		Pickaxe = 2, Axe = 1, Pistol = 2, Revolver = 1, Shotgun = 1, Rifle = 1 },
+		Pickaxe = 2, Axe = 1, Pistol = 2, Revolver = 1, Shotgun = 1, Rifle = 1,
+		Coffee = 2, Tea = 2, Bread = 3, CanStew = 1.5, CanFish = 1.5, CanPeas = 1.5, CanPeach = 1.5, Sausages = 2, Apple = 3, Honey = 1, EnergyBar = 2, Canteen = 2,
+		SMG = 1, Marksman = 0.5, LeverRifle = 1, Crossbow = 1, FlareGun = 1.5 },
 	AmmoRange = 24, -- коробка патронов не дальше этого от стрелка (хватает от руля до багажника)
 	BoulderScrap = {6, 12},
 	Items = {
@@ -289,14 +291,35 @@ Cargo = {
 		Beans    = { Title = "Canned Beans", Icon = "🍲", Text = "+40 warmth", Warmth = 40 },
 		Cocoa    = { Title = "Hot Cocoa", Icon = "🍲", Text = "+60 warmth", Warmth = 60 },
 		Chocolate = { Title = "Chocolate", Icon = "🍲", Text = "+20 warmth", Warmth = 20 },
+		-- Sips — сколько раз можно съесть или отпить (по Warmth за раз); Speed — быстрее бег {во сколько, секунд};
+		-- Insulate — холод тянет тепло слабее {во сколько, секунд}
+		Coffee   = { Title = "Hot Coffee", Icon = "🍲", Text = "+25 warmth, run faster for 30 s", Warmth = 25, Speed = {1.25, 30} },
+		Tea      = { Title = "Thermos of Tea", Icon = "🍲", Text = "3 sips, +30 warmth each", Warmth = 30, Sips = 3 },
+		Bread    = { Title = "Bread Loaf", Icon = "🍲", Text = "2 bites, +20 warmth each", Warmth = 20, Sips = 2 },
+		-- консервы: одна банка, разные этикетки (Models.Supply.Can*)
+		CanStew  = { Title = "Canned Stew", Icon = "🍲", Text = "+45 warmth", Warmth = 45 },
+		CanFish  = { Title = "Canned Fish", Icon = "🐟", Text = "+35 warmth", Warmth = 35 },
+		CanPeas  = { Title = "Canned Peas", Icon = "🍲", Text = "+25 warmth, a little faster for 30 s", Warmth = 25, Speed = {1.1, 30} },
+		CanPeach = { Title = "Canned Peaches", Icon = "🍲", Text = "+30 warmth, the cold bites less for 40 s", Warmth = 30, Insulate = {0.7, 40} },
+		Sausages = { Title = "Sausages", Icon = "🍲", Text = "4 bites, +12 warmth each", Warmth = 12, Sips = 4 },
+		Apple    = { Title = "Apple", Icon = "🍲", Text = "+10 warmth, a little faster for 20 s", Warmth = 10, Speed = {1.1, 20} },
+		Honey    = { Title = "Jar of Honey", Icon = "🍲", Text = "+30 warmth, the cold bites half as hard for 60 s", Warmth = 30, Insulate = {0.5, 60} },
+		EnergyBar = { Title = "Energy Bar", Icon = "🍲", Text = "+15 warmth, run faster for 45 s", Warmth = 15, Speed = {1.2, 45} },
+		Canteen  = { Title = "Hot Water Flask", Icon = "🍲", Text = "3 sips, +18 warmth each", Warmth = 18, Sips = 3 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
 		Shovel   = { Title = "Shovel", Icon = "⛏", Text = "Knocks ice off the runners", Clear = 25 },
 		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50 },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
-		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1 },
-		Shotgun  = { Title = "Shotgun", Icon = "💥", Text = "Strong up close", Gun = true, Mag = 2, Damage = 0.5, Pellets = 8, Spread = 4, Range = 90, Cooldown = 0.55, Reload = 1.8, RoundCost = 2 },
-		Revolver = { Title = "Revolver", Icon = "🔫", Text = "Hits hard, slow to reload", Gun = true, Mag = 6, Damage = 2, Pellets = 1, Spread = 0.6, Range = 220, Cooldown = 0.55, Reload = 2.2, RoundCost = 1 },
-		Rifle    = { Title = "Hunting Rifle", Icon = "🔫", Text = "One shot, one wolf. Far range", Gun = true, Mag = 4, Damage = 3, Pellets = 1, Spread = 0.1, Range = 480, Cooldown = 1, Reload = 2.4, RoundCost = 2 },
+		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1, Zoom = 58, Sight = "Iron" },
+		Shotgun  = { Title = "Shotgun", Icon = "💥", Text = "Strong up close", Gun = true, Mag = 2, Damage = 0.5, Pellets = 8, Spread = 4, Range = 90, Cooldown = 0.55, Reload = 1.8, RoundCost = 2, Zoom = 62, Sight = "Iron" },
+		Revolver = { Title = "Revolver", Icon = "🔫", Text = "Hits hard, slow to reload", Gun = true, Mag = 6, Damage = 2, Pellets = 1, Spread = 0.6, Range = 220, Cooldown = 0.55, Reload = 2.2, RoundCost = 1, Zoom = 55, Sight = "Iron" },
+		Rifle    = { Title = "Hunting Rifle", Icon = "🔫", Text = "One shot, one wolf. Far range", Gun = true, Mag = 4, Damage = 3, Pellets = 1, Spread = 0.1, Range = 480, Cooldown = 1, Reload = 2.4, RoundCost = 2, Zoom = 30, Sight = "Scope" },
+		-- Zoom — поле зрения при прицеливании (ПКМ), Sight: Iron (мушка), RedDot (коллиматор), Scope (оптика). Auto — стреляет, пока зажата ЛКМ
+		SMG      = { Title = "SMG", Icon = "🔫", Text = "Sprays bullets while you hold the trigger", Gun = true, Auto = true, Mag = 24, Damage = 0.6, Pellets = 1, Spread = 1.8, Range = 170, Cooldown = 0.09, Reload = 1.8, RoundCost = 1, Zoom = 58, Sight = "Iron" },
+		Marksman = { Title = "Marksman Rifle", Icon = "🔫", Text = "Big scope, hits very hard, very far", Gun = true, Mag = 5, Damage = 4, Pellets = 1, Spread = 0.03, Range = 720, Cooldown = 1.3, Reload = 2.6, RoundCost = 2, Zoom = 14, Sight = "Scope" },
+		LeverRifle = { Title = "Lever Rifle", Icon = "🔫", Text = "Red dot sight, 8 quick shots", Gun = true, Mag = 8, Damage = 1.6, Pellets = 1, Spread = 0.2, Range = 380, Cooldown = 0.5, Reload = 2.4, RoundCost = 1, Zoom = 45, Sight = "RedDot" },
+		Crossbow = { Title = "Crossbow", Icon = "🔫", Text = "Silent and strong, one bolt at a time", Gun = true, Mag = 1, Damage = 3.5, Pellets = 1, Spread = 0.05, Range = 260, Cooldown = 0.4, Reload = 1.4, RoundCost = 1, Zoom = 48, Sight = "RedDot", Silent = true },
+		FlareGun = { Title = "Flare Gun", Icon = "🔫", Text = "Lights up the dark where it lands", Gun = true, Mag = 1, Damage = 1.5, Pellets = 1, Spread = 0.3, Range = 200, Cooldown = 0.4, Reload = 1.6, RoundCost = 1, Zoom = 60, Sight = "Iron", Flare = 12 },
 		Ammo     = { Title = "Ammo Box", Icon = "📦", Text = "Keep it near to reload", Rounds = 18 },
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
 		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20 },

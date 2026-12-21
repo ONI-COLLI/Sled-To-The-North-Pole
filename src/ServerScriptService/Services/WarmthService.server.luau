@@ -100,6 +100,10 @@ while true do
 				end
 				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1) * cold
 			end
+			-- мёд: холод тянет тепло слабее, пока действует (PropService)
+			if delta < 0 and ((p:GetAttribute("FoodInsulateUntil") :: number?) or 0) > workspace:GetServerTimeNow() then
+				delta *= (p:GetAttribute("FoodInsulate") :: number?) or 1
+			end
 			warmth = math.clamp(warmth + delta * DT, 0, W.Max)
 			p:SetAttribute("Warmth", warmth)
 			if warmth <= 0 then

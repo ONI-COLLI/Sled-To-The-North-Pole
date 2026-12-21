@@ -1,0 +1,358 @@
+{
+  "Coffee": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Coffee_Enamel: открытых (незамкнутых) кусков 2, краевых рёбер 76",
+        "Coffee_EnamelBlue: открытых (незамкнутых) кусков 2, краевых рёбер 112",
+        "Coffee_Coffee: открытых (незамкнутых) кусков 2, краевых рёбер 56"
+      ],
+      "tris": 888,
+      "size": [
+        1.08,
+        0.81,
+        0.84
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Bread": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Bread_Crumb: открытых (незамкнутых) кусков 4, краевых рёбер 58"
+      ],
+      "tris": 1344,
+      "size": [
+        1.12,
+        1.96,
+        0.57
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CannedMeat": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CannedMeat_Red: открытых (незамкнутых) кусков 1, краевых рёбер 40",
+        "CannedMeat_Cream: открытых (незамкнутых) кусков 1, краевых рёбер 40",
+        "CannedMeat_Meat: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 388,
+      "size": [
+        1.13,
+        1.33,
+        1.03
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Sausages": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Sausages_Sausage: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "Sausages_Rope: открытых (незамкнутых) кусков 2, краевых рёбер 54"
+      ],
+      "tris": 1568,
+      "size": [
+        2.18,
+        0.39,
+        0.32
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Apple": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Apple_DarkWood: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 1094,
+      "size": [
+        0.68,
+        0.68,
+        0.68
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Honey": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Honey_Honey: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "Honey_Cream: открытых (незамкнутых) кусков 1, краевых рёбер 56",
+        "Honey_Rope: открытых (незамкнутых) кусков 1, краевых рёбер 58"
+      ],
+      "tris": 946,
+      "size": [
+        0.8,
+        0.81,
+        0.88
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "EnergyBar": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "EnergyBar_Yellow: открытых (незамкнутых) кусков 1, краевых рёбер 16",
+        "EnergyBar_Choc: открытых (незамкнутых) кусков 5, краевых рёбер 56"
+      ],
+      "tris": 730,
+      "size": [
+        0.56,
+        1.54,
+        0.2
+      ],
+      "islands": 15
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Canteen": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Canteen_Canvas: открытых (незамкнутых) кусков 1, краевых рёбер 64",
+        "Canteen_Steel: открытых (незамкнутых) кусков 2, краевых рёбер 40",
+        "Canteen_Gold: открытых (незамкнутых) кусков 2, краевых рёбер 8"
+      ],
+      "tris": 962,
+      "size": [
+        1.2,
+        0.38,
+        1.64
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SMG": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "SMG_GunMetal: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "SMG_Coal: открытых (незамкнутых) кусков 5, краевых рёбер 142",
+        "SMG_Steel: открытых (незамкнутых) кусков 2, краевых рёбер 16"
+      ],
+      "tris": 1042,
+      "size": [
+        0.31,
+        2.86,
+        1.28
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Marksman": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Marksman_Olive: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "Marksman_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 22",
+        "Marksman_GunMetal: открытых (незамкнутых) кусков 9, краевых рёбер 162",
+        "Marksman_Crystal: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "Marksman_Steel: открытых (незамкнутых) кусков 1, краевых рёбер 8"
+      ],
+      "tris": 1460,
+      "size": [
+        0.66,
+        5.83,
+        1.48
+      ],
+      "islands": 24
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LeverRifle": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "LeverRifle_Wood: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "LeverRifle_Coal: открытых (незамкнутых) кусков 1, краевых рёбер 14",
+        "LeverRifle_GunMetal: открытых (незамкнутых) кусков 8, краевых рёбер 76",
+        "LeverRifle_Crystal: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 1014,
+      "size": [
+        0.32,
+        4.76,
+        1.23
+      ],
+      "islands": 16
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Crossbow": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Crossbow_Wood: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "Crossbow_Coal: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "Crossbow_GunMetal: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "Crossbow_Steel: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "Crossbow_Red: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "Crossbow_Crystal: открытых (незамкнутых) кусков 1, краевых рёбер 16"
+      ],
+      "tris": 880,
+      "size": [
+        2.4,
+        3.38,
+        1.05
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FlareGun": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "FlareGun_FlareOrange: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "FlareGun_Coal: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "FlareGun_Cream: открытых (незамкнутых) кусков 1, краевых рёбер 48",
+        "FlareGun_GunMetal: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "накладка граней (мерцание): FlareGun_FlareOrange и FlareGun_Coal, плоскость d≈0.12",
+        "накладка граней (мерцание): FlareGun_FlareOrange и FlareGun_Coal, плоскость d≈0.12"
+      ],
+      "tris": 802,
+      "size": [
+        0.42,
+        1.48,
+        1.16
+      ],
+      "islands": 11
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CanStew": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CanStew_Steel: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "CanStew_LabelStew: открытых (незамкнутых) кусков 1, краевых рёбер 64"
+      ],
+      "tris": 822,
+      "size": [
+        0.88,
+        0.88,
+        0.66
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CanFish": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CanFish_Steel: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "CanFish_LabelFish: открытых (незамкнутых) кусков 1, краевых рёбер 64"
+      ],
+      "tris": 822,
+      "size": [
+        0.88,
+        0.88,
+        0.66
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CanPeas": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CanPeas_Steel: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "CanPeas_LabelPeas: открытых (незамкнутых) кусков 1, краевых рёбер 64"
+      ],
+      "tris": 822,
+      "size": [
+        0.88,
+        0.88,
+        0.66
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CanPeach": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CanPeach_Steel: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "CanPeach_LabelPeach: открытых (незамкнутых) кусков 1, краевых рёбер 64"
+      ],
+      "tris": 822,
+      "size": [
+        0.88,
+        0.88,
+        0.66
+      ],
+      "islands": 4
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

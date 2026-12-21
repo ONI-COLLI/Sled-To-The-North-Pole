@@ -30,6 +30,7 @@ local function start()
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum or hum.SeatPart or player:GetAttribute("MenuOpen") then return end
+	if player:GetAttribute("HoldingGun") then return end -- с оружием ПКМ — прицел
 	local sleds = CollectionService:GetTagged("Sled")
 	local list = {}
 	for _, s in sleds do if s:IsDescendantOf(workspace) then table.insert(list, s) end end

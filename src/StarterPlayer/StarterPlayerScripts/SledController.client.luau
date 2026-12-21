@@ -537,7 +537,8 @@ RunService.PreSimulation:Connect(function()
 	local b, hum = base, humanoid
 	speedPill.Visible = b ~= nil
 	if not b or not hum then
-		camera.FieldOfView = Config.Camera.BaseFov
+		-- прицеливание из оружия сужает обзор (PropClient)
+		camera.FieldOfView = (player:GetAttribute("AimFov") :: number?) or Config.Camera.BaseFov
 		return
 	end
 	local v = b.AssemblyLinearVelocity
@@ -545,7 +546,7 @@ RunService.PreSimulation:Connect(function()
 	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, speed < S.ExitSpeed)
 	speedLabel.Text = string.format("%d", math.floor(speed + 0.5))
 	local fovT = math.clamp(speed / Config.Camera.FovSpeed, 0, 1)
-	camera.FieldOfView = Config.Camera.BaseFov + (Config.Camera.MaxFov - Config.Camera.BaseFov) * fovT
+	camera.FieldOfView = (player:GetAttribute("AimFov") :: number?) or (Config.Camera.BaseFov + (Config.Camera.MaxFov - Config.Camera.BaseFov) * fovT)
 
 	local st, dr, tq = seat, drive, turn
 	if not (isDriver and st and dr and tq) then return end

@@ -95,6 +95,7 @@ TEXMAP = _Base({
     "WolfFur": ("T_FurGrey", 3), "WolfDark": ("T_FurDark", 3), "WolfLight": ("T_FurLight", 3), "DeerFur": ("T_FurBrown", 3), "YetiFur": ("T_FurLight", 4), "ArmL": ("T_FurLight", 4), "ArmR": ("T_FurLight", 4), "CrowBlack": ("T_FurDark", 2), "WingL": ("T_FurDark", 2), "WingR": ("T_FurDark", 2),
     "Aurora": ("T_Aurora", 1),
 })
+KEEP_UV = set()   # материалы со своей развёрткой (этикетки), put её не масштабирует
 def has_tex(mat):
     return mat in TEXMAP and os.path.exists(os.path.join(TEXDIR, TEXMAP[mat][0] + "_Color.png"))
 
@@ -231,6 +232,7 @@ def put(model, mat, bm, loc=(0, 0, 0), rot=(0, 0, 0), smooth=False):
     uv = bm.loops.layers.uv.verify()
     tile = TEXMAP.get(mat, (None, 8))[1]
     ou, ov = random.random(), random.random()
+    if mat in KEEP_UV: tile, ou, ov = 1, 0, 0      # этикетка: своя развёртка 0..1 под картинку
     for f in bm.faces:
         for l in f.loops:
             u, v = l[uv].uv

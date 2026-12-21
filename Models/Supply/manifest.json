@@ -1,0 +1,435 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "Coffee": {
+      "tris": 888,
+      "size_studs": [
+        1.1,
+        0.8,
+        0.9
+      ],
+      "note": "Эмалированная кружка горячего кофе.",
+      "parts": {
+        "Coffee_Enamel": {
+          "color": "#EEF0F2",
+          "material": "SmoothPlastic"
+        },
+        "Coffee_EnamelBlue": {
+          "color": "#2C5698",
+          "material": "SmoothPlastic"
+        },
+        "Coffee_Coffee": {
+          "color": "#54321E",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Bread": {
+      "tris": 1344,
+      "size_studs": [
+        1.1,
+        2.0,
+        0.6
+      ],
+      "note": "Буханка хлеба с надрезами.",
+      "parts": {
+        "Bread_Crust": {
+          "color": "#C8803A",
+          "material": "SmoothPlastic"
+        },
+        "Bread_Crumb": {
+          "color": "#F6DEA8",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Sausages": {
+      "tris": 1568,
+      "size_studs": [
+        2.4,
+        0.5,
+        0.4
+      ],
+      "note": "Связка из трёх колбасок.",
+      "parts": {
+        "Sausages_Sausage": {
+          "color": "#A84632",
+          "material": "SmoothPlastic"
+        },
+        "Sausages_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "Apple": {
+      "tris": 1094,
+      "size_studs": [
+        0.8,
+        0.7,
+        0.8
+      ],
+      "note": "Яблоко.",
+      "parts": {
+        "Apple_Apple": {
+          "color": "#CC262C",
+          "material": "SmoothPlastic"
+        },
+        "Apple_DarkWood": {
+          "color": "#5C3C26",
+          "material": "WoodPlanks",
+          "colorMap": "T_PlanksDark_Color.png",
+          "normalMap": "T_PlanksDark_Normal.png"
+        },
+        "Apple_Leaf": {
+          "color": "#4C963E",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Honey": {
+      "tris": 946,
+      "size_studs": [
+        0.8,
+        0.8,
+        0.9
+      ],
+      "note": "Банка мёда под тканью.",
+      "parts": {
+        "Honey_Honey": {
+          "color": "#EC9C22",
+          "material": "SmoothPlastic"
+        },
+        "Honey_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "Honey_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "Honey_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric",
+          "colorMap": "T_Rope_Color.png",
+          "normalMap": "T_Rope_Normal.png"
+        }
+      }
+    },
+    "EnergyBar": {
+      "tris": 730,
+      "size_studs": [
+        0.6,
+        1.6,
+        0.2
+      ],
+      "note": "Энергетический батончик, обёртка надорвана.",
+      "parts": {
+        "EnergyBar_Wrapper": {
+          "color": "#2C74C4",
+          "material": "SmoothPlastic"
+        },
+        "EnergyBar_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "EnergyBar_Crust": {
+          "color": "#C8803A",
+          "material": "SmoothPlastic"
+        },
+        "EnergyBar_Choc": {
+          "color": "#4A2A1A",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Canteen": {
+      "tris": 962,
+      "size_studs": [
+        1.2,
+        0.4,
+        1.6
+      ],
+      "note": "Фляга с горячей водой.",
+      "parts": {
+        "Canteen_Olive": {
+          "color": "#5C6A46",
+          "material": "SmoothPlastic"
+        },
+        "Canteen_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric",
+          "colorMap": "T_Canvas_Color.png",
+          "normalMap": "T_Canvas_Normal.png"
+        },
+        "Canteen_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Canteen_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Canteen_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
+        },
+        "Canteen_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "SMG": {
+      "tris": 1042,
+      "size_studs": [
+        0.4,
+        3.0,
+        1.5
+      ],
+      "note": "Пистолет-пулемёт: ствол в -Y, автоматический огонь.",
+      "parts": {
+        "SMG_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "SMG_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "SMG_Polymer": {
+          "color": "#2E3036",
+          "material": "SmoothPlastic"
+        },
+        "SMG_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "SMG_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        }
+      }
+    },
+    "Marksman": {
+      "tris": 1460,
+      "size_studs": [
+        0.6,
+        5.8,
+        1.6
+      ],
+      "note": "Снайперская винтовка с большим прицелом: ствол в -Y.",
+      "parts": {
+        "Marksman_Olive": {
+          "color": "#5C6A46",
+          "material": "SmoothPlastic"
+        },
+        "Marksman_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Marksman_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "Marksman_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        },
+        "Marksman_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "LeverRifle": {
+      "tris": 1014,
+      "size_studs": [
+        0.5,
+        4.8,
+        1.3
+      ],
+      "note": "Рычажный карабин с коллиматором: ствол в -Y.",
+      "parts": {
+        "LeverRifle_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "LeverRifle_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "LeverRifle_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "LeverRifle_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "LeverRifle_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "Crossbow": {
+      "tris": 880,
+      "size_studs": [
+        2.5,
+        3.5,
+        1.2
+      ],
+      "note": "Арбалет с болтом и прицелом: тихий, сильный.",
+      "parts": {
+        "Crossbow_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "colorMap": "T_WoodLog_Color.png",
+          "normalMap": "T_WoodLog_Normal.png"
+        },
+        "Crossbow_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Crossbow_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "Crossbow_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "Crossbow_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "Crossbow_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "Crossbow_Crystal": {
+          "color": "#6ED7FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "FlareGun": {
+      "tris": 802,
+      "size_studs": [
+        0.5,
+        1.6,
+        1.4
+      ],
+      "note": "Ракетница: ствол в -Y.",
+      "parts": {
+        "FlareGun_FlareOrange": {
+          "color": "#EC6C22",
+          "material": "SmoothPlastic"
+        },
+        "FlareGun_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "FlareGun_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "FlareGun_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        }
+      }
+    },
+    "CanStew": {
+      "tris": 822,
+      "size_studs": [
+        0.9,
+        0.9,
+        0.7
+      ],
+      "note": "Консервы (Stew): общая банка, этикетка Label — картинка T_LabelStew.",
+      "parts": {
+        "CanStew_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "CanStew_LabelStew": {
+          "color": "#FFFFFF",
+          "material": "SmoothPlastic",
+          "colorMap": "T_LabelStew_Color.png",
+          "normalMap": "T_LabelStew_Normal.png"
+        }
+      }
+    },
+    "CanFish": {
+      "tris": 822,
+      "size_studs": [
+        0.9,
+        0.9,
+        0.7
+      ],
+      "note": "Консервы (Fish): общая банка, этикетка Label — картинка T_LabelFish.",
+      "parts": {
+        "CanFish_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "CanFish_LabelFish": {
+          "color": "#FFFFFF",
+          "material": "SmoothPlastic",
+          "colorMap": "T_LabelFish_Color.png",
+          "normalMap": "T_LabelFish_Normal.png"
+        }
+      }
+    },
+    "CanPeas": {
+      "tris": 822,
+      "size_studs": [
+        0.9,
+        0.9,
+        0.7
+      ],
+      "note": "Консервы (Peas): общая банка, этикетка Label — картинка T_LabelPeas.",
+      "parts": {
+        "CanPeas_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "CanPeas_LabelPeas": {
+          "color": "#FFFFFF",
+          "material": "SmoothPlastic",
+          "colorMap": "T_LabelPeas_Color.png",
+          "normalMap": "T_LabelPeas_Normal.png"
+        }
+      }
+    },
+    "CanPeach": {
+      "tris": 822,
+      "size_studs": [
+        0.9,
+        0.9,
+        0.7
+      ],
+      "note": "Консервы (Peach): общая банка, этикетка Label — картинка T_LabelPeach.",
+      "parts": {
+        "CanPeach_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "CanPeach_LabelPeach": {
+          "color": "#FFFFFF",
+          "material": "SmoothPlastic",
+          "colorMap": "T_LabelPeach_Color.png",
+          "normalMap": "T_LabelPeach_Normal.png"
+        }
+      }
+    }
+  }
+}

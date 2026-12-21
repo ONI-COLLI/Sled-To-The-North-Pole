@@ -28,6 +28,14 @@ if not reloadAction.Parent then
 	;(reloadAction:FindFirstChild("GamepadBinding") :: InputBinding).KeyCode = Enum.KeyCode.DPadLeft
 	reloadAction.Parent = ctx
 end
+-- прицеливание из оружия: ПКМ / L2 (у пустых рук ПКМ толкает сани, PushClient)
+local aimAction = (ctx:FindFirstChild("AimGun") or dropAction:Clone()) :: InputAction
+if not aimAction.Parent then
+	aimAction.Name = "AimGun"
+	;(aimAction:FindFirstChild("KeyboardBinding") :: InputBinding).KeyCode = Enum.KeyCode.MouseRightButton
+	;(aimAction:FindFirstChild("GamepadBinding") :: InputBinding).KeyCode = Enum.KeyCode.ButtonL2
+	aimAction.Parent = ctx
+end
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -39,6 +47,9 @@ local grabbedAt = 0
 local kick = 0 -- 0..1, отдача
 local nextShot = 0
 local hitFlash = 0 -- точка прицела краснеет при попадании
+local triggerDown = false -- ЛКМ зажата: автомат стреляет очередью
+local aimDown = false
+local aimT = 0 -- 0..1, насколько вскинуто к глазу
 
 -- обводка предмета под прицелом: один контур по силуэту
 local outline = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Outline")).new()
@@ -58,6 +69,24 @@ dot:SetAttribute("NoSkin", true) -- сплошная точка, без рамк
 dot.Parent = gui
 local dotEdge = Instance.new("UIStroke"); dotEdge.Thickness = 1.5; dotEdge.Color = Color3.fromRGB(10, 22, 44); dotEdge.Transparency = 0.35; dotEdge.Parent = dot
 local dc = Instance.new("UICorner"); dc.CornerRadius = UDim.new(1, 0); dc.Parent = dot
+-- оптика: круг обзора, вокруг чёрное (толстая обводка круга), перекрестие
+local scope = Instance.new("Frame")
+scope.AnchorPoint = Vector2.new(0.5, 0.5); scope.Position = UDim2.fromScale(0.5, 0.5); scope.Size = UDim2.fromScale(0.86, 0.86)
+scope.SizeConstraint = Enum.SizeConstraint.RelativeYY; scope.BackgroundTransparency = 1; scope.Visible = false
+scope:SetAttribute("NoSkin", true); scope.Parent = gui
+do
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.5, 0); c.Parent = scope
+	local st = Instance.new("UIStroke"); st.Thickness = 2400; st.Color = Color3.new(0, 0, 0); st.Parent = scope
+	for _, v in {{UDim2.new(1, 0, 0, 2), UDim2.fromScale(0.5, 0.5)}, {UDim2.new(0, 2, 1, 0), UDim2.fromScale(0.5, 0.5)}} do
+		local l = Instance.new("Frame"); l.AnchorPoint = Vector2.new(0.5, 0.5); l.Size = v[1]; l.Position = v[2]
+		l.BackgroundColor3 = Color3.new(0, 0, 0); l.BackgroundTransparency = 0.15; l.BorderSizePixel = 0; l:SetAttribute("NoSkin", true); l.Parent = scope
+	end
+	local ring = Instance.new("UIStroke"); ring.Thickness = 3; ring.Color = Color3.fromRGB(20, 20, 20)
+	local inner = Instance.new("Frame"); inner.AnchorPoint = Vector2.new(0.5, 0.5); inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.Size = UDim2.fromScale(0.08, 0.08); inner.BackgroundTransparency = 1; inner:SetAttribute("NoSkin", true); inner.Parent = scope
+	local ic = Instance.new("UICorner"); ic.CornerRadius = UDim.new(0.5, 0); ic.Parent = inner
+	ring.Parent = inner
+end
 
 local function firstPerson(): boolean
 	return player:GetAttribute("FirstPerson") ~= false
@@ -71,6 +100,7 @@ local function keyName(action: InputAction): string
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then b = action:FindFirstChild("GamepadBinding") :: InputBinding? end
 	if not b then return "?" end
 	if b.KeyCode == Enum.KeyCode.MouseLeftButton then return "LMB" end
+	if b.KeyCode == Enum.KeyCode.MouseRightButton then return "RMB" end
 	return UserInputService:GetStringForKeyCode(b.KeyCode) ~= "" and UserInputService:GetStringForKeyCode(b.KeyCode) or b.KeyCode.Name
 end
 
@@ -206,7 +236,8 @@ local function fire(gun: Model, h: BasePart, def: any, root: BasePart)
 	local ends, hits = {}, {}
 	local aim = CFrame.lookAt(Vector3.zero, dir)
 	for _ = 1, def.Pellets do
-		local r, a = math.rad(def.Spread) * math.sqrt(math.random()), math.random() * math.pi * 2
+		-- прицельно (ПКМ) разброс втрое меньше
+		local r, a = math.rad(def.Spread * (1 - 0.65 * aimT)) * math.sqrt(math.random()), math.random() * math.pi * 2
 		local pd = (aim * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector
 		local wolf, dist = wolfOnRay(origin, pd, worldDistance(origin, pd, def.Range))
 		table.insert(ends, origin + pd * dist)
@@ -294,6 +325,11 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			local pose = if holding:GetAttribute("Reloading") then CFrame.new(0, -0.35, 0.2) * CFrame.Angles(math.rad(-35), math.rad(25), math.rad(20))
 				else CFrame.new(0, 0.1 * kick, 0.4 * kick) * CFrame.Angles(math.rad(16) * kick, 0, 0)
 			target = CFrame.lookAt(at, ray.Origin + ray.Direction * 150) * pose
+			if aimT > 0 and firstPerson() then
+				-- приклад у щеки: центр оружия на полдлины перед камерой, прицел чуть ниже оси взгляда
+				local eye = camera.CFrame * CFrame.new(0, -0.32 - 0.08 * kick, -(h.Size.Z * 0.5 + 0.35) + 0.25 * kick)
+				target = target:Lerp(eye * pose, aimT)
+			end
 		elseif firstPerson() then
 			target = camera.CFrame * CFrame.new(1.45, -1.35, -3.3) * swingRot * (GRIP[id] or CFrame.new())
 		else
@@ -303,6 +339,9 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		local ao = h:FindFirstChild("HoldRot") :: AlignOrientation?
 		if ap then ap.Position = target.Position end
 		if ao then ao.CFrame = target end
+		-- в оптику своё оружие не видно
+		local hide = if def.Sight == "Scope" and aimT > 0.8 and firstPerson() then 1 else 0
+		for _, d in holding:GetChildren() do if d:IsA("BasePart") and d.LocalTransparencyModifier ~= hide then d.LocalTransparencyModifier = hide end end
 		-- сразу после захвата притягиваем предмет быстрее
 		if os.clock() - grabbedAt < 0.25 and (h.Position - target.Position).Magnitude > 6 then
 			h.AssemblyLinearVelocity = (target.Position - h.Position) * 12
@@ -312,7 +351,9 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		if chop then useText = "chop the tree" elseif mine then useText = "break it" end
 		if def.Gun then
 			title ..= (" %d/%d"):format((holding:GetAttribute("Ammo") :: number?) or 0, def.Mag)
-			useText = if holding:GetAttribute("Reloading") then "reloading..." else ("shoot  ·  %s reload"):format(keyName(reloadAction))
+			useText = if holding:GetAttribute("Reloading") then "reloading..." else ("shoot  ·  %s aim  ·  %s reload"):format(keyName(aimAction), keyName(reloadAction))
+		elseif def.Sips then
+			title ..= (" (%d left)"):format((holding:GetAttribute("Sips") :: number?) or 1)
 		elseif def.Rounds then
 			title ..= (" (%d rounds)"):format((holding:GetAttribute("Rounds") :: number?) or 0)
 		elseif def.BurnTime then
@@ -373,14 +414,43 @@ local function canAttach(): boolean
 	local h = holding and holding.PrimaryPart
 	return h ~= nil and (touchingSled(holding :: Model) or inAttachZone(h.Position))
 end
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
 	player:SetAttribute("PropBusy", holding ~= nil or hovered ~= nil)
+	local def = holding and ITEMS[holding:GetAttribute("ItemId") :: string]
+	local gun = def and def.Gun and def or nil
+	player:SetAttribute("HoldingGun", gun ~= nil or nil)
+	local char = player.Character
+	local can = gun ~= nil and char ~= nil and not char:GetAttribute("Ragdolled") and not holding:GetAttribute("Reloading")
+	aimT = math.clamp(aimT + (if aimDown and can then dt * 7 else -dt * 9), 0, 1)
+	if gun and aimT > 0 then
+		local base = (player:GetAttribute("BaseFov") :: number?) or Config.Camera.BaseFov
+		local fov = base + ((gun.Zoom or base) - base) * aimT
+		player:SetAttribute("AimFov", fov)
+		UserInputService.MouseDeltaSensitivity = math.clamp(fov / base, 0.2, 1)
+	elseif player:GetAttribute("AimFov") then
+		player:SetAttribute("AimFov", nil)
+		UserInputService.MouseDeltaSensitivity = 1
+	end
+	local scoped = gun ~= nil and gun.Sight == "Scope" and aimT > 0.8 and firstPerson()
+	scope.Visible = scoped
+	-- коллиматор: красная точка вместо белой
+	if gun and gun.Sight == "RedDot" and aimT > 0.5 then dot.BackgroundColor3 = Color3.fromRGB(255, 40, 40); dot.Size = UDim2.fromOffset(5, 5) end
+	if scoped then dot.Visible = false end
+	hint.Visible = not scoped -- подсказка не лезет в круг оптики
+	-- автомат: очередь, пока зажата ЛКМ
+	if triggerDown and gun and gun.Auto and holding and not attachHold then
+		local h, root = holding.PrimaryPart, rootOf()
+		if h and root and char and not char:GetAttribute("Frozen") then fire(holding, h, gun, root) end
+	end
 	if attachHold and os.clock() - attachHold >= ATTACH_HOLD then
 		attachHold = nil
 		if holding then PropAction:FireServer("attach") end
 	end
 end)
+aimAction.Pressed:Connect(function() aimDown = true end)
+aimAction.Released:Connect(function() aimDown = false end)
 grabAction.Released:Connect(function()
+	triggerDown = false
 	if attachHold then
 		attachHold = nil
 		useHeld()
@@ -390,6 +460,7 @@ end)
 grabAction.Pressed:Connect(function()
 	local char = player.Character
 	if not char or char:GetAttribute("Ragdolled") or player:GetAttribute("MenuOpen") then return end
+	triggerDown = true
 	if holding then
 		if canAttach() then attachHold = os.clock() else useHeld() end
 	elseif hovered then
