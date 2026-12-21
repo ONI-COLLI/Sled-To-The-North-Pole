@@ -57,6 +57,12 @@ pcall(function() PhysicsService:CollisionGroupSetCollidable("SledLook", "Ragdoll
 -- упавший (ragdoll) тоже не стоит на вещи в руках и не подбрасывается ею
 pcall(function() PhysicsService:CollisionGroupSetCollidable("Carried", "Ragdoll", false) end)
 PhysicsService:CollisionGroupSetCollidable("SledLook", "Carried", true)
+-- Lifting — только что взятая вещь, пока летит к руке (полсекунды): ни с чем не сталкивается.
+-- Иначе вещь из багажа или кузова, став твёрдой внутри саней, выстреливает наружу и застревает за санями
+if not PhysicsService:IsCollisionGroupRegistered("Lifting") then PhysicsService:RegisterCollisionGroup("Lifting") end
+for _, g in PhysicsService:GetRegisteredCollisionGroups() do
+	PhysicsService:CollisionGroupSetCollidable("Lifting", g.name, false)
+end
 
 local function lookPart(d: Instance, sled: Instance)
 	if not d:IsA("BasePart") or d.CanCollide or d.Transparency >= 0.95 or d.CollisionGroup ~= "Default" then return end
@@ -278,6 +284,11 @@ local function grab(p: Player, m: Model, at: Vector3?)
 	h.Anchored = false
 	for _, part in partsOf(m) do part.Massless = false end
 	setCarried(m, true) -- твёрдый: упирается в сани и стены, сквозь людей проходит
+	-- пока летит к руке — ни с чем не сталкивается (группа Lifting), потом снова твёрдый
+	for _, part in partsOf(m) do part.CollisionGroup = "Lifting" end
+	task.delay(0.5, function()
+		if held[p] == m and m.Parent then setCarried(m, true) end
+	end)
 	local id = m:GetAttribute("ItemId") :: string
 	local def = ITEMS[id]
 	-- у каждого предмета свой вес (Cargo.Kg): тяжёлое отстаёт от руки, качается сильнее и замедляет шаг
@@ -285,8 +296,9 @@ local function grab(p: Player, m: Model, at: Vector3?)
 	Heft.apply(partsOf(m), kg)
 	m:SetAttribute("Kg", kg)
 	local mass = h.AssemblyMass
-	-- оружие и инструменты держат твёрдо (целиться, рубить); всё остальное висит в руке там, где взяли, и качается
-	local rigid = def.Gun or def.Breaks or def.Clear or def.WolfFear
+	-- оружие, инструменты и мелочь держат твёрдо (целиться, рубить); тяжёлое висит в руке там, где взяли, и качается
+	-- мелочь (до 2 кг: еда, банки, фляга) тоже держат твёрдо: в кулаке она не болтается
+	local rigid = def.Gun or def.Breaks or def.Clear or def.WolfFear or kg <= 2
 	local att = Instance.new("Attachment"); att.Name = "HoldAtt"; att.Parent = h
 	if not rigid then
 		local lp = Vector3.new(0, h.Size.Y / 2, 0)

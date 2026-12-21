@@ -58,12 +58,7 @@ end
 function StartCamp.camp(cf: CFrame, area: Instance)
 	local camp = Instance.new("Folder"); camp.Name = "StartCamp"; camp.Parent = workspace
 	local g = cf * CFrame.new(0, GROUND, 0)
-	local arch = Dress.put("StartArch", cf * CFrame.new(0, 0, 6), area, 2.9)
-	local board = arch and arch:FindFirstChild("Board")
-	if board and board:IsA("BasePart") then
-		Dress.text(board, "START", WHITE, Enum.NormalId.Front)
-		Dress.text(board, "START", WHITE, Enum.NormalId.Back)
-	end
+	-- арку START со столбами убрали: начало дороги видно и так
 	lamp(g * CFrame.new(-52, 0, 22), camp)
 	lamp(g * CFrame.new(52, 0, 46) * BACK, camp)
 	lamp(g * CFrame.new(-40, 0, 122), camp)

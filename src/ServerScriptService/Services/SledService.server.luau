@@ -386,7 +386,10 @@ local function setupSled(sled: Instance)
 			else
 			local g = Vector3.new(0, -workspace.Gravity, 0)
 			local gSlope = if up.Y > 0.9 then g - up * g:Dot(up) else Vector3.zero -- круче ~25° (нос на камне) не держим: съедут сами
-			drive.Force = -(gSlope + v * S.ParkingBrake) * base.AssemblyMass
+			-- никто не толкает и сани почти стоят — держим крепко: предмет в руках не должен их сдвигать
+			local brake = if not sled:GetAttribute("Pushed") and v.Magnitude < 3 then Config.Push.HoldBrake else S.ParkingBrake
+			local vt = v - up * v:Dot(up) -- крепко держим только вдоль снега: падать и садиться на снег сани должны свободно
+			drive.Force = -(gSlope + vt * brake + (v - vt) * S.ParkingBrake) * base.AssemblyMass
 			turn.Torque = -base.AssemblyAngularVelocity * base.AssemblyMass * 40
 			end
 		end

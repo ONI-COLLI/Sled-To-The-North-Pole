@@ -13,6 +13,10 @@ local function firstPerson(): boolean
 	return head ~= nil and (camera.CFrame.Position - head.Position).Magnitude < 1.5
 end
 
+-- только что взятая деталь плавно летит от того места, где лежала, к руке
+local FLY_TIME = 0.35
+local fly: {[Model]: {from: Vector3, at: number}} = {}
+
 RunService.RenderStepped:Connect(function()
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -33,6 +37,18 @@ RunService.RenderStepped:Connect(function()
 		-- длинную деталь держат за край у плеча, второй конец волочится сзади по снегу
 		local y = if m:GetAttribute("CarryLong") then root.Position.Y + 1.0
 			else math.clamp(at.Y, root.Position.Y - 1.6, root.Position.Y + 1.6)
-		hold.Position = Vector3.new(at.X, y, at.Z)
+		local goal = Vector3.new(at.X, y, at.Z)
+		local f = fly[m]
+		if not f then
+			local grab = prim:FindFirstChild("KitGrab") :: Attachment?
+			f = { from = if grab then grab.WorldPosition else prim.Position, at = os.clock() }
+			fly[m] = f
+		end
+		local k = math.clamp((os.clock() - f.at) / FLY_TIME, 0, 1)
+		k = 1 - (1 - k) ^ 3
+		hold.Position = f.from:Lerp(goal, k)
+	end
+	for m in fly do
+		if m.Parent ~= char then fly[m] = nil end
 	end
 end)

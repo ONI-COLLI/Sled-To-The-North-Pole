@@ -45,6 +45,11 @@ local hoverAt: Vector3? = nil -- куда попал прицел на пред�
 local holding: Model? = nil
 local swing = 0 -- 0..1, анимация взмаха
 local grabbedAt = 0
+-- взятый предмет плавно летит от того места, где лежал, к руке
+local FLY_TIME = 0.3
+local flyOf: Model? = nil
+local flyFrom = Vector3.zero
+local flyAt = 0
 local kick = 0 -- 0..1, отдача
 local nextShot = 0
 local hitFlash = 0 -- точка прицела краснеет при попадании
@@ -324,6 +329,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	for _, m in CollectionService:GetTagged("Prop") do
 		if m:GetAttribute("Holder") == player.UserId then holding = m break end
 	end
+	if not holding then flyOf = nil end
 	if root and holding and holding:GetAttribute("ItemId") == "Axe" then chop = findTree(root, "ChopTree")
 	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
 	setSeeThrough(chop)
@@ -358,17 +364,33 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		else
 			target = root.CFrame * CFrame.new(1.5, 0.8, -2.4) * swingRot * (GRIP[id] or CFrame.new())
 		end
+		-- предмет не должен уйти под ноги (глядя вниз): иначе на него встанешь, а он тянется за взглядом вверх — и взлетишь
+		do
+			local tp = target.Position
+			local flat = Vector3.new(tp.X - root.Position.X, 0, tp.Z - root.Position.Z)
+			local MIN_R = 2.3
+			if tp.Y < root.Position.Y + 0.5 and flat.Magnitude < MIN_R then
+				local f = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+				local dir = if flat.Magnitude > 0.1 then flat.Unit else f.Unit
+				tp = Vector3.new(root.Position.X, tp.Y, root.Position.Z) + dir * MIN_R
+			end
+			tp = Vector3.new(tp.X, math.max(tp.Y, root.Position.Y - 2.2), tp.Z)
+			target = target.Rotation + tp
+		end
 		local ap = h:FindFirstChild("HoldPos") :: AlignPosition?
 		local ao = h:FindFirstChild("HoldRot") :: AlignOrientation?
-		if ap then ap.Position = target.Position end
+		local hatt = h:FindFirstChild("HoldAtt") :: Attachment?
+		if flyOf ~= holding then
+			flyOf, flyAt = holding, os.clock()
+			flyFrom = if hatt then hatt.WorldPosition else h.Position
+		end
+		local k = math.clamp((os.clock() - flyAt) / FLY_TIME, 0, 1)
+		k = 1 - (1 - k) ^ 3 -- быстро в начале, мягко у руки
+		if ap then ap.Position = flyFrom:Lerp(target.Position, k) end
 		if ao then ao.CFrame = target end
 		-- в оптику своё оружие не видно
 		local hide = if def.Sight == "Scope" and aimT > 0.8 and firstPerson() then 1 else 0
 		for _, d in holding:GetChildren() do if d:IsA("BasePart") and d.LocalTransparencyModifier ~= hide then d.LocalTransparencyModifier = hide end end
-		-- сразу после захвата притягиваем предмет быстрее
-		if os.clock() - grabbedAt < 0.25 and (h.Position - target.Position).Magnitude > 6 and ((holding:GetAttribute("Kg") :: number?) or 1) < 3 then
-			h.AssemblyLinearVelocity = (target.Position - h.Position) * 12
-		end
 		local title = def.Title
 		local useText = if def.Breaks then "hit" else USE_TEXT[id]
 		if chop then useText = "chop the tree" elseif mine then useText = "break it" end

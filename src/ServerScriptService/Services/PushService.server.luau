@@ -114,9 +114,44 @@ CollectionService:GetInstanceAddedSignal("Sled"):Connect(setupSled)
 
 -- кто сейчас толкает: атрибут Pushing на персонаже, по нему клиент ставит руки на сани (Hands)
 local pushing: {[Model]: boolean} = {}
+local pushed: {[Model]: boolean} = {} -- сани, которые сейчас толкают (SledService не держит их стояночным тормозом)
+
+-- сколько весит то, что стоит и лежит на санях: детали набора (KitIn_*), найденные детали (Slot_*)
+-- и прикреплённый груз. LoadKg — всё вместе (для толчка руками), CargoKg — только груз (для разгона на ходу)
+local L, C = Config.PartsLoot, Config.Cargo
+local loadAt = 0
+local function weighSled(sled: Model, base: BasePart)
+	local kit, cargo = 0, 0
+	for attr, v in sled:GetAttributes() do
+		local kind = string.match(attr, "^KitIn_(%w+)$")
+		local slotId = if type(v) == "string" and string.match(attr, "^Slot_%a+$") then v else nil
+		local id = if kind and v then kind else slotId
+		if id then kit += (L.Kg :: {[string]: number})[id] or L.DefaultKg end
+	end
+	for _, m in CollectionService:GetTagged("Prop") do
+		local h = m:IsA("Model") and m.PrimaryPart
+		local w = h and h:FindFirstChild("PropWeld") :: WeldConstraint?
+		if w and w.Part0 == base and m:GetAttribute("Attached") then
+			cargo += (C.Kg :: {[string]: number})[m:GetAttribute("ItemId") :: string] or 1
+		end
+	end
+	local function set(n: string, x: number)
+		x = math.floor(x * 10 + 0.5) / 10
+		if sled:GetAttribute(n) ~= x then sled:SetAttribute(n, x) end
+	end
+	set("LoadKg", kit + cargo)
+	set("CargoKg", cargo)
+end
 
 RunService.Heartbeat:Connect(function()
 	table.clear(pushing)
+	table.clear(pushed)
+	if os.clock() > loadAt then
+		loadAt = os.clock() + 0.5
+		for _, s in CollectionService:GetTagged("Sled") do
+			if s:IsA("Model") and s.PrimaryPart then weighSled(s, s.PrimaryPart) end
+		end
+	end
 	for sled, rig in rigs do
 		local base = sled.PrimaryPart
 		if not base or not base.Parent then continue end
@@ -158,8 +193,15 @@ RunService.Heartbeat:Connect(function()
 			or base.AssemblyLinearVelocity:Dot(move.Unit) > P.MaxSpeed then
 			h.force.Force = Vector3.zero
 		else
-			h.force.Force = move.Unit * base.AssemblyMass * P.Accel
+			-- чем тяжелее сани с деталями и грузом, тем медленнее разгоняются от толчка
+			local kg = P.BodyKg + ((h.sled:GetAttribute("LoadKg") :: number?) or 0)
+			h.force.Force = move.Unit * base.AssemblyMass * P.Force / kg
+			pushed[h.sled] = true
 		end
+	end
+	for _, s in CollectionService:GetTagged("Sled") do
+		local v = if pushed[s :: Model] then true else nil
+		if s:GetAttribute("Pushed") ~= v then s:SetAttribute("Pushed", v) end
 	end
 	for _, p in Players:GetPlayers() do
 		local c = p.Character

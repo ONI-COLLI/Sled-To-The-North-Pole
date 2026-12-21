@@ -589,7 +589,9 @@ RunService.PreSimulation:Connect(function()
 		coopLean = math.clamp(tonumber(workspace:GetAttribute("DebugRideLean")) or 0, -1, 1)
 		balance = math.clamp(tonumber(workspace:GetAttribute("DebugRideBalance")) or 1, -1, 1)
 	end
-	local loadMul = 1 / (1 + R.PassengerLoad * passengers + (if trailerHitched then R.TrailerAccelLoad else 0))
+	-- груз на санях (CargoKg, считает PushService) тоже тянет назад
+	local cargoKg = (if sled then (sled:GetAttribute("CargoKg") :: number?) else nil) or 0
+	local loadMul = 1 / (1 + R.PassengerLoad * passengers + (if trailerHitched then R.TrailerAccelLoad else 0) + R.CargoLoad * cargoKg)
 	local brakeMul = 1 / (1 + R.PassengerBrakeLoad * passengers)
 	local gripLoadMul = 1 + R.PassengerGripBonus * passengers + R.RearGripBonus * math.max(balance, 0) + R.FrontGripBonus * math.max(-balance, 0)
 	local turnLoadMul = 1 / (1 + R.PassengerTurnPenalty * passengers + R.RearTurnPenalty * math.max(balance, 0))

@@ -3,6 +3,7 @@
 -- SledLook.install, замена (старая падает рядом) и отлёт при сильной аварии.
 -- Слоты и эффекты — в Config.Parts и SledLook (Opus); этот модуль их не дублирует.
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -319,6 +320,34 @@ local function showBuilt(sled: Model, base: BasePart, m: Model, group: string)
 	end
 end
 
+-- сани на старте закреплены и стоят на том, что уже поставлено: без полозьев лежат днищем на снегу,
+-- с одним — завалены на сторону без полоза, с обоими — ровно. Иначе одинокий полоз «висит» под санями
+local RUN_LIFT = 1.16 -- от днища (Base) до низа полоза
+local function poseSled(sled: Model)
+	local base = sled.PrimaryPart
+	if not base or not base.Anchored or RunState.get("State") ~= "Waiting" then return end
+	local home = sled:GetAttribute("KitHome")
+	if typeof(home) ~= "CFrame" then
+		home = base.CFrame
+		sled:SetAttribute("KitHome", home)
+	end
+	local l, r = sled:GetAttribute("KitIn_RunnerL"), sled:GetAttribute("KitIn_RunnerR")
+	local pose = CFrame.identity
+	if l and r then
+		pose = CFrame.identity
+	elseif l or r then
+		local x = (K.Items[if l then "RunnerL" else "RunnerR"].X :: number) -- стоит на этом полозе
+		local half = base.Size.X / 2
+		local th = math.atan2(RUN_LIFT, half + math.abs(x)) * (if l then -1 else 1)
+		local pivot = CFrame.new(x, -base.Size.Y / 2 - RUN_LIFT, 0)
+		pose = pivot * CFrame.Angles(0, 0, th) * pivot:Inverse()
+	else
+		pose = CFrame.new(0, -RUN_LIFT, 0)
+	end
+	local offset = base.CFrame:ToObjectSpace(sled:GetPivot())
+	sled:PivotTo((home :: CFrame) * pose * offset)
+end
+
 local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
@@ -332,6 +361,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	if sled:GetAttribute("KitIn_" .. kind) then return end
 	showBuilt(sled, base, m, kd.Group)
 	sled:SetAttribute("KitIn_" .. kind, true)
+	poseSled(sled)
 	-- прочность и качество детали едут с ней: побывавший сломанным полоз тормозит сани
 	local q = (m:GetAttribute("Q") :: number?) or 1
 	sled:SetAttribute("KitHP_" .. kind, (m:GetAttribute("Wear") :: number?) or 100)
@@ -514,12 +544,20 @@ local function takePart(p: Player, m: Model)
 		grabLocal = Vector3.new(grabLocal.X, -size.Y / 2 + math.min(0.6, size.Y / 2), grabLocal.Z)
 		m:SetAttribute("CarryLong", true)
 	end
+	-- пока летит к руке (полсекунды) — ни с чем не сталкивается (группа Lifting из PropService):
+	-- деталь, лежавшая в санях, иначе выстрелит наружу и упрётся в сани. Потом — Carried
+	local lifting = PhysicsService:IsCollisionGroupRegistered("Lifting")
 	for _, d in parts do
-		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = "Carried"; d.CanTouch = false; d.CanQuery = false; d.Massless = false
+		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = if lifting then "Lifting" else "Carried"
+		d.CanTouch = false; d.CanQuery = false; d.Massless = false
 		if d ~= primary then
 			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = primary; w.Part1 = d; w.Parent = d
 		end
 	end
+	task.delay(0.5, function()
+		if carried[p] ~= m or not m.Parent then return end
+		for _, d in parts do if d.Parent and d.CollisionGroup == "Lifting" then d.CollisionGroup = "Carried" end end
+	end)
 	-- у каждой детали свой вес (PartsLoot.Kg): лёгкая идёт за рукой сразу, тяжёлая отстаёт и качается.
 	-- Сила руки ограничена (Heft), поэтому деталью нельзя приподнять сани или себя
 	local kg = kgOf(m)
@@ -826,8 +864,9 @@ local function startKit()
 	for kind in K.Items do
 		sled:SetAttribute("KitIn_" .. kind, nil)
 		sled:SetAttribute("KitHP_" .. kind, nil); sled:SetAttribute("KitQ_" .. kind, nil); sled:SetAttribute("Knock_" .. kind, nil)
-		spawnKit(sled, kind)
 	end
+	poseSled(sled)
+	for kind in K.Items do spawnKit(sled, kind) end
 	watchLook(sled)
 	paintKit(sled)
 end
@@ -927,6 +966,7 @@ local function detachKit(sled: Model, base: BasePart, name: string): (number, nu
 		end
 		SledLook.setKit(sled, kd.Group, false)
 	end
+	poseSled(sled)
 	return hp, q
 end
 

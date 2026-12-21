@@ -58,6 +58,7 @@ return {
 		PassengerGripBonus = 0.06, PassengerTurnPenalty = 0.06,
 		RearGripBonus = 0.15, FrontGripBonus = 0.05, RearTurnPenalty = 0.1,
 		BalanceRange = 10.0, TrailerAccelLoad = 0.06, TrailerGripMul = 1.0,
+		CargoLoad = 0.012, -- груз на санях (атрибут CargoKg): 30 кг — разгон на ~26% слабее
 		-- Кооп: наклон пассажиров A/D и синхронный подскок Space
 		CoopLeanSteer = 0.55, CoopLeanRoll = 6.0,
 		CoopHopWindow = 0.32, CoopHopBonus = 0.35, PassengerHopWobble = 0.9,
@@ -627,7 +628,11 @@ Enemies = {
 		Behind = 1, -- толкающий стоит за задним краем саней: от «на 1 stud внутрь»…
 		Reach = 6,  -- …до 6 studs позади
 		MinDot = 0.4,
-		Accel = 45, -- толчок руками (ПКМ): ускорение на одного толкающего, studs/с²
+		-- толчок руками (ПКМ): сила одного толкающего, кг·studs/с². Ускорение = Force / вес саней,
+		-- вес = BodyKg (рама) + LoadKg (поставленные детали и груз, считает PushService):
+		-- пустая рама ~27 studs/с², собранные сани ~13, с грузом в 30 кг ~10
+		Force = 1100, BodyKg = 40,
+		HoldBrake = 20, -- стоящие сани, которые никто не толкает: держит сильнее, чтобы их не сдвигал предмет в руках
 		MaxSpeed = 12,
 		MaxPushers = 4,
 	},
