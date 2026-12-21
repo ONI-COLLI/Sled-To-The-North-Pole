@@ -91,6 +91,12 @@ RunService:BindToRenderStep("MenuCursor", Enum.RenderPriority.Last.Value, functi
 	if isMenu then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = true
+	elseif firstPerson and not crashCam then
+		-- от первого лица курсора нет: мышь в центре, вместо курсора точка прицела (PropClient)
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		UserInputService.MouseIconEnabled = false
+	else
+		UserInputService.MouseIconEnabled = true
 	end
 end)
 

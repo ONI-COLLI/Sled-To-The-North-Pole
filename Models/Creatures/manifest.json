@@ -1,6 +1,278 @@
 {
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
+    "Wolf": {
+      "tris": 3412,
+      "size_studs": [
+        3.0,
+        9.6,
+        5.6
+      ],
+      "note": "Волк ~9.6x5.6 studs. Лапы — отдельные детали: <мех>-FrontLUp/Low и т. д., сустав верхней части — начало кости из animals.WOLF_LEGS, нижней — колено. Тело — всё остальное (мех, спина, брюхо, глаза, нос). Кости: {\"Head\": [[0.0, -2.45, 3.9], \"Body\"], \"Tail\": [[0.0, 2.35, 3.55], \"Body\"], \"FrontLUp\": [[0.72, -1.8, 2.9], \"Body\"], \"FrontLLow\": [[0.72, -1.7, 1.55], \"FrontLUp\"], \"BackLUp\": [[0.72, 1.75, 2.9], \"Body\"], \"BackLLow\": [[0.72, 2.25, 1.6], \"BackLUp\"], \"FrontRUp\": [[-0.72, -1.8, 2.9], \"Body\"], \"FrontRLow\": [[-0.72, -1.7, 1.55], \"FrontRUp\"], \"BackRUp\": [[-0.72, 1.75, 2.9], \"Body\"], \"BackRLow\": [[-0.72, 2.25, 1.6], \"BackRUp\"]}",
+      "parts": {
+        "Wolf_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfLight": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Wolf_WolfDark": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfFur-Head": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfLight-Head": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Wolf_WolfDark-Head": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfFur-Tail": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfDark-Tail": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfLight-Tail": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Wolf_EyeGlow-Head": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
+        "Wolf_Coal-Head": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Wolf_WolfFur-FrontLUp": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfDark-FrontLLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfFur-FrontLLow": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfFur-BackLUp": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfDark-BackLLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfFur-BackLLow": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfFur-FrontRUp": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfDark-FrontRLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfFur-FrontRLow": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfFur-BackRUp": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "Wolf_WolfDark-BackRLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Wolf_WolfFur-BackRLow": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        }
+      }
+    },
+    "WolfLeader": {
+      "tris": 3364,
+      "size_studs": [
+        4.1,
+        13.0,
+        7.6
+      ],
+      "note": "Вожак стаи: тот же волк в 1.35 раза крупнее, тёмный мех. Кости: {\"Head\": [[0.0, -3.308, 5.265], \"Body\"], \"Tail\": [[0.0, 3.173, 4.793], \"Body\"], \"FrontLUp\": [[0.972, -2.43, 3.915], \"Body\"], \"FrontLLow\": [[0.972, -2.295, 2.093], \"FrontLUp\"], \"BackLUp\": [[0.972, 2.363, 3.915], \"Body\"], \"BackLLow\": [[0.972, 3.038, 2.16], \"BackLUp\"], \"FrontRUp\": [[-0.972, -2.43, 3.915], \"Body\"], \"FrontRLow\": [[-0.972, -2.295, 2.093], \"FrontRUp\"], \"BackRUp\": [[-0.972, 2.363, 3.915], \"Body\"], \"BackRLow\": [[-0.972, 3.038, 2.16], \"BackRUp\"]}",
+      "parts": {
+        "WolfLeader_WolfDark": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_WolfFur": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "WolfLeader_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfDark-Head": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_WolfFur-Head": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "WolfLeader_Coal-Head": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfDark-Tail": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_Coal-Tail": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfFur-Tail": {
+          "color": "#7C808A",
+          "material": "Fabric",
+          "colorMap": "T_FurGrey_Color.png",
+          "normalMap": "T_FurGrey_Normal.png"
+        },
+        "WolfLeader_EyeGlow-Head": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
+        "WolfLeader_WolfDark-FrontLUp": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_Coal-FrontLLow": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfDark-FrontLLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_WolfDark-BackLUp": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_Coal-BackLLow": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfDark-BackLLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_WolfDark-FrontRUp": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_Coal-FrontRLow": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfDark-FrontRLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_WolfDark-BackRUp": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "WolfLeader_Coal-BackRLow": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WolfLeader_WolfDark-BackRLow": {
+          "color": "#3E3E48",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        }
+      }
+    },
     "AvalancheWall": {
       "tris": 3928,
       "size_studs": [
@@ -19,7 +291,7 @@
       }
     },
     "SnowClumpS": {
-      "tris": 80,
+      "tris": 200,
       "size_studs": [
         2.4,
         2.2,
@@ -36,7 +308,7 @@
       }
     },
     "SnowClumpM": {
-      "tris": 80,
+      "tris": 240,
       "size_studs": [
         4.8,
         4.4,
@@ -53,7 +325,7 @@
       }
     },
     "SnowClumpL": {
-      "tris": 80,
+      "tris": 300,
       "size_studs": [
         8.4,
         7.7,
@@ -70,13 +342,13 @@
       }
     },
     "Deer": {
-      "tris": 1412,
+      "tris": 2818,
       "size_studs": [
         4,
         8,
         10
       ],
-      "note": "Олень (стоит у дороги, без анимации). CanCollide off.",
+      "note": "Олень (стоит у дороги, без анимации). CanCollide off. Кости: {\"Head\": [[0, -2.0, 5.2], \"Body\"], \"FrontL\": [[0.62, -1.7, 4.1], \"Body\"], \"BackL\": [[0.62, 2.15, 3.95], \"Body\"], \"FrontR\": [[-0.62, -1.7, 4.1], \"Body\"], \"BackR\": [[-0.62, 2.15, 3.95], \"Body\"]}",
       "parts": {
         "Deer_DeerFur": {
           "color": "#96643E",
@@ -90,24 +362,76 @@
           "colorMap": "T_FurLight_Color.png",
           "normalMap": "T_FurLight_Normal.png"
         },
-        "Deer_Coal": {
+        "Deer_DeerFur-Head": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "Deer_WolfLight-Head": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Deer_DeerFur-FrontL": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "Deer_Coal-FrontL": {
           "color": "#232328",
           "material": "SmoothPlastic"
         },
-        "Deer_Antler": {
+        "Deer_DeerFur-BackL": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "Deer_Coal-BackL": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Deer_DeerFur-FrontR": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "Deer_Coal-FrontR": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Deer_DeerFur-BackR": {
+          "color": "#96643E",
+          "material": "Fabric",
+          "colorMap": "T_FurBrown_Color.png",
+          "normalMap": "T_FurBrown_Normal.png"
+        },
+        "Deer_Coal-BackR": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Deer_Antler-Head": {
           "color": "#D6C4A0",
+          "material": "SmoothPlastic"
+        },
+        "Deer_Coal-Head": {
+          "color": "#232328",
           "material": "SmoothPlastic"
         }
       }
     },
     "Hare": {
-      "tris": 788,
+      "tris": 1156,
       "size_studs": [
         1.8,
         2.6,
         3.2
       ],
-      "note": "Белый заяц, сидит (без анимации).",
+      "note": "Белый заяц, сидит (без анимации). Кости: {\"Head\": [[0, -0.3, 1.35], \"Body\"]}",
       "parts": {
         "Hare_WolfLight": {
           "color": "#DCDAD4",
@@ -115,25 +439,35 @@
           "colorMap": "T_FurLight_Color.png",
           "normalMap": "T_FurLight_Normal.png"
         },
-        "Hare_Coal": {
+        "Hare_WolfLight-Head": {
+          "color": "#DCDAD4",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Hare_Coal-Head": {
           "color": "#232328",
           "material": "SmoothPlastic"
         },
-        "Hare_Carrot": {
+        "Hare_Carrot-Head": {
           "color": "#F0781E",
           "material": "SmoothPlastic"
         }
       }
     },
     "Bird": {
-      "tris": 600,
+      "tris": 646,
       "size_studs": [
         0.8,
         1.4,
         1.0
       ],
-      "note": "Снегирь ~1 stud (сидит на ветке/заборе).",
+      "note": "Снегирь ~1 stud (сидит на ветке/заборе). Кости: {\"Head\": [[0, -0.2, 0.6], \"Body\"]}",
       "parts": {
+        "Bird_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
         "Bird_BirdRed": {
           "color": "#DE4634",
           "material": "SmoothPlastic"
@@ -144,113 +478,19 @@
           "colorMap": "T_FurGrey_Color.png",
           "normalMap": "T_FurGrey_Normal.png"
         },
-        "Bird_Coal": {
+        "Bird_BirdRed-Head": {
+          "color": "#DE4634",
+          "material": "SmoothPlastic"
+        },
+        "Bird_Coal-Head": {
           "color": "#232328",
           "material": "SmoothPlastic"
-        }
-      }
-    },
-    "Wolf": {
-      "tris": 2820,
-      "size_studs": [
-        3.0,
-        9.5,
-        5.2
-      ],
-      "note": "Волк ~9.5x5 studs со скелетом и анимацией Run. Импорт: 3D Importer как Rig, анимацию — через Animation Editor (Import FBX).",
-      "rig": [
-        "Root",
-        "Chest",
-        "Neck",
-        "Head",
-        "Tail",
-        "FrontLUp",
-        "FrontLLow",
-        "BackLUp",
-        "BackLLow",
-        "FrontRUp",
-        "FrontRLow",
-        "BackRUp",
-        "BackRLow"
-      ],
-      "animations": {
-        "Run": "кадры 0–20, 30 fps, цикл (галоп)"
-      },
-      "parts": {
-        "Wolf_WolfFur": {
+        },
+        "Bird_WolfFur-Head": {
           "color": "#7C808A",
           "material": "Fabric",
           "colorMap": "T_FurGrey_Color.png",
           "normalMap": "T_FurGrey_Normal.png"
-        },
-        "Wolf_WolfDark": {
-          "color": "#3E3E48",
-          "material": "Fabric",
-          "colorMap": "T_FurDark_Color.png",
-          "normalMap": "T_FurDark_Normal.png"
-        },
-        "Wolf_WolfLight": {
-          "color": "#DCDAD4",
-          "material": "Fabric",
-          "colorMap": "T_FurLight_Color.png",
-          "normalMap": "T_FurLight_Normal.png"
-        },
-        "Wolf_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
-        },
-        "Wolf_EyeGlow": {
-          "color": "#FFC428",
-          "material": "Neon"
-        }
-      }
-    },
-    "WolfLeader": {
-      "tris": 2820,
-      "size_studs": [
-        4.1,
-        12.8,
-        7.0
-      ],
-      "note": "Вожак стаи: тот же скелет, в 1.35 раза крупнее, тёмный мех.",
-      "rig": [
-        "Root",
-        "Chest",
-        "Neck",
-        "Head",
-        "Tail",
-        "FrontLUp",
-        "FrontLLow",
-        "BackLUp",
-        "BackLLow",
-        "FrontRUp",
-        "FrontRLow",
-        "BackRUp",
-        "BackRLow"
-      ],
-      "animations": {
-        "Run": "кадры 0–20, 30 fps, цикл (галоп)"
-      },
-      "parts": {
-        "WolfLeader_WolfDark": {
-          "color": "#3E3E48",
-          "material": "Fabric",
-          "colorMap": "T_FurDark_Color.png",
-          "normalMap": "T_FurDark_Normal.png"
-        },
-        "WolfLeader_Coal": {
-          "color": "#232328",
-          "material": "SmoothPlastic"
-        },
-        "WolfLeader_WolfFur": {
-          "color": "#7C808A",
-          "material": "Fabric",
-          "colorMap": "T_FurGrey_Color.png",
-          "normalMap": "T_FurGrey_Normal.png"
-        },
-        "WolfLeader_EyeGlow": {
-          "color": "#FFC428",
-          "material": "Neon"
         }
       }
     }

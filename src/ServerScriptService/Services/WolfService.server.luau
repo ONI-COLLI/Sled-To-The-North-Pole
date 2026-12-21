@@ -13,6 +13,7 @@ local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
 local Ragdoll = require(script.Parent.RagdollService)
 local DataService = require(script.Parent.DataService)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local W = Config.Wolves
 local A = Config.Enemies.Alpha
 local Remotes = ReplicatedStorage.Remotes
@@ -85,17 +86,6 @@ local function boxWolf(m: Model, body: BasePart)
 	body.Transparency = 0
 end
 
--- суставы лап в покое (от земли под серединой волка, без масштаба): лапы крутит у игроков WolfFX
-local JOINTS = {
-	FrontUp = Vector3.new(0.72, 2.9, -1.8), FrontLow = Vector3.new(0.72, 1.55, -1.7),
-	BackUp = Vector3.new(0.72, 2.9, 1.75), BackLow = Vector3.new(0.72, 1.6, 2.25),
-}
-local function joint(p0: BasePart, p1: BasePart, at: CFrame)
-	local w = Instance.new("Weld"); w.Name = "Joint"
-	w.Part0 = p0; w.Part1 = p1; w.C0 = p0.CFrame:ToObjectSpace(at); w.C1 = p1.CFrame:ToObjectSpace(at)
-	w.Parent = p1
-end
-
 local function buildWolf(alpha: boolean?): Model
 	local m = Instance.new("Model"); m.Name = if alpha then "AlphaWolf" else "Wolf"
 	local body = part(m, "Body", if alpha then Vector3.new(2.2, 2.1, 5.3) else Vector3.new(1.7, 1.6, 4), CFrame.new(), FUR); body.Anchored = true
@@ -108,7 +98,7 @@ local function buildWolf(alpha: boolean?): Model
 		for _, d in look:GetChildren() do
 			if d:IsA("BasePart") then
 				d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.Massless = true; d.Anchored = false
-				if d.Name == "EyeGlow" then d.Name = "Eye" end
+				if string.match(d.Name, "^EyeGlow") then d:SetAttribute("Bone", string.match(d.Name, "%-(%w+)$")); d.Name = "Eye" end
 				d.Parent = m
 			end
 		end
@@ -117,22 +107,8 @@ local function buildWolf(alpha: boolean?): Model
 		boxWolf(m, body)
 		if alpha then body.Color = Color3.fromRGB(50, 52, 60) end
 	end
-	local k = WOLF_SCALE * (if alpha and alphaSource then 1.35 else 1)
-	for _, leg in {"Front", "Back"} do
-		for side, x in {L = -1, R = 1} do
-			local up, low, paw = m:FindFirstChild(leg .. side .. "Up"), m:FindFirstChild(leg .. side .. "Low"), m:FindFirstChild(leg .. side .. "Paw")
-			if not (up and low and paw) then continue end
-			local function at(name: string): CFrame return CFrame.new(JOINTS[name] * Vector3.new(x, 1, 1) * k - Vector3.yAxis * HEIGHT) end
-			joint(body, up :: BasePart, at(leg .. "Up"))
-			joint(up :: BasePart, low :: BasePart, at(leg .. "Low"))
-			joint(low :: BasePart, paw :: BasePart, (paw :: BasePart).CFrame)
-		end
-	end
-	for _, p in m:GetChildren() do
-		if p ~= body and p:IsA("BasePart") and not p:FindFirstChild("Joint") then
-			local w = Instance.new("WeldConstraint"); w.Part0 = body; w.Part1 = p; w.Parent = p
-		end
-	end
+	-- корпус, голова, хвост и лапы на суставах (AnimalRig): шевелит их у игроков WolfFX
+	AnimalRig.rig(m, body, if alpha and alphaSource then "WolfLeader" else "Wolf", CFrame.new(0, -HEIGHT, 0), WOLF_SCALE)
 	m.PrimaryPart = body
 	return m
 end

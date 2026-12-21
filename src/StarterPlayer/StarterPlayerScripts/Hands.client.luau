@@ -83,6 +83,13 @@ local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 		local w = math.min(math.max(size.X, size.Z) / 2, 1.1)
 		return under - right * w, under + right * w
 	end
+	local pushAt = char:GetAttribute("PushAt") :: Vector3?
+	if char:GetAttribute("Pushing") and pushAt and (pushAt - cf.Position).Magnitude < 9 then
+		-- толкает за край (ПКМ): ладони на точке саней, плечи то давят, то перехватывают
+		local s = math.sin(t * 8) * 0.12
+		local into = (pushAt - cf.Position).Unit
+		return pushAt - right * 0.45 - into * (0.15 + s), pushAt + right * 0.45 - into * (0.15 - s)
+	end
 	if char:GetAttribute("Pushing") then
 		-- упирается в сани: руки вперёд на уровне груди, чуть «шагают»
 		local s = math.sin(t * 8) * 0.12

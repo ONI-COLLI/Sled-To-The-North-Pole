@@ -2,41 +2,55 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "Yeti": {
-      "tris": 5792,
+      "tris": 5372,
       "size_studs": [
         10.8,
         5.8,
         13.9
       ],
-      "note": "Йети ~14 studs, стоит. Руки — отдельные детали ArmL/ArmR (+ HandL/HandR приварить к ним); плечо = (∓3.3, 9.7, 0.2) в координатах модели Studio. Бросок: рука назад-вверх на 120°. Глаза EyeGlow — Neon.",
+      "note": "Йети ~14 studs, стоит. Руки — отдельные детали ArmL/ArmR (+ HandL/HandR приварить к ним); плечо = (∓3.3, 9.7, 0.2) в координатах модели Studio. Бросок: рука назад-вверх на 120°. Глаза EyeGlow — Neon. Кости: {\"Head\": [[0, -0.6, 10.2], \"Body\"], \"ArmL\": [[-3.3, 0.2, 9.7], \"Body\"], \"ArmR\": [[3.3, 0.2, 9.7], \"Body\"]}",
       "parts": {
-        "Yeti_YetiFur": {
-          "color": "#E8EEF6",
-          "material": "Fabric"
-        },
         "Yeti_YetiSkin": {
           "color": "#607A9E",
           "material": "SmoothPlastic"
         },
-        "Yeti_Horn": {
+        "Yeti_YetiFur": {
+          "color": "#E8EEF6",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Yeti_YetiFur-Head": {
+          "color": "#E8EEF6",
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
+        },
+        "Yeti_YetiSkin-Head": {
+          "color": "#607A9E",
+          "material": "SmoothPlastic"
+        },
+        "Yeti_Horn-Head": {
           "color": "#464A56",
           "material": "SmoothPlastic"
         },
-        "Yeti_EyeGlow": {
-          "color": "#FFC428",
-          "material": "Neon"
-        },
-        "Yeti_White": {
+        "Yeti_White-Head": {
           "color": "#F2F2EE",
           "material": "SmoothPlastic"
         },
-        "Yeti_Coal": {
+        "Yeti_EyeGlow-Head": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
+        "Yeti_Coal-Head": {
           "color": "#232328",
           "material": "SmoothPlastic"
         },
         "Yeti_ArmL": {
           "color": "#E8EEF6",
-          "material": "Fabric"
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
         },
         "Yeti_HandL": {
           "color": "#607A9E",
@@ -44,7 +58,9 @@
         },
         "Yeti_ArmR": {
           "color": "#E8EEF6",
-          "material": "Fabric"
+          "material": "Fabric",
+          "colorMap": "T_FurLight_Color.png",
+          "normalMap": "T_FurLight_Normal.png"
         },
         "Yeti_HandR": {
           "color": "#607A9E",
@@ -53,7 +69,7 @@
       }
     },
     "YetiSnowball": {
-      "tris": 100,
+      "tris": 440,
       "size_studs": [
         3.8,
         3.8,
@@ -76,37 +92,49 @@
       }
     },
     "Crow": {
-      "tris": 1532,
+      "tris": 2074,
       "size_studs": [
         7.2,
         3.9,
         1.9
       ],
-      "note": "Ворона в полёте, начало координат — центр тела (на земле не стоит). Крылья WingL/WingR: корень (∓0.5, 0.15, 0) в координатах Studio, взмах — поворот вокруг оси вдоль тела ±35°. Груз висит под лапами, точка (0, -1.3, -0.3).",
+      "note": "Ворона в полёте, начало координат — центр тела (на земле не стоит). Крылья WingL/WingR: корень (∓0.5, 0.15, 0) в координатах Studio, взмах — поворот вокруг оси вдоль тела ±35°. Груз висит под лапами, точка (0, -1.3, -0.3). Кости: {\"Head\": [[0, -0.7, 0.15], \"Body\"], \"WingL\": [[-0.5, 0.05, 0.15], \"Body\"], \"WingR\": [[0.5, 0.05, 0.15], \"Body\"]}",
       "parts": {
         "Crow_CrowBlack": {
           "color": "#22242C",
-          "material": "Fabric"
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
         },
-        "Crow_Beak": {
+        "Crow_CrowBlack-Head": {
+          "color": "#22242C",
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
+        },
+        "Crow_Beak-Head": {
           "color": "#565860",
           "material": "SmoothPlastic"
-        },
-        "Crow_EyeGlow": {
-          "color": "#FFC428",
-          "material": "Neon"
         },
         "Crow_Coal": {
           "color": "#232328",
           "material": "SmoothPlastic"
         },
+        "Crow_EyeGlow-Head": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
         "Crow_WingL": {
           "color": "#1A1C24",
-          "material": "Fabric"
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
         },
         "Crow_WingR": {
           "color": "#1A1C24",
-          "material": "Fabric"
+          "material": "Fabric",
+          "colorMap": "T_FurDark_Color.png",
+          "normalMap": "T_FurDark_Normal.png"
         }
       }
     }

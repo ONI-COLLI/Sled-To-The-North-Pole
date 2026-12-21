@@ -110,6 +110,21 @@ local function inAttachZone(pos: Vector3): boolean
 	return lp.X >= z.Min.X and lp.X <= z.Max.X and lp.Y >= z.Min.Y and lp.Y <= z.Max.Y and lp.Z >= z.Min.Z and lp.Z <= z.Max.Z
 end
 
+-- предмет в руках касается саней (или прицепа) — F прикрепит его прямо тут
+local touchParams = OverlapParams.new()
+touchParams.FilterType = Enum.RaycastFilterType.Include
+local function touchingSled(m: Model): boolean
+	local sled = workspace:FindFirstChild("Sled") :: Model?
+	if not sled then return false end
+	touchParams.FilterDescendantsInstances = { sled }
+	local cf, size = m:GetBoundingBox()
+	for _, d in workspace:GetPartBoundsInBox(cf, size + Vector3.one * 0.8, touchParams) do
+		local owner = d:FindFirstAncestorWhichIsA("Model")
+		if d.Name ~= "PushWall" and (d.Transparency < 0.95 or d.CanCollide) and not (owner and owner:GetAttribute("ItemId")) then return true end
+	end
+	return false
+end
+
 -- как держать предмет в руках
 local GRIP: {[string]: CFrame} = {
 	-- инструмент повёрнут ребром: лезвие смотрит вперёд, по удару
@@ -304,7 +319,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			title ..= (" %d s"):format((holding:GetAttribute("Burn") :: number?) or 0)
 		end
 		local useHint = if useText then ("  ·  %s %s"):format(keyName(grabAction), useText) else ""
-		local attachText = if inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "bring to sled to attach"
+		local attachText = if touchingSled(holding) then ("%s attach here"):format(keyName(attachAction))
+			elseif inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "touch the sled to attach"
 		Ui.setText(hint, ("%s%s  ·  %s  ·  %s drop"):format(title, useHint, attachText, keyName(dropAction)))
 		outline:set(chop or mine)
 		return

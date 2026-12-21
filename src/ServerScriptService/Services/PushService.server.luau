@@ -1,7 +1,7 @@
 --!strict
--- M8: толкание саней пешком. Игрок стоит сзади и идёт в сторону саней;
--- сервер добавляет силу через отдельный VectorForce. Сила растёт с числом
--- толкающих. SledService не правится: его Drive остаётся как был.
+-- Толкание саней руками, как в Long Drive: зажал ПКМ, глядя на сани вблизи, и идёшь —
+-- сани едут туда, куда ты идёшь, сила приложена в точке, где лежат руки (можно развернуть сани за край).
+-- Сила — отдельный VectorForce на каждого толкающего; растёт с числом людей. Руки — атрибут Pushing (Hands).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,33 @@ local RunState = require(script.Parent.RunState)
 
 local P = Config.Push
 if not P or not P.Enabled then return end
+local REACH = 7 -- как далеко от рук до точки на санях
+
+local remote = Instance.new("RemoteEvent"); remote.Name = "PushSled"; remote.Parent = ReplicatedStorage:WaitForChild("Remotes")
+type Hold = { sled: Model, att: Attachment, force: VectorForce }
+local holds: {[Player]: Hold} = {}
+local function stopHold(p: Player)
+	local h = holds[p]
+	holds[p] = nil
+	if h then h.att:Destroy(); h.force:Destroy() end
+end
+-- клиент: ("start", сани, точка касания) / ("stop")
+remote.OnServerEvent:Connect(function(p: Player, what: any, sled: any, at: any)
+	stopHold(p)
+	if what ~= "start" or typeof(sled) ~= "Instance" or not sled:IsA("Model") or not CollectionService:HasTag(sled, "Sled") then return end
+	if typeof(at) ~= "Vector3" or at ~= at then return end
+	local base = sled.PrimaryPart
+	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not base or not root or (root.Position - at).Magnitude > REACH + 3 then return end
+	local att = Instance.new("Attachment"); att.Name = "PushHand_" .. p.UserId
+	att.WorldPosition = at; att.Parent = base
+	att.Position = base.CFrame:PointToObjectSpace(at)
+	local f = Instance.new("VectorForce"); f.Name = "PushHand_" .. p.UserId
+	f.Attachment0 = att; f.RelativeTo = Enum.ActuatorRelativeTo.World; f.ApplyAtCenterOfMass = false; f.Force = Vector3.zero
+	f.Parent = base
+	holds[p] = { sled = sled, att = att, force = f }
+end)
+Players.PlayerRemoving:Connect(stopHold)
 
 type Rig = { attachment: Attachment, force: VectorForce, wall: BasePart, weld: WeldConstraint, placed: number?, lo: Vector3?, hi: Vector3? }
 local rigs: {[Model]: Rig} = {}
@@ -87,35 +114,6 @@ CollectionService:GetInstanceAddedSignal("Sled"):Connect(setupSled)
 
 -- кто сейчас толкает: атрибут Pushing на персонаже, по нему клиент ставит руки на сани (Hands)
 local pushing: {[Model]: boolean} = {}
-local function pushers(rig: Rig, base: BasePart, forward: Vector3): number
-	local count = 0
-	-- сани длинные (багажник сзади): меряем от заднего края, а не от центра
-	local lo, hi = rig.lo, rig.hi
-	if not lo or not hi then return 0 end
-	local right = Vector3.new(-forward.Z, 0, forward.X)
-	local rear = hi.Z -- +Z у base смотрит назад
-	local half = (hi.X - lo.X) / 2
-	for _, p in Players:GetPlayers() do
-		local char = p.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if char and hum and root and hum.Health > 0 and not hum.SeatPart then
-			local delta = root.Position - base.Position
-			local back = -delta:Dot(forward)
-			local move = hum.MoveDirection
-			if back >= rear - P.Behind and back <= rear + P.Reach
-				and math.abs(delta:Dot(right)) <= half + 1.5
-				and math.abs(delta.Y) <= 8
-				and move.Magnitude > 0.1
-				and move:Dot(forward) >= P.MinDot
-			then
-				count += 1
-				pushing[char] = true
-			end
-		end
-	end
-	return math.min(count, P.MaxPushers)
-end
 
 RunService.Heartbeat:Connect(function()
 	table.clear(pushing)
@@ -133,12 +131,34 @@ RunService.Heartbeat:Connect(function()
 			rig.force.Force = Vector3.zero
 			continue
 		end
-		local n = pushers(rig, base, forward)
-		local speed = base.AssemblyLinearVelocity.Magnitude
-		if n > 0 and speed < P.MaxSpeed then
-			rig.force.Force = forward * base.AssemblyMass * P.Accel * n
+		rig.force.Force = Vector3.zero
+	end
+	-- руки на санях: толкаем туда, куда идёт человек (не дальше REACH и не быстрее MaxSpeed)
+	local count: {[Model]: number} = {}
+	for p, h in holds do
+		local base = h.sled.PrimaryPart
+		local char = p.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local state = RunState.get("State")
+		if not base or not h.sled.Parent or not hum or not root or hum.Health <= 0 or hum.SeatPart or (char :: Model):GetAttribute("Ragdolled")
+			or (root.Position - h.att.WorldPosition).Magnitude > REACH + 2 then
+			stopHold(p)
+			continue
+		end
+		pushing[char :: Model] = true
+		-- где руки — видят все (Hands); обновляем не каждый кадр
+		local at = h.att.WorldPosition
+		local was = (char :: Model):GetAttribute("PushAt") :: Vector3?
+		if not was or (was - at).Magnitude > 0.3 then (char :: Model):SetAttribute("PushAt", at) end
+		local move = hum.MoveDirection * Vector3.new(1, 0, 1)
+		local n = (count[h.sled] or 0) + 1
+		count[h.sled] = n
+		if base.Anchored or (state ~= "Riding" and state ~= "Camp") or move.Magnitude < 0.1 or n > P.MaxPushers
+			or base.AssemblyLinearVelocity:Dot(move.Unit) > P.MaxSpeed then
+			h.force.Force = Vector3.zero
 		else
-			rig.force.Force = Vector3.zero
+			h.force.Force = move.Unit * base.AssemblyMass * P.Accel
 		end
 	end
 	for _, p in Players:GetPlayers() do
@@ -146,6 +166,7 @@ RunService.Heartbeat:Connect(function()
 		if c then
 			local v = if pushing[c] then true else nil
 			if c:GetAttribute("Pushing") ~= v then c:SetAttribute("Pushing", v) end
+			if not v and c:GetAttribute("PushAt") then c:SetAttribute("PushAt", nil) end
 		end
 	end
 end)

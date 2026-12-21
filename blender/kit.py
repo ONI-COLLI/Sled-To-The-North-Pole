@@ -15,8 +15,18 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # ---------------------------------------------------------------- материалы
+class _Base(dict):
+    """роль «Материал-Часть» (например WolfFur-FrontLUp) берёт цвет и текстуру у «Материал»"""
+    def _k(self, k):
+        return k if dict.__contains__(self, k) or "-" not in k else k.split("-", 1)[0]
+    def __missing__(self, k):
+        if "-" in k: return self[k.split("-", 1)[0]]
+        raise KeyError(k)
+    def __contains__(self, k): return dict.__contains__(self, self._k(k))
+    def get(self, k, d=None): return dict.get(self, self._k(k), d)
+
 # цвет (sRGB) и материал Roblox, который ставить MeshPart после импорта
-PALETTE = {
+PALETTE = _Base({
     "Wood":      ((150, 98, 60),  "Wood"),
     "DarkWood":  ((92, 60, 38),   "WoodPlanks"),
     "LightWood": ((205, 170, 120), "WoodPlanks"),
@@ -69,12 +79,12 @@ PALETTE = {
     "Crystal":   ((110, 215, 255), "Neon"),
     "Water":     ((24, 58, 86),   "SmoothPlastic"),
     "Olive":     ((86, 104, 62),  "Metal"),
-}
+})
 EMISSIVE = {"Window", "BulbRed", "BulbYellow", "BulbBlue", "BulbGreen", "Ember", "EyeGlow", "Aurora", "Crystal"}
 MATS = {}
 # текстуры (из textures.py): материал -> (имя текстуры, сколько studs на один повтор)
 TEXDIR = os.path.join(os.path.dirname(OUT), "Textures")
-TEXMAP = {
+TEXMAP = _Base({
     "Wood": ("T_WoodLog", 6), "DarkWood": ("T_PlanksDark", 8), "LightWood": ("T_PlanksLight", 6),
     "Snow": ("T_Snow", 14), "Stone": ("T_Stone", 8), "RoofRed": ("T_Shingles", 8),
     "Needles": ("T_Needles", 6), "Board": ("T_Board", 10), "Rope": ("T_Rope", 2),
@@ -82,9 +92,9 @@ TEXMAP = {
     "Rust": ("T_Rust", 6), "TruckPaint": ("T_TruckPaint", 8), "SignYellow": ("T_PlanksYellow", 6),
     "GiftPaper": ("T_GiftPaper", 2.5), "Rock": ("T_Rock", 12),
     "Ice": ("T_Ice", 10), "Bark": ("T_WoodLog", 5),
-    "WolfFur": ("T_FurGrey", 3), "WolfDark": ("T_FurDark", 3), "WolfLight": ("T_FurLight", 3), "DeerFur": ("T_FurBrown", 3),
+    "WolfFur": ("T_FurGrey", 3), "WolfDark": ("T_FurDark", 3), "WolfLight": ("T_FurLight", 3), "DeerFur": ("T_FurBrown", 3), "YetiFur": ("T_FurLight", 4), "ArmL": ("T_FurLight", 4), "ArmR": ("T_FurLight", 4), "CrowBlack": ("T_FurDark", 2), "WingL": ("T_FurDark", 2), "WingR": ("T_FurDark", 2),
     "Aurora": ("T_Aurora", 1),
-}
+})
 def has_tex(mat):
     return mat in TEXMAP and os.path.exists(os.path.join(TEXDIR, TEXMAP[mat][0] + "_Color.png"))
 
@@ -174,6 +184,7 @@ NOTES = {}
 AUDIT_SKIP = {}  # имя -> {"floating", "zfight"}: что не проверять у этой модели (задумано так)
 GEO_AUDIT = {}
 OPTIMIZE = True       # убрать невидимые грани и лишние разбиения (optimize.py)
+NORMAL_HOOKS = []      # fn(имя модели, объект): свои нормали до экспорта (sculpt.py)
 SMOOTH_ANGLE = 50      # градусы: рёбра положе этого угла сглаживаются, крупные плоскости остаются ровными
 # природные материалы вне гладких наборов остаются такими, как их построил скрипт (грани камня, льда, снега)
 RAW = ("Rock", "Stone", "RedRock", "Ice", "Snow", "ArchSnow", "Needles", "Ash", "Crystal")
@@ -226,6 +237,10 @@ def put(model, mat, bm, loc=(0, 0, 0), rot=(0, 0, 0), smooth=False):
             l[uv].uv = (u / tile + ou, v / tile + ov)
     M = Matrix.Translation(Vector(loc)) @ Euler(rot).to_matrix().to_4x4()
     bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
+    sn = bm.verts.layers.float_vector.get("sn")          # свои нормали куска (sculpt.mesh_bm) поворачиваются вместе с ним
+    if sn is not None and any(rot):
+        Rm = Euler(rot).to_matrix()
+        for v in bm.verts: v[sn] = Rm @ v[sn]
     outward(bm)
     me = bpy.data.meshes.new("tmp")
     bm.to_mesh(me)
@@ -369,8 +384,13 @@ def snowslab(sx, sy, sz, seed=0.0):
 
 
 # ---------------------------------------------------------------- камень и снег, повторяющий форму
+SCULPT_ROCKS = True    # камни из поля расстояний (sculpt.rock): сколы и плавные грани вместо икосаэдра
+
 def rock_mesh(size, scale=(1, 1, 1), seed=0.0, sub=2, rough=1.0, flat=0.55):
     """Граненый камень; низ срезан и стоит на z = 0."""
+    if SCULPT_ROCKS:
+        import sculpt
+        return sculpt.rock(size, scale, seed, sub, rough, flat)
     rock = ico(1.0, sub, (size * scale[0], size * scale[1], size * scale[2]))
     random.seed(int(seed * 100))
     cut = -size * scale[2] * flat
@@ -388,7 +408,14 @@ def _nbrs(f):
 
 def snow_on(src, size, thresh=0.6, seed=0.0, cuts=3, depth=1.0, fill=True):
     """Снежный покров по верхним граням src (src не меняется)."""
+    if SCULPT_ROCKS:
+        import sculpt
+        sn_ = sculpt.rock_snow(src, size, thresh, seed, depth)
+        if sn_ is not None:
+            return sn_
     snow = src.copy()
+    sn = snow.verts.layers.float_vector.get("sn")
+    if sn is not None: snow.verts.layers.float_vector.remove(sn)        # у снега свои нормали
     if cuts:
         bmesh.ops.subdivide_edges(snow, edges=snow.edges[:], cuts=cuts, use_grid_fill=True)
     snow.normal_update()
@@ -457,6 +484,8 @@ def finish(name_collection="Models", blend_name="Models.blend"):
                 bpy.context.view_layer.objects.active = ob
                 md = ob.modifiers.new("WN", 'WEIGHTED_NORMAL'); md.keep_sharp = True; md.weight = 80
                 bpy.ops.object.modifier_apply(modifier="WN")
+            for hook in NORMAL_HOOKS:
+                hook(name, ob)
             objs[name].append(ob)
             tris += sum(len(p.vertices) - 2 for p in me.polygons)
         report[name] = tris

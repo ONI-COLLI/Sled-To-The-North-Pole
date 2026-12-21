@@ -11,6 +11,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local D = Config.Enemies.Deer
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Remotes = ReplicatedStorage.Remotes
 
 local folder = workspace:WaitForChild("Wolves")
@@ -52,11 +53,11 @@ local function buildDeer(): Model
 		for _, d in look:GetChildren() do
 			if d:IsA("BasePart") then
 				d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.Massless = true; d.Anchored = false
-				local w = Instance.new("WeldConstraint"); w.Part0 = body; w.Part1 = d; w.Parent = d
 				d.Parent = m
 			end
 		end
 		look:Destroy()
+		AnimalRig.rig(m, body, "Deer", CFrame.new(0, -HEIGHT, 0), SCALE) -- голова и ноги на суставах: шевелит WolfFX
 	else
 		body.Transparency = 0; body.Color = Color3.fromRGB(140, 95, 60)
 	end

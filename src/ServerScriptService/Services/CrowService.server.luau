@@ -47,7 +47,7 @@ local birdSource = modelsRoot and modelsRoot:FindFirstChild("Creatures")
 birdSource = birdSource and birdSource:FindFirstChild("Bird")
 
 ---------------------------------------------------------------- модель
-type PartInfo = { part: BasePart, base: CFrame, wing: number }
+type PartInfo = { part: BasePart, base: CFrame, wing: number, head: boolean? }
 type Crow = {
 	model: Model,
 	body: BasePart,
@@ -112,7 +112,7 @@ local function buildCrow(): (Model, BasePart, {PartInfo})
 				if string.find(d.Name, "WingL") then wing = -1
 				elseif string.find(d.Name, "WingR") then wing = 1 end
 				d.Parent = m
-				table.insert(list, { part = d, base = cf, wing = wing })
+				table.insert(list, { part = d, base = cf, wing = wing, head = string.find(d.Name, "Head") ~= nil })
 			end
 		end
 		look:Destroy()
@@ -127,9 +127,16 @@ local function placeCrow(crow: Crow, dt: number)
 	crow.body.CFrame = root
 	crow.flap += dt * (if crow.state == "escape" then 15 else 11)
 	local flap = math.sin(crow.flap) * 32
+	-- корпус клюёт в такт взмахам, голова вертится, высматривая груз
+	local tilt = CFrame.Angles(math.rad(5 * math.sin(crow.flap + 1)), 0, 0)
+	local neck = CFrame.new(0, 0.15 * SCALE, -0.7 * SCALE)
+	local headCF = neck * CFrame.Angles(math.rad(-5 * math.sin(crow.flap + 1)), math.rad(25 * math.sin(crow.age * 1.7 + crow.slot)), 0) * neck:Inverse()
+	root = root * tilt
 	for _, info in crow.parts do
 		local cf = info.base
-		if info.wing ~= 0 then
+		if info.head then
+			info.part.CFrame = root * headCF * cf
+		elseif info.wing ~= 0 then
 			local sx = info.wing * 0.5 * SCALE
 			local pivot = CFrame.new(sx, 0.15 * SCALE, 0)
 			local localCF = pivot * CFrame.Angles(0, 0, math.rad(info.wing * flap)) * pivot:Inverse() * cf

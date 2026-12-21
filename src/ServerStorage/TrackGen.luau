@@ -341,6 +341,7 @@ function TrackGen.new(seed: number)
 				local name = list[rng:NextInteger(1, #list)]
 				local ex = Dress.put(name, flatCF(base + Vector3.new(rng:NextNumber(-9, 9), -0.3, rng:NextNumber(-9, 9)), rng:NextNumber(0, 6.28)), Decor)
 				if ex and name == "BareTree" then ex:SetAttribute("H", 18); tag(ex, "ChopTree") end
+				if ex and (name == "Deer" or name == "Hare") then tag(ex, "Critter") end -- у дороги: голова шевелится (CritterFX)
 			end
 			if d == "cliffs" then
 				if r < 0.28 then

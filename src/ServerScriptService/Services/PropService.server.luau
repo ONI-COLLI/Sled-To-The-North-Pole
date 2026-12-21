@@ -19,6 +19,7 @@ local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
 local SledLook = require(script.Parent.SledLook)
 local Dress = require(game:GetService("ServerStorage").Dress)
+local Settle = require(game:GetService("ServerStorage").Settle)
 local C = Config.Cargo
 local ITEMS = C.Items :: {[string]: any}
 local Remotes = ReplicatedStorage.Remotes
@@ -39,6 +40,52 @@ local START_POS = {
 }
 
 local held: {[Player]: Model} = {}
+
+---------------------------------------------------------------- группы столкновений: предмет в руках упирается в сани
+-- Carried — предмет в руках: сталкивается с миром и видимыми деталями саней, но не с людьми (не толкает игрока).
+-- SledLook — видимые детали саней: твёрдые только для предмета в руках, сани и люди их по-прежнему не чувствуют.
+local PhysicsService = game:GetService("PhysicsService")
+for _, g in {"Carried", "SledLook", "Characters"} do
+	if not PhysicsService:IsCollisionGroupRegistered(g) then PhysicsService:RegisterCollisionGroup(g) end
+end
+PhysicsService:CollisionGroupSetCollidable("Carried", "Characters", false)
+PhysicsService:CollisionGroupSetCollidable("SledLook", "Default", false)
+PhysicsService:CollisionGroupSetCollidable("SledLook", "Characters", false)
+PhysicsService:CollisionGroupSetCollidable("SledLook", "SledLook", false)
+pcall(function() PhysicsService:CollisionGroupSetCollidable("SledLook", "Ragdoll", false) end)
+PhysicsService:CollisionGroupSetCollidable("SledLook", "Carried", true)
+
+local function lookPart(d: Instance, sled: Instance)
+	if not d:IsA("BasePart") or d.CanCollide or d.Transparency >= 0.95 or d.CollisionGroup ~= "Default" then return end
+	local prop = d:FindFirstAncestorOfClass("Model")
+	if prop and prop ~= sled and CollectionService:HasTag(prop, "Prop") then return end -- закреплённый груз
+	d.CollisionGroup = "SledLook"; d.CanCollide = true
+end
+local function watchSled(sled: Instance)
+	if not sled:IsA("Model") or not sled:IsDescendantOf(workspace) then return end
+	for _, d in sled:GetDescendants() do lookPart(d, sled) end
+	sled.DescendantAdded:Connect(function(d) task.defer(lookPart, d, sled) end)
+end
+CollectionService:GetInstanceAddedSignal("Sled"):Connect(watchSled)
+for _, x in CollectionService:GetTagged("Sled") do task.spawn(watchSled, x) end
+local function charGroup(char: Model)
+	local function set(d: Instance) if d:IsA("BasePart") and d.CollisionGroup == "Default" then d.CollisionGroup = "Characters" end end
+	for _, d in char:GetDescendants() do set(d) end
+	char.DescendantAdded:Connect(set)
+end
+Players.PlayerAdded:Connect(function(p) p.CharacterAdded:Connect(charGroup) end)
+for _, p in Players:GetPlayers() do
+	if p.Character then charGroup(p.Character) end
+	p.CharacterAdded:Connect(charGroup)
+end
+local function setCarried(m: Model, on: boolean)
+	for _, part in m:GetChildren() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = if on then "Carried" else "Default"
+			part.CanCollide = true
+		end
+	end
+end
 
 ---------------------------------------------------------------- модели
 -- Предмет = невидимая коробка Handle (физика и захват) и приваренные к ней детали модели из ServerStorage.Models.
@@ -182,7 +229,7 @@ local function release(p: Player): Model?
 		local x = h:FindFirstChild(n); if x then x:Destroy() end
 	end
 	m:SetAttribute("Holder", nil)
-	h.CanCollide = true
+	setCarried(m, false)
 	return m
 end
 
@@ -196,12 +243,15 @@ local function grab(p: Player, m: Model)
 	if held[p] then release(p) end
 	if m:GetAttribute("Attached") then unweld(m) end
 	h.Anchored = false
-	for _, part in partsOf(m) do part.CanCollide = false; part.Massless = false end
+	for _, part in partsOf(m) do part.Massless = false end
+	setCarried(m, true) -- твёрдый: упирается в сани и стены, сквозь людей проходит
+	local mass = h.AssemblyMass
 	local att = Instance.new("Attachment"); att.Name = "HoldAtt"; att.Parent = h
+	-- сила — несколько весов предмета: держит в руке, но не таранит сани и не пролезает сквозь них
 	local ap = Instance.new("AlignPosition"); ap.Name = "HoldPos"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.Responsiveness = 120; ap.MaxForce = 1e6; ap.MaxVelocity = 400; ap.Position = h.Position; ap.Parent = h
+	ap.Attachment0 = att; ap.Responsiveness = 60; ap.MaxForce = math.max(mass * workspace.Gravity * 12, 4000); ap.MaxVelocity = 120; ap.Position = h.Position; ap.Parent = h
 	local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
-	ao.Attachment0 = att; ao.Responsiveness = 80; ao.MaxTorque = 1e6; ao.CFrame = h.CFrame; ao.Parent = h
+	ao.Attachment0 = att; ao.Responsiveness = 40; ao.MaxTorque = math.max(mass * 4000, 20000); ao.CFrame = h.CFrame; ao.Parent = h
 	m.Parent = sectionFolder()
 	m:SetAttribute("Holder", p.UserId)
 	setLoose(m, false)
@@ -262,8 +312,29 @@ local function attach(p: Player)
 		local z = Config.Trailer.AttachZone
 		onTrailer = lp.X >= z.Min.X and lp.X <= z.Max.X and lp.Y >= z.Min.Y and lp.Y <= z.Max.Y and lp.Z >= z.Min.Z and lp.Z <= z.Max.Z
 	end
+	-- касается саней или прицепа — крепим как есть, в том месте и том повороте, где предмет упёрся
+	local sled = base.Parent :: Instance
+	local h0 = m.PrimaryPart :: BasePart
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = { sled }
+	local cf, size = m:GetBoundingBox()
+	local touch: BasePart? = nil
+	for _, d in workspace:GetPartBoundsInBox(cf, size + Vector3.one * 0.8, op) do
+		if d.Name ~= "PushWall" and (d.Transparency < 0.95 or d.CanCollide) and not d:FindFirstAncestorWhichIsA("Model"):GetAttribute("ItemId") then touch = d break end
+	end
+	if touch then
+		local toTrailer = tb ~= nil and (touch == tb or touch:IsDescendantOf(tb.Parent :: Instance)) and (tb.Parent :: Instance) ~= sled
+		local to = if toTrailer then tb :: BasePart else base
+		release(p)
+		h0.AssemblyLinearVelocity = to.AssemblyLinearVelocity
+		weldTo(m, to)
+		m:SetAttribute("OnTrailer", if toTrailer then true else nil)
+		m.Parent = sled
+		return
+	end
 	if not onTrailer and not inAttachZone(base, m.PrimaryPart.Position) then
-		notify(p, "Bring it closer to the sled to attach it", "warn")
+		notify(p, "Touch the sled with it to attach it", "warn")
 		return
 	end
 	local to = if onTrailer then tb :: BasePart else base
@@ -342,7 +413,9 @@ local function onPropSpawn(g: Instance)
 	local place = g.Parent :: Instance
 	local m = makeProp(id, CFrame.new())
 	local h = m.PrimaryPart :: BasePart
-	m:PivotTo(g.CFrame * CFrame.new(0, h.Size.Y / 2, 0))
+	-- на поверхность сверху: не в сугробе, не под рельефом и не внутри декорации (Settle)
+	local at = if g:GetAttribute("Pop") then g.Position else Settle.spot(g.Position, {g})
+	m:PivotTo(CFrame.new(at) * g.CFrame.Rotation * CFrame.new(0, h.Size.Y / 2 + 0.05, 0))
 	local pop = g:GetAttribute("Pop")
 	h.Anchored = not pop
 	m.Parent = place.Parent -- папка участка: предмет исчезнет вместе с ним
@@ -817,6 +890,10 @@ task.spawn(function()
 			local root = rootOf(p)
 			local h = m.PrimaryPart
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			-- сидит в санях — предмет в руках их не задевает, иначе трясёт
+			if hum and h and (h.CanCollide == (hum.SeatPart ~= nil)) then
+				for _, part in partsOf(m) do part.CanCollide = hum.SeatPart == nil end
+			end
 			if not m.Parent or not h or not root or not hum or hum.Health <= 0 then
 				release(p)
 			elseif Ragdoll.isRagdolled(char :: Model) or (char :: Model):GetAttribute("Frozen") or (h.Position - root.Position).Magnitude > 30 then

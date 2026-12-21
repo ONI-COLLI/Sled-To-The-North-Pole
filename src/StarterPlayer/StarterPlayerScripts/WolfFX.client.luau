@@ -1,58 +1,106 @@
 --!strict
--- Лапы волков: сервер двигает тело, а здесь лапы шагают под его скорость. Стоит — стоят и лапы.
+-- Движения волков и оленей (workspace.Wolves): сервер двигает невидимое тело, а здесь под его скорость
+-- шагают лапы, качается корпус, кивает и оглядывается голова, виляет хвост. Суставы собирает AnimalRig.
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 
+local A = AnimalRig.angles
+type Joint = { weld: Weld, c0: CFrame }
+type Beast = { root: BasePart, kind: string, last: Vector3, speed: number, t: number, joints: {[string]: Joint},
+	scale: number, look: number, lookTo: number, lookAt: number, seed: number }
+local beasts: {[Model]: Beast} = {}
+
+---------------------------------------------------------------- волк: галоп
 local STRIDE = 20 -- studs за полный цикл галопа
 local PHASE = { BackL = 0, BackR = 0.09, FrontL = 0.4, FrontR = 0.5 }
 local SWING = { Front = {-0.8, 0.55, 1.5}, Back = {-0.6, 0.75, 1.1} } -- вынос вперёд, толчок назад, сгиб
 local STANCE = 0.42 -- доля цикла, когда лапа на земле
+---------------------------------------------------------------- олень: шаг и рысь
+local DEER_STRIDE = 9
 
-type Leg = { up: Weld, low: Weld, upC0: CFrame, lowC0: CFrame, phase: number, swing: {number} }
-type Wolf = { root: BasePart, last: Vector3, speed: number, t: number, legs: {Leg} }
-local wolves: {[Model]: Wolf} = {}
+local function set(b: Beast, bone: string, cf: CFrame)
+	local j = b.joints[bone]
+	if j then j.weld.C0 = j.c0 * cf end
+end
 
 local function add(m: Instance)
 	if not m:IsA("Model") then return end
 	local root = m:WaitForChild("Body", 5)
 	if not root or not root:IsA("BasePart") then return end
-	local legs: {Leg} = {}
-	for name, ph in PHASE do
-		local up, low = m:WaitForChild(name .. "Up", 3), m:WaitForChild(name .. "Low", 3)
-		local a, b = up and up:WaitForChild("Joint", 3), low and low:WaitForChild("Joint", 3)
-		if a and b and a:IsA("Weld") and b:IsA("Weld") then
-			table.insert(legs, { up = a, low = b, upC0 = a.C0, lowC0 = b.C0, phase = ph, swing = if string.sub(name, 1, 1) == "F" then SWING.Front else SWING.Back })
-		end
-	end
-	if m.Parent and #legs > 0 then wolves[m] = { root = root, last = root.Position, speed = 0, t = math.random(), legs = legs } end
+	task.wait(0.5) -- суставы приходят с сервера вместе с моделью, даём им доехать
+	local joints = AnimalRig.joints(m)
+	if not m.Parent or next(joints) == nil then return end
+	local kind = if m.Name == "Deer" then "Deer" else "Wolf"
+	beasts[m] = { root = root, kind = kind, last = root.Position, speed = 0, t = math.random(), joints = joints,
+		scale = if m.Name == "AlphaWolf" then 1.35 else 1, look = 0, lookTo = 0, lookAt = 0, seed = math.random() * 10 }
 end
 
 local folder = workspace:WaitForChild("Wolves")
 folder.ChildAdded:Connect(add)
-folder.ChildRemoved:Connect(function(m) wolves[m :: any] = nil end)
+folder.ChildRemoved:Connect(function(m) beasts[m :: any] = nil end)
 for _, m in folder:GetChildren() do task.spawn(add, m) end
 
-RunService.PreRender:Connect(function(dt)
-	for _, w in wolves do
-		local p = w.root.Position
-		local v = ((p - w.last) * Vector3.new(1, 0, 1)).Magnitude / math.max(dt, 1e-3)
-		w.last = p
-		if v < 120 then w.speed += (v - w.speed) * math.min(1, dt * 8) end -- скачок на новое место — не бег
-		w.t += w.speed * dt / STRIDE
-		local k = math.clamp(w.speed / 14, 0, 1)
-		for _, l in w.legs do
-			local u = (w.t - l.phase) % 1
-			local fwd, back, fold = l.swing[1], l.swing[2], l.swing[3]
-			local a, b
-			if u < STANCE then
-				a = fwd + (back - fwd) * u / STANCE
-				b = fold * 0.12 * math.sin(math.pi * u / STANCE)
-			else
-				local s = (u - STANCE) / (1 - STANCE)
-				a = back + (fwd - back) * (0.5 - 0.5 * math.cos(math.pi * s))
-				b = fold * math.sin(math.pi * s) ^ 1.5
-			end
-			l.up.C0 = l.upC0 * CFrame.Angles(-a * k, 0, 0)
-			l.low.C0 = l.lowC0 * CFrame.Angles(-b * k, 0, 0)
+local function wolf(b: Beast, dt: number, now: number)
+	b.t += b.speed * dt / STRIDE
+	local k = math.clamp(b.speed / 14, 0, 1) -- 0 — стоит, 1 — полный галоп
+	for name, ph in PHASE do
+		local u = (b.t - ph) % 1
+		local sw = if string.sub(name, 1, 1) == "F" then SWING.Front else SWING.Back
+		local fwd, back, fold = sw[1], sw[2], sw[3]
+		local a, c
+		if u < STANCE then
+			a = fwd + (back - fwd) * u / STANCE
+			c = fold * 0.12 * math.sin(math.pi * u / STANCE)
+		else
+			local s = (u - STANCE) / (1 - STANCE)
+			a = back + (fwd - back) * (0.5 - 0.5 * math.cos(math.pi * s))
+			c = fold * math.sin(math.pi * s) ^ 1.5
 		end
+		set(b, name .. "Up", CFrame.Angles(-a * k, 0, 0))
+		set(b, name .. "Low", CFrame.Angles(-c * k, 0, 0))
+	end
+	local T = b.t * math.pi * 2
+	local breathe = math.sin(now * 2.2 + b.seed) * (1 - k)
+	-- корпус: в галопе качается нос-хвост и подпрыгивает, стоя — дышит
+	set(b, "Torso", CFrame.new(0, 0.14 * b.scale * math.cos(2 * T) * k + 0.03 * breathe, 0) * A(-4 * math.sin(T) * k, 0, 1.5 * math.sin(T) * k))
+	-- голова держит линию взгляда против качки корпуса; стоя — оглядывается
+	set(b, "Head", A((4 * math.sin(T) - 3 * math.sin(2 * T)) * k - 2 * breathe, b.look * (1 - k * 0.7), 0))
+	-- хвост (минус — вверх): в беге поднят и виляет, стоя — опущен и покачивается
+	set(b, "Tail", A(-(8 + 6 * math.sin(2 * T)) * k + 10 * (1 - k), 14 * math.sin(T) * k + 6 * math.sin(now * 1.3 + b.seed) * (1 - k), 0))
+end
+
+local function deer(b: Beast, dt: number, now: number)
+	b.t += b.speed * dt / DEER_STRIDE
+	local k = math.clamp(b.speed / 8, 0, 1.6) -- больше 1 — убегает рысью, ноги шире
+	local T = b.t * math.pi * 2
+	-- диагональные пары: левая передняя с правой задней
+	for name, ph in { FrontL = 0, BackR = 0, FrontR = 0.5, BackL = 0.5 } do
+		local sw = 24 * math.sin(T + ph * math.pi * 2) * k
+		set(b, name, A(if string.sub(name, 1, 1) == "F" then -sw else sw, 0, 0))
+	end
+	set(b, "Torso", CFrame.new(0, 0.05 * math.abs(math.sin(2 * T)) * k, 0) * A(0, 0, 2 * math.sin(T) * math.min(k, 1)))
+	-- стоит — то пасётся (голова вниз), то поднимает голову и смотрит по сторонам; идёт — кивает в такт
+	local graze = (1 - math.min(k, 1)) * math.clamp(math.sin(now * 0.35 + b.seed) * 2, 0, 1)
+	set(b, "Head", A(4 * math.sin(2 * T) * math.min(k, 1) - 40 * graze, b.look * (1 - graze), 0))
+end
+
+RunService.PreRender:Connect(function(dt)
+	local now = os.clock()
+	local cam = workspace.CurrentCamera
+	for _, b in beasts do
+		local p = b.root.Position
+		if cam and (cam.CFrame.Position - p).Magnitude > 400 then b.last = p; continue end -- далеко — не тратим кадр
+		local v = ((p - b.last) * Vector3.new(1, 0, 1)).Magnitude / math.max(dt, 1e-3)
+		b.last = p
+		if v < 120 then b.speed += (v - b.speed) * math.min(1, dt * 8) end -- скачок на новое место — не бег
+		-- раз в несколько секунд новый угол взгляда, голова доворачивает плавно
+		if now > b.lookAt then
+			b.lookAt = now + 1.5 + math.random() * 3
+			b.lookTo = (math.random() * 2 - 1) * (if b.kind == "Deer" then 45 else 30)
+		end
+		b.look += (b.lookTo - b.look) * math.min(1, dt * 3)
+		if b.root.Anchored == false then continue end -- убитый волк падает телом, суставы не трогаем
+		if b.kind == "Deer" then deer(b, dt, now) else wolf(b, dt, now) end
 	end
 end)

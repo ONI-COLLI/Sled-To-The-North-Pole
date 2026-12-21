@@ -6,6 +6,7 @@ from kit import *
 import kit
 kit_ico, kit_lumpy = ico, lumpy
 from smooth_kit import *
+import sculpt       # ставит нормали из слоя «sn» (crown_normals)
 R = math.radians
 
 def done(m, size, note):
@@ -29,6 +30,19 @@ def paw(bm, M, st):
     a = rows[-1]
     for i in range(3): bm.faces.new((a[i], a[(i + 1) % 3], tip))
     bm.faces.new(rows[0][::-1])
+
+def crown_normals(bm, ax, H, zb, r0, up):
+    """нормали кроны: от оси наружу и вверх, как у одного мягкого конуса — лапы освещаются объёмом, а не гранями.
+    up — сколько «вверх» (снег смотрит в небо сильнее хвои). Пишутся в слой «sn», в finish станут нормалями меша."""
+    lay = bm.verts.layers.float_vector.get("sn") or bm.verts.layers.float_vector.new("sn")
+    for v in bm.verts:
+        c = ax(min(max(v.co.z, 0.0), H))
+        d = Vector((v.co.x - c.x, v.co.y - c.y, 0))
+        t = max(0.0, min(1.0, (v.co.z - zb) / max(H - zb, 1e-3)))
+        rr = max(r0 * (1 - t) ** 0.85, 0.3)
+        k = min(1.0, d.length / rr)
+        n = d.normalized() * (0.35 + 0.65 * k) + Vector((0, 0, up * (0.45 + 0.55 * t) + 0.25 * (1 - k)))
+        v[lay] = n.normalized()
 
 def fir(m, H, tiers, n, r0, seed, base=0.14, trunk=None, snow=0.7, droop=0.34, lean=0.0, r1=0.1, gap=0.0, x0=0.0, shape=0.85, bend=0.0, heavy=1.0):
     """ель из лап. snow — доля лап со снегом, gap — доля пропавших лап, lean — наклон, bend — макушка клонится"""
@@ -63,6 +77,8 @@ def fir(m, H, tiers, n, r0, seed, base=0.14, trunk=None, snow=0.7, droop=0.34, l
     put(m, "Needles", sweep_round([ax(z) for z, _ in rings], [(a, b) for a, b in sec[:]], [r for _, r in rings]), smooth=True)
     M = Matrix.Translation(ax(H * .93)) @ Matrix.Rotation(R(-90), 4, 'Y')
     paw(G, M, [(0, r0 * .07, r0 * .05, r0 * .09), (H * .035, r0 * .05, r0 * .03, r0 * .06), (H * .085, 0, 0, 0)])
+    crown_normals(G, ax, H, zb, r0, 0.55)
+    crown_normals(S, ax, H, zb, r0, 2.2)
     put(m, "Needles", G, smooth=True)
     if S.faces: put(m, "Snow", S, smooth=True)
     drift(m, tr * 8 + 1, seed, x0)
@@ -143,6 +159,8 @@ def pine(m, H, r, seed, crown, clumps, size, lean=.0, wind=0.0):
             d = v.co.normalized()
             v.co += d * s * (.20 * noise.noise(v.co * (2.1 / s) + Vector((seed + i, 0, 0))) + q.uniform(-.09, .11))
             if v.co.z < -s * .2: v.co.z = -s * .2 + (v.co.z + s * .2) * .35
+        lay = b.verts.layers.float_vector.new("sn")       # нормали шапки хвои — как у гладкого эллипсоида
+        for v in b.verts: v[lay] = Vector((v.co.x / s ** 2, v.co.y / (s * .88) ** 2, v.co.z / (s * .46) ** 2 + .25 / s)).normalized()
         sn = snow_on(b, s, .34, seed + i, cuts=0, depth=2.0)
         rot = (0, 0, q.uniform(0, 6.28)); put(m, "Needles", b, c, rot, smooth=True); put(m, "Snow", sn, c, rot, smooth=True)
     drift(m, r * 8 + 1.5, seed)

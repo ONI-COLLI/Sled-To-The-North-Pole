@@ -11,6 +11,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
+local Settle = require(game:GetService("ServerStorage").Settle)
 
 local PARTS = Config.Parts :: {[string]: any}
 local L = Config.PartsLoot
@@ -76,23 +77,11 @@ local function centerAt(m: Model, target: CFrame)
 end
 
 local function placeOnGround(m: Model, pos: Vector3, yaw: number)
-	-- длинная деталь может лечь поперёк снежного борта: берём самую высокую точку под ней
+	-- деталь ложится на снег, сугроб или пол сверху (Settle), а не под них; накрыто деревом или камнем — рядом
 	local _, size = m:GetBoundingBox()
-	local flat = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
-	local y = -math.huge
+	pos = Settle.spot(pos, {m})
 	local sled = RunState.sled()
-	local skip: {Instance} = {m}
-	if sled then table.insert(skip, sled) end
-	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
-	local rp = RaycastParams.new(); rp.FilterDescendantsInstances = skip
-	for x = -1, 1 do
-		for z = -2, 2 do
-			local p = flat * Vector3.new(x * size.X * 0.45, 10, z * size.Z * 0.24)
-			local hit = workspace:Raycast(p, Vector3.new(0, -60, 0), rp)
-			if hit then y = math.max(y, hit.Position.Y) end
-		end
-	end
-	if y == -math.huge then y = pos.Y end
+	local y = Settle.height(CFrame.new(pos) * CFrame.Angles(0, yaw, 0), size, {m})
 	centerAt(m, CFrame.new(pos.X, y + size.Y / 2 + 0.15, pos.Z) * CFrame.Angles(0, yaw, 0))
 	-- рядом с санями деталь не плотная: иначе длинная может заклинить сани
 	if sled and (sled:GetPivot().Position - pos).Magnitude < 24 then
