@@ -510,8 +510,8 @@ RunService.PreSimulation:Connect(function()
 	elseif char and char:GetAttribute("Frozen") then
 		hint.Text = "You are frozen! Wait for a friend to warm you up"
 	elseif hs and (hs:GetAttribute("RunnersOn") :: number? or 2) < 2 and ReplicatedStorage.RunInfo:GetAttribute("State") == "Riding" then
-		hint.Text = if hs:GetAttribute("RunnersOn") == 0 then "No runners: the sled only slides downhill. Find some and put them on (F)"
-			else "One runner: the sled pulls to the side. Find the other and put it on (F)"
+		hint.Text = if hs:GetAttribute("RunnersOn") == 0 then "No runners: the sled only slides downhill. Find some and put them on (hold LMB)"
+			else "One runner: the sled pulls to the side. Find the other and put it on (hold LMB)"
 	elseif hs and (hs:GetAttribute("Ice") :: number? or 0) >= 100 then
 		hint.Text = "Runners are frozen! Get off, take the shovel and knock the ice off (click near the sled)"
 	elseif isDriver then

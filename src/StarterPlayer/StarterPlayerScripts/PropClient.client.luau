@@ -404,8 +404,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		elseif def.BurnTime then
 			title ..= (" %d s"):format((holding:GetAttribute("Burn") :: number?) or 0)
 		end
-		local attachText = if touchingSled(holding) then ("hold %s attach here"):format(keyName(grabAction))
-			elseif inAttachZone(h.Position) then ("hold %s attach to sled"):format(keyName(grabAction)) else "touch the sled to attach"
+		local attachText = if touchingSled(holding) then ("%s attach here"):format(keyName(attachAction))
+			elseif inAttachZone(h.Position) then ("%s attach to sled"):format(keyName(attachAction)) else "touch the sled to attach"
 		outline:set(chop or mine)
 		if chop or mine then
 			-- топор у дерева, кирка у камня: подсказка на том, что рубят
@@ -439,6 +439,8 @@ local function throwHeld(action: string, speed: number, spin: number)
 	local ao = h:FindFirstChild("HoldRot") :: AlignOrientation?
 	if ap then ap.Enabled = false end
 	if ao then ao.Enabled = false end
+	-- лёгкая вещь в руке была без коллизии: летит уже твёрдой, не дожидаясь сервера (иначе провалится в снег)
+	h.CanCollide = true
 	local vel = camera.CFrame.LookVector * speed + Vector3.new(0, 8, 0) + root.AssemblyLinearVelocity
 	h.AssemblyLinearVelocity = vel
 	h.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * spin

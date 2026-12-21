@@ -70,7 +70,7 @@ local function touch(): boolean return UserInputService.PreferredInput == Enum.P
 local function gamepad(): boolean return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad end
 local function holdE(): string return if touch() then "tap the button" elseif gamepad() then "hold X" else "hold E" end
 local function keyUse(): string return if gamepad() then "RT" elseif touch() then "tap" else "LMB" end
-local function keyAttach(): string return if gamepad() then "X" else "F" end
+local function keyAttach(): string return if gamepad() then "X" else "Z" end
 local function keyDrop(): string return if gamepad() then "B" else "G" end
 
 -- предметы: что держит игрок и что валяется рядом

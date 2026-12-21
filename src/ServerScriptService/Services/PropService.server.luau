@@ -91,7 +91,11 @@ local function setCarried(m: Model, on: boolean)
 	for _, part in m:GetChildren() do
 		if part:IsA("BasePart") then
 			part.CollisionGroup = if on then "Carried" else "Default"
-			part.CanCollide = true
+			-- сталкивается только невидимая коробка Handle: тонкие детали модели (морковка, ручка, крышка)
+			-- иначе цепляются за снег и сани, и вещь в руке дёргается
+			-- лёгкая вещь в руке (HeldLight) вовсе не сталкивается: держится жёстко, и вдавить её во что-то,
+			-- чтобы физика её выстрелила, нельзя. Отпустили — снова твёрдая
+			part.CanCollide = part == m.PrimaryPart and not (on and m:GetAttribute("HeldLight") == true)
 		end
 	end
 end
@@ -268,6 +272,7 @@ local function release(p: Player): Model?
 		local x = h:FindFirstChild(n); if x then x:Destroy() end
 	end
 	m:SetAttribute("Holder", nil)
+	m:SetAttribute("HeldLight", nil)
 	setCarried(m, false)
 	return m
 end
@@ -322,6 +327,13 @@ local function grab(p: Player, m: Model, at: Vector3?)
 	if rigid then
 		local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
 		ao.Attachment0 = att; ao.Responsiveness = math.clamp(55 - kg * 4, 22, 50); ao.MaxTorque = math.max(mass * 4000, 20000); ao.CFrame = h.CFrame; ao.Parent = h
+		-- лёгкая вещь в кулаке не отстаёт и не болтается: держится жёстко там, где рука.
+		-- В руке она не сталкивается ни с чем (HeldLight в setCarried): ни во что не вдавится и не выстрелит, на ней не взлететь
+		if kg <= 2 then
+			ap.RigidityEnabled = true; ao.RigidityEnabled = true
+			m:SetAttribute("HeldLight", true)
+			setCarried(m, true)
+		end
 	else
 		ap.ApplyAtCenterOfMass = false
 		local av = Instance.new("AngularVelocity"); av.Name = "HoldDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
@@ -1012,8 +1024,10 @@ task.spawn(function()
 			local h = m.PrimaryPart
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			-- сидит в санях — предмет в руках их не задевает, иначе трясёт
-			if hum and h and (h.CanCollide == (hum.SeatPart ~= nil)) then
-				for _, part in partsOf(m) do part.CanCollide = hum.SeatPart == nil end
+			-- лёгкая вещь (HeldLight) в руке не сталкивается вовсе; у остальных твёрдая только коробка Handle
+			local solid = hum ~= nil and hum.SeatPart == nil and m:GetAttribute("HeldLight") ~= true
+			if hum and h and h.CanCollide ~= solid then
+				for _, part in partsOf(m) do part.CanCollide = solid and part == h end
 			end
 			if not m.Parent or not h or not root or not hum or hum.Health <= 0 then
 				release(p)

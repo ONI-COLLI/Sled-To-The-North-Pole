@@ -1130,8 +1130,8 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	local m = spawnKit(sled, name, pos)
 	if m then keepState(m, { Wear = hp, Q = q }) end
 	partSound(if broken then "break" else "off", pos, kd.Group == "Runners")
-	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled drags to one side without it: put it back (F)"):format(string.lower(kd.Title))
-		else ("💥 The %s came off! Put it back (F) to sit again"):format(string.lower(kd.Title)), "warn")
+	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled drags to one side without it: put it back (hold LMB)"):format(string.lower(kd.Title))
+		else ("💥 The %s came off! Put it back (hold LMB) to sit again"):format(string.lower(kd.Title)), "warn")
 end)
 
 -- для проверок из Studio: workspace:SetAttribute("DebugSled", "build") ставит все детали набора,
