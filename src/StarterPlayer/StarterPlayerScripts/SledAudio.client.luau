@@ -27,6 +27,7 @@ local SFX = {
 	Latch   = "rbxassetid://9113004501", -- щелчок замка: деталь взяли в руки
 	Snap    = "rbxassetid://9120801590", -- треск: деталь сломалась
 	Clang   = "rbxassetid://9120270688", -- удар по железу: деталь сорвало
+	Ignite  = "rbxassetid://9112912106", -- хлопок: поджиг ракеты (выстрел, пониже)
 }
 
 local folder = Instance.new("Folder"); folder.Name = "SledAudio"; folder.Parent = SoundService
@@ -123,6 +124,42 @@ RunService.Heartbeat:Connect(function(dt)
 	engine.Volume += (goal - engine.Volume) * math.clamp(dt * 6, 0, 1)
 	engine.PlaybackSpeed = 0.8 + 0.4 * math.clamp(engine.Volume / 0.45, 0, 1)
 	if goal == 0 and engine.IsPlaying and engine.Volume < 0.01 then engine:Stop() end
+end)
+
+-- ракеты: хлопок поджига и рёв, пока горит заряд (RocketUntil). Звук идёт от саней — слышат все рядом
+local rocketPart: BasePart? = nil
+local roar: AudioPlayer? = nil
+local hiss: AudioPlayer? = nil
+local function rocketAudio(s: Model)
+	local base = s.PrimaryPart
+	if not base then return end
+	if rocketPart == base and base:FindFirstChild("RocketAudio") then return end
+	local e = Instance.new("AudioEmitter"); e.Name = "RocketAudio"; e.Parent = base
+	roar = Instance.new("AudioPlayer"); (roar :: AudioPlayer).Asset = SFX.Fire; (roar :: AudioPlayer).Looping = true; (roar :: AudioPlayer).PlaybackSpeed = 0.55; (roar :: AudioPlayer).Volume = 0; (roar :: AudioPlayer).Parent = e
+	hiss = Instance.new("AudioPlayer"); (hiss :: AudioPlayer).Asset = SFX.Engine; (hiss :: AudioPlayer).Looping = true; (hiss :: AudioPlayer).PlaybackSpeed = 2.4; (hiss :: AudioPlayer).Volume = 0; (hiss :: AudioPlayer).Parent = e
+	wire(roar :: AudioPlayer, e, e); wire(hiss :: AudioPlayer, e, e)
+	rocketPart = base
+end
+local lastFire = 0
+RunService.Heartbeat:Connect(function(dt)
+	local s = workspace:FindFirstChild("Sled")
+	if not s or not s:IsA("Model") then return end
+	local untilT = (s:GetAttribute("RocketUntil") :: number?) or 0
+	local on = workspace:GetServerTimeNow() < untilT
+	if on then rocketAudio(s) end
+	if not roar or not hiss then return end
+	if on and untilT ~= lastFire then
+		lastFire = untilT
+		play3D(SFX.Ignite, s:GetPivot().Position, 1.4, 0.55)
+		play3D(SFX.Crash, s:GetPivot().Position, 0.8, 0.8)
+	end
+	local goal = if on then 1 else 0
+	for _, a in {roar :: AudioPlayer, hiss :: AudioPlayer} do
+		local top = if a == roar then 2.2 else 0.7
+		if goal > 0 and not a.IsPlaying then a:Play() end
+		a.Volume += (goal * top - a.Volume) * math.clamp(dt * (if on then 12 else 4), 0, 1)
+		if goal == 0 and a.IsPlaying and a.Volume < 0.02 then a:Stop() end
+	end
 end)
 
 -- громкость ветра и полозьев по скорости своих саней

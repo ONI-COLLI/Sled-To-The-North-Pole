@@ -598,8 +598,9 @@ Enemies = {
 		Grip = 7,
 		AttachZone = { Min = Vector3.new(-3.2, -1, -6.5), Max = Vector3.new(3.2, 6, 6.5) }, -- в координатах TrailerBody
 	},
-	-- ракеты: рывок по Shift, заряды восстанавливаются в лагере
-	Rockets = { Charges = 3, Boost = 35, Time = 1 },
+	-- ракеты: Shift — заряд горит Time секунд и разгоняет сани на Accel в секунду, пока они медленнее MaxSpeed;
+	-- заряды восстанавливаются в лагере
+	Rockets = { Charges = 3, Time = 3, Accel = 24, MaxSpeed = 95 },
 	-- оленья упряжка: тянет без топлива, пока водитель держит W
 	Reindeer = { Thrust = 14, MaxSpeed = 45, NightMul = 0.7 },
 	-- износ деталей: 100 новая, 0 сломана и не работает, пока не починят

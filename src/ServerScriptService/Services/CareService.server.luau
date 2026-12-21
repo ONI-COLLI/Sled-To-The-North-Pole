@@ -30,22 +30,63 @@ end
 local pressed: {[Player]: boolean} = {}
 ---------------------------------------------------------------- ракеты
 local RK = Config.Rockets
-local function rocketFlame(sled: Model, on: boolean)
+-- огонь из сопел: три струи вдоль задней кромки (часть Ember модели ракет), дым и отсвет
+local FLAME_TEX = "rbxasset://textures/particles/fire_main.dds"
+local SMOKE_TEX = "rbxasset://textures/particles/smoke_main.dds"
+local function nozzles(sled: Model): {Attachment}
 	local m = sled:FindFirstChild("Part_Engine")
-	if not m or not m:IsA("Model") then return end
-	local holder = m:FindFirstChildWhichIsA("BasePart")
-	if not holder then return end
-	local a = holder:FindFirstChild("RocketFlame") :: Attachment?
-	if not a then
-		local att = Instance.new("Attachment"); att.Name = "RocketFlame"; att.Parent = holder
-		local cf, size = m:GetBoundingBox()
-		att.WorldPosition = cf.Position + (sled.PrimaryPart :: BasePart).CFrame.LookVector * -(size.Z / 2)
-		local f = Instance.new("Fire"); f.Size = 4; f.Heat = 0; f.Color = Color3.fromRGB(255, 170, 60); f.SecondaryColor = Color3.fromRGB(255, 240, 120)
-		f.Enabled = false; f.Parent = att
-		a = att
+	local ember = m and m:FindFirstChild("Ember", true)
+	local base = sled.PrimaryPart
+	if not ember or not ember:IsA("BasePart") or not base then return {} end
+	local list = {}
+	for _, a in ember:GetChildren() do if a:IsA("Attachment") and a.Name == "RocketFlame" then table.insert(list, a) end end
+	if #list > 0 then return list end
+	local back = -base.CFrame.LookVector
+	for _, x in {-1.2, 0, 1.2} do
+		local a = Instance.new("Attachment"); a.Name = "RocketFlame"; a.Parent = ember
+		local pos = (ember.CFrame * CFrame.new(x, 0, 0)).Position + back * 0.3
+		a.WorldCFrame = CFrame.lookAt(pos, pos + back) -- Front смотрит назад: туда и бьёт огонь
+		local f = Instance.new("ParticleEmitter"); f.Name = "Flame"
+		-- на белом снегу днём яркое светящееся пламя теряется: насыщенный оранжевый, крупно и плотно
+		f.Texture = FLAME_TEX; f.LightEmission = 0.6; f.LightInfluence = 0
+		f.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 225, 120)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 120, 20)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 40, 10)) })
+		f.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(0.3, 2.2), NumberSequenceKeypoint.new(1, 0.6) })
+		f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		f.Lifetime = NumberRange.new(0.4, 0.6); f.Rate = 160; f.Speed = NumberRange.new(22, 28)
+		f.SpreadAngle = Vector2.new(6, 6); f.EmissionDirection = Enum.NormalId.Front; f.LockedToPart = false
+		f.Enabled = false; f.Parent = a
+		local sm = Instance.new("ParticleEmitter"); sm.Name = "Smoke"
+		sm.Texture = SMOKE_TEX; sm.Color = ColorSequence.new(Color3.fromRGB(205, 205, 210))
+		sm.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 4) })
+		sm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		sm.Lifetime = NumberRange.new(0.8, 1.4); sm.Rate = 25; sm.Speed = NumberRange.new(6, 10)
+		sm.SpreadAngle = Vector2.new(15, 15); sm.EmissionDirection = Enum.NormalId.Front
+		sm.Enabled = false; sm.Parent = a
+		local core = Instance.new("ParticleEmitter"); core.Name = "Core" -- белое ядро у самого сопла
+		core.Texture = FLAME_TEX; core.LightEmission = 1; core.LightInfluence = 0
+		core.Color = ColorSequence.new(Color3.fromRGB(255, 245, 200))
+		core.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.3) })
+		core.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		core.Lifetime = NumberRange.new(0.08, 0.12); core.Rate = 120; core.Speed = NumberRange.new(20, 24)
+		core.EmissionDirection = Enum.NormalId.Front; core.Enabled = false; core.Parent = a
+		table.insert(list, a)
 	end
-	local f = (a :: Attachment):FindFirstChildOfClass("Fire")
-	if f then f.Enabled = on end
+	local light = Instance.new("PointLight"); light.Name = "RocketLight"
+	light.Color = Color3.fromRGB(255, 160, 70); light.Range = 10; light.Brightness = 2 -- ярче — красит в оранжевый все сани; light.Enabled = false
+	light.Parent = list[2]
+	return list
+end
+local function rocketFlame(sled: Model, on: boolean)
+	for _, a in nozzles(sled) do
+		for _, e in a:GetChildren() do
+			if e:IsA("ParticleEmitter") then
+				e.Enabled = on
+				if on and e.Name == "Flame" then e:Emit(25) end -- вспышка при поджиге
+			elseif e:IsA("PointLight") then
+				e.Enabled = on
+			end
+		end
+	end
 end
 
 local function fireRocket(p: Player)

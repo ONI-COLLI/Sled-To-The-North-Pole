@@ -682,7 +682,9 @@ RunService.PreSimulation:Connect(function()
 	end
 	local engine = engineOf(sled)
 	if engine == "Rockets" and workspace:GetServerTimeNow() < (((sled :: Model):GetAttribute("RocketUntil") :: number?) or 0) then
-		force += look * m * Config.Rockets.Boost / Config.Rockets.Time * loadMul
+		-- заряд горит ровно, к пределу скорости тяга сходит на нет
+		local RK = Config.Rockets
+		force += look * m * RK.Accel * math.clamp((RK.MaxSpeed - fwd) / 15, 0, 1) * loadMul
 	elseif engine == "Reindeer" and grounded and throttle > 0 then
 		local RD = Config.Reindeer
 		local info = ReplicatedStorage.RunInfo
