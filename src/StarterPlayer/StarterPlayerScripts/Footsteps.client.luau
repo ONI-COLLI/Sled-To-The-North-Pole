@@ -6,12 +6,12 @@ local RunService = game:GetService("RunService")
 
 local M = Enum.Material
 local SETS: {[string]: { ids: {string}, vol: number }} = {
-	Snow  = { ids = { "rbxassetid://96692894596329", "rbxassetid://104023118530628", "rbxassetid://75297687214064", "rbxassetid://123155171379155" }, vol = 0.9 },
-	Ice   = { ids = { "rbxassetid://109539706772312" }, vol = 0.8 },
-	Wood  = { ids = { "rbxassetid://111727675061014" }, vol = 0.8 },
-	Stone = { ids = { "rbxassetid://107199811484184" }, vol = 0.7 },
-	Metal = { ids = { "rbxassetid://89370658606132" }, vol = 0.6 },
-	Gravel = { ids = { "rbxassetid://97191716418261" }, vol = 0.7 },
+	Snow  = { ids = { "rbxassetid://96692894596329", "rbxassetid://104023118530628", "rbxassetid://75297687214064", "rbxassetid://123155171379155" }, vol = 0.3 },
+	Ice   = { ids = { "rbxassetid://109539706772312" }, vol = 0.25 },
+	Wood  = { ids = { "rbxassetid://111727675061014" }, vol = 0.25 },
+	Stone = { ids = { "rbxassetid://107199811484184" }, vol = 0.22 },
+	Metal = { ids = { "rbxassetid://89370658606132" }, vol = 0.18 },
+	Gravel = { ids = { "rbxassetid://97191716418261" }, vol = 0.22 },
 }
 local KIND: {[Enum.Material]: string} = {
 	[M.Snow] = "Snow", [M.Fabric] = "Snow", [M.Sand] = "Snow",
@@ -97,7 +97,7 @@ RunService.Heartbeat:Connect(function()
 		w.foot += 1
 		local a = list[(w.foot % #list) + 1]
 		a.PlaybackSpeed = rng:NextNumber(0.9, 1.1)
-		a.Volume = SETS[kind].vol * math.clamp(speed / 16, 0.6, 1.2)
+		a.Volume = SETS[kind].vol * math.clamp(speed / 16, 0.7, 1.1)
 		a.TimePosition = 0
 		a:Play()
 	end

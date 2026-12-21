@@ -150,12 +150,12 @@ RunService.Heartbeat:Connect(function(dt)
 	if not roar or not hiss then return end
 	if on and untilT ~= lastFire then
 		lastFire = untilT
-		play3D(SFX.Ignite, s:GetPivot().Position, 1.4, 0.55)
-		play3D(SFX.Crash, s:GetPivot().Position, 0.8, 0.8)
+		play3D(SFX.Ignite, s:GetPivot().Position, 0.6, 0.55)
+		play3D(SFX.Crash, s:GetPivot().Position, 0.4, 0.8)
 	end
 	local goal = if on then 1 else 0
 	for _, a in {roar :: AudioPlayer, hiss :: AudioPlayer} do
-		local top = if a == roar then 2.2 else 0.7
+		local top = if a == roar then 0.9 else 0.3
 		if goal > 0 and not a.IsPlaying then a:Play() end
 		a.Volume += (goal * top - a.Volume) * math.clamp(dt * (if on then 12 else 4), 0, 1)
 		if goal == 0 and a.IsPlaying and a.Volume < 0.02 then a:Stop() end
