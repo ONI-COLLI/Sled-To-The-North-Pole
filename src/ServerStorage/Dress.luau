@@ -6,6 +6,9 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Dress = {}
 
+-- пропавшие наборы (Base, Supply) сервер сам загружает из ассетов, прежде чем кто-то возьмёт модель
+require(script.Parent.ModelSets).ensure()
+
 -- высота моделей в studs (для подгонки масштаба)
 Dress.H = { PineS = 15, PineM = 22, PineL = 30, SpruceA = 40, SpruceB = 46, SpruceC = 34, PillarA = 32, PillarB = 44, PillarC = 24, PillarD = 38,
 	FirYoungA = 8, FirYoungB = 11, FirMidA = 20, FirMidB = 24, FirMidC = 22, FirTallA = 34, FirTallB = 38, FirTallC = 32, FirGiantA = 52, FirGiantB = 58,
