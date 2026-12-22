@@ -20,7 +20,8 @@ local function skipList(extra: {Instance}?): {Instance}
 	return list
 end
 
--- первая непрозрачная поверхность по лучу (метки и невидимые коробки пропускаем)
+-- первая непрозрачная поверхность по лучу (метки и невидимые коробки пропускаем;
+-- коробки с атрибутом Surface — столкновения больших мест, на них лежат полы и столы)
 local function cast(from: Vector3, dir: Vector3, skip: {Instance}, terrain: boolean): RaycastResult?
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
@@ -32,7 +33,7 @@ local function cast(from: Vector3, dir: Vector3, skip: {Instance}, terrain: bool
 		local hit = workspace:Raycast(from, dir, rp)
 		if not hit then return nil end
 		local p = hit.Instance
-		if p == workspace.Terrain or (p:IsA("BasePart") and p.Transparency < 0.9) then return hit end
+		if p == workspace.Terrain or (p:IsA("BasePart") and (p.Transparency < 0.9 or p:GetAttribute("Surface"))) then return hit end
 		table.insert(ex, p)
 	end
 	return nil

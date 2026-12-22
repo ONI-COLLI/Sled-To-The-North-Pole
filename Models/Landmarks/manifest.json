@@ -2,118 +2,335 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "WeatherStation": {
-      "tris": 5193,
+      "tris": 40838,
       "size_studs": [
         72,
         56,
         61.2
       ],
-      "note": "Метеостанция на снежном холме справа от дороги (вершина холма z = 8). Мачта с маяком (Beacon — Neon, мигает кодом). Генератор (деталь Generator) под навесом — на неё тег LandmarkGenerator. Вход в домик со стороны дороги.",
+      "note": "Метеостанция на холме (вершина z = 8, пол дома 8,5). Generator — тег LandmarkGenerator, Beacon — мигает, Window — гаснет без света. Вход со стороны дороги.",
       "parts": {
+        "WeatherStation_Hill": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
         "WeatherStation_Snow": {
           "color": "#F6FAFF",
-          "material": "Snow",
-          "colorMap": "T_Snow_Color.png",
-          "normalMap": "T_Snow_Normal.png"
+          "material": "Snow"
         },
         "WeatherStation_Rock": {
           "color": "#80848C",
-          "material": "Rock",
-          "colorMap": "T_Rock_Color.png",
-          "normalMap": "T_Rock_Normal.png"
+          "material": "Rock"
         },
         "WeatherStation_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.9058,
+            0.0,
+            0.4238
+          ]
         },
-        "WeatherStation_White": {
-          "color": "#F2F2EE",
+        "WeatherStation_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "WeatherStation_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "WeatherStation_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
+        },
+        "WeatherStation_WallRed": {
+          "color": "#A6342C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "WeatherStation_WallRed-X": {
+          "color": "#A6342C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "WeatherStation_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "WeatherStation_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "WeatherStation_DarkWood-Y": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "WeatherStation_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "WeatherStation_Trim": {
+          "color": "#EEECE4",
           "material": "SmoothPlastic"
-        },
-        "WeatherStation_DoorGreen": {
-          "color": "#287846",
-          "material": "WoodPlanks"
         },
         "WeatherStation_Window": {
           "color": "#FFCD6E",
           "material": "Neon"
         },
-        "WeatherStation_Red": {
-          "color": "#D63031",
-          "material": "SmoothPlastic"
+        "WeatherStation_RoofBlue": {
+          "color": "#2C5C8C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "WeatherStation_DarkWood-D10": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9563,
+            -0.2924,
+            -0.0
+          ]
+        },
+        "WeatherStation_Iron": {
+          "color": "#3E434C",
+          "material": "Metal"
         },
         "WeatherStation_Steel": {
           "color": "#BEC4CE",
           "material": "Metal"
         },
-        "WeatherStation_Board": {
-          "color": "#222E3C",
-          "material": "SmoothPlastic",
-          "colorMap": "T_Board_Color.png",
-          "normalMap": "T_Board_Normal.png"
+        "WeatherStation_RoofBlue-D11": {
+          "color": "#2C5C8C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.8631,
+            0.505
+          ]
         },
-        "WeatherStation_Iron": {
-          "color": "#3E424A",
+        "WeatherStation_DarkWood-D12": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.8631,
+            0.505
+          ]
+        },
+        "WeatherStation_RoofBlue-D13": {
+          "color": "#2C5C8C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.8631,
+            -0.505
+          ]
+        },
+        "WeatherStation_DarkWood-D14": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.8631,
+            -0.505
+          ]
+        },
+        "WeatherStation_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice"
+        },
+        "WeatherStation_Stone": {
+          "color": "#787C88",
+          "material": "Slate"
+        },
+        "WeatherStation_Olive": {
+          "color": "#56683E",
+          "material": "Metal"
+        },
+        "WeatherStation_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_Red": {
+          "color": "#D63031",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
+        },
+        "WeatherStation_Map": {
+          "color": "#E2D0A0",
+          "material": "Fabric"
+        },
+        "WeatherStation_Blanket": {
+          "color": "#345C8C",
+          "material": "Fabric"
+        },
+        "WeatherStation_CoatRed": {
+          "color": "#BE2C2C",
+          "material": "Fabric"
+        },
+        "WeatherStation_Fur": {
+          "color": "#EEEAE2",
+          "material": "Fabric"
+        },
+        "WeatherStation_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "WeatherStation_Bean": {
+          "color": "#803A22",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "WeatherStation_Wood-X": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "WeatherStation_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
+        },
+        "WeatherStation_Generator": {
+          "color": "#E28E22",
+          "material": "Metal"
+        },
+        "WeatherStation_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal"
+        },
+        "WeatherStation_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "WeatherStation_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "WeatherStation_DarkWood-D16": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.7345,
+            -0.0283,
+            0.678
+          ]
+        },
+        "WeatherStation_DarkWood-D17": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.7345,
+            0.0283,
+            -0.678
+          ]
+        },
+        "WeatherStation_RoofBlue-Y": {
+          "color": "#2C5C8C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.9901,
+            -0.1407
+          ]
+        },
+        "WeatherStation_Drum": {
+          "color": "#2C689E",
           "material": "Metal"
         },
         "WeatherStation_Beacon": {
           "color": "#FF3C3C",
           "material": "Neon"
         },
-        "WeatherStation_Rope": {
-          "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
-        },
-        "WeatherStation_Generator": {
-          "color": "#56683E",
-          "material": "Metal"
-        },
-        "WeatherStation_Rust": {
-          "color": "#8C4628",
-          "material": "CorrodedMetal",
-          "colorMap": "T_Rust_Color.png",
-          "normalMap": "T_Rust_Normal.png"
-        },
-        "WeatherStation_Coal": {
-          "color": "#232328",
+        "WeatherStation_Balloon": {
+          "color": "#F0ECE2",
           "material": "SmoothPlastic"
-        },
-        "WeatherStation_BulbRed": {
-          "color": "#FF4646",
-          "material": "Neon"
         }
       }
     },
     "FrozenFalls": {
-      "tris": 5190,
+      "tris": 33364,
       "size_studs": [
         127,
         186,
-        71
+        66
       ],
-      "note": "Ледяной водопад: дорога идёт между скалами под ледяной аркой (низ арки над осью дороги z ≈ 40, кончики сосулек выше 36). Ширина прохода между скалами ≥ 76. Crystal — 6 гнёзд кристаллов у скал (тег CrystalNode). Скалы и стена водопада — твёрдые; арка с сосульками (IceArch, ArchSnow) без столкновений.",
+      "note": "Ледяной водопад: дорога между скалами под ледяной аркой (низ над осью 42, сосульки выше 36), проход шире 80. Crystal в игре заменяют 8 кристаллов CrystalNode. Арка без столкновений.",
       "parts": {
-        "FrozenFalls_Snow": {
-          "color": "#F6FAFF",
-          "material": "Snow",
-          "colorMap": "T_Snow_Color.png",
-          "normalMap": "T_Snow_Normal.png"
-        },
         "FrozenFalls_Rock": {
           "color": "#80848C",
-          "material": "Rock",
-          "colorMap": "T_Rock_Color.png",
-          "normalMap": "T_Rock_Normal.png"
+          "material": "Rock"
+        },
+        "FrozenFalls_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "FrozenFalls_IceDeep": {
+          "color": "#68AAD6",
+          "material": "Ice"
         },
         "FrozenFalls_Ice": {
           "color": "#A8D6F0",
-          "material": "Ice",
-          "colorMap": "T_Ice_Color.png",
-          "normalMap": "T_Ice_Normal.png"
+          "material": "Ice"
         },
         "FrozenFalls_IceArch": {
           "color": "#A8D6F0",
@@ -130,60 +347,88 @@
       }
     },
     "HerdersVillage": {
-      "tris": 7613,
+      "tris": 40271,
       "size_studs": [
         72,
-        72,
-        25.4
+        80,
+        26
       ],
-      "note": "Деревня оленеводов справа от дороги: 3 чума, костёр в центре (Ember — тег Campfire), тотем с рогами у дороги, загон (центр (96, -22) в Blender, 3 модели Deer ставит код), прилавок (TraderCounter — тег LandmarkTrader), вешала с рыбой.",
+      "note": "Деревня: 3 чума, костёр (Ember — Campfire), тотем у дороги, загон с центром (96, -22), лавка (TraderCounter — LandmarkTrader), вешала с рыбой, нарты, два оленевода.",
       "parts": {
         "HerdersVillage_Hide": {
-          "color": "#9E8060",
+          "color": "#B08A62",
           "material": "Fabric"
         },
-        "HerdersVillage_Wood": {
-          "color": "#96623C",
-          "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
-        },
-        "HerdersVillage_DarkWood": {
-          "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
-        },
-        "HerdersVillage_Snow": {
-          "color": "#F6FAFF",
-          "material": "Snow",
-          "colorMap": "T_Snow_Color.png",
-          "normalMap": "T_Snow_Normal.png"
+        "HerdersVillage_HideDark": {
+          "color": "#704E36",
+          "material": "Fabric"
         },
         "HerdersVillage_Red": {
           "color": "#D63031",
           "material": "SmoothPlastic"
         },
+        "HerdersVillage_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Pole": {
+          "color": "#866244",
+          "material": "Wood"
+        },
+        "HerdersVillage_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
+        },
+        "HerdersVillage_DenDark": {
+          "color": "#12141C",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "HerdersVillage_Rock": {
+          "color": "#80848C",
+          "material": "Rock"
+        },
         "HerdersVillage_Stone": {
           "color": "#787C88",
-          "material": "Slate",
-          "colorMap": "T_Stone_Color.png",
-          "normalMap": "T_Stone_Normal.png"
-        },
-        "HerdersVillage_Ember": {
-          "color": "#FF8228",
-          "material": "Neon"
+          "material": "Slate"
         },
         "HerdersVillage_Ash": {
           "color": "#3A3632",
           "material": "Slate"
         },
-        "HerdersVillage_Blue": {
-          "color": "#3478DC",
+        "HerdersVillage_Bark": {
+          "color": "#5C483C",
+          "material": "Wood"
+        },
+        "HerdersVillage_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "HerdersVillage_Iron": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "HerdersVillage_Soup": {
+          "color": "#D67828",
           "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Blanket": {
+          "color": "#345C8C",
+          "material": "Fabric"
         },
         "HerdersVillage_Coal": {
           "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Trim": {
+          "color": "#EEECE4",
           "material": "SmoothPlastic"
         },
         "HerdersVillage_Antler": {
@@ -191,69 +436,186 @@
           "material": "SmoothPlastic"
         },
         "HerdersVillage_Straw": {
-          "color": "#DEBA60",
+          "color": "#D6B260",
           "material": "Fabric"
         },
+        "HerdersVillage_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "HerdersVillage_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
+        },
         "HerdersVillage_TraderCounter": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "HerdersVillage_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "HerdersVillage_Fur": {
+          "color": "#EEEAE2",
+          "material": "Fabric"
+        },
+        "HerdersVillage_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
         },
         "HerdersVillage_FishSilver": {
           "color": "#B0BAC6",
+          "material": "SmoothPlastic"
+        },
+        "HerdersVillage_Leather": {
+          "color": "#7A4A2C",
+          "material": "Leather"
+        },
+        "HerdersVillage_CoatBlue": {
+          "color": "#3060A8",
+          "material": "Fabric"
+        },
+        "HerdersVillage_Skin": {
+          "color": "#E2AC84",
           "material": "SmoothPlastic"
         },
         "HerdersVillage_Window": {
           "color": "#FFCD6E",
           "material": "Neon"
         },
-        "HerdersVillage_Iron": {
-          "color": "#3E424A",
-          "material": "Metal"
+        "HerdersVillage_Wood-Z": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "HerdersVillage_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "HerdersVillage_Wood-D6": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.8011,
+            -0.5985,
+            -0.0
+          ]
+        },
+        "HerdersVillage_Wood-D7": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.5985,
+            0.8011,
+            -0.0
+          ]
+        },
+        "HerdersVillage_Wood-D8": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.9394,
+            0.3429,
+            0.0
+          ]
+        },
+        "HerdersVillage_Wood-D9": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.3429,
+            0.9394,
+            0.0
+          ]
+        },
+        "HerdersVillage_CoatRed": {
+          "color": "#BE2C2C",
+          "material": "Fabric"
         }
       }
     },
     "Icebreaker": {
-      "tris": 4170,
+      "tris": 33926,
       "size_studs": [
-        90,
-        150,
-        50
+        52,
+        156,
+        52
       ],
-      "note": "Ледокол, вмёрзший справа от дороги (ось корабля x = 64 в Blender, нос к -Y задран). Посередине разлом корпуса: груз на льду и сорванная палуба навесом — сюда код ставит 3–4 ящика LootCrate (вокруг (64, 0)). Волчье логово (DenDark — вход) у носа, около (52, -70): отсюда выбегает стая с альфа-волком. Beacon на мачте.",
+      "note": "Ледокол во льду: ось x = 64, нос к -Y задран. Посередине разлом: можно войти, видны палубы и шпангоуты. DenDark у (51, -71) — логово. Beacon на мачте.",
       "parts": {
+        "Icebreaker_HullDark": {
+          "color": "#24262E",
+          "material": "Metal"
+        },
         "Icebreaker_HullRed": {
           "color": "#A82622",
           "material": "Metal"
         },
-        "Icebreaker_Deck": {
-          "color": "#785438",
-          "material": "WoodPlanks"
-        },
-        "Icebreaker_HullDark": {
-          "color": "#24262E",
+        "Icebreaker_Stripe": {
+          "color": "#EEECE4",
           "material": "Metal"
         },
         "Icebreaker_Steel": {
           "color": "#BEC4CE",
           "material": "Metal"
         },
+        "Icebreaker_Window": {
+          "color": "#FFCD6E",
+          "material": "Neon"
+        },
         "Icebreaker_DenDark": {
           "color": "#12141C",
           "material": "SmoothPlastic"
         },
-        "Icebreaker_White": {
-          "color": "#F2F2EE",
+        "Icebreaker_Deck": {
+          "color": "#8C623E",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.9925,
+            -0.1219
+          ]
+        },
+        "Icebreaker_Rib": {
+          "color": "#602C26",
+          "material": "Metal"
+        },
+        "Icebreaker_Rust": {
+          "color": "#8C4628",
+          "material": "CorrodedMetal"
+        },
+        "Icebreaker_Coal": {
+          "color": "#232328",
           "material": "SmoothPlastic"
-        },
-        "Icebreaker_Snow": {
-          "color": "#F6FAFF",
-          "material": "Snow",
-          "colorMap": "T_Snow_Color.png",
-          "normalMap": "T_Snow_Normal.png"
-        },
-        "Icebreaker_Window": {
-          "color": "#FFCD6E",
-          "material": "Neon"
         },
         "Icebreaker_Yellow": {
           "color": "#FDCB3C",
@@ -263,41 +625,62 @@
           "color": "#D63031",
           "material": "SmoothPlastic"
         },
-        "Icebreaker_Coal": {
-          "color": "#232328",
+        "Icebreaker_Trim": {
+          "color": "#EEECE4",
           "material": "SmoothPlastic"
+        },
+        "Icebreaker_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "Icebreaker_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric"
+        },
+        "Icebreaker_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
         },
         "Icebreaker_Beacon": {
           "color": "#FF3C3C",
           "material": "Neon"
         },
-        "Icebreaker_Rope": {
-          "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
+        "Icebreaker_GunMetal": {
+          "color": "#3E434C",
+          "material": "Metal"
+        },
+        "Icebreaker_IceDeep": {
+          "color": "#68AAD6",
+          "material": "Ice"
+        },
+        "Icebreaker_Ice": {
+          "color": "#A8D6F0",
+          "material": "Ice"
+        },
+        "Icebreaker_IceBlock": {
+          "color": "#BAE0F4",
+          "material": "Ice"
+        },
+        "Icebreaker_Deck-D1": {
+          "color": "#8C623E",
+          "material": "Wood",
+          "grain": [
+            0.8844,
+            0.1086,
+            -0.454
+          ]
         },
         "Icebreaker_Olive": {
           "color": "#56683E",
           "material": "Metal"
         },
-        "Icebreaker_Ice": {
-          "color": "#A8D6F0",
-          "material": "Ice",
-          "colorMap": "T_Ice_Color.png",
-          "normalMap": "T_Ice_Normal.png"
+        "Icebreaker_Drum": {
+          "color": "#2C689E",
+          "material": "Metal"
         },
-        "Icebreaker_Rust": {
-          "color": "#8C4628",
-          "material": "CorrodedMetal",
-          "colorMap": "T_Rust_Color.png",
-          "normalMap": "T_Rust_Normal.png"
-        },
-        "Icebreaker_DarkWood": {
-          "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+        "Icebreaker_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
         }
       }
     }

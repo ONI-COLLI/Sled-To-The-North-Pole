@@ -294,5 +294,6 @@ if os.environ.get("BOX"):
     for k, mm in ITEMS.items():
         q = [v.co for bm in mm.values() for v in bm.verts]; print("BOX", k, [(round(min(c[i] for c in q), 2), round(max(c[i] for c in q), 2)) for i in range(3)])
     sys.exit(0)
-for f in (party_pad, outfitter, workshop): f()
-if __name__ == "__main__": build("LobbyHub", kit.OUT)
+if __name__ == "__main__":
+    for f in (party_pad, outfitter, workshop): f()
+    build("LobbyHub", kit.OUT)
