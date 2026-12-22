@@ -115,7 +115,7 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame
 	Cocoa    = { Model = "Cocoa", Scale = 1, Size = Vector3.new(0.72, 1.62, 0.72), At = CFrame.new() },
 	Chocolate = { Model = "Chocolate", Scale = 1, Size = Vector3.new(0.95, 0.24, 1.45), At = CFrame.new() },
 	Revolver = { Model = "Revolver", Scale = 1, Size = Vector3.new(0.45, 1.15, 1.8), At = CFrame.new() },
-	Rifle    = { Model = "Rifle", Scale = 1, Size = Vector3.new(0.5, 0.95, 4.7), At = CFrame.new() },
+	Rifle    = { Model = "Rifle", Scale = 1, Size = Vector3.new(0.5, 1.15, 4.7), At = CFrame.new(0, 0.25, 0) },
 	Pistol   = { Model = "Pistol", Scale = 0.9, Size = Vector3.new(0.45, 1.3, 2), At = CFrame.new(0, 0.03, 0.05) },
 	Shotgun  = { Model = "Shotgun", Scale = 0.8, Size = Vector3.new(0.6, 0.9, 4.4), At = CFrame.new(0, 0, -0.2) },
 	Ammo     = { Model = "AmmoBox", Scale = 0.75, Size = Vector3.new(1.5, 0.95, 0.95), At = CFrame.new() },

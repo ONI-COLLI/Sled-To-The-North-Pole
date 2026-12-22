@@ -63,12 +63,23 @@ def deformer(name, lo, hi):
         return q
     return f
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import export_grain
+one = {}                                                           # один полоз из пары гнётся вместе с парой
+for name in export_grain.ONE:
+    for o in groups[name]:
+        me = o.data.copy()
+        if not export_grain.half(me): continue
+        ob = bpy.data.objects.new(name + "One_" + o.name.split("_", 1)[1], me); bpy.context.scene.collection.objects.link(ob)
+        ob.hide_render = True; one.setdefault(name + "One", []).append(ob)
+
 col = bpy.data.collections.new("Bent")
 bpy.context.scene.collection.children.link(col)
 bent, meta = {}, {}
-for name, objs in sorted(groups.items()):
-    lo, hi = bbox(objs)
-    f = deformer(name, lo, hi)
+for name, objs in sorted(list(groups.items()) + list(one.items())):
+    whole = name[:-3] if name in one else name
+    lo, hi = bbox(groups[whole])
+    f = deformer(whole, lo, hi)
     bent[name] = []
     for o in objs:
         me = o.data.copy()
@@ -82,6 +93,8 @@ for name, objs in sorted(groups.items()):
         for v in bm.verts: v.co = f(v.co)
         bm.normal_update()
         bm.to_mesh(me); bm.free()
+        if 'custom_normal' in me.attributes: me.attributes.remove(me.attributes['custom_normal'])  # нормали целой детали после изгиба врут
+        me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(38))
         nm = name + "Bent_" + o.name.split("_", 1)[1]
         me.name = nm
         ob = bpy.data.objects.new(nm, me)
@@ -92,15 +105,16 @@ for name, objs in sorted(groups.items()):
         h2 = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
         meta[nm] = {"c": [round(v, 4) for v in (l2 + h2) / 2], "s": [round(v, 4) for v in h2 - l2], "tris": len(me.polygons)}
 
-bpy.ops.object.select_all(action='DESELECT')
-for obs in bent.values():
-    for ob in obs: ob.select_set(True)
-for nm in meta:                                                    # центр в имени: формат export_packed.py
-    bpy.data.objects[nm].name = nm + "".join("_" + ("n" if v < 0 else "") + str(abs(round(v * 1000))) for v in meta[nm]["c"])
-bpy.ops.export_scene.fbx(filepath=os.path.join(out, "PartsBent.fbx"), use_selection=True, object_types={'MESH'},
-                         axis_forward='-Z', axis_up='Y', bake_space_transform=True, apply_unit_scale=True,
-                         apply_scale_options='FBX_SCALE_ALL', mesh_smooth_type='FACE', add_leaf_bones=False,
-                         path_mode='STRIP', embed_textures=False)
+# FBX для Studio: дерево волокнами вдоль X меша (export_grain.py)
+look = export_grain.manifest(os.path.dirname(bpy.data.filepath))
+items = []
+for name, obs in sorted(bent.items()):
+    for ob in obs:
+        r = ob.name.split("_", 1)[1]
+        items.append((ob, name + "Bent", r, look[(name[:-3] if name in one else name, r)], False))
+export_grain.pack(items, os.path.join(out, "PartsBent.fbx"))
+if len(sys.argv) > sys.argv.index("--") + 2:                        # второй аргумент: отдельный файл только с полозьями …OneBent
+    export_grain.pack(items, sys.argv[sys.argv.index("--") + 2], lambda m: m.endswith("OneBent"))
 json.dump(meta, open(os.path.join(out, "PartsBent_meta.json"), "w"), indent=0)
 print("EXPORTED", len(meta), "meshes", sum(m["tris"] for m in meta.values()), "tris, max", max(m["tris"] for m in meta.values()))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out, "SledBent.blend")), copy=True)

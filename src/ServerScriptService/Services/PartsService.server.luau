@@ -348,7 +348,10 @@ local function poseSled(sled: Model)
 		home = base.CFrame
 		sled:SetAttribute("KitHome", home)
 	end
-	local l, r = sled:GetAttribute("KitIn_RunnerL"), sled:GetAttribute("KitIn_RunnerR")
+	-- найденные полозья держат сани так же, как полозья набора: пара — ровно, одна лыжа стоит справа
+	local pair = sled:GetAttribute("Slot_Runners") ~= nil
+	local l = pair or sled:GetAttribute("KitIn_RunnerL")
+	local r = pair or sled:GetAttribute("Half_Id") ~= nil or sled:GetAttribute("KitIn_RunnerR")
 	local pose = CFrame.identity
 	if l and r then
 		pose = CFrame.identity
@@ -363,6 +366,15 @@ local function poseSled(sled: Model)
 	end
 	local offset = base.CFrame:ToObjectSpace(sled:GetPivot())
 	sled:PivotTo((home :: CFrame) * pose * offset)
+end
+
+local poseWatched: {[Model]: boolean} = setmetatable({}, { __mode = "k" }) :: any
+local function watchPose(sled: Model)
+	if poseWatched[sled] then return end
+	poseWatched[sled] = true
+	for _, a in {"Slot_Runners", "Half_Id"} do
+		sled:GetAttributeChangedSignal(a):Connect(function() poseSled(sled) end)
+	end
 end
 
 local function installKit(p: Player, m: Model, kind: string, force: boolean?)
@@ -907,6 +919,7 @@ local function startKit()
 		sled:SetAttribute("KitHP_" .. kind, nil); sled:SetAttribute("KitQ_" .. kind, nil); sled:SetAttribute("Knock_" .. kind, nil)
 	end
 	poseSled(sled)
+	watchPose(sled)
 	for kind in K.Items do spawnKit(sled, kind) end
 	watchLook(sled)
 	paintKit(sled)
