@@ -26,3 +26,4 @@ __pycache__/
 sourcemap.json
 # диздок другой игры
 GDD_Launch_For_Pets.md
+Models/_cache/

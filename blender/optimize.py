@@ -39,6 +39,36 @@ def _visible(f, trees, clear):
             if best is None or (best[0].dot(d) < 0 and best[1] > clear): return True
     return False
 
+def cached(name, meshes, folder):
+    """то же, что optimize, но готовый результат берётся из папки по отпечатку геометрии: повторная сборка считает только
+    изменённые модели, а раздел можно посчитать заранее несколькими процессами (см. hq.prebuild)"""
+    import hashlib, pickle, os
+    code = open(__file__, "rb").read()
+    def dump(bm):
+        bm.verts.index_update(); uv = bm.loops.layers.uv.active
+        return ([tuple(v.co) for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces],
+                [[tuple(l[uv].uv) for l in f.loops] for f in bm.faces] if uv else None, [f.smooth for f in bm.faces])
+    def key(bm):                                     # порядок вершин в Blender от запуска к запуску разный, поэтому грани сортируются
+        uv = bm.loops.layers.uv.active; out = []
+        for f in bm.faces:
+            q = [tuple(int(round(c * 500)) for c in l.vert.co) + (tuple(int(round(c * 100)) for c in l[uv].uv) if uv else ()) for l in f.loops]
+            i = q.index(min(q)); out.append(tuple(q[i:] + q[:i]))
+        return sorted(out)
+    src = repr([(k, key(b)) for k, b in sorted(meshes.items())]).encode()
+    path = os.path.join(folder, name + "_" + hashlib.md5(code + name.encode() + src).hexdigest()[:16] + ".pkl")
+    if os.path.exists(path):
+        res, data = pickle.load(open(path, "rb"))
+        for k, (vs, fs, uvs, sm) in data.items():
+            bm = meshes[k]; bm.clear(); V = [bm.verts.new(v) for v in vs]; uv = bm.loops.layers.uv.verify()
+            for i, f in enumerate(fs):
+                g = bm.faces.new([V[j] for j in f]); g.smooth = sm[i]
+                if uvs:
+                    for l, c in zip(g.loops, uvs[i]): l[uv].uv = c
+        return res
+    res = optimize(name, meshes); os.makedirs(folder, exist_ok=True)
+    pickle.dump((res, {k: dump(b) for k, b in meshes.items()}), open(path, "wb"))
+    return res
+
 def optimize(name, meshes, clear=None, flat=0.6):
     """meshes: {материал: BMesh}. Возвращает (было, стало) треугольников.
     clear — если до ближайшей преграды дальше, камера может оказаться внутри (домик): грань остаётся"""
@@ -52,10 +82,15 @@ def optimize(name, meshes, clear=None, flat=0.6):
     trees = {}
     for k, bm in meshes.items():
         bm.normal_update(); trees[k] = BVHTree.FromBMesh(bm)
+    def joint(keys):                                 # одно общее дерево вместо десятка отдельных: тот же ответ в разы быстрее
+        vs, fs = [], []
+        for j in keys:
+            bm = meshes[j]; bm.verts.index_update(); n = len(vs); vs += [v.co.copy() for v in bm.verts]; fs += [[v.index + n for v in f.verts] for f in bm.faces]
+        return BVHTree.FromPolygons(vs, fs) if fs else None
+    solid = [j for j in meshes if not j.endswith(MOVABLE) and not (name == "PartEngine" and j == "Wood")]
+    both = joint(solid) if name not in SELF_ONLY else None
     for k, bm in meshes.items():
-        occ = [trees[k]]
-        if name not in SELF_ONLY:
-            occ += [t for j, t in trees.items() if j != k and not j.endswith(MOVABLE) and not (name == "PartEngine" and j == "Wood")]
+        occ = [trees[k]] if both is None else [both] if k in solid else [trees[k], both]
         dead = [f for f in bm.faces if not _visible(f, occ, clear)]
         # лицо спрятано, а изнанка на виду: открытый кусок вывернут. Roblox изнанку не рисует, поэтому переворачиваем
         back = []

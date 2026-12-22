@@ -95,6 +95,7 @@ TEXMAP = _Base({
     "WolfFur": ("T_FurGrey", 3), "WolfDark": ("T_FurDark", 3), "WolfLight": ("T_FurLight", 3), "DeerFur": ("T_FurBrown", 3), "YetiFur": ("T_FurLight", 4), "ArmL": ("T_FurLight", 4), "ArmR": ("T_FurLight", 4), "CrowBlack": ("T_FurDark", 2), "WingL": ("T_FurDark", 2), "WingR": ("T_FurDark", 2),
     "Aurora": ("T_Aurora", 1),
 })
+OPT_CACHE = None  # папка с готовыми оптимизированными моделями (hq.py)
 KEEP_UV = set()   # материалы со своей развёрткой (этикетки), put её не масштабирует
 def has_tex(mat):
     return mat in TEXMAP and os.path.exists(os.path.join(TEXDIR, TEXMAP[mat][0] + "_Color.png"))
@@ -468,7 +469,7 @@ def finish(name_collection="Models", blend_name="Models.blend"):
         for bm in mats.values():
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
         if OPTIMIZE:
-            a, b = opt.optimize(name, mats)
+            a, b = opt.cached(name, mats, OPT_CACHE) if OPT_CACHE else opt.optimize(name, mats)
             print(f"OPT {name} {a} -> {b}")
         for mat, bm in mats.items():
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)

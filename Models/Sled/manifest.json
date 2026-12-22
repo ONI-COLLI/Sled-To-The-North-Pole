@@ -2,7 +2,7 @@
   "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
   "models": {
     "SleighClassic": {
-      "tris": 13429,
+      "tris": 20084,
       "size_studs": [
         6.9,
         26.5,
@@ -12,13 +12,25 @@
       "parts": {
         "SleighClassic_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighClassic_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "SleighClassic_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighClassic_ClassicMetal": {
           "color": "#3A4A5C",
@@ -28,19 +40,31 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighClassic_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
         "SleighClassic_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
         "SleighClassic_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighClassic_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
+        "SleighClassic_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighClassic_Coal": {
           "color": "#232328",
@@ -54,22 +78,53 @@
           "color": "#FDEA8D",
           "material": "Neon"
         },
+        "SleighClassic_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighClassic_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighClassic_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighClassic_ClassicSeat": {
           "color": "#694028",
           "material": "Fabric"
         },
         "SleighClassic_ClassicStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighClassic_ClassicKnob": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
+        },
+        "SleighClassic_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighCandy": {
-      "tris": 13725,
+      "tris": 20347,
       "size_studs": [
         6.9,
         26.5,
@@ -79,13 +134,25 @@
       "parts": {
         "SleighCandy_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighCandy_CandyFrame": {
           "color": "#727578",
           "material": "Metal"
+        },
+        "SleighCandy_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighCandy_CandyMetal": {
           "color": "#BEC3C8",
@@ -95,19 +162,31 @@
           "color": "#DC1E28",
           "material": "SmoothPlastic"
         },
+        "SleighCandy_CandyTrim": {
+          "color": "#DC1E28",
+          "material": "SmoothPlastic"
+        },
         "SleighCandy_CandyBody": {
           "color": "#F5F5F5",
           "material": "SmoothPlastic"
         },
         "SleighCandy_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighCandy_CandyTrim": {
-          "color": "#DC1E28",
-          "material": "SmoothPlastic"
+        "SleighCandy_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighCandy_Coal": {
           "color": "#232328",
@@ -121,22 +200,53 @@
           "color": "#FF5A5A",
           "material": "Neon"
         },
+        "SleighCandy_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighCandy_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighCandy_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighCandy_CandySeat": {
           "color": "#DC1E28",
           "material": "Fabric"
         },
         "SleighCandy_CandyStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighCandy_CandyKnob": {
           "color": "#DC1E28",
           "material": "SmoothPlastic"
+        },
+        "SleighCandy_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighPine": {
-      "tris": 13769,
+      "tris": 20423,
       "size_studs": [
         6.9,
         26.5,
@@ -146,13 +256,25 @@
       "parts": {
         "SleighPine_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighPine_PineFrame": {
           "color": "#362418",
           "material": "Metal"
+        },
+        "SleighPine_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighPine_PineMetal": {
           "color": "#5A3C28",
@@ -162,19 +284,31 @@
           "color": "#F0F0E6",
           "material": "SmoothPlastic"
         },
+        "SleighPine_PineTrim": {
+          "color": "#F0F0E6",
+          "material": "SmoothPlastic"
+        },
         "SleighPine_PineBody": {
           "color": "#286E3C",
           "material": "Wood"
         },
         "SleighPine_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighPine_PineTrim": {
-          "color": "#F0F0E6",
-          "material": "SmoothPlastic"
+        "SleighPine_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighPine_Coal": {
           "color": "#232328",
@@ -188,32 +322,57 @@
           "color": "#FFDC78",
           "material": "Neon"
         },
+        "SleighPine_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighPine_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighPine_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighPine_PineSeat": {
           "color": "#96643C",
           "material": "Fabric"
         },
         "SleighPine_PineStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighPine_PineKnob": {
           "color": "#F0F0E6",
           "material": "SmoothPlastic"
         },
+        "SleighPine_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
         "SleighPine_Needles": {
           "color": "#1E6E48",
-          "material": "Grass",
-          "colorMap": "T_Needles_Color.png",
-          "normalMap": "T_Needles_Normal.png"
-        },
-        "SleighPine_BulbRed": {
-          "color": "#FF4646",
-          "material": "Neon"
+          "material": "Grass"
         }
       }
     },
     "SleighIce": {
-      "tris": 13945,
+      "tris": 20609,
       "size_studs": [
         6.9,
         26.5,
@@ -223,13 +382,25 @@
       "parts": {
         "SleighIce_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighIce_IceFrame": {
           "color": "#788A99",
           "material": "Metal"
+        },
+        "SleighIce_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighIce_IceMetal": {
           "color": "#C8E6FF",
@@ -239,19 +410,31 @@
           "color": "#EBFAFF",
           "material": "SmoothPlastic"
         },
+        "SleighIce_IceTrim": {
+          "color": "#EBFAFF",
+          "material": "SmoothPlastic"
+        },
         "SleighIce_IceBody": {
           "color": "#96D7FF",
           "material": "Ice"
         },
         "SleighIce_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighIce_IceTrim": {
-          "color": "#EBFAFF",
-          "material": "SmoothPlastic"
+        "SleighIce_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighIce_Coal": {
           "color": "#232328",
@@ -263,12 +446,27 @@
         },
         "SleighIce_Ice": {
           "color": "#A8D6F0",
-          "material": "Ice",
-          "colorMap": "T_Ice_Color.png",
-          "normalMap": "T_Ice_Normal.png"
+          "material": "Ice"
         },
         "SleighIce_IceLamp": {
           "color": "#78E6FF",
+          "material": "Neon"
+        },
+        "SleighIce_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighIce_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighIce_BulbRed": {
+          "color": "#FF4646",
           "material": "Neon"
         },
         "SleighIce_IceSeat": {
@@ -276,17 +474,31 @@
           "material": "Fabric"
         },
         "SleighIce_IceStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighIce_IceKnob": {
           "color": "#EBFAFF",
           "material": "SmoothPlastic"
+        },
+        "SleighIce_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighGinger": {
-      "tris": 14837,
+      "tris": 21496,
       "size_studs": [
         6.9,
         26.5,
@@ -296,13 +508,25 @@
       "parts": {
         "SleighGinger_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighGinger_GingerFrame": {
           "color": "#78181E",
           "material": "Metal"
+        },
+        "SleighGinger_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighGinger_GingerMetal": {
           "color": "#C82832",
@@ -312,19 +536,31 @@
           "color": "#FFFAF0",
           "material": "SmoothPlastic"
         },
+        "SleighGinger_GingerTrim": {
+          "color": "#FFFAF0",
+          "material": "SmoothPlastic"
+        },
         "SleighGinger_GingerBody": {
           "color": "#A05F2D",
           "material": "Sand"
         },
         "SleighGinger_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighGinger_GingerTrim": {
-          "color": "#FFFAF0",
-          "material": "SmoothPlastic"
+        "SleighGinger_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighGinger_Coal": {
           "color": "#232328",
@@ -338,22 +574,53 @@
           "color": "#FFAA3C",
           "material": "Neon"
         },
+        "SleighGinger_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighGinger_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighGinger_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighGinger_GingerSeat": {
           "color": "#F078A0",
           "material": "Fabric"
         },
         "SleighGinger_GingerStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighGinger_GingerKnob": {
           "color": "#FFFAF0",
           "material": "SmoothPlastic"
+        },
+        "SleighGinger_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighMidnight": {
-      "tris": 13587,
+      "tris": 20241,
       "size_studs": [
         6.9,
         26.5,
@@ -363,13 +630,25 @@
       "parts": {
         "SleighMidnight_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighMidnight_MidnightFrame": {
           "color": "#24242D",
           "material": "Metal"
+        },
+        "SleighMidnight_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighMidnight_MidnightMetal": {
           "color": "#3C3C4B",
@@ -379,19 +658,31 @@
           "color": "#AA46FF",
           "material": "SmoothPlastic"
         },
+        "SleighMidnight_MidnightTrim": {
+          "color": "#AA46FF",
+          "material": "SmoothPlastic"
+        },
         "SleighMidnight_MidnightBody": {
           "color": "#191923",
           "material": "SmoothPlastic"
         },
         "SleighMidnight_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighMidnight_MidnightTrim": {
-          "color": "#AA46FF",
-          "material": "SmoothPlastic"
+        "SleighMidnight_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighMidnight_Coal": {
           "color": "#232328",
@@ -405,22 +696,53 @@
           "color": "#BE6EFF",
           "material": "Neon"
         },
+        "SleighMidnight_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighMidnight_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighMidnight_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighMidnight_MidnightSeat": {
           "color": "#3C1E5A",
           "material": "Fabric"
         },
         "SleighMidnight_MidnightStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighMidnight_MidnightKnob": {
           "color": "#AA46FF",
           "material": "SmoothPlastic"
+        },
+        "SleighMidnight_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighGold": {
-      "tris": 13977,
+      "tris": 20634,
       "size_studs": [
         6.9,
         26.5,
@@ -430,13 +752,25 @@
       "parts": {
         "SleighGold_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighGold_GoldFrame": {
           "color": "#5A1218",
           "material": "Metal"
+        },
+        "SleighGold_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighGold_GoldMetal": {
           "color": "#961E28",
@@ -446,19 +780,31 @@
           "color": "#FFFADC",
           "material": "SmoothPlastic"
         },
+        "SleighGold_GoldTrim": {
+          "color": "#FFFADC",
+          "material": "SmoothPlastic"
+        },
         "SleighGold_GoldBody": {
           "color": "#E6B428",
           "material": "Foil"
         },
         "SleighGold_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighGold_GoldTrim": {
-          "color": "#FFFADC",
-          "material": "SmoothPlastic"
+        "SleighGold_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighGold_Coal": {
           "color": "#232328",
@@ -472,22 +818,53 @@
           "color": "#FFE678",
           "material": "Neon"
         },
+        "SleighGold_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighGold_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighGold_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighGold_GoldSeat": {
           "color": "#961E28",
           "material": "Fabric"
         },
         "SleighGold_GoldStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighGold_GoldKnob": {
           "color": "#FFFADC",
           "material": "SmoothPlastic"
+        },
+        "SleighGold_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighAurora": {
-      "tris": 13683,
+      "tris": 20344,
       "size_studs": [
         6.9,
         26.5,
@@ -497,13 +874,25 @@
       "parts": {
         "SleighAurora_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighAurora_AuroraFrame": {
           "color": "#422478",
           "material": "Metal"
+        },
+        "SleighAurora_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighAurora_AuroraMetal": {
           "color": "#6E3CC8",
@@ -513,19 +902,31 @@
           "color": "#78FFAA",
           "material": "SmoothPlastic"
         },
+        "SleighAurora_AuroraTrim": {
+          "color": "#78FFAA",
+          "material": "SmoothPlastic"
+        },
         "SleighAurora_AuroraBody": {
           "color": "#14A096",
           "material": "Glass"
         },
         "SleighAurora_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighAurora_AuroraTrim": {
-          "color": "#78FFAA",
-          "material": "SmoothPlastic"
+        "SleighAurora_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighAurora_Coal": {
           "color": "#232328",
@@ -539,22 +940,53 @@
           "color": "#96FFDC",
           "material": "Neon"
         },
+        "SleighAurora_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighAurora_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighAurora_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighAurora_AuroraSeat": {
           "color": "#1E3C6E",
           "material": "Fabric"
         },
         "SleighAurora_AuroraStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighAurora_AuroraKnob": {
           "color": "#78FFAA",
           "material": "SmoothPlastic"
+        },
+        "SleighAurora_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighBroken": {
-      "tris": 4700,
+      "tris": 14292,
       "size_studs": [
         14.3,
         28.0,
@@ -564,19 +996,35 @@
       "parts": {
         "SleighBroken_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
-        },
-        "SleighBroken_ClassicMetal": {
-          "color": "#3A4A5C",
-          "material": "Metal"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighBroken_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
         },
+        "SleighBroken_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighBroken_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
+        },
         "SleighBroken_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighBroken_ClassicTip": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
@@ -584,24 +1032,116 @@
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
+        "SleighBroken_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "SleighBroken_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
         "SleighBroken_Coal": {
           "color": "#232328",
           "material": "SmoothPlastic"
         },
-        "SleighBroken_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+        "SleighBroken_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "SleighBroken_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
+        },
+        "SleighBroken_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighBroken_ClassicSeat": {
           "color": "#694028",
           "material": "Fabric"
+        },
+        "SleighBroken_LightWood-D5": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.7593,
+            0.6396,
+            -0.1197
+          ]
+        },
+        "SleighBroken_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "SleighBroken_LightWood-D7": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.932,
+            -0.3624,
+            -0.0
+          ]
+        },
+        "SleighBroken_DarkWood-D8": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.4794,
+            0.8776,
+            0.0
+          ]
+        },
+        "SleighBroken_DarkWood-D9": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.7174,
+            0.6967,
+            0.0
+          ]
+        },
+        "SleighBroken_DarkWood-D10": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9463,
+            0.3233,
+            -0.0
+          ]
+        },
+        "SleighBroken_DarkWood-D11": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.2955,
+            0.9553,
+            0.0
+          ]
         }
       }
     },
     "HandRunner": {
-      "tris": 518,
+      "tris": 666,
       "size_studs": [
         0.8,
         26.3,
@@ -620,7 +1160,7 @@
       }
     },
     "HandSeatBack": {
-      "tris": 878,
+      "tris": 1362,
       "size_studs": [
         2.8,
         3.1,
@@ -629,10 +1169,13 @@
       "note": "Деталь ручной сборки саней на старте: тот же меш, что на готовых санях.",
       "parts": {
         "HandSeatBack_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "HandSeatBack_ClassicSeat": {
           "color": "#694028",
@@ -645,7 +1188,7 @@
       }
     },
     "HandSeat": {
-      "tris": 374,
+      "tris": 724,
       "size_studs": [
         2.6,
         2.6,
@@ -654,10 +1197,13 @@
       "note": "Деталь ручной сборки саней на старте: тот же меш, что на готовых санях.",
       "parts": {
         "HandSeat_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "HandSeat_ClassicSeat": {
           "color": "#694028",
@@ -670,7 +1216,7 @@
       }
     },
     "PartPlow": {
-      "tris": 2189,
+      "tris": 3367,
       "size_studs": [
         7.2,
         5.6,
@@ -693,11 +1239,15 @@
         "PartPlow_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "PartPlow_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
         }
       }
     },
     "PartWolfGuard": {
-      "tris": 3504,
+      "tris": 6796,
       "size_studs": [
         7.3,
         13.9,
@@ -720,7 +1270,7 @@
       }
     },
     "PartCanopy": {
-      "tris": 3002,
+      "tris": 4899,
       "size_studs": [
         6.6,
         14.0,
@@ -730,9 +1280,7 @@
       "parts": {
         "PartCanopy_Canvas": {
           "color": "#CE9646",
-          "material": "Fabric",
-          "colorMap": "T_Canvas_Color.png",
-          "normalMap": "T_Canvas_Normal.png"
+          "material": "Fabric"
         },
         "PartCanopy_ClassicFrame": {
           "color": "#222C37",
@@ -742,6 +1290,10 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "PartCanopy_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
+        },
         "PartCanopy_White": {
           "color": "#F2F2EE",
           "material": "SmoothPlastic"
@@ -749,7 +1301,7 @@
       }
     },
     "PartLanterns": {
-      "tris": 2664,
+      "tris": 2500,
       "size_studs": [
         7.8,
         17.6,
@@ -772,7 +1324,7 @@
       }
     },
     "PartStove": {
-      "tris": 2524,
+      "tris": 3624,
       "size_studs": [
         3.2,
         3.2,
@@ -803,19 +1355,25 @@
         "PartStove_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
         },
         "PartStove_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
         }
       }
     },
     "PartTrailer": {
-      "tris": 3556,
+      "tris": 6158,
       "size_studs": [
         5.8,
         12.6,
@@ -825,9 +1383,21 @@
       "parts": {
         "PartTrailer_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "PartTrailer_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "PartTrailer_ClassicMetal": {
           "color": "#3A4A5C",
@@ -842,15 +1412,36 @@
           "material": "Metal"
         },
         "PartTrailer_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "PartTrailer_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "PartTrailer_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         }
       }
     },
     "PartSail": {
-      "tris": 1760,
+      "tris": 2867,
       "size_studs": [
         5.8,
         7.2,
@@ -861,8 +1452,11 @@
         "PartSail_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "PartSail_ClassicFrame": {
           "color": "#222C37",
@@ -872,11 +1466,18 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "PartSail_Wood-Y": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
         "PartSail_Canvas": {
           "color": "#CE9646",
-          "material": "Fabric",
-          "colorMap": "T_Canvas_Color.png",
-          "normalMap": "T_Canvas_Normal.png"
+          "material": "Fabric"
         },
         "PartSail_ClassicBody": {
           "color": "#C4281C",
@@ -884,14 +1485,12 @@
         },
         "PartSail_Rope": {
           "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
+          "material": "Fabric"
         }
       }
     },
     "PartEngine": {
-      "tris": 4469,
+      "tris": 6919,
       "size_studs": [
         6.0,
         4.4,
@@ -903,13 +1502,13 @@
           "color": "#222C37",
           "material": "Metal"
         },
-        "PartEngine_ClassicMetal": {
-          "color": "#3A4A5C",
-          "material": "Metal"
-        },
         "PartEngine_ClassicTrim": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
+        },
+        "PartEngine_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
         },
         "PartEngine_Coal": {
           "color": "#232328",
@@ -918,8 +1517,11 @@
         "PartEngine_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "PartEngine_ClassicBody": {
           "color": "#C4281C",
@@ -928,7 +1530,7 @@
       }
     },
     "PartTracks": {
-      "tris": 5600,
+      "tris": 8016,
       "size_studs": [
         8.8,
         21.5,
@@ -959,7 +1561,7 @@
       }
     },
     "PartReindeer": {
-      "tris": 2640,
+      "tris": 4341,
       "size_studs": [
         5.2,
         19.8,
@@ -970,12 +1572,24 @@
         "PartReindeer_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "PartReindeer_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "PartReindeer_Wood-X": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "PartReindeer_ClassicTrim": {
           "color": "#DA8541",
@@ -984,6 +1598,10 @@
         "PartReindeer_ClassicSeat": {
           "color": "#694028",
           "material": "Fabric"
+        },
+        "PartReindeer_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
         },
         "PartReindeer_Gold": {
           "color": "#F0BE3C",
@@ -995,9 +1613,16 @@
         },
         "PartReindeer_Rope": {
           "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
+          "material": "Fabric"
+        },
+        "PartReindeer_Wood-D2": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.8211,
+            -0.5708
+          ]
         },
         "PartReindeer_Carrot": {
           "color": "#F0781E",
@@ -1010,7 +1635,7 @@
       }
     },
     "PartBoiler": {
-      "tris": 3044,
+      "tris": 5085,
       "size_studs": [
         4.4,
         8.5,
@@ -1021,6 +1646,15 @@
         "PartBoiler_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "PartBoiler_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            -0.0
+          ]
         },
         "PartBoiler_ClassicTrim": {
           "color": "#DA8541",
@@ -1050,22 +1684,19 @@
           "color": "#202024",
           "material": "Rubber"
         },
-        "PartBoiler_Wood": {
-          "color": "#96623C",
-          "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
-        },
         "PartBoiler_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
         }
       }
     },
     "PartEMotor": {
-      "tris": 3016,
+      "tris": 4453,
       "size_studs": [
         5.0,
         8.0,
@@ -1081,13 +1712,17 @@
           "color": "#232328",
           "material": "SmoothPlastic"
         },
+        "PartEMotor_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
         "PartEMotor_ClassicLamp": {
           "color": "#FDEA8D",
           "material": "Neon"
         },
-        "PartEMotor_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
+        "PartEMotor_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
         },
         "PartEMotor_BulbRed": {
           "color": "#FF4646",
@@ -1097,8 +1732,8 @@
           "color": "#3A4A5C",
           "material": "Metal"
         },
-        "PartEMotor_ClassicFrame": {
-          "color": "#222C37",
+        "PartEMotor_Copper": {
+          "color": "#C4703E",
           "material": "Metal"
         },
         "PartEMotor_Tire": {
@@ -1108,7 +1743,7 @@
       }
     },
     "PartRockets": {
-      "tris": 3712,
+      "tris": 5143,
       "size_studs": [
         4.7,
         5.0,
@@ -1134,9 +1769,7 @@
         },
         "PartRockets_Rope": {
           "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
+          "material": "Fabric"
         },
         "PartRockets_Ember": {
           "color": "#FF8228",
@@ -1145,7 +1778,7 @@
       }
     },
     "PartRunnersSteel": {
-      "tris": 1696,
+      "tris": 3554,
       "size_studs": [
         6.3,
         27.0,
@@ -1164,7 +1797,7 @@
       }
     },
     "PartSkis": {
-      "tris": 2756,
+      "tris": 3536,
       "size_studs": [
         7.1,
         24.5,
@@ -1173,10 +1806,17 @@
       "note": "Запчасть саней, слот «полозья». Широкие лыжи: не вязнут в глубоком снегу. Вместо штатных полозьев. Стоит в системе координат саней: приварить к Base без сдвига.",
       "parts": {
         "PartSkis_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "PartSkis_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
         },
         "PartSkis_ClassicBody": {
           "color": "#C4281C",
@@ -1190,16 +1830,14 @@
           "color": "#222C37",
           "material": "Metal"
         },
-        "PartSkis_Rope": {
-          "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
+        "PartSkis_Coal": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
         }
       }
     },
     "PartSpikes": {
-      "tris": 2256,
+      "tris": 4750,
       "size_studs": [
         6.4,
         27.4,
@@ -1222,7 +1860,7 @@
       }
     },
     "PartHover": {
-      "tris": 1624,
+      "tris": 4527,
       "size_studs": [
         7.6,
         24.6,
@@ -1234,32 +1872,30 @@
           "color": "#202024",
           "material": "Rubber"
         },
-        "PartHover_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
         "PartHover_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
         },
-        "PartHover_Rope": {
-          "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
-        },
-        "PartHover_ClassicLamp": {
-          "color": "#FDEA8D",
-          "material": "Neon"
+        "PartHover_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
         },
         "PartHover_ClassicMetal": {
           "color": "#3A4A5C",
           "material": "Metal"
+        },
+        "PartHover_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
+        },
+        "PartHover_ClassicLamp": {
+          "color": "#FDEA8D",
+          "material": "Neon"
         }
       }
     },
     "SleighKitA": {
-      "tris": 29384,
+      "tris": 45752,
       "size_studs": [
         7.3,
         40.4,
@@ -1269,13 +1905,25 @@
       "parts": {
         "SleighKitA_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighKitA_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "SleighKitA_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitA_ClassicMetal": {
           "color": "#3A4A5C",
@@ -1285,19 +1933,31 @@
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitA_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
         "SleighKitA_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
         "SleighKitA_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighKitA_ClassicTrim": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
+        "SleighKitA_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighKitA_Coal": {
           "color": "#232328",
@@ -1311,27 +1971,56 @@
           "color": "#FDEA8D",
           "material": "Neon"
         },
+        "SleighKitA_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighKitA_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitA_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighKitA_ClassicSeat": {
           "color": "#694028",
           "material": "Fabric"
         },
         "SleighKitA_ClassicStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitA_ClassicKnob": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitA_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
         "SleighKitA_Canvas": {
           "color": "#CE9646",
-          "material": "Fabric",
-          "colorMap": "T_Canvas_Color.png",
-          "normalMap": "T_Canvas_Normal.png"
+          "material": "Fabric"
         },
-        "SleighKitA_White": {
-          "color": "#F2F2EE",
-          "material": "SmoothPlastic"
+        "SleighKitA_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
         },
         "SleighKitA_Ember": {
           "color": "#FF8228",
@@ -1340,19 +2029,25 @@
         "SleighKitA_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
         },
-        "SleighKitA_Rope": {
-          "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
+        "SleighKitA_Wood-Z": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         }
       }
     },
     "SleighKitB": {
-      "tris": 22944,
+      "tris": 33297,
       "size_studs": [
         8.8,
         23.5,
@@ -1362,23 +2057,47 @@
       "parts": {
         "SleighKitB_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighKitB_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "SleighKitB_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitB_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
         "SleighKitB_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "SleighKitB_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighKitB_ClassicTrim": {
           "color": "#DA8541",
@@ -1396,17 +2115,48 @@
           "color": "#FDEA8D",
           "material": "Neon"
         },
+        "SleighKitB_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighKitB_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitB_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighKitB_ClassicSeat": {
           "color": "#694028",
           "material": "Fabric"
         },
         "SleighKitB_ClassicStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitB_ClassicKnob": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
+        },
+        "SleighKitB_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighKitB_Tire": {
           "color": "#202024",
@@ -1419,13 +2169,16 @@
         "SleighKitB_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         }
       }
     },
     "SleighKitC": {
-      "tris": 16349,
+      "tris": 24917,
       "size_studs": [
         7.1,
         28.0,
@@ -1435,23 +2188,47 @@
       "parts": {
         "SleighKitC_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighKitC_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "SleighKitC_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitC_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
         "SleighKitC_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "SleighKitC_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighKitC_ClassicTrim": {
           "color": "#DA8541",
@@ -1469,54 +2246,74 @@
           "color": "#FDEA8D",
           "material": "Neon"
         },
-        "SleighKitC_ClassicSeat": {
-          "color": "#694028",
-          "material": "Fabric"
-        },
-        "SleighKitC_ClassicStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
-        },
-        "SleighKitC_ClassicKnob": {
-          "color": "#DA8541",
-          "material": "SmoothPlastic"
-        },
-        "SleighKitC_Rope": {
-          "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
-        },
-        "SleighKitC_ClassicMetal": {
-          "color": "#3A4A5C",
-          "material": "Metal"
-        },
-        "SleighKitC_Ember": {
-          "color": "#FF8228",
-          "material": "Neon"
-        },
-        "SleighKitC_BulbRed": {
-          "color": "#FF4646",
-          "material": "Neon"
+        "SleighKitC_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitC_White": {
           "color": "#F2F2EE",
           "material": "SmoothPlastic"
         },
-        "SleighKitC_Tire": {
-          "color": "#202024",
-          "material": "Rubber"
+        "SleighKitC_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
+        "SleighKitC_ClassicSeat": {
+          "color": "#694028",
+          "material": "Fabric"
+        },
+        "SleighKitC_ClassicStand": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighKitC_ClassicKnob": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitC_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "SleighKitC_ClassicMetal": {
+          "color": "#3A4A5C",
+          "material": "Metal"
         },
         "SleighKitC_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            -0.0,
+            1.0,
+            -0.0
+          ]
+        },
+        "SleighKitC_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        },
+        "SleighKitC_Tire": {
+          "color": "#202024",
+          "material": "Rubber"
         }
       }
     },
     "SleighKitD": {
-      "tris": 15744,
+      "tris": 25648,
       "size_studs": [
         7.6,
         24.6,
@@ -1526,23 +2323,47 @@
       "parts": {
         "SleighKitD_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighKitD_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "SleighKitD_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitD_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
         "SleighKitD_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "SleighKitD_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighKitD_ClassicTrim": {
           "color": "#DA8541",
@@ -1560,35 +2381,60 @@
           "color": "#FDEA8D",
           "material": "Neon"
         },
+        "SleighKitD_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighKitD_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitD_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighKitD_ClassicSeat": {
           "color": "#694028",
           "material": "Fabric"
         },
         "SleighKitD_ClassicStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitD_ClassicKnob": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitD_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
         "SleighKitD_Tire": {
           "color": "#202024",
           "material": "Rubber"
-        },
-        "SleighKitD_Rope": {
-          "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
         },
         "SleighKitD_ClassicMetal": {
           "color": "#3A4A5C",
           "material": "Metal"
         },
-        "SleighKitD_White": {
-          "color": "#F2F2EE",
-          "material": "SmoothPlastic"
+        "SleighKitD_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
         },
         "SleighKitD_Ember": {
           "color": "#FF8228",
@@ -1597,7 +2443,7 @@
       }
     },
     "SleighKitE": {
-      "tris": 18419,
+      "tris": 29816,
       "size_studs": [
         6.4,
         42.0,
@@ -1607,23 +2453,47 @@
       "parts": {
         "SleighKitE_DarkWood": {
           "color": "#5C3C26",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksDark_Color.png",
-          "normalMap": "T_PlanksDark_Normal.png"
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
         },
         "SleighKitE_ClassicFrame": {
           "color": "#222C37",
           "material": "Metal"
+        },
+        "SleighKitE_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitE_ClassicBody": {
           "color": "#C4281C",
           "material": "SmoothPlastic"
         },
         "SleighKitE_LightWood": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks",
-          "colorMap": "T_PlanksLight_Color.png",
-          "normalMap": "T_PlanksLight_Normal.png"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "SleighKitE_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
         },
         "SleighKitE_ClassicTrim": {
           "color": "#DA8541",
@@ -1641,25 +2511,56 @@
           "color": "#FDEA8D",
           "material": "Neon"
         },
+        "SleighKitE_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SleighKitE_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "SleighKitE_BulbRed": {
+          "color": "#FF4646",
+          "material": "Neon"
+        },
         "SleighKitE_ClassicSeat": {
           "color": "#694028",
           "material": "Fabric"
         },
         "SleighKitE_ClassicStand": {
-          "color": "#CDAA78",
-          "material": "WoodPlanks"
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitE_ClassicKnob": {
           "color": "#DA8541",
           "material": "SmoothPlastic"
         },
+        "SleighKitE_LightWood-Z": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
         "SleighKitE_ClassicMetal": {
           "color": "#3A4A5C",
           "material": "Metal"
         },
-        "SleighKitE_BulbRed": {
-          "color": "#FF4646",
-          "material": "Neon"
+        "SleighKitE_Copper": {
+          "color": "#C4703E",
+          "material": "Metal"
         },
         "SleighKitE_Tire": {
           "color": "#202024",
@@ -1668,14 +2569,33 @@
         "SleighKitE_Wood": {
           "color": "#96623C",
           "material": "Wood",
-          "colorMap": "T_WoodLog_Color.png",
-          "normalMap": "T_WoodLog_Normal.png"
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "SleighKitE_Wood-X": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
         },
         "SleighKitE_Rope": {
           "color": "#5A5046",
-          "material": "Fabric",
-          "colorMap": "T_Rope_Color.png",
-          "normalMap": "T_Rope_Normal.png"
+          "material": "Fabric"
+        },
+        "SleighKitE_Wood-D9": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.8211,
+            -0.5708
+          ]
         },
         "SleighKitE_Carrot": {
           "color": "#F0781E",

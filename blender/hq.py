@@ -7,7 +7,7 @@
     направление пишется в manifest ("grain"): в Studio такой меш ставится повёрнутым, и материал Roblox ложится вдоль.
  3. Развёртка вокруг детали идёт туда и обратно (зеркально), поэтому совпадает сама с собой без шва.
  4. Круглое — явное число сегментов, рёбра — фаска + взвешенные нормали."""
-import json, os, math, bmesh, random
+import json, os, sys, math, bmesh, random
 import kit, smooth_kit as sk
 from kit import *
 from mathutils import Vector, Matrix, Euler
@@ -57,8 +57,10 @@ def _role(m, mat, d):
     book[role] = [round(v, 4) for v in d]
     return role
 
+_COUNT = {}
 def P(m, mat, bm, loc=(0, 0, 0), rot=(0, 0, 0), ax=None, grain=None):
     """put с правилами стыков. ax — ось детали (0, 1, 2) для дерева, по умолчанию самая длинная; grain — направление в модели"""
+    _COUNT[m] = _COUNT.get(m, 0) + 1; random.seed(f"{m}{_COUNT[m]}")       # сдвиг текстуры не зависит от соседних моделей
     if mat in WOODS:
         if ax is None:
             e = [max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3)]; ax = e.index(max(e))
@@ -190,8 +192,21 @@ def seam_check():
             if tot and wrong / tot > .12: bad.append(f"{m}_{role}: волокна поперёк на {wrong / tot:.0%} площади")
     return bad
 
+def prebuild(section):
+    """SHARD=i/n: посчитать только свою долю моделей в кэш и выйти. n процессов сразу, потом обычная сборка берёт готовое"""
+    kit.OPT_CACHE = os.path.join(os.path.dirname(os.path.abspath(kit.OUT)), "_cache", section)
+    if not os.environ.get("SHARD"): return
+    import optimize as opt
+    i, n = map(int, os.environ["SHARD"].split("/"))
+    size = lambda k: -sum(len(b.faces) for b in MODELS[k].values())
+    for name in sorted(MODELS, key=size)[i::n]:
+        for bm in MODELS[name].values(): bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+        print("OPT", name, *opt.cached(name, MODELS[name], kit.OPT_CACHE))
+    sys.exit(0)
+
 def build(section, out):
     for s in seam_check(): print("SEAM ERR", s)
+    prebuild(section)
     kit.finish(section, section + ".blend")
     path = os.path.join(out, "manifest.json"); man = json.load(open(path, encoding="utf-8"))
     for name, mm in man["models"].items():
