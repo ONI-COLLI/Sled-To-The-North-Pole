@@ -58,7 +58,7 @@ def lathe(prof, n=None, caps=True):
                 if all(v is not x[0] for x in q): q.append((v, u, w))
             if len(q) < 3: continue
             f = bm.faces.new([x[0] for x in q])
-            for l, (_, u, w) in zip(f.loops, q): l[uv].uv = (u, w / n * 2 * math.pi * R)
+            for l, (_, u, w) in zip(f.loops, q): l[uv].uv = (u, min(w, n - w) / n * 2 * math.pi * R)   # туда и обратно: рисунок сходится без шва
     if caps:
         for ring in (rings[0][::-1], rings[-1]):
             if ring[0] is ring[1]: continue
@@ -131,6 +131,7 @@ def sweep_round(pts, section, scales=None):
     per = [0.0]
     for k in range(n):
         a, b = section[k], section[(k + 1) % n]; per.append(per[-1] + math.hypot(a[0] - b[0], a[1] - b[1]))
+    per = [min(p, per[-1] - p) for p in per]            # туда и обратно: рисунок вокруг сечения сходится без шва
     for i in range(len(rings) - 1):
         for k in range(n):
             f = bm.faces.new((rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]))

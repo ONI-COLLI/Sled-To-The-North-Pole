@@ -1314,7 +1314,7 @@
   "models": [
    {
     "name": "LootCrate",
-    "tris": 753,
+    "tris": 3051,
     "size": [
      4.6,
      3.6,
@@ -1322,11 +1322,12 @@
     ],
     "note": "Ящик 4x3x2.6, закрытый. ProximityPrompt на LootCrate_LightWood.",
     "anim": false,
-    "parts": 6
+    "parts": 6,
+    "hq": true
    },
    {
     "name": "LootCrateOpen",
-    "tris": 766,
+    "tris": 3909,
     "size": [
      4.6,
      4.0,
@@ -1334,11 +1335,12 @@
     ],
     "note": "Открытый ящик (после лута). Gold — Neon-блик лута, можно убрать после взятия.",
     "anim": false,
-    "parts": 7
+    "parts": 7,
+    "hq": true
    },
    {
     "name": "Gift",
-    "tris": 652,
+    "tris": 1578,
     "size": [
      2.7,
      2.7,
@@ -1346,11 +1348,12 @@
     ],
     "note": "Подарок 2.4 studs — можно нести в руках или на санях.",
     "anim": false,
-    "parts": 2
+    "parts": 2,
+    "hq": true
    },
    {
     "name": "Axe",
-    "tris": 242,
+    "tris": 1032,
     "size": [
      2.0,
      0.5,
@@ -1358,11 +1361,12 @@
     ],
     "note": "Топор 4.2 studs. Tool: Handle = Axe_Wood, хват на z≈0.6, лезвие в +X.",
     "anim": false,
-    "parts": 4
+    "parts": 4,
+    "hq": true
    },
    {
     "name": "Pickaxe",
-    "tris": 306,
+    "tris": 1142,
     "size": [
      4.4,
      0.5,
@@ -1370,11 +1374,12 @@
     ],
     "note": "Кирка 4.4 studs. Tool: Handle = Pickaxe_Wood, хват на z≈0.6.",
     "anim": false,
-    "parts": 4
+    "parts": 4,
+    "hq": true
    },
    {
     "name": "Soup",
-    "tris": 848,
+    "tris": 2195,
     "size": [
      2.6,
      2.2,
@@ -1382,11 +1387,12 @@
     ],
     "note": "Миска супа. Пар — частицы ParticleEmitter на Soup_Soup.",
     "anim": false,
-    "parts": 6
+    "parts": 6,
+    "hq": true
    },
    {
     "name": "Scrap",
-    "tris": 267,
+    "tris": 2031,
     "size": [
      2.0,
      1.6,
@@ -1394,11 +1400,12 @@
     ],
     "note": "Металлолом (scrap) — кучка гаек, шестерёнки и обрезков.",
     "anim": false,
-    "parts": 3
+    "parts": 3,
+    "hq": true
    },
    {
     "name": "Torch",
-    "tris": 254,
+    "tris": 1326,
     "size": [
      0.6,
      0.6,
@@ -1406,11 +1413,12 @@
     ],
     "note": "Факел: Fire + PointLight на Torch_Ember. Handle = Torch_Wood.",
     "anim": false,
-    "parts": 4
+    "parts": 4,
+    "hq": true
    },
    {
     "name": "Thermos",
-    "tris": 928,
+    "tris": 2252,
     "size": [
      1.2,
      0.9,
@@ -1418,11 +1426,12 @@
     ],
     "note": "Термос: греет. Белая полоса — место под иконку/наклейку.",
     "anim": false,
-    "parts": 4
+    "parts": 4,
+    "hq": true
    },
    {
     "name": "RepairKit",
-    "tris": 446,
+    "tris": 1402,
     "size": [
      2.2,
      1.2,
@@ -1430,11 +1439,12 @@
     ],
     "note": "Ремкомплект: чинит сани. Ящичек с ручкой.",
     "anim": false,
-    "parts": 5
+    "parts": 5,
+    "hq": true
    },
    {
     "name": "Shovel",
-    "tris": 576,
+    "tris": 1366,
     "size": [
      1.7,
      0.5,
@@ -1442,11 +1452,12 @@
     ],
     "note": "Лопата: хват внизу, совок вверх.",
     "anim": false,
-    "parts": 4
+    "parts": 4,
+    "hq": true
    },
    {
     "name": "Beans",
-    "tris": 860,
+    "tris": 1868,
     "size": [
      0.8,
      0.8,
@@ -1454,11 +1465,12 @@
     ],
     "note": "Банка фасоли.",
     "anim": false,
-    "parts": 4
+    "parts": 4,
+    "hq": true
    },
    {
     "name": "Cocoa",
-    "tris": 1110,
+    "tris": 1854,
     "size": [
      0.8,
      0.7,
@@ -1466,11 +1478,12 @@
     ],
     "note": "Термос с какао.",
     "anim": false,
-    "parts": 5
+    "parts": 5,
+    "hq": true
    },
    {
     "name": "Chocolate",
-    "tris": 276,
+    "tris": 842,
     "size": [
      1.0,
      1.4,
@@ -1478,11 +1491,12 @@
     ],
     "note": "Плитка шоколада, наполовину развёрнутая.",
     "anim": false,
-    "parts": 4
+    "parts": 4,
+    "hq": true
    },
    {
     "name": "Revolver",
-    "tris": 929,
+    "tris": 1808,
     "size": [
      0.5,
      1.9,
@@ -1490,11 +1504,12 @@
     ],
     "note": "Револьвер: ствол в -Y.",
     "anim": false,
-    "parts": 5
+    "parts": 5,
+    "hq": true
    },
    {
     "name": "Rifle",
-    "tris": 1155,
+    "tris": 2890,
     "size": [
      0.6,
      4.8,
@@ -1502,7 +1517,8 @@
     ],
     "note": "Винтовка с прицелом: ствол в -Y.",
     "anim": false,
-    "parts": 6
+    "parts": 6,
+    "hq": true
    }
   ],
   "animations": []

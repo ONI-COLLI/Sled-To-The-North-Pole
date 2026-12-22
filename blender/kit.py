@@ -146,10 +146,8 @@ def uv_cyl(bm, r):
                 l[uv].uv = (l.vert.co.x, l.vert.co.y)
         else:
             angs = [math.atan2(l.vert.co.y, l.vert.co.x) for l in f.loops]
-            if max(angs) - min(angs) > math.pi:
-                angs = [a + 2 * math.pi if a < 0 else a for a in angs]
             for l, a in zip(f.loops, angs):
-                l[uv].uv = (l.vert.co.z, a * r)
+                l[uv].uv = (l.vert.co.z, abs(a) * r)          # туда и обратно: рисунок сходится без шва
 
 def gable(a, R, half):
     """профиль фронтона под крышей: края идут по низу ската (скат от ±half на z=0 до конька R)"""
@@ -328,7 +326,7 @@ def tube(points, r, n=6, caps=True):
         for k in range(n):
             f = bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
             for l, (u, v) in zip(f.loops, [(s[i], k), (s[i], k + 1), (s[i + 1], k + 1), (s[i + 1], k)]):
-                l[uvl].uv = (u, v / n * circ)
+                l[uvl].uv = (u, min(v, n - v) / n * circ)
     if caps:
         for ring, ss in ((list(reversed(rings[0])), s[0]), (rings[-1], s[-1])):
             f = bm.faces.new(ring)

@@ -5,6 +5,7 @@ Models/**/*.blend1
 Models/**/*.png
 Models/**/*.gif
 Models/Textures/
+Models/_old/
 # 3D-просмотр: геометрия и миниатюры собираются из моделей
 web/*.json
 !web/models.json
@@ -14,7 +15,8 @@ web/thumb/
 share/
 # служебное
 files.json
-.claude/
+.claude/*
+!.claude/skills/
 __pycache__/
 *.pyc
 *.rbxl

@@ -61,13 +61,13 @@ def optimize(name, meshes, clear=None, flat=0.6):
         back = []
         for f in dead:
             f.normal_flip()
-            (back.append if _visible(f, occ, clear) else (lambda g: None))(f)
+            (back.append if _visible(f, occ, 1e9) else (lambda g: None))(f)
         if back:
             print(f"FLIP {name}_{k} {len(back)}")
             ids = set(back); dead = [f for f in dead if f not in ids]
         if len(dead) < len(bm.faces): bmesh.ops.delete(bm, geom=dead, context='FACES')
         bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges[:])
-        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(flat), use_dissolve_boundaries=False, verts=bm.verts[:], edges=bm.edges[:])
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(flat), use_dissolve_boundaries=False, verts=bm.verts[:], edges=bm.edges[:], delimit={'UV'})   # грани с разной развёрткой не склеиваем: иначе текстура перекашивается
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method='BEAUTY')
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     return was, sum(map(tri, meshes.values()))
