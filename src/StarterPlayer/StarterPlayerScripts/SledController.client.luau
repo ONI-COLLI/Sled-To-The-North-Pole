@@ -113,6 +113,7 @@ local function partIcons(m: Model): string
 	end
 	-- полозья и сиденья: значок появляется, когда деталь сильно побита (⚠) или её нет (❌)
 	for group, icon in { Runners = "🎿", Seats = "🛷" } do
+		if group == "Runners" and m:GetAttribute("Slot_Runners") then continue end -- стоит найденная пара: полозья есть
 		local worst, missing = 100, false
 		for kind, it in Config.Kit.Items :: {[string]: any} do
 			if it.Group ~= group then continue end
