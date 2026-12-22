@@ -78,7 +78,7 @@ local function targetOf(pr: ProximityPrompt): Instance?
 			-- подсказка висит на корпусе саней: обводим ту запчасть, к которой она относится
 			if pr.Name == "TakeOffPrompt" then
 				local what, name = pr:GetAttribute("What"), pr:GetAttribute("Part") :: string
-				if what == "Half" then return m:FindFirstChild("Half_Runners") end
+				if what == "Half" then return m:FindFirstChild("Half_" .. name) end
 				if what == "Slot" then return m:FindFirstChild("Part_" .. name) end
 				local built = m:FindFirstChild("KitBuilt")
 				built = built and built:FindFirstChild("Built_" .. name)

@@ -65,19 +65,21 @@ def deformer(name, lo, hi):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import export_grain
-one = {}                                                           # один полоз из пары гнётся вместе с парой
+one, pair = {}, {}                                                 # одна сторона пары гнётся вместе с парой
 for name in export_grain.ONE:
-    for o in groups[name]:
-        me = o.data.copy()
-        if not export_grain.half(me): continue
-        ob = bpy.data.objects.new(name + "One_" + o.name.split("_", 1)[1], me); bpy.context.scene.collection.objects.link(ob)
-        ob.hide_render = True; one.setdefault(name + "One", []).append(ob)
+    for side in ("One", "OneL"):
+        pair[name + side] = name
+        for o in groups[name]:
+            me = o.data.copy()
+            if not export_grain.half(me, side == "OneL"): continue
+            ob = bpy.data.objects.new(name + side + "_" + o.name.split("_", 1)[1], me); bpy.context.scene.collection.objects.link(ob)
+            ob.hide_render = True; one.setdefault(name + side, []).append(ob)
 
 col = bpy.data.collections.new("Bent")
 bpy.context.scene.collection.children.link(col)
 bent, meta = {}, {}
 for name, objs in sorted(list(groups.items()) + list(one.items())):
-    whole = name[:-3] if name in one else name
+    whole = pair.get(name, name)
     lo, hi = bbox(groups[whole])
     f = deformer(whole, lo, hi)
     bent[name] = []
@@ -111,10 +113,12 @@ items = []
 for name, obs in sorted(bent.items()):
     for ob in obs:
         r = ob.name.split("_", 1)[1]
-        items.append((ob, name + "Bent", r, look[(name[:-3] if name in one else name, r)], False))
+        items.append((ob, name + "Bent", r, look[(pair.get(name, name), r)], False))
 export_grain.pack(items, os.path.join(out, "PartsBent.fbx"))
-if len(sys.argv) > sys.argv.index("--") + 2:                        # второй аргумент: отдельный файл только с полозьями …OneBent
-    export_grain.pack(items, sys.argv[sys.argv.index("--") + 2], lambda m: m.endswith("OneBent"))
+rest = sys.argv[sys.argv.index("--") + 2:]
+if rest:                                                           # второй аргумент: отдельный файл с одиночными …OneBent, …OneLBent и с деталями из третьего (через запятую)
+    more = rest[1].split(",") if len(rest) > 1 else []
+    export_grain.pack(items, rest[0], lambda m: m.endswith(("OneBent", "OneLBent")) or m in more)
 json.dump(meta, open(os.path.join(out, "PartsBent_meta.json"), "w"), indent=0)
 print("EXPORTED", len(meta), "meshes", sum(m["tris"] for m in meta.values()), "tris, max", max(m["tris"] for m in meta.values()))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out, "SledBent.blend")), copy=True)

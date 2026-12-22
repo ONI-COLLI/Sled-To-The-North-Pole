@@ -124,15 +124,25 @@ local function weighSled(sled: Model, base: BasePart)
 	local kit, cargo = 0, 0
 	for attr, v in sled:GetAttributes() do
 		local kind = string.match(attr, "^KitIn_(%w+)$")
-		local slotId = if type(v) == "string" and string.match(attr, "^Slot_%a+$") then v else nil
+		local half = type(v) == "string" and string.match(attr, "^HalfId_%a+$") ~= nil
+		local slotId = if type(v) == "string" and (half or string.match(attr, "^Slot_%a+$")) then v else nil
 		local id = if kind and v then kind else slotId
-		if id then kit += (L.Kg :: {[string]: number})[id] or L.DefaultKg end
+		-- вес в Kg — за штуку: у парных деталей в слоте стоят две
+		local n = if slotId and not half and (Config.Parts :: any)[slotId] and (Config.Parts :: any)[slotId].Pair then 2 else 1
+		if id then kit += ((L.Kg :: {[string]: number})[id] or L.DefaultKg) * n end
 	end
 	for _, m in CollectionService:GetTagged("Prop") do
 		local h = m:IsA("Model") and m.PrimaryPart
 		local w = h and h:FindFirstChild("PropWeld") :: WeldConstraint?
 		if w and w.Part0 == base and m:GetAttribute("Attached") then
 			cargo += (C.Kg :: {[string]: number})[m:GetAttribute("ItemId") :: string] or 1
+		end
+	end
+	-- детали, приваренные поверх саней как груз (PartsService)
+	for _, m in sled:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("Strapped") then
+			local id = (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) :: string?
+			cargo += (id and (L.Kg :: {[string]: number})[id]) or L.DefaultKg
 		end
 	end
 	local function set(n: string, x: number)

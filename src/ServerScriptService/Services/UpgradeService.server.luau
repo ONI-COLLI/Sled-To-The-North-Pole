@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
-local SledLook = require(script.Parent.SledLook)
 local Remotes = ReplicatedStorage.Remotes
 local lastCall: {[Player]: number} = {}
 
@@ -51,10 +50,8 @@ Remotes.RequestUpgrade.OnServerInvoke = function(p: Player, id: any)
 	if id == "Armor" then
 		-- броня: детали получают меньше урона (SledLook.damage)
 		sled:SetAttribute("PartArmor", ((sled:GetAttribute("PartArmor") :: number?) or 1) * up.Mul[level])
-	elseif id == "Runners" then
-		-- первый уровень — стальные полозья: модель на санях и +10% скорости из Config.Parts
-		if level == 1 then SledLook.install(sled, "RunnersSteel")
-		else sled:SetAttribute("SpeedMul", (sled:GetAttribute("SpeedMul") :: number) * up.Mul[level]) end
+	elseif id == "Wax" then
+		sled:SetAttribute("SpeedMul", (sled:GetAttribute("SpeedMul") :: number) * up.Mul[level])
 	elseif id == "Steering" then
 		sled:SetAttribute("SteerMul", (sled:GetAttribute("SteerMul") :: number) * up.Mul[level])
 	end

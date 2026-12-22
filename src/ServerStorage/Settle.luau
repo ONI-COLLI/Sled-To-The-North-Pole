@@ -78,4 +78,41 @@ function Settle.height(cf: CFrame, size: Vector3, skip: {Instance}?): number
 	return if y == -math.huge then cf.Position.Y else y
 end
 
+-- как лежит длинный или широкий предмет: по наклону снега под ним, а не ровно с висящим концом.
+-- Возвращает CFrame середины его днища; yaw — куда смотрит, size — размер в этом положении
+local MAX_TILT = math.rad(38)
+function Settle.rest(pos: Vector3, yaw: number, size: Vector3, skip: {Instance}?): CFrame
+	local list = skipList(skip)
+	local flat = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+	local pts: {{x: number, z: number, y: number}} = {}
+	for x = -1, 1 do
+		for z = -2, 2 do
+			local lx, lz = x * size.X * 0.4, z * size.Z * 0.24
+			local p = flat * Vector3.new(lx, 0, lz)
+			local t = topAt(p, list)
+			-- стена, ствол или край ступеньки — не опора
+			if t and math.abs(t.Y - pos.Y) <= COVER + math.max(math.abs(lx), math.abs(lz)) * 0.75 then table.insert(pts, { x = lx, z = lz, y = t.Y - pos.Y }) end
+		end
+	end
+	if #pts < 4 then return CFrame.new(pos.X, Settle.height(flat, size, skip), pos.Z) * flat.Rotation end
+	-- плоскость y = a + b·x + c·z по точкам (сетка почти ровная, x и z считаем независимо)
+	local mx, mz, my = 0, 0, 0
+	for _, p in pts do mx += p.x; mz += p.z; my += p.y end
+	mx /= #pts; mz /= #pts; my /= #pts
+	local sxy, sxx, szy, szz = 0, 0, 0, 0
+	for _, p in pts do
+		sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) ^ 2
+		szy += (p.z - mz) * (p.y - my); szz += (p.z - mz) ^ 2
+	end
+	-- узкий предмет не заваливаем набок из-за бугорка
+	local b = if sxx > 0 and size.X > 2.5 then math.clamp(sxy / sxx, -math.tan(MAX_TILT), math.tan(MAX_TILT)) else 0
+	local c = if szz > 0 and size.Z > 1.5 then math.clamp(szy / szz, -math.tan(MAX_TILT), math.tan(MAX_TILT)) else 0
+	-- лежит на самых высоких точках под собой
+	local a = -math.huge
+	for _, p in pts do a = math.max(a, p.y - b * p.x - c * p.z) end
+	local up = flat:VectorToWorldSpace(Vector3.new(-b, 1, -c)).Unit
+	local back = flat:VectorToWorldSpace(Vector3.new(0, c, 1)).Unit
+	return CFrame.fromMatrix(Vector3.new(pos.X, pos.Y + a, pos.Z), up:Cross(back).Unit, up)
+end
+
 return Settle

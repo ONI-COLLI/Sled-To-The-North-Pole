@@ -357,6 +357,9 @@ _tail = _src[_i3:]
 _tail = _tail[:_tail.rindex("finish(")]
 ONLY = os.environ.get("ONLY")                  # для быстрой пробы: только эти модели
 exec(_tail, globals())
+part_canopypack("PartCanopyPack")              # тент на снегу и в руках; на санях стоит PartCanopy
+TARGET["PartCanopyPack"] = (1.9, 6.5, 1.4)
+NOTES["PartCanopyPack"] = "Сложенный тент: так он лежит на снегу и в руках. На санях разворачивается в PartCanopy."
 if ONLY:
     for k in [k for k in MODELS if k not in ONLY.split(",")]: MODELS.pop(k); hq.GRAIN.pop(k, None)
 if PROF: print("\n".join(f"PROF {v:5} {k}" for k, v in sorted(PROFILE.items(), key=lambda q: -q[1])[:26])); sys.exit(0)

@@ -528,6 +528,22 @@ end)
 
 ---------------------------------------------------------------- места у дороги
 -- предметы лежат в местах с самого начала (неподвижно, пока не взяли); Pop — выпрыгивает (рыба)
+-- как предмет лежит: оружие и рыба на боку, факел вдоль земли, длинное — по наклону снега, остальное стоит
+local function lying(at: Vector3, cf: CFrame, s: Vector3, marker: Instance): CFrame
+	local turn, size = CFrame.identity, s
+	if cf.UpVector.Y > 0.95 then
+		if s.X < s.Y * 0.7 and s.Z > s.Y * 1.2 then turn, size = CFrame.Angles(0, 0, math.pi / 2), Vector3.new(s.Y, s.X, s.Z)
+		elseif s.Y > math.max(s.X, s.Z) * 4 then turn, size = CFrame.Angles(math.pi / 2, 0, 0), Vector3.new(s.X, s.Z, s.Y) end
+	end
+	local base = CFrame.new(at) * cf.Rotation
+	if size.Z > 2 and cf.UpVector.Y > 0.95 then
+		local look = cf.LookVector
+		local r = Settle.rest(at, math.atan2(-look.X, -look.Z), size, {marker})
+		if r.UpVector.Y > 0.9 and math.abs(r.Position.Y - at.Y) < 1 then base = r end -- край стола — не наклон
+	end
+	return base * CFrame.new(0, size.Y / 2 + 0.05, 0) * turn
+end
+
 local function onPropSpawn(g: Instance)
 	if not g:IsA("BasePart") or g:GetAttribute("Used") or not g:IsDescendantOf(workspace) then return end
 	local id = g:GetAttribute("ItemId") :: string
@@ -538,7 +554,7 @@ local function onPropSpawn(g: Instance)
 	local h = m.PrimaryPart :: BasePart
 	-- на поверхность сверху: не в сугробе, не под рельефом и не внутри декорации (Settle)
 	local at = if g:GetAttribute("Pop") then g.Position else Settle.spot(g.Position, {g})
-	m:PivotTo(CFrame.new(at) * g.CFrame.Rotation * CFrame.new(0, h.Size.Y / 2 + 0.05, 0))
+	m:PivotTo(if g:GetAttribute("Pop") then CFrame.new(at) * g.CFrame.Rotation * CFrame.new(0, h.Size.Y / 2 + 0.05, 0) else lying(at, g.CFrame, h.Size, g))
 	local pop = g:GetAttribute("Pop")
 	h.Anchored = not pop
 	m.Parent = place.Parent -- папка участка: предмет исчезнет вместе с ним

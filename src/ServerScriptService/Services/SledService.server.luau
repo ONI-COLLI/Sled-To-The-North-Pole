@@ -62,7 +62,7 @@ local function seatReady(sled: Model, seat: Instance): boolean
 	return sled:GetAttribute("KitIn_" .. (if seat.Name == "DriverSeat" then "Seat1" else seat.Name)) == true
 end
 
--- какие полозья держат сани: пара-запчасть — оба, одна найденная лыжа — правый, иначе свои.
+-- какие полозья держат сани: пара-запчасть — оба, одна найденная лыжа — на своей стороне, на другой может стоять свой.
 -- У снятого полоза выключаем опору: сани кренятся на эту сторону, без обоих лежат на брюхе
 local function watchRunners(sled: Model, base: BasePart)
 	local queued = false
@@ -71,8 +71,9 @@ local function watchRunners(sled: Model, base: BasePart)
 		queued = false
 		if not sled.Parent then return end
 		local all = not Config.Kit.Enabled or sled:GetAttribute("Kit_Runners") ~= false or sled:GetAttribute("Slot_Runners") ~= nil
-		local l = all or sled:GetAttribute("KitIn_RunnerL") == true
-		local r = all or sled:GetAttribute("KitIn_RunnerR") == true or sled:GetAttribute("Half_Id") ~= nil
+		local half = if sled:GetAttribute("HalfId_Runners") ~= nil then sled:GetAttribute("HalfSide_Runners") :: number? else nil
+		local l = all or sled:GetAttribute("KitIn_RunnerL") == true or half == -1
+		local r = all or sled:GetAttribute("KitIn_RunnerR") == true or half == 1
 		local n = (if l then 1 else 0) + (if r then 1 else 0)
 		-- полоз вернули: приподнимаем, чтобы он не оказался в снегу
 		if shown and n > shown and not base.Anchored then sled:PivotTo(sled:GetPivot() + Vector3.yAxis * 1.4) end
@@ -85,7 +86,7 @@ local function watchRunners(sled: Model, base: BasePart)
 		sled:SetAttribute("RunnersOn", n)
 		sled:SetAttribute("RunnerGap", if n ~= 1 then 0 elseif l then 1 else -1) -- с какой стороны нет полоза
 	end
-	for _, a in { "Kit_Runners", "Slot_Runners", "Half_Id", "KitIn_RunnerL", "KitIn_RunnerR" } do
+	for _, a in { "Kit_Runners", "Slot_Runners", "HalfId_Runners", "HalfSide_Runners", "KitIn_RunnerL", "KitIn_RunnerR" } do
 		sled:GetAttributeChangedSignal(a):Connect(function()
 			if not queued then queued = true; task.defer(apply) end
 		end)

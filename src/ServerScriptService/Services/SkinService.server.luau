@@ -158,6 +158,7 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 		if not def then return false, "Unknown item" end
 		local ok, msg
 		if action == "buyDecor" then
+			if (Config.Decor.NotSold :: {[string]: boolean})[def.Slot] then return false, "Runners are not for sale: find them on the road" end
 			ok, msg = DataService.buyDecor(p, id, def.Slot, def.Price)
 		else
 			local on = DataService.decorOf(p)[def.Slot] == id

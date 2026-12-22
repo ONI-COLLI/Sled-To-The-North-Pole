@@ -108,12 +108,13 @@ return {
 		CrateScrap = {8, 20},
 	},
 	Upgrades = {
-		-- по уровням: Cost — цена в ⚙, Mul — множитель (броня: урона по деталям; полозья первого уровня дают свой из Parts)
+		-- по уровням: Cost — цена в ⚙, Mul — множитель (броня: урона по деталям). Полозьев верстак не даёт: их находят в пути,
+		-- здесь только мазь для тех, что стоят
 		Armor    = { Title = "Armor",    Cost = {30, 60, 100}, Mul = {0.8, 0.85, 0.85}, Text = {"Parts take 20% less damage", "15% less damage again", "15% less damage again"} },
-		Runners  = { Title = "Runners",  Cost = {40, 80, 130}, Mul = {1.1, 1.04, 1.04}, Text = {"+10% top speed", "+4% top speed", "+4% top speed"} },
+		Wax      = { Title = "Runner wax", Cost = {30, 60, 100}, Mul = {1.06, 1.04, 1.04}, Text = {"+6% top speed", "+4% top speed", "+4% top speed"} },
 		Steering = { Title = "Steering", Cost = {35, 70, 110}, Mul = {1.2, 1.1, 1.1}, Text = {"+20% steering and brakes", "+10% steering and brakes", "+10% steering and brakes"} },
 	},
-	UpgradeOrder = {"Armor", "Runners", "Steering"},
+	UpgradeOrder = {"Armor", "Wax", "Steering"},
 
 	-- скины саней за ❄ (навсегда). Доход ~2400–3800 ❄ в час с остановками (handoff/ECONOMY.md).
 	-- Body: корпус · Trim: окантовка · Metal: полозья · Seat: сиденья · Lamp: фонарь
@@ -142,6 +143,8 @@ return {
 			{ Id = "Paint", Title = "Paint" }, { Id = "Runners", Title = "Runners" }, { Id = "Seats", Title = "Seats" },
 			{ Id = "Nose", Title = "Nose" }, { Id = "Rear", Title = "Rear" }, { Id = "Sides", Title = "Sides" }, { Id = "Topper", Title = "Flag" },
 		},
+		-- не продаётся: лыжи и полозья больше не покупают. Кто купил раньше, видит свои и может их надеть
+		NotSold = { Runners = true },
 		-- какую часть штатного вида саней прятать (роль меша в модели скина)
 		Hide = { Runners = "Metal", Seats = "Seat" },
 		Items = {
@@ -554,19 +557,22 @@ Enemies = {
 	-- запчасти саней (ТЗ, раздел 5А). Slot — в слоте стоит одна запчасть; Model — имя в ServerStorage.Models.Sled.
 	-- Mul умножает атрибут саней, Add прибавляет, Set выставляет. В игре работают SpeedMul, SteerMul
 	-- и всё у деталей с Icon и Text (их находят по дороге, только они изнашиваются); атрибуты остальных (Set) ждут своих механик.
+	-- Pair — на санях их две, а находят и ставят по одной; значение — название одной штуки. Модели <Model>One и <Model>OneL
+	-- (правая и левая). Прибавка — от пары; один фонарь светит за себя, одна решётка держит половину волков (Half — подпись).
+	-- Lay — поворот детали, когда она лежит на снегу; Pack — модель, которой она лежит (тент скатан в рулон).
 	Parts = {
 		Enabled = true,
-		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Model = "PartRunnersSteel", Mul = { SpeedMul = 1.1 },
+		RunnersSteel = { Slot = "Runners", Title = "Steel runners", Pair = "Steel runner", Model = "PartRunnersSteel", Lay = CFrame.Angles(0, 0, math.pi / 2), Mul = { SpeedMul = 1.1 },
 			Icon = "⛸", Text = "+10% speed. Wear out fast on ice" },
-		Skis         = { Slot = "Runners", Title = "Wide skis",     Model = "PartSkis",         Set = { DeepSnowProof = true },
+		Skis         = { Slot = "Runners", Title = "Wide skis", Pair = "Wide ski", Model = "PartSkis",         Set = { DeepSnowProof = true },
 			Icon = "🎿", Text = "Half the drag in deep snow, easier uphill" },
-		Spikes       = { Slot = "Runners", Title = "Spikes",        Model = "PartSpikes",       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true },
+		Spikes       = { Slot = "Runners", Title = "Spiked runners", Pair = "Spiked runner", Model = "PartSpikes", Lay = CFrame.Angles(0, 0, math.pi / 2),       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true },
 			Icon = "🦔", Text = "No sliding on ice. -5% speed" },
-		Tracks       = { Slot = "Runners", Title = "Tracks",        Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { DeepSnowProof = true, DriftProof = true },
+		Tracks       = { Slot = "Runners", Title = "Tracks", Pair = "Track", Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { DeepSnowProof = true, DriftProof = true },
 			Icon = "🚜", Text = "Drive through snow-blocked passes and deep snow. -15% speed" },
 		Hover        = { Slot = "Runners", Title = "Hover cushion", Model = "PartHover",        Mul = { SteerMul = 0.7 }, Set = { Hover = true } },
 		Sail         = { Slot = "Engine", Title = "Sail",            Model = "PartSail",     Set = { Engine = "Sail" } },
-		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Set = { Engine = "Reindeer" },
+		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Lay = CFrame.new(0, -1.35, 0) * CFrame.Angles(math.rad(6.6), 0, 0), Set = { Engine = "Reindeer" },
 			Icon = "🦌", Text = "Pulls without fuel while you hold W. Weaker at night and in blizzards" },
 		Boiler       = { Slot = "Engine", Title = "Steam boiler",    Model = "PartBoiler",   Set = { Engine = "Boiler", HasStove = true } },
 		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" },
@@ -576,16 +582,16 @@ Enemies = {
 			Icon = "🚀", Text = "Driver: Shift for a rocket dash. 3 per camp" },
 		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
 			Icon = "🚜", Text = "Smashes log and rock piles at speed" },
-		WolfGuard = { Slot = "Sides",  Title = "Wolf guard", Model = "PartWolfGuard", Set = { WolfProof = true },
-			Icon = "🛡", Text = "Wolves can't bite riders on the sled" },
-		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy",    Set = { BlizzardColdMul = 0.5 },
+		WolfGuard = { Slot = "Sides",  Title = "Wolf guards", Pair = "Wolf guard", Half = "One guard stops every second bite", Model = "PartWolfGuard", Set = { WolfProof = true },
+			Icon = "🛡", Text = "Two guards: wolves can't bite riders" },
+		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy", Pack = "PartCanopyPack",    Set = { BlizzardColdMul = 0.5 },
 			Icon = "⛺", Text = "Blizzards are half as cold" },
 		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true },
 			Icon = "🔥", Text = "Add firewood to warm everyone" },
 		Trailer   = { Slot = "Hitch",  Title = "Trailer",    Model = "PartTrailer",   Mul = { SteerMul = 0.85 }, Set = { CargoMul = 2 },
-			Icon = "🔗", Text = "A cart on a hitch: twice the cargo. Can break loose in a crash" },
-		Lanterns  = { Slot = "Lights", Title = "Lanterns",   Model = "PartLanterns",  Set = { LightRange = 2 },
-			Icon = "💡", Text = "See further in blizzards" },
+			Icon = "🔗", Text = "Twice the cargo. Can break loose" },
+		Lanterns  = { Slot = "Lights", Title = "Lanterns", Pair = "Lantern", Half = "One lantern lights its side of the road", Model = "PartLanterns",  Set = { LightRange = 2 },
+			Icon = "💡", Text = "Two lanterns: see further in blizzards" },
 	},
 	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
@@ -688,24 +694,33 @@ Enemies = {
 	PartsLoot = {
 		Enabled = true,
 		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Tracks", "Rockets" },
-		SpawnPerSection = 1,
+		SpawnPerSection = 2, -- в лесу за участок; ещё 2–3 лежат у изб, заправок и самолётов
+		-- как часто попадается деталь (вес). Полозья — в четырёх находках из десяти: купить их нельзя
+		Find = { Skis = 3, RunnersSteel = 3, Spikes = 2, Tracks = 1, Lanterns = 2, WolfGuard = 2,
+			Plow = 2, Canopy = 2, Stove = 2, Propeller = 2, Rockets = 1.5 },
+		-- вторая половина пары (и полоз, если на санях меньше двух) всегда есть впереди: в стольких studs от саней
+		-- и в стольких от края дороги, чтобы её было видно
+		Second = { Ahead = {350, 700}, Side = {6, 20}, Every = 2 },
 		SideOffset = {42, 85}, -- от края дороги: за первыми деревьями
 		TakeRange = 14,
 		InstallRange = 15,
-		InstallTime = 1.2,          -- держать F у саней
+		InstallTime = 1.2,          -- держать ЛКМ у саней: прикрепить
+		WeldTime = 2.5,             -- держать Z: приварить. Удар приваренную не срывает, снимать её дольше (WeldOffTime)
+		WeldOffTime = 3,
 		OffTime = 1.1, OffRange = 9, -- держать E, чтобы снять деталь со стоящих саней
 		CrashMinImpact = 45,
 		-- тяжёлую деталь один несёт медленно, с помощником рядом — обычным шагом
-		Heavy = { Plow = true, WolfGuard = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true },
+		Heavy = { Plow = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true },
 		CarrySpeedMul = 0.65, HeavySpeedMul = 0.45, HelpRange = 14, HelpKeep = 22,
 		-- вес деталей в руках, кг (Shared/Heft); шаг с деталью — Heft.walk(кг), тяжёлая без помощника — не быстрее HeavySpeedMul
 		Kg = { RunnerL = 9, RunnerR = 9, Seat1 = 8, Seat2 = 7, Seat3 = 7, Seat4 = 3,
-			RunnersSteel = 11, Skis = 8, Spikes = 13, Tracks = 32, Hover = 18,
+			RunnersSteel = 11, Skis = 8, Spikes = 13, Tracks = 20, Hover = 18,
 			Sail = 10, Reindeer = 60, Boiler = 45, Propeller = 34, EMotor = 26, Rockets = 22,
-			Plow = 40, WolfGuard = 28, Canopy = 24, Stove = 42, Trailer = 50, Lanterns = 4 },
+			Plow = 40, WolfGuard = 14, Canopy = 24, Stove = 42, Trailer = 50, Lanterns = 3 },
 		DefaultKg = 12,
-		-- цены в лагере, ⚙; мотора в продаже нет, его находят
-		ShopCost = { Plow = 30, WolfGuard = 25, Canopy = 25, Lanterns = 20, Stove = 35, RunnersSteel = 30, Spikes = 25, Skis = 30, Tracks = 45, Trailer = 40 },
+		-- цены в лагере, ⚙ за штуку: фонарь и решётка — по одной. Полозьев и моторов в продаже нет, их находят
+		ShopOrder = { "Lanterns", "WolfGuard", "Canopy", "Plow", "Stove", "Trailer" },
+		ShopCost = { Lanterns = 12, WolfGuard = 15, Canopy = 25, Plow = 30, Stove = 30, Trailer = 40 },
 		PlowMinSpeed = 28, -- отвал сносит завал на этой скорости (сам отвал изнашивается: Care.PlowHit)
 	},
 }

@@ -517,7 +517,8 @@ RunService.Heartbeat:Connect(function(dt)
 			elseif dist < W.BiteRange and now >= w.nextBite and now >= (riderBiteAt[goal.player] or 0) then
 				w.nextBite = now + W.BiteCooldown
 				riderBiteAt[goal.player] = now + W.BiteCooldown -- стая кусает одного едущего по очереди, а не вся разом
-				if sled and sled:GetAttribute("WolfProof") then
+				-- одна решётка из двух держит каждый второй укус
+				if sled and (sled:GetAttribute("WolfProof") or (sled:GetAttribute("HalfId_Sides") and math.random() < 0.5)) then
 					-- решётка с шипами: волк укололся и отскочил, до едущих не достал
 					w.stunTo = now + W.HitStun * 2
 					SledLook.wear(sled, "Sides", Config.Care.GuardBite)

@@ -81,6 +81,17 @@ Remotes.Notify.OnClientEvent:Connect(function(_text: string, kind: string?)
 end)
 Remotes.RunResult.OnClientEvent:Connect(function() stage.TimePosition = 0; stage:Play() end)
 -- детали саней: стук дерева или металла и трещотка вместо звона
+local function sparks(pos: Vector3)
+	local a = Instance.new("Attachment"); a.WorldPosition = pos + Vector3.yAxis; a.Parent = workspace.Terrain
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 226, 150), Color3.fromRGB(255, 130, 30))
+	e.LightEmission = 1; e.Lifetime = NumberRange.new(0.3, 0.7); e.Speed = NumberRange.new(10, 20)
+	e.SpreadAngle = Vector2.new(180, 180); e.Acceleration = Vector3.new(0, -40, 0)
+	e.Size = NumberSequence.new(0.35, 0); e.Rate = 0; e.Parent = a
+	for i = 0, 4 do task.delay(i * 0.1, function() if e.Parent then e:Emit(14) end end) end
+	task.delay(1.5, function() a:Destroy() end)
+end
 ;(Remotes:WaitForChild("PartSound") :: RemoteEvent).OnClientEvent:Connect(function(kind: string, pos: Vector3, metal: boolean)
 	local pitch = 0.92 + math.random() * 0.16
 	if kind == "take" then
@@ -88,6 +99,11 @@ Remotes.RunResult.OnClientEvent:Connect(function() stage.TimePosition = 0; stage
 	elseif kind == "install" then
 		play3D(if metal then SFX.Metal else SFX.Wood, pos, 1, pitch)
 		task.delay(0.22, play3D, SFX.Ratchet, pos, 0.7, pitch)
+	elseif kind == "weld" then
+		-- сварка: треск и искры
+		play3D(SFX.Metal, pos, 0.8, pitch * 0.8)
+		for i = 0, 3 do task.delay(0.08 + i * 0.11, play3D, SFX.Latch, pos, 0.5, 1.7 + math.random() * 0.4) end
+		sparks(pos)
 	elseif kind == "ready" then
 		task.delay(0.6, play3D, SFX.RatchetLong, pos, 0.8, 1)
 	elseif kind == "off" then

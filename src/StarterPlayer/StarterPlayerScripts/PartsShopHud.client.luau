@@ -1,6 +1,6 @@
 --!strict
 -- M9: магазин деталей саней. Открывается кнопкой в окне верстака (RunHud);
--- покупка на сервере через Remotes.BuyPart, клиент показывает цены и результат.
+-- покупка на сервере через Remotes.BuyPart, клиент показывает цены и результат. Продают по одной штуке.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -35,7 +35,7 @@ local function button(parent: Instance, text: string, color: Color3, pos: UDim2,
 end
 
 local ids = {}
-for _, id in L.LaunchSet do if (L.ShopCost :: {[string]: number})[id] then table.insert(ids, id) end end
+for _, id in L.ShopOrder do if (L.ShopCost :: {[string]: number})[id] then table.insert(ids, id) end end
 
 local panel = Instance.new("Frame"); panel.Name = "PartsShop"
 panel.AnchorPoint = Vector2.new(0.5, 0.5); panel.Position = UDim2.fromScale(0.5, 0.5)
@@ -50,6 +50,7 @@ local status = label(panel, "", 16, Color3.fromRGB(255, 193, 7), UDim2.new(0, 0,
 local close = button(panel, "X", Color3.fromRGB(198, 40, 40), UDim2.new(1, -54, 0, 6), UDim2.fromOffset(46, 46))
 
 local buttons: {[string]: TextButton} = {}
+local titles: {[string]: TextLabel} = {} -- у парных деталей: сколько штук из двух уже на санях
 local function refresh()
 	local scrap = (info:GetAttribute("Scrap") :: number?) or 0
 	scrapLabel.Text = ("Team scrap: %d"):format(scrap)
@@ -59,6 +60,10 @@ local function refresh()
 		local cost = (L.ShopCost :: {[string]: number})[id]
 		local has = sled ~= nil and sled:GetAttribute("Slot_" .. slot) == id and ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) >= 100
 		Ui.setText(b, if has then "Installed" else ("⚙ %d"):format(cost))
+		if PARTS[id].Pair and titles[id] then
+			local half = sled ~= nil and sled:GetAttribute("HalfId_" .. slot) == id
+			titles[id].Text = PARTS[id].Pair .. (if has then "  2/2" elseif half then "  1/2" else "  0/2")
+		end
 		b.AutoButtonColor = not has
 		b.BackgroundColor3 = if has then Color3.fromRGB(67, 160, 71) elseif scrap >= cost then ORANGE else Color3.fromRGB(96, 110, 125)
 	end
@@ -71,7 +76,7 @@ for i, id in ids do
 	row.Position = UDim2.fromOffset(16, 70 + (i - 1) * 66); row.Size = UDim2.new(1, -32, 0, 58)
 	corner(row, 10); row.Parent = panel
 	Ui.icon(row, def.Icon, {Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 8)})
-	label(row, def.Title, 20, WHITE, UDim2.fromOffset(58, 5), UDim2.new(1, -190, 0, 26), true)
+	titles[id] = label(row, def.Pair or def.Title, 20, WHITE, UDim2.fromOffset(58, 5), UDim2.new(1, -190, 0, 26), true)
 	label(row, def.Text, 14, GREY, UDim2.fromOffset(58, 31), UDim2.new(1, -190, 0, 20), true)
 	local b = button(row, "", ORANGE, UDim2.new(1, -124, 0.5, -22), UDim2.fromOffset(114, 44))
 	buttons[id] = b
@@ -80,7 +85,7 @@ for i, id in ids do
 		busy = true
 		local sent, ok, msg = pcall(function() return buy:InvokeServer(id) end)
 		busy = false
-		status.Text = if sent and ok then def.Title .. " is on the sled" elseif sent then tostring(msg) else "Try again"
+		status.Text = if sent and ok then (def.Pair or def.Title) .. ". " .. tostring(msg) elseif sent then tostring(msg) else "Try again"
 		refresh()
 	end)
 end

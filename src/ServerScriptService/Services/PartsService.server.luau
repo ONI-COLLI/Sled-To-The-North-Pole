@@ -1,6 +1,8 @@
 --!strict
 -- M9: запчасти на дороге. Спавн у обочины, подбор, перенос, установка через
--- SledLook.install, замена (старая падает рядом) и отлёт при сильной аварии.
+-- SledLook.install и отлёт при сильной аварии. Парные детали (Parts.<id>.Pair: полозья, фонари, решётки) находят
+-- и ставят по одной. Удержание ЛКМ у саней — прикрепить, удержание Z — приварить: приваренную удар не срывает.
+-- Если место занято, Z приваривает деталь поверх саней как груз (Strapped): довезти до второй такой же.
 -- Слоты и эффекты — в Config.Parts и SledLook (Opus); этот модуль их не дублирует.
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
@@ -26,6 +28,7 @@ local loose: {[Model]: boolean} = {}
 local carried: {[Player]: Model} = {}
 -- подсказка установки: пока запчасть несут, она висит на санях (запчасть за спиной и в кадр не попадает)
 local installPrompts: {[Model]: ProximityPrompt} = {}
+local weldPrompts: {[Model]: ProximityPrompt} = {}
 -- кто помогает нести тяжёлую деталь
 local helpPrompts: {[Model]: ProximityPrompt} = {}
 local helperOf: {[Model]: Player} = {}
@@ -89,13 +92,27 @@ local function centerAt(m: Model, target: CFrame)
 	m:PivotTo(target * CFrame.new(-pivot:PointToObjectSpace(bbcf.Position)))
 end
 
+-- поворот, в котором деталь лежит на снегу (Config: Lay): полозья на боку, а не на ребре
+local function layOf(m: Model): CFrame
+	local kind = m:GetAttribute("KitPart") :: string?
+	if kind then return if Config.Kit.Items[kind].Shape == "Runner" then CFrame.Angles(0, 0, math.pi / 2) else CFrame.identity end
+	local def = partDef((m:GetAttribute("PartId") :: string?) or "")
+	return (def and def.Lay) or CFrame.identity
+end
+-- размер детали, когда она лежит
+local function laidSize(m: Model, lay: CFrame): Vector3
+	local _, s = m:GetBoundingBox()
+	local x, y, z = lay.XVector * s.X, lay.YVector * s.Y, lay.ZVector * s.Z
+	return Vector3.new(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z))
+end
+
 local function placeOnGround(m: Model, pos: Vector3, yaw: number)
-	-- деталь ложится на снег, сугроб или пол сверху (Settle), а не под них; накрыто деревом или камнем — рядом
-	local _, size = m:GetBoundingBox()
+	-- деталь ложится на снег, сугроб или пол сверху (Settle), а не под них, по наклону снега; накрыто деревом или камнем — рядом
+	local lay = layOf(m)
+	local size = laidSize(m, lay)
 	pos = Settle.spot(pos, {m})
 	local sled = RunState.sled()
-	local y = Settle.height(CFrame.new(pos) * CFrame.Angles(0, yaw, 0), size, {m})
-	centerAt(m, CFrame.new(pos.X, y + size.Y / 2 + 0.15, pos.Z) * CFrame.Angles(0, yaw, 0))
+	centerAt(m, Settle.rest(pos, yaw, size, {m}) * CFrame.new(0, size.Y / 2 + 0.04, 0) * lay)
 	-- рядом с санями деталь не плотная: иначе длинная может заклинить сани
 	if sled and (sled:GetPivot().Position - pos).Magnitude < 24 then
 		for _, d in allParts(m) do d.CanCollide = false end
@@ -124,7 +141,7 @@ local function titleOf(m: Model): string
 	local kd = kitDef(m)
 	if kd then return kd.Title end
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "")
-	return if def then def.Title else "Sled part"
+	return if def then def.Pair or def.Title else "Sled part"
 end
 
 local function standing(p: Player): BasePart?
@@ -188,6 +205,8 @@ local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	end
 	local install = installPrompts[m]
 	if install then install.Enabled = canInstall end
+	local weld = weldPrompts[m]
+	if weld then weld.Enabled = canInstall end
 	local help = helpPrompts[m]
 	if help then help.Enabled = m:GetAttribute("Carrier") ~= nil and helperOf[m] == nil and #Players:GetPlayers() > 1 end
 end
@@ -206,96 +225,72 @@ local function keepState(m: Model?, state: SledLook.State?)
 	end
 end
 
--- снятая деталь ложится на снег; полозья — двумя отдельными лыжами
-local function spawnOld(id: string, pos: Vector3, yaw: number, state: SledLook.State)
-	for i = 1, if partDef(id).Slot == "Runners" then 2 else 1 do
-		keepState(spawnLoose(id, pos + Vector3.new((i - 1) * 4, 0, 0), workspace.Track, yaw, SledLook.looksBent(state.Wear, state.Q)), state)
+-- какие стороны слота заняты: своими полозьями, найденной штукой из пары или целой парой
+local function sidesOf(sled: Model, slot: string): (string?, string?)
+	local cur = sled:GetAttribute("Slot_" .. slot) :: string?
+	if cur then local t = partDef(cur).Pair or partDef(cur).Title return t, t end
+	local l, r = nil, nil
+	if slot == "Runners" then
+		if sled:GetAttribute("KitIn_RunnerL") then l = K.Items.RunnerL.Title end
+		if sled:GetAttribute("KitIn_RunnerR") then r = K.Items.RunnerR.Title end
 	end
-end
-
-local function halfState(sled: Model): SledLook.State
-	return { Wear = sled:GetAttribute("Half_Wear") :: number?, Q = sled:GetAttribute("Half_Q") :: number? }
-end
-
--- вторую лыжу пары искать полпути незачем: ближайшая впереди ненайденная деталь становится ею
-local function bringSecond(id: string, from: Vector3)
-	local best: Model?, bd = nil, math.huge
-	for m in loose do
-		local prim = primaryOf(m)
-		local other = m:GetAttribute("PartId")
-		if not prim or not other or m:GetAttribute("Carrier") or m:GetAttribute("Seen") then continue end
-		local d = (prim.Position - from).Magnitude
-		if other == id then return end
-		if d > 350 and d < bd then best, bd = m, d end
+	local half, _, side = SledLook.half(sled, slot)
+	if half then
+		if side < 0 then l = partDef(half).Pair else r = partDef(half).Pair end
 	end
-	if not best then return end
-	local pos, parent = (primaryOf(best) :: BasePart).Position, best.Parent :: Instance
-	best:Destroy()
-	spawnLoose(id, pos, parent, math.random() * 6.28)
+	return l, r
 end
 
--- одна лыжа из рук: первая встаёт и ждёт вторую, со второй пара начинает работать
-local function mountSki(p: Player, id: string, state: SledLook.State): (boolean, string)
+-- куда встанет деталь: 1 справа, -1 слева (непарная — 0) или nil и причина.
+-- Ставят только на пустое место: старую сначала снимают (удержание ЛКМ по ней)
+local function placeFor(sled: Model, id: string): (number?, string)
 	local def = partDef(id)
-	local sled = RunState.sled()
-	local base = sled and sled.PrimaryPart
-	if not sled or not base then return false, "No sled" end
-	local side = base.Position + base.CFrame.RightVector * 9
-	local yaw = math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)
-	local half = sled:GetAttribute("Half_Id") :: string?
-	local cur = sled:GetAttribute("Slot_Runners") :: string?
-	if cur == id then return false, "Already installed" end
-	if half == id then
-		local h = halfState(sled)
-		SledLook.setHalf(sled, nil)
-		local ok, reason = SledLook.install(sled, id, { Wear = ((h.Wear or 100) + (state.Wear or 100)) / 2, Q = math.min(h.Q or 1, state.Q or 1) })
-		if not ok then SledLook.setHalf(sled, id, h) return false, reason end
-		notifyAll(("%s installed the second runner: %s"):format(p.DisplayName, def.Title), "built")
-		if def.Text then notifyAll(def.Icon .. " " .. def.Text, "built") end
-	else
-		if half then
-			local h = halfState(sled)
-			SledLook.setHalf(sled, nil)
-			keepState(spawnLoose(half, side, workspace.Track, yaw, SledLook.looksBent(h.Wear, h.Q)), h)
-		elseif cur then
-			local _, s = SledLook.remove(sled, "Runners")
-			spawnOld(cur, side, yaw, s or {})
-		end
-		SledLook.setHalf(sled, id, state)
-		notifyAll(("%s: 1 of 2 is on. Find the second!"):format(def.Title), "built")
-		bringSecond(id, base.Position)
+	local slot = def.Slot
+	if not def.Pair then
+		local cur = sled:GetAttribute("Slot_" .. slot) :: string?
+		-- у прицепа нет «снять»: побитую сцепку меняют новой поверх
+		local worn = slot == "Hitch" and ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) < 100
+		if cur and not worn then return nil, ("Take off the %s first"):format(partDef(cur).Title) end
+		return 0, ""
 	end
-	partSound("install", base.Position, true)
-	return true, "Installed"
+	local l, r = sidesOf(sled, slot)
+	if l and r then return nil, ("Take off one %s first"):format(if slot == "Runners" then "runner" else string.lower(l)) end
+	local half = SledLook.half(sled, slot)
+	if half and half ~= id then
+		return nil, ("A %s needs its twin: find it, or take that one off"):format(string.lower(partDef(half).Pair))
+	end
+	return if not r then 1 else -1, ""
 end
 
--- поставить деталь на сани; та, что стояла в слоте, ложится рядом с ними
+-- поставить деталь на сани, на свободное место
 local function mountPart(p: Player, id: string, state: SledLook.State): (boolean, string)
 	local def = partDef(id)
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	if not def or not sled or not base then return false, "No sled" end
-	local oldId = sled:GetAttribute("Slot_" .. def.Slot) :: string?
-	local oldState: SledLook.State = { Wear = sled:GetAttribute("Wear_" .. def.Slot) :: number?, Q = sled:GetAttribute("Q_" .. def.Slot) :: number?,
-		Fuel = if def.Slot == "Engine" then sled:GetAttribute("Fuel") :: number? else nil }
-	local ok, reason = SledLook.install(sled, id, state)
-	if not ok then return false, reason end
-	local half = if def.Slot == "Runners" then sled:GetAttribute("Half_Id") :: string? else nil
-	if half then
-		local h = halfState(sled)
-		SledLook.setHalf(sled, nil)
-		keepState(spawnLoose(half, base.Position + base.CFrame.RightVector * 9, workspace.Track, 0, SledLook.looksBent(h.Wear, h.Q)), h)
-	end
-	if oldId and oldId ~= id then
-		local oldDef = partDef(oldId)
-		local oldPos = base.Position + base.CFrame.RightVector * 8 + Vector3.new(0, 0, 2)
-		spawnOld(oldId, oldPos, math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z), oldState)
-		if oldDef then notifyAll(("%s swapped %s for %s; %s is on the snow"):format(p.DisplayName, oldDef.Title, def.Title, oldDef.Title), "built") end
+	local side, why = placeFor(sled, id)
+	if not side then return false, why end
+	local how = if (state.Weld or 0) > 0 then "welded" else "attached"
+	local half, h, halfSide = SledLook.half(sled, def.Slot)
+	if def.Pair and not half then
+		-- первая из пары стоит и ждёт вторую
+		SledLook.setHalf(sled, def.Slot, id, state, side)
+		notifyAll(("%s 1/2 %s. Its twin is ahead"):format(def.Pair, how), "built")
+		if def.Half then notifyAll(def.Icon .. " " .. def.Half, "built") end
 	else
-		notifyAll(("%s installed %s"):format(p.DisplayName, def.Title), "built")
+		if def.Pair then
+			SledLook.setHalf(sled, def.Slot, nil)
+			state = { Wear = ((h.Wear or 100) + (state.Wear or 100)) / 2, Q = math.min(h.Q or 1, state.Q or 1), Weld = (h.Weld or 0) + (state.Weld or 0) }
+		end
+		local ok, reason = SledLook.install(sled, id, state)
+		if not ok then
+			if def.Pair then SledLook.setHalf(sled, def.Slot, id, h, halfSide) end
+			return false, reason
+		end
+		notifyAll(if def.Pair then ("%s %s: %s 2/2"):format(p.DisplayName, how, def.Pair) else ("%s %s: %s"):format(p.DisplayName, how, def.Title), "built")
 		if def.Text then notifyAll(def.Icon .. " " .. def.Text, "built") end
 	end
-	partSound("install", base.Position, true)
+	partSound(if how == "welded" then "weld" else "install", base.Position, true)
 	return true, "Installed"
 end
 
@@ -328,18 +323,6 @@ end
 -- сани на старте закреплены и стоят на том, что уже поставлено: без полозьев лежат днищем на снегу,
 -- с одним — завалены на сторону без полоза, с обоими — ровно. Иначе одинокий полоз «висит» под санями
 local RUN_LIFT = 1.16 -- от днища (Base) до низа полоза
--- что уже стоит в слоте: деталь набора той же группы, найденная деталь, одна лыжа из пары.
--- Новую деталь ставят только на пустое место: старую сначала снимают (ЛКМ по ней)
-local function slotBusy(sled: Model, slot: string, newId: string?): string?
-	for k, it in K.Items do
-		if it.Group == slot and sled:GetAttribute("KitIn_" .. k) then return it.Title end
-	end
-	local cur = sled:GetAttribute("Slot_" .. slot) :: string?
-	if cur then return partDef(cur).Title end
-	local half = if slot == "Runners" then sled:GetAttribute("Half_Id") :: string? else nil
-	if half and half ~= newId then return partDef(half).Title end
-	return nil
-end
 local function poseSled(sled: Model)
 	local base = sled.PrimaryPart
 	if not base or not base.Anchored or RunState.get("State") ~= "Waiting" then return end
@@ -348,10 +331,8 @@ local function poseSled(sled: Model)
 		home = base.CFrame
 		sled:SetAttribute("KitHome", home)
 	end
-	-- найденные полозья держат сани так же, как полозья набора: пара — ровно, одна лыжа стоит справа
-	local pair = sled:GetAttribute("Slot_Runners") ~= nil
-	local l = pair or sled:GetAttribute("KitIn_RunnerL")
-	local r = pair or sled:GetAttribute("Half_Id") ~= nil or sled:GetAttribute("KitIn_RunnerR")
+	-- найденные полозья держат сани так же, как полозья набора
+	local l, r = sidesOf(sled, "Runners")
 	local pose = CFrame.identity
 	if l and r then
 		pose = CFrame.identity
@@ -372,12 +353,12 @@ local poseWatched: {[Model]: boolean} = setmetatable({}, { __mode = "k" }) :: an
 local function watchPose(sled: Model)
 	if poseWatched[sled] then return end
 	poseWatched[sled] = true
-	for _, a in {"Slot_Runners", "Half_Id"} do
+	for _, a in {"Slot_Runners", "HalfId_Runners", "HalfSide_Runners"} do
 		sled:GetAttributeChangedSignal(a):Connect(function() poseSled(sled) end)
 	end
 end
 
-local function installKit(p: Player, m: Model, kind: string, force: boolean?)
+local function installKit(p: Player, m: Model, kind: string, force: boolean?, weld: boolean?)
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	local kd = K.Items[kind]
@@ -388,11 +369,14 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 		return
 	end
 	if sled:GetAttribute("KitIn_" .. kind) then return end
-	-- на месте полозьев стоят найденные лыжи: сначала их снять
-	local other = sled:GetAttribute("Slot_" .. kd.Group) or (kd.Group == "Runners" and sled:GetAttribute("Half_Id"))
-	if other then
-		notify(p, ("Take off the %s first"):format(partDef(other :: string).Title), "warn")
-		return
+	-- на месте этого полоза стоит найденный: сначала его снять
+	if kd.Group == "Runners" then
+		local l, r = sidesOf(sled, "Runners")
+		local other = if kd.X < 0 then l else r
+		if other then
+			notify(p, ("Take off the %s first"):format(string.lower(other)), "warn")
+			return
+		end
 	end
 	showBuilt(sled, base, m, kd.Group)
 	sled:SetAttribute("KitIn_" .. kind, true)
@@ -401,6 +385,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	local q = (m:GetAttribute("Q") :: number?) or 1
 	sled:SetAttribute("KitHP_" .. kind, (m:GetAttribute("Wear") :: number?) or 100)
 	sled:SetAttribute("KitQ_" .. kind, if q < 1 then q else nil)
+	sled:SetAttribute("KitWeld_" .. kind, if weld then true else nil)
 	if q < 1 and kd.Group == "Runners" then
 		sled:SetAttribute("SpeedMul", ((sled:GetAttribute("SpeedMul") :: number?) or 1) * Config.Damage.RunnerSlow)
 		notify(p, "This runner is bent: the sled is slower with it", "warn")
@@ -408,7 +393,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	if carried[p] == m then carried[p] = nil end
 	loose[m] = nil
 	m:Destroy()
-	partSound("install", slot.Position, kd.Group == "Runners")
+	partSound(if weld then "weld" else "install", slot.Position, kd.Group == "Runners")
 	-- группа собрана: её детали убираем, возвращаем меш скина и украшение
 	local done, left, total = true, 0, 0
 	for k, it in K.Items do
@@ -436,35 +421,72 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?)
 	end
 end
 
-local function installPart(p: Player, m: Model)
-	local kind = m:GetAttribute("KitPart") :: string?
-	if kind then installKit(p, m, kind) return end
-	local id = m:GetAttribute("PartId") :: string?
-	if not id then return end
+-- приварить деталь поверх саней как груз: ложится на борта или на то, что под ней, и едет с санями
+local function strap(p: Player, m: Model, sled: Model, base: BasePart)
+	local root = rootOf(p)
+	if not root then return end
+	local _, s = m:GetBoundingBox()
+	local lay = layOf(m)
+	local size = laidSize(m, lay)
+	local at = base.CFrame:PointToObjectSpace(root.Position)
+	local side = if at.X >= 0 then 1 else -1
+	-- длинная — вдоль борта, короткая — туда, где стоит игрок
+	local long = s.Z > 9
+	local x = if long then side * 2.9 else math.clamp(at.X, -1.6, 1.6)
+	local z = if long then 1.5 else math.clamp(at.Z, -6, 12)
+	local solid: {Instance} = {}
+	for _, d in sled:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "PushWall" and d.CanQuery and (d.CanCollide or d:FindFirstChild("StrapWeld")) then table.insert(solid, d) end
+	end
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = solid
+	local from = base.CFrame * CFrame.new(x, 14, z)
+	local hit = workspace:Blockcast(from, size, base.CFrame.UpVector * -20, rp)
+	if not hit then notify(p, "It can't rest there: stand next to the sled", "warn") return end
+	carried[p] = nil
+	helperOf[m] = nil
+	for _, d in allParts(m) do
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "CarryWeld"} do local o = d:FindFirstChild(n); if o then o:Destroy() end end
+	end
+	centerAt(m, from * CFrame.new(0, -hit.Distance, 0) * lay)
+	for _, d in allParts(m) do
+		d.CollisionGroup = "Default"; d.CustomPhysicalProperties = nil
+		d.Massless = true; d.CanCollide = false; d.CanTouch = false; d.CanQuery = true
+		local w = Instance.new("WeldConstraint"); w.Name = "StrapWeld"; w.Part0 = base; w.Part1 = d; w.Parent = d
+		d.Anchored = false
+	end
+	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
+	m:SetAttribute("Strapped", true)
+	for _, pr in {installPrompts[m] :: any, weldPrompts[m] :: any} do if pr then pr.Parent = primaryOf(m) end end
+	m.Parent = sled
+	partSound("weld", base.Position, true)
+	notifyAll(("%s welded on top as cargo"):format(titleOf(m)), "built")
+end
+
+local function installPart(p: Player, m: Model, weld: boolean?)
+	if carried[p] ~= m then return end
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	local root = rootOf(p)
 	local primary = primaryOf(m)
 	if not sled or not base or not root or not primary then return end
+	local kind = m:GetAttribute("KitPart") :: string?
+	if kind then installKit(p, m, kind, false, weld) return end
+	local id = m:GetAttribute("PartId") :: string?
+	if not id then return end
 	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
 		notify(p, "Bring it closer to the sled", "warn")
 		return
 	end
-	-- место занято: старую деталь сначала снимают, детали друг на друга не ставятся (покраска меняется сразу)
-	local slot = partDef(id).Slot
-	local busy = slot ~= "Paint" and slotBusy(sled, slot, id)
-	if busy then
-		notify(p, ("Take off the %s first"):format(busy), "warn")
-		return
-	end
-	local ok, reason = (if partDef(id).Slot == "Runners" then mountSki else mountPart)(p, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number?, Q = m:GetAttribute("Q") :: number? })
+	-- места нет: Z везёт деталь грузом, ЛКМ подсказывает, что снять
+	if weld and not placeFor(sled, id) then strap(p, m, sled, base) return end
+	local ok, reason = mountPart(p, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number?, Q = m:GetAttribute("Q") :: number?,
+		Weld = if weld then 1 else nil })
 	if not ok then
 		notify(p, reason, "warn")
 		return
 	end
-	if carried[p] == m then
-		carried[p] = nil
-	end
+	carried[p] = nil
 	loose[m] = nil
 	m:Destroy()
 end
@@ -520,8 +542,8 @@ dropCarried = function(p: Player, throwVel: Vector3?)
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
 	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
-	local ip, prim = installPrompts[m], primaryOf(m)
-	if ip and prim then ip.Parent = prim end
+	local prim = primaryOf(m)
+	for _, pr in {installPrompts[m] :: any, weldPrompts[m] :: any} do if pr and prim then pr.Parent = prim end end
 	m.Parent = workspace.Track
 	local face = if root then root.CFrame.LookVector else (primaryOf(m) :: BasePart).CFrame.LookVector
 	local yaw = math.atan2(-face.X, -face.Z)
@@ -543,14 +565,23 @@ local function takePart(p: Player, m: Model)
 		local near = bcf * Vector3.new(math.clamp(lp.X, -bsz.X / 2, bsz.X / 2), math.clamp(lp.Y, -bsz.Y / 2, bsz.Y / 2), math.clamp(lp.Z, -bsz.Z / 2, bsz.Z / 2))
 		if (near - root.Position).Magnitude > L.TakeRange + 4 then return end
 	end
+	if m:GetAttribute("Strapped") then -- приварена поверх саней: снимают со стоящих
+		local s = RunState.sled()
+		if not standing(p) or (s and s.PrimaryPart and s.PrimaryPart.AssemblyLinearVelocity.Magnitude > 4) then notify(p, "Stop the sled first", "warn") return end
+		for _, d in allParts(m) do
+			local w = d:FindFirstChild("StrapWeld"); if w then w:Destroy() end
+			d.Massless = false
+		end
+		m:SetAttribute("Strapped", nil)
+	end
 	if carried[p] then dropCarried(p) end
 	m:SetAttribute("Carrier", p.UserId)
 	m:SetAttribute("Seen", true)
 	carried[p] = m
 	partSound("take", primary.Position, not kitDef(m) or kitDef(m).Group == "Runners")
 	setPrompts(m, false, false)
-	local ip, sled = installPrompts[m], RunState.sled()
-	if ip and sled and sled.PrimaryPart then
+	local ip, wp, sled = installPrompts[m], weldPrompts[m], RunState.sled()
+	if ip and wp and sled and sled.PrimaryPart then
 		-- деталь набора ставят у её места на санях, а не где угодно рядом
 		local kind = m:GetAttribute("KitPart") :: string?
 		local sc = m:GetAttribute("SlotCF") :: CFrame?
@@ -562,10 +593,17 @@ local function takePart(p: Player, m: Model)
 				att = a
 			end
 			(att :: Attachment).CFrame = sc
-			ip.MaxActivationDistance = K.SlotRange
-			ip.Parent = att
+			ip.MaxActivationDistance = K.SlotRange; wp.MaxActivationDistance = K.SlotRange
+			ip.Parent = att; wp.Parent = att
 		else
-			ip.Parent = sled.PrimaryPart
+			ip.Parent = sled.PrimaryPart; wp.Parent = sled.PrimaryPart
+			-- куда она встанет: по SlotCF клиент рисует контур (KitGhost)
+			local id = m:GetAttribute("PartId") :: string
+			local def = partDef(id)
+			local side = placeFor(sled, id)
+			local src = if not def.Pair then store:FindFirstChild(def.Model) else store:FindFirstChild(def.Model .. (if side == -1 then "OneL" else "One"))
+			local first = src and src:FindFirstChild(primary.Name)
+			m:SetAttribute("SlotCF", if side and not def.Pack and first and first:IsA("BasePart") then first.CFrame else nil)
 		end
 	end
 	-- несут по физике, как в жизни: деталь висит на точке хвата у руки, остальное качается и волочится по снегу.
@@ -628,7 +666,7 @@ local function takePart(p: Player, m: Model)
 	m.Parent = char
 	pcall(function() primary:SetNetworkOwner(p) end)
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
-	notify(p, ("%s: carry it to the sled, then hold LMB. Click LMB to throw"):format(titleOf(m)), "info")
+	notify(p, ("%s: bring it to the sled"):format(titleOf(m)), "info")
 	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end
 end
 
@@ -660,13 +698,22 @@ local function armLoose(m: Model)
 		end
 
 		local install = Instance.new("ProximityPrompt")
-		install.Name = "InstallPrompt"; install.ActionText = "Install"; install.ObjectText = title
+		install.Name = "InstallPrompt"; install.ActionText = "Attach"; install.ObjectText = title
 		install.HoldDuration = L.InstallTime; install.MaxActivationDistance = L.InstallRange; install.RequiresLineOfSight = false
 		install.Enabled = false
 		install.KeyboardKeyCode = Enum.KeyCode.Unknown; install:SetAttribute("Mouse", true) -- удержание ЛКМ
 		install.Parent = primary
 		installPrompts[m] = install
 		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
+		-- приварить: дольше держать, зато удар не сорвёт
+		local weld = Instance.new("ProximityPrompt")
+		weld.Name = "WeldPrompt"; weld.ActionText = "Weld"; weld.ObjectText = title
+		weld.HoldDuration = L.WeldTime; weld.MaxActivationDistance = L.InstallRange; weld.RequiresLineOfSight = false
+		weld.Enabled = false
+		weld.KeyboardKeyCode = Enum.KeyCode.Z; weld.GamepadKeyCode = Enum.KeyCode.ButtonY
+		weld.Parent = primary
+		weldPrompts[m] = weld
+		weld.Triggered:Connect(function(p: Player) installPart(p, m, true) end)
 
 		if isHeavy(m) then
 			local help = Instance.new("ProximityPrompt")
@@ -686,6 +733,9 @@ local function armLoose(m: Model)
 		local ip = installPrompts[m]
 		installPrompts[m] = nil
 		if ip then ip:Destroy() end
+		local wp = weldPrompts[m]
+		weldPrompts[m] = nil
+		if wp then wp:Destroy() end
 		for p, cm in carried do if cm == m then carried[p] = nil end end
 	end)
 end
@@ -693,8 +743,8 @@ end
 spawnLoose = function(id: string, pos: Vector3, parent: Instance, yaw: number, bent: boolean?): Model?
 	local def = partDef(id)
 	if not def then return nil end
-	-- побитая запчасть лежит на снегу погнутой моделью; полозья — по одной лыже
-	local name = if def.Slot == "Runners" and store:FindFirstChild(def.Model .. "One") then def.Model .. "One" else def.Model
+	-- побитая запчасть лежит на снегу погнутой моделью; парная — одной штукой, тент — скаткой
+	local name = def.Pack or (if def.Pair then def.Model .. "One" else def.Model)
 	local source = (bent and store:FindFirstChild(name .. "Bent")) or store:FindFirstChild(name)
 	if not source or not source:IsA("Model") then return nil end
 	local m = source:Clone()
@@ -856,8 +906,8 @@ local function spawnKit(sled: Model, kind: string, at: Vector3?): Model?
 	if place then
 		local _, yaw = place.CFrame:ToOrientation()
 		if place:GetAttribute("Inside") then
-			local _, size = m:GetBoundingBox()
-			centerAt(m, CFrame.new(place.Position + Vector3.yAxis * (size.Y / 2 + 0.05)) * CFrame.Angles(0, yaw, 0))
+			local lay = layOf(m)
+			centerAt(m, CFrame.new(place.Position + Vector3.yAxis * (laidSize(m, lay).Y / 2 + 0.05)) * CFrame.Angles(0, yaw, 0) * lay)
 		else
 			placeOnGround(m, place.Position, yaw)
 		end
@@ -878,8 +928,8 @@ local function spawnKit(sled: Model, kind: string, at: Vector3?): Model?
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = { workspace.Terrain, workspace.Track:FindFirstChild("StartArea") or workspace.Terrain }
 	local hit = workspace:Raycast(pos + Vector3.yAxis * 20, Vector3.yAxis * -80, rp)
-	local _, size = m:GetBoundingBox()
-	centerAt(m, CFrame.new(pos.X, (if hit then hit.Position.Y else pos.Y) + size.Y / 2 + 0.15, pos.Z) * CFrame.Angles(0, yaw, 0))
+	local lay = layOf(m)
+	centerAt(m, CFrame.new(pos.X, (if hit then hit.Position.Y else pos.Y) + laidSize(m, lay).Y / 2 + 0.05, pos.Z) * CFrame.Angles(0, yaw, 0) * lay)
 	armLoose(m)
 	return m
 end
@@ -917,6 +967,7 @@ local function startKit()
 	for kind in K.Items do
 		sled:SetAttribute("KitIn_" .. kind, nil)
 		sled:SetAttribute("KitHP_" .. kind, nil); sled:SetAttribute("KitQ_" .. kind, nil); sled:SetAttribute("Knock_" .. kind, nil)
+		sled:SetAttribute("KitWeld_" .. kind, nil)
 	end
 	poseSled(sled)
 	watchPose(sled)
@@ -925,31 +976,132 @@ local function startKit()
 	paintKit(sled)
 end
 
--- какую деталь положить: ту, которой нет на санях и которых рядом лежит меньше; nil — всё уже стоит
--- prefer: сначала эта (мотор у заправки), если её ещё нет
+-- какую деталь положить: случайную по весам Find, но не ту, что уже стоит на санях или лежит рядом.
+-- О второй половине пары заботится ensureSecond. prefer: сначала эта (мотор у заправки), если её ещё нет
 local function pickPart(prefer: string?): string?
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
-	local count: {[string]: number} = {}
+	local near: {[string]: boolean} = {}
 	for m in loose do
 		local prim = primaryOf(m)
 		local id = m:GetAttribute("PartId") :: string?
-		if id and prim and (not base or (prim.Position - base.Position).Magnitude < 4000) then
-			count[id] = (count[id] or 0) + 1
+		if id and prim and (not base or (prim.Position - base.Position).Magnitude < 4000) then near[id] = true end
+	end
+	local function free(id: string): boolean
+		if near[id] then return false end
+		local slot = partDef(id).Slot
+		if sled and sled:GetAttribute("Slot_" .. slot) == id then return false end
+		-- ищут пару: лишних полозьев другого вида и третьей такой же не кладём
+		return not (sled and sled:GetAttribute("HalfId_" .. slot))
+	end
+	if prefer and free(prefer) then return prefer end
+	local total, list = 0, {} :: {{id: string, w: number}}
+	for _, id in L.LaunchSet do
+		local w = (L.Find :: {[string]: number})[id] or 1
+		if free(id) then total += w; table.insert(list, { id = id, w = w }) end
+	end
+	local r = math.random() * total
+	for _, x in list do
+		r -= x.w
+		if r <= 0 then return x.id end
+	end
+	return nil
+end
+
+-- пройденные метры, на которых лежит точка: ближайший узел осевой линии построенных участков
+local function roadDist(pos: Vector3): number?
+	local best, d = math.huge, nil :: number?
+	for _, sec in RunState.sections do
+		for _, n in sec.spine do
+			local k = ((n.pos - pos) * Vector3.new(1, 0, 1)).Magnitude
+			if k < best then best, d = k, n.dist end
 		end
 	end
-	-- на санях одна лыжа: первой ищем ей пару
-	local half = sled and sled:GetAttribute("Half_Id") :: string?
-	if half and not count[half] then return half end
-	if prefer and not count[prefer] and not (sled and sled:GetAttribute("Slot_" .. partDef(prefer).Slot) == prefer) then return prefer end
-	local best: {string}, bestN = {}, math.huge
-	for _, id in L.LaunchSet do
-		if sled and sled:GetAttribute("Slot_" .. partDef(id).Slot) == id then continue end
-		local n = count[id] or 0
-		if n < bestN then best, bestN = {id}, n elseif n == bestN then table.insert(best, id) end
-	end
-	return if #best > 0 then best[math.random(1, #best)] else nil
+	return if best < 600 then d else nil
 end
+
+-- положить деталь у дороги впереди саней; false — дорога впереди ещё не построена
+local function putAhead(id: string, from: number): boolean
+	local S = L.Second
+	local want = from + S.Ahead[1] + math.random() * (S.Ahead[2] - S.Ahead[1])
+	local stage = (RunState.get("Stage") :: number?) or 1
+	for i = stage, stage + 1 do
+		local sec = RunState.sections[i]
+		if not sec or #sec.spine < 2 then continue end
+		local sp = sec.spine
+		-- конец участка — лагерь: туда не кладём, берём начало следующего
+		local at = math.max(want, sp[1].dist + 150)
+		if at > sp[#sp].dist - 250 then continue end
+		local k = 1
+		while k < #sp - 1 and sp[k + 1].dist < at do k += 1 end
+		local a, b = sp[k], sp[k + 1]
+		local dir = (b.pos - a.pos) * Vector3.new(1, 0, 1)
+		if dir.Magnitude < 0.1 then continue end
+		local right = Vector3.new(-dir.Unit.Z, 0, dir.Unit.X)
+		local half = if sec.biome and sec.biome.width then sec.biome.width / 2 else 30
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = { workspace.Terrain }
+		local s = if math.random() < 0.5 then 1 else -1
+		local parent = workspace.Track:FindFirstChild("Section_" .. i) or workspace.Track
+		for try = 1, 12 do
+			-- не нашли ровного места на обочине — кладём прямо у края дороги
+			local off = if try > 8 then half - 4 else half + S.Side[1] + math.random() * (S.Side[2] - S.Side[1])
+			local p = a.pos:Lerp(b.pos, math.random()) + right * (if try % 2 == 0 then s else -s) * off
+			local hit = workspace:Raycast(p + Vector3.yAxis * 60, Vector3.yAxis * -140, rp)
+			if hit and hit.Normal.Y > 0.85 and math.abs(hit.Position.Y - a.pos.Y) < 14 and hit.Material ~= Enum.Material.Water then
+				return spawnLoose(id, hit.Position, parent, math.random() * 6.28) ~= nil
+			end
+		end
+	end
+	return false
+end
+
+-- вторая половина пары всегда есть впереди: ищут её по дороге, а не гадают, выпадет ли она.
+-- То же с полозом, если на санях их меньше двух, а снятый или слетевший остался далеко
+local function ensureSecond()
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local state = RunState.get("State")
+	if not sled or not base or (state ~= "Riding" and state ~= "Camp") then return end
+	local here = roadDist(base.Position)
+	if not here then return end
+	local want: {[string]: boolean} = {}
+	local onSled: {[string]: number} = {}
+	for id, def in PARTS do
+		if type(def) == "table" and def.Pair and sled:GetAttribute("HalfId_" .. def.Slot) == id then onSled[id] = 1; want[id] = true end
+	end
+	local ahead: {[string]: number} = {}
+	local runnerNear = false
+	for m in loose do
+		local prim = primaryOf(m)
+		if not prim then continue end
+		local id = m:GetAttribute("PartId") :: string?
+		local def = id and partDef(id)
+		local d = (prim.Position - base.Position).Magnitude
+		local kd = kitDef(m)
+		if d < 150 and ((kd and kd.Group == "Runners") or (def and def.Slot == "Runners")) then runnerNear = true end
+		if not id or not def or not def.Pair then continue end
+		local road = roadDist(prim.Position)
+		if d < 150 or (road and road > here) then ahead[id] = (ahead[id] or 0) + 1 end
+		-- одну уже подобрали и везут с собой: ей тоже ищем пару
+		if m:GetAttribute("Seen") and d < 150 and sled:GetAttribute("Slot_" .. def.Slot) ~= id and not sled:GetAttribute("HalfId_" .. def.Slot) then
+			want[id] = true
+		end
+	end
+	for id in want do
+		if (onSled[id] or 0) + (ahead[id] or 0) < 2 then putAhead(id, here) end
+	end
+	-- без полоза не едут: ничего не ищут и рядом ничего нет — кладём любой впереди
+	if next(want) == nil and not runnerNear and ((sled:GetAttribute("RunnersOn") :: number?) or 2) < 2 then
+		if not (ahead.Skis or ahead.RunnersSteel) then putAhead(if math.random() < 0.5 then "Skis" else "RunnersSteel", here) end
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(L.Second.Every)
+		ensureSecond()
+	end
+end)
 
 -- деталь у заправки, самолёта, избы: метку PartSpawn ставит PlaceGen
 local function onPartSpawn(g: Instance)
@@ -976,7 +1128,7 @@ local function spawnForSection(sec: any)
 	for k = 1, L.SpawnPerSection do
 		local id = pickPart()
 		if not id then return end
-		local idx = math.clamp(math.floor(#sec.spine * (0.3 + 0.2 * (k - 1))), 1, #sec.spine - 1)
+		local idx = math.clamp(math.floor(#sec.spine * (0.25 + 0.4 * (k - 1) + 0.1 * math.random())), 1, #sec.spine - 1)
 		local a, b = sec.spine[idx], sec.spine[idx + 1]
 		local dir = Vector3.new(b.pos.X - a.pos.X, 0, b.pos.Z - a.pos.Z)
 		if dir.Magnitude < 0.1 then dir = Vector3.new(0, 0, -1) else dir = dir.Unit end
@@ -1005,6 +1157,7 @@ local function detachKit(sled: Model, base: BasePart, name: string): (number, nu
 	local whole = sled:GetAttribute("Kit_" .. kd.Group) ~= false
 	sled:SetAttribute("KitIn_" .. name, nil)
 	sled:SetAttribute("KitHP_" .. name, nil); sled:SetAttribute("KitQ_" .. name, nil); sled:SetAttribute("Knock_" .. name, nil)
+	sled:SetAttribute("KitWeld_" .. name, nil)
 	sled:SetAttribute("Built", false)
 	-- группа больше не целая: меш скина прячем, оставшиеся детали показываем по одной
 	local folder = sled:FindFirstChild("KitBuilt")
@@ -1050,9 +1203,9 @@ local function takeOff(p: Player, pr: ProximityPrompt)
 		m = spawnKit(sled, name, pos)
 		keepState(m, { Wear = hp, Q = q })
 	elseif what == "Half" then
-		local id, h = sled:GetAttribute("Half_Id") :: string?, halfState(sled)
+		local id, h = SledLook.half(sled, name)
 		if not id then return end
-		SledLook.setHalf(sled, nil)
+		SledLook.setHalf(sled, name, nil)
 		m = spawnLoose(id, pos, workspace.Track, 0, SledLook.looksBent(h.Wear, h.Q))
 		keepState(m, h)
 	else
@@ -1060,7 +1213,8 @@ local function takeOff(p: Player, pr: ProximityPrompt)
 		if not id or not s then return end
 		m = spawnLoose(id, pos, workspace.Track, 0, SledLook.looksBent(s.Wear, s.Q))
 		keepState(m, s)
-		if name == "Runners" then SledLook.setHalf(sled, id, s) end -- сняли одну лыжу, вторая осталась
+		-- сняли одну из пары, вторая осталась на своей стороне
+		if partDef(id).Pair then SledLook.setHalf(sled, name, id, { Wear = s.Wear, Q = s.Q, Weld = if (s.Weld or 0) > 1 then 1 else nil }, -((pr:GetAttribute("Side") :: number?) or 1)) end
 	end
 	partSound("off", base.Position, true)
 	SledLook.bendAll(sled)
@@ -1070,33 +1224,48 @@ end
 -- подсказки «снять» у каждой стоящей детали. Кому их показывать, решает клиент (Interact)
 local function syncOff(sled: Model, base: BasePart)
 	local want: {[string]: {any}} = {}
-	local over = sled:GetAttribute("Slot_Runners") ~= nil or sled:GetAttribute("Half_Id") ~= nil
+	local pairUp = sled:GetAttribute("Slot_Runners") ~= nil
 	for kind, it in K.Items do
-		if sled:GetAttribute("KitIn_" .. kind) and not (over and it.Group == "Runners") then
-			want["Off_" .. kind] = {"Kit", kind, Vector3.new((it.X or 0) * 1.2, if it.X then 0 else 1.2, it.Z or 0), it.Title}
+		if sled:GetAttribute("KitIn_" .. kind) and not (pairUp and it.Group == "Runners") then
+			want["Off_" .. kind] = {"Kit", kind, Vector3.new((it.X or 0) * 1.2, if it.X then 0 else 1.2, it.Z or 0), it.Title, 0, sled:GetAttribute("KitWeld_" .. kind) == true}
 		end
 	end
 	for slot, id in SledLook.installed(sled) do
 		local m = sled:FindFirstChild("Part_" .. slot)
 		if slot == "Hitch" or not m or not m:IsA("Model") then continue end -- прицеп отцепляют отдельно
 		local at = base.CFrame:PointToObjectSpace(m:GetBoundingBox().Position)
-		want["Off_Slot" .. slot] = {"Slot", slot, if slot == "Runners" then Vector3.new(3.2, 0, 0) else at, partDef(id).Title}
+		local welds = (sled:GetAttribute("Weld_" .. slot) :: number?) or 0
+		local def = partDef(id)
+		if def.Pair then
+			-- у пары подсказка с каждой стороны: снимают ту, на которую смотрят
+			for _, s in {-1, 1} do
+				want["Off_Slot" .. slot .. (if s < 0 then "L" else "R")] = {"Slot", slot, Vector3.new(3.2 * s, if slot == "Runners" then 0 else at.Y, if slot == "Runners" then 0 else at.Z), def.Pair, s, welds > 1}
+			end
+		else
+			want["Off_Slot" .. slot] = {"Slot", slot, at, def.Title, 0, welds > 0}
+		end
 	end
-	local half = sled:GetAttribute("Half_Id") :: string?
-	if half then want.Off_Half = {"Half", "Runners", Vector3.new(3.2, 0, 0), partDef(half).Title} end
+	for _, slot in {"Runners", "Lights", "Sides"} do
+		local id, h, s = SledLook.half(sled, slot)
+		local m = sled:FindFirstChild("Half_" .. slot)
+		if not id or not m or not m:IsA("Model") then continue end
+		local at = base.CFrame:PointToObjectSpace(m:GetBoundingBox().Position)
+		want["Off_Half" .. slot] = {"Half", slot, Vector3.new(3.2 * s, if slot == "Runners" then 0 else at.Y, if slot == "Runners" then 0 else at.Z), partDef(id).Pair, s, h.Weld ~= nil}
+	end
 	for _, a in base:GetChildren() do
 		if a:IsA("Attachment") and string.sub(a.Name, 1, 4) == "Off_" then
 			local w = want[a.Name]
 			local pr = a:FindFirstChildOfClass("ProximityPrompt")
-			if w and pr and pr.ObjectText == w[4] then want[a.Name] = nil else a:Destroy() end
+			if w and pr and pr.ObjectText == w[4] and pr:GetAttribute("Side") == w[5] and pr:GetAttribute("Welded") == w[6] then want[a.Name] = nil else a:Destroy() end
 		end
 	end
 	for name, w in want do
 		local a = Instance.new("Attachment"); a.Name = name; a.Position = w[3]
 		local pr = Instance.new("ProximityPrompt")
 		pr.Name = "TakeOffPrompt"; pr.ActionText = "Remove"; pr.ObjectText = w[4]
-		pr.HoldDuration = L.OffTime; pr.MaxActivationDistance = L.OffRange; pr.RequiresLineOfSight = false
+		pr.HoldDuration = if w[6] then L.WeldOffTime else L.OffTime; pr.MaxActivationDistance = L.OffRange; pr.RequiresLineOfSight = false
 		pr:SetAttribute("What", w[1]); pr:SetAttribute("Part", w[2])
+		pr:SetAttribute("Side", w[5]); pr:SetAttribute("Welded", w[6])
 		pr.Parent = a
 		a.Parent = base
 		CollectionService:AddTag(pr, "TakeOffPrompt")
@@ -1120,12 +1289,15 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 			state.Wear = D.BrokenWear
 		end
 		keepState(spawnLoose(id, pos, workspace.Track, math.random() * 6.28, SledLook.looksBent(state.Wear, state.Q)), state)
-		if name == "Runners" then SledLook.setHalf(sled, id, { Wear = math.max(state.Wear or 100, 40), Q = state.Q }) end -- отлетела одна лыжа
+		-- отлетела одна из пары: та, что ближе к месту падения. Приваренная, если была одна, остаётся
+		if partDef(id).Pair then
+			SledLook.setHalf(sled, name, id, { Wear = if broken then 40 else math.max(state.Wear or 100, 40), Q = if broken then nil else state.Q, Weld = state.Weld }, if side:Dot(base.CFrame.RightVector) > 0 then -1 else 1)
+		end
 		partSound(if broken then "break" else "off", pos, true)
 		local def = partDef(id)
 		if def then
-			notifyAll(if broken then ("💥 %s broke and fell off! Find a new one, or put this one back: it is weaker now"):format(def.Title)
-				else ("💥 %s flew off! Pick it up and put it back"):format(def.Title), "warn")
+			notifyAll(if broken then ("💥 %s broke and fell off! Find a new one, or put this one back: it is weaker now"):format(def.Pair or def.Title)
+				else ("💥 %s flew off! Pick it up and put it back"):format(def.Pair or def.Title), "warn")
 		end
 		return
 	end
@@ -1197,9 +1369,17 @@ DropPart.OnServerEvent:Connect(function(p: Player, vel: any)
 	task.spawn(dropCarried, p, v)
 end)
 
--- магазин в лагере (PartsShopService) ставит купленную деталь тем же путём
-local api = Instance.new("BindableFunction"); api.Name = "MountPart"; api.Parent = script
-api.OnInvoke = function(p: Player, id: string) return mountPart(p, id, {}) end
+-- магазин в лагере (PartsShopService): одна купленная штука — в руки, а если они заняты, на снег рядом
+local api = Instance.new("BindableFunction"); api.Name = "GivePart"; api.Parent = script
+api.OnInvoke = function(p: Player, id: string): (boolean, string)
+	local root = standing(p)
+	if not root then return false, "Stand up first" end
+	local m = spawnLoose(id, root.Position + root.CFrame.LookVector * 4, workspace.Track, 0)
+	if not m then return false, "Try again" end
+	if carried[p] then return true, "It is on the snow next to you" end
+	takePart(p, m)
+	return true, "It is in your hands: put it on the sled"
+end
 
 RunService.Heartbeat:Connect(function(dt)
 	local sec = RunState.section
@@ -1228,8 +1408,10 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 			local primary = primaryOf(m)
-			if m:GetAttribute("KitPart") then
-				-- деталь набора: «Install» только в руках и у её места на санях
+			if m:GetAttribute("Strapped") then
+				setPrompts(m, base ~= nil and base.AssemblyLinearVelocity.Magnitude < 4, false)
+			elseif m:GetAttribute("KitPart") then
+				-- деталь набора: «Attach» только в руках и у её места на санях
 				local near = false
 				local cp = carrierId and Players:GetPlayerByUserId(carrierId)
 				local r = cp and rootOf(cp)

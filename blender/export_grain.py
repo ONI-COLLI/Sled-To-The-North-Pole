@@ -5,13 +5,13 @@ blender --background Models/X/X.blend --python blender/export_grain.py -- out.fb
 Второй аргумент — какие модели брать (по началу имени); с «-» в начале — какие пропустить.
 Имя меша: Модель_Роль_x_y_z_HEX_Материал_Rn; у погнутых и одиночных полозьев (…Bent, …One) без цвета: Модель_Роль_x_y_z_Rn,
 цвет и материал они берут у целой детали. Рядом out.txt: сначала повороты «Rn|x,y,z,w» (в осях Studio), потом
-«Модель_Роль|Rn|размер|треугольники». Лыжи, полозья, шипы и гусеницы дают ещё и модель <Имя>One: одну правую сторону.
+«Модель_Роль|Rn|размер|треугольники». Парные детали (список ONE) дают ещё <Имя>One и <Имя>OneL: только правую и только левую сторону.
 pack() зовут и bent_parts.py, bent_sleighs.py."""
 import bpy, bmesh, sys, os, json
 from mathutils import Vector, Matrix
 
 T = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))                 # оси Blender -> Studio
-ONE = ("PartSkis", "PartRunnersSteel", "PartSpikes", "PartTracks")
+ONE = ("PartSkis", "PartRunnersSteel", "PartSpikes", "PartTracks", "PartLanterns", "PartWolfGuard")   # парные детали: в игре по одной
 num = lambda v: ("n" if v < 0 else "") + str(abs(round(v * 1000)))
 
 def manifest(folder):
@@ -22,10 +22,11 @@ def grain_of(model, role, L):
     if L.get("grain"): return L["grain"]
     return (0, 1, 0) if model.startswith("Sleigh") and role.endswith("Body") else None    # борта: доски вдоль саней
 
-def half(me):
-    """один правый полоз (в Studio X > 1.6): поперечины между полозьями остаются за чертой"""
+def half(me, left=False):
+    """одна правая сторона (в Studio X > 1.6) или левая: поперечины между полозьями остаются за чертой"""
+    k = -1 if left else 1
     bm = bmesh.new(); bm.from_mesh(me)
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(v.co.x > -1.6 for v in f.verts)], context='FACES')
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(v.co.x * k > -1.6 for v in f.verts)], context='FACES')
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     # у носков остаются шарики и втулки перекладины: узкие куски впереди y = -11.3
     tag = bmesh.ops.find_doubles(bm, verts=bm.verts, dist=1e-4)["targetmap"]; seen, drop = set(), []
@@ -46,16 +47,16 @@ def half(me):
 
 def pack(items, out, want=lambda model: True):
     """items: (объект, модель, роль, L, писать ли цвет). Исходные объекты не меняются."""
-    jobs = [(o, m, r, L, c, False) for o, m, r, L, c in items]
+    jobs = [(o, m, r, L, c, None) for o, m, r, L, c in items]
     for o, m, r, L, c in items:
-        if m in ONE: jobs.append((o, m + "One", r, L, False, True))
+        if m in ONE: jobs += [(o, m + "One", r, L, False, "R"), (o, m + "OneL", r, L, False, "L")]
     jobs = [j for j in jobs if want(j[1])]
     bpy.ops.object.select_all(action='DESELECT')
     rots, rows, made, total, big = [], [], [], 0, 0
     for o, model, role, L, colored, cut in jobs:
         assert o.matrix_world == Matrix.Identity(4), o.name
         me = o.data.copy()
-        if cut and not half(me): bpy.data.meshes.remove(me); continue
+        if cut and not half(me, cut == "L"): bpy.data.meshes.remove(me); continue
         for s in me.materials:
             if s and s.use_nodes:
                 for t in [t for t in s.node_tree.nodes if t.type == 'TEX_IMAGE']: s.node_tree.nodes.remove(t)

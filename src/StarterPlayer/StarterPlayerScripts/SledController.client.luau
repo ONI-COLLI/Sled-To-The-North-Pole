@@ -118,6 +118,7 @@ local function partIcons(m: Model): string
 		for kind, it in Config.Kit.Items :: {[string]: any} do
 			if it.Group ~= group then continue end
 			if m:GetAttribute("KitIn_" .. kind) then worst = math.min(worst, (m:GetAttribute("KitHP_" .. kind) :: number?) or 100)
+			elseif group == "Runners" then missing = missing or ((m:GetAttribute("RunnersOn") :: number?) or 2) < 2 -- на его месте может стоять найденный
 			elseif m:GetAttribute("Built") ~= nil then missing = true end
 		end
 		if missing then table.insert(list, icon .. "❌") elseif worst < Config.Care.Warn then table.insert(list, icon .. "⚠") end

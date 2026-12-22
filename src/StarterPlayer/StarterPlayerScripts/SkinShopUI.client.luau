@@ -114,10 +114,15 @@ local function fillView(vp: ViewportFrame, id: string)
 	vp.CurrentCamera = cam
 end
 
+-- снятое с продажи (полозья) видно только тем, у кого оно уже есть
+local NOT_SOLD = Config.Decor.NotSold :: {[string]: boolean}
+local function hidden(slot: string, id: string): boolean
+	return NOT_SOLD[slot] == true and not hasId("OwnedDecor", id)
+end
 local function showSlot(slot: string)
 	currentSlot = slot
 	for id, c in decorCards do
-		local on = c:GetAttribute("Slot") == slot
+		local on = c:GetAttribute("Slot") == slot and not hidden(slot, id)
 		c.Visible = on
 		if on and not builtView[id] then
 			builtView[id] = true
@@ -244,6 +249,11 @@ refresh = function()
 		end
 	end
 	local worn = "," .. ((player:GetAttribute("Decor") :: string?) or "") .. ","
+	for slot in NOT_SOLD do
+		local any = false
+		for _, it in Config.Decor.Items do if it.Slot == slot and hasId("OwnedDecor", it.Id) then any = true end end
+		slotButtons[slot].Visible = any
+	end
 	for _, it in Config.Decor.Items do
 		local b = decorButtons[it.Id]
 		if string.find(worn, "," .. it.Slot .. ":" .. it.Id .. ",", 1, true) then

@@ -1,5 +1,5 @@
 --!strict
--- Сборка саней на старте: пока игрок несёт деталь набора (KitPart), на её месте на санях
+-- Пока игрок несёт деталь саней, на месте, куда она встанет (SlotCF ставит PartsService), на санях
 -- светится контур этой детали. Видит только тот, кто несёт. Контур — одна обводка по форме самой модели:
 -- почти прозрачная копия детали в руках и один Highlight на неё.
 local Players = game:GetService("Players")
@@ -26,7 +26,7 @@ local function carried(): Model?
 	local c = player.Character
 	if not c then return nil end
 	for _, m in c:GetChildren() do
-		if m:IsA("Model") and m:GetAttribute("KitPart") and m:GetAttribute("SlotCF") and m.PrimaryPart and not m:GetAttribute("Flying") then return m end
+		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) and m:GetAttribute("SlotCF") and m.PrimaryPart and not m:GetAttribute("Flying") then return m end
 	end
 	return nil
 end

@@ -4,6 +4,8 @@
 -- Состояния в модуле нет: всё хранится в атрибутах саней: Skin, Slot_<слот>,
 -- Wear_<слот> (прочность детали: 100 новая, 0 отлетает), Q_<слот> (качество: 1 новая, меньше после поломки),
 -- KitHP_<деталь набора>, KitQ_<деталь набора>, Fuel. У самих саней HP нет.
+-- Парные детали (Parts.<id>.Pair) ставят по одной: пока стоит одна, она в HalfId_<слот>, HalfWear_, HalfQ_,
+-- HalfSide_ (1 справа, -1 слева), HalfWeld_. Weld_<слот> — сколько штук в слоте приварено, KitWeld_<деталь набора> — приварена.
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -231,7 +233,7 @@ function SledLook.refresh(sled: Model)
 	local light = lantern and lantern:FindFirstChildOfClass("PointLight")
 	if light then light.Color = skin.Lamp end
 	for _, c in sled:GetChildren() do
-		if c:IsA("Model") and (string.sub(c.Name, 1, 5) == "Part_" or c.Name == "Half_Runners") then tint(c, skin) end
+		if c:IsA("Model") and (string.sub(c.Name, 1, 5) == "Part_" or string.sub(c.Name, 1, 5) == "Half_") then tint(c, skin) end
 	end
 	SledLook.bendAll(sled) -- новый вид собран ровным: вернуть изгиб
 end
@@ -293,11 +295,12 @@ function SledLook.setRole(sled: Model, id: string)
 	roleModel(sled, def) -- и при той же роли: скин мог смениться, цвета берём от него
 end
 
--- фары: два луча вперёд из фонарей на носу
-local function addLights(m: Model, base: BasePart, range: number)
+-- фары: лучи вперёд из фонарей на носу; only — светит одна сторона (1 правая, -1 левая)
+local function addLights(m: Model, base: BasePart, range: number, only: number?)
 	local lamp = m:FindFirstChild("ClassicLamp")
 	if not lamp or not lamp:IsA("BasePart") then return end
 	for _, x in {-3, 3} do
+		if only and x * only < 0 then continue end
 		local a = Instance.new("Attachment"); a.Name = "Headlight"; a.Parent = lamp
 		a.WorldCFrame = base.CFrame * CFrame.new(x, 3.2, -8.4) * CFrame.Angles(math.rad(-6), 0, 0)
 		local l = Instance.new("SpotLight"); l.Face = Enum.NormalId.Front; l.Range = math.min(60, 30 * range); l.Angle = 75; l.Brightness = 3
@@ -349,7 +352,7 @@ function SledLook.setEngine(sled: Model, on: boolean)
 end
 
 ---------------------------------------------------------------- прочность деталей
-export type State = { Wear: number?, Fuel: number?, Q: number? }
+export type State = { Wear: number?, Fuel: number?, Q: number?, Weld: number? }
 
 local function setLights(sled: Model, slot: string, on: boolean)
 	local m = sled:FindFirstChild(slotName(slot))
@@ -575,18 +578,20 @@ function SledLook.damage(sled: Model, amount: number, at: Vector3?)
 	local base = sled.PrimaryPart
 	if not base or amount <= 0 then return end
 	amount *= (sled:GetAttribute("PartArmor") :: number?) or 1
-	local list: {{kind: string, name: string, pos: Vector3, attr: string, q: number}} = {}
+	local list: {{kind: string, name: string, pos: Vector3, attr: string, q: number, weld: boolean}} = {}
 	for slot, id in SledLook.installed(sled) do
 		local def = PARTS[id]
 		local m = sled:FindFirstChild(slotName(slot))
 		if def and def.Icon and slot ~= "Hitch" and m and m:IsA("Model") and not sled:GetAttribute("Knock_" .. slot) then
-			table.insert(list, { kind = "Slot", name = slot, pos = m:GetBoundingBox().Position, attr = "Wear_" .. slot, q = qOf(sled, slot) })
+			table.insert(list, { kind = "Slot", name = slot, pos = m:GetBoundingBox().Position, attr = "Wear_" .. slot, q = qOf(sled, slot),
+				weld = ((sled:GetAttribute("Weld_" .. slot) :: number?) or 0) >= (if def.Pair then 2 else 1) })
 		end
 	end
 	for kind, it in KIT do
 		if sled:GetAttribute("KitIn_" .. kind) and not sled:GetAttribute("Knock_" .. kind) then
 			local pos = base.CFrame * Vector3.new(it.X or 0, if it.X then 0 else 1, it.Z or 0)
-			table.insert(list, { kind = "Kit", name = kind, pos = pos, attr = "KitHP_" .. kind, q = (sled:GetAttribute("KitQ_" .. kind) :: number?) or 1 })
+			table.insert(list, { kind = "Kit", name = kind, pos = pos, attr = "KitHP_" .. kind, q = (sled:GetAttribute("KitQ_" .. kind) :: number?) or 1,
+				weld = sled:GetAttribute("KitWeld_" .. kind) == true })
 		end
 	end
 	if #list == 0 then return end
@@ -604,7 +609,7 @@ function SledLook.damage(sled: Model, amount: number, at: Vector3?)
 	sled:SetAttribute(pick.attr, hp)
 	if hp <= 0 then
 		knock(sled, pick.kind, pick.name, true)
-	elseif hit >= D.KnockAt and math.random() < D.KnockChance then
+	elseif hit >= D.KnockAt and not pick.weld and math.random() < D.KnockChance then -- приваренную удар только гнёт
 		knock(sled, pick.kind, pick.name, false)
 	else
 		SledLook.bendAll(sled)
@@ -630,7 +635,7 @@ function SledLook.remove(sled: Model, slot: string): (string?, State?)
 	local id = sled:GetAttribute("Slot_" .. slot) :: string?
 	if not id then return nil, nil end
 	local q = qOf(sled, slot)
-	local state: State = { Wear = sled:GetAttribute("Wear_" .. slot) :: number?, Q = q }
+	local state: State = { Wear = sled:GetAttribute("Wear_" .. slot) :: number?, Q = q, Weld = sled:GetAttribute("Weld_" .. slot) :: number? }
 	local broke = sled:GetAttribute("Broke_" .. slot) == true
 	if slot == "Engine" then
 		state.Fuel = sled:GetAttribute("Fuel") :: number?
@@ -639,6 +644,7 @@ function SledLook.remove(sled: Model, slot: string): (string?, State?)
 	sled:SetAttribute("Wear_" .. slot, nil)
 	sled:SetAttribute("Broke_" .. slot, nil)
 	sled:SetAttribute("Q_" .. slot, nil)
+	sled:SetAttribute("Weld_" .. slot, nil)
 	sled:SetAttribute("Knock_" .. slot, nil)
 	local m = sled:FindFirstChild(slotName(slot))
 	if m then m:Destroy() end
@@ -649,21 +655,33 @@ function SledLook.remove(sled: Model, slot: string): (string?, State?)
 	return id, state
 end
 
--- найденные полозья лежат по одной лыже: первая уже стоит на санях, но прибавку даёт только пара.
--- id = nil — снять её. Модель одной лыжи: Part<Имя>One
-function SledLook.setHalf(sled: Model, id: string?, state: State?)
-	local old = sled:FindFirstChild("Half_Runners")
+-- одна штука из пары: уже стоит на санях, но прибавку даёт только пара (фонарь светит сразу).
+-- id = nil — снять её; side: 1 справа, -1 слева. Модели Part<Имя>One и Part<Имя>OneL
+function SledLook.setHalf(sled: Model, slot: string, id: string?, state: State?, side: number?)
+	local old = sled:FindFirstChild("Half_" .. slot)
 	if old then old:Destroy() end
-	sled:SetAttribute("Half_Id", id)
-	sled:SetAttribute("Half_Wear", if id then (state and state.Wear) or 100 else nil)
-	sled:SetAttribute("Half_Q", if id then state and state.Q else nil)
+	local s = side or 1
+	sled:SetAttribute("HalfSide_" .. slot, if id then s else nil)
+	sled:SetAttribute("HalfWear_" .. slot, if id then (state and state.Wear) or 100 else nil)
+	sled:SetAttribute("HalfQ_" .. slot, if id then state and state.Q else nil)
+	sled:SetAttribute("HalfWeld_" .. slot, if id and state and (state.Weld or 0) > 0 then true else nil)
+	sled:SetAttribute("HalfId_" .. slot, id)
 	local def = id and PARTS[id]
-	local src = def and store:FindFirstChild(def.Model .. "One")
+	local src = def and ((s < 0 and store:FindFirstChild(def.Model .. "OneL")) or store:FindFirstChild(def.Model .. "One"))
 	if not src or not src:IsA("Model") then return end
-	local m = mount(sled, src, "Half_Runners")
+	local m = mount(sled, src, "Half_" .. slot)
 	if not m then return end
 	tint(m, skinOf(sled))
+	if id == "Lanterns" then addLights(m, sled.PrimaryPart :: BasePart, 1, s) end
 	if SledLook.looksBent(state and state.Wear, state and state.Q) then setBent(m, true) end
+end
+
+-- что стоит в слоте от пары: id, состояние, сторона
+function SledLook.half(sled: Model, slot: string): (string?, State, number)
+	return sled:GetAttribute("HalfId_" .. slot) :: string?,
+		{ Wear = sled:GetAttribute("HalfWear_" .. slot) :: number?, Q = sled:GetAttribute("HalfQ_" .. slot) :: number?,
+			Weld = if sled:GetAttribute("HalfWeld_" .. slot) then 1 else nil },
+		(sled:GetAttribute("HalfSide_" .. slot) :: number?) or 1
 end
 
 -- поставить запчасть: в слоте одна, старая снимается
@@ -685,6 +703,7 @@ function SledLook.install(sled: Model, id: string, state: State?): (boolean, str
 	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) elseif id == "Propeller" then addEngine(m, base) end
 	sled:SetAttribute("Slot_" .. def.Slot, id)
 	sled:SetAttribute("Q_" .. def.Slot, if q < 1 then q else nil)
+	sled:SetAttribute("Weld_" .. def.Slot, state and state.Weld)
 	applyEffects(sled, def, 1, q)
 	if def.Icon then sled:SetAttribute("Wear_" .. def.Slot, wear) end
 	if id == "Propeller" then sled:SetAttribute("Fuel", (state and state.Fuel) or Config.Engine.StartFuel) end

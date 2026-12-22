@@ -53,7 +53,7 @@ function RunState.resetValues()
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
-	for _, id in {"Armor", "Runners", "Steering"} do RunState.set("Up_" .. id, 0) end
+	for _, id in {"Armor", "Wax", "Steering"} do RunState.set("Up_" .. id, 0) end
 end
 
 function RunState.sled(): Model?

@@ -986,7 +986,7 @@
       }
     },
     "SleighBroken": {
-      "tris": 14292,
+      "tris": 14312,
       "size_studs": [
         14.3,
         28.0,
@@ -1301,7 +1301,7 @@
       }
     },
     "PartLanterns": {
-      "tris": 2500,
+      "tris": 1804,
       "size_studs": [
         7.8,
         17.6,
@@ -1635,7 +1635,7 @@
       }
     },
     "PartBoiler": {
-      "tris": 5085,
+      "tris": 5191,
       "size_studs": [
         4.4,
         8.5,
@@ -1696,7 +1696,7 @@
       }
     },
     "PartEMotor": {
-      "tris": 4453,
+      "tris": 4581,
       "size_studs": [
         5.0,
         8.0,
@@ -2047,7 +2047,7 @@
       }
     },
     "SleighKitB": {
-      "tris": 33297,
+      "tris": 32603,
       "size_studs": [
         8.8,
         23.5,
@@ -2178,7 +2178,7 @@
       }
     },
     "SleighKitC": {
-      "tris": 24917,
+      "tris": 24993,
       "size_studs": [
         7.1,
         28.0,
@@ -2443,7 +2443,7 @@
       }
     },
     "SleighKitE": {
-      "tris": 29816,
+      "tris": 29909,
       "size_studs": [
         6.4,
         42.0,
@@ -2604,6 +2604,37 @@
         "SleighKitE_Green": {
           "color": "#2EA05A",
           "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PartCanopyPack": {
+      "tris": 3676,
+      "size_studs": [
+        1.9,
+        6.5,
+        1.4
+      ],
+      "note": "Сложенный тент: так он лежит на снегу и в руках. На санях разворачивается в PartCanopy.",
+      "parts": {
+        "PartCanopyPack_Canvas": {
+          "color": "#CE9646",
+          "material": "Fabric"
+        },
+        "PartCanopyPack_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "PartCanopyPack_White": {
+          "color": "#F2F2EE",
+          "material": "SmoothPlastic"
+        },
+        "PartCanopyPack_ClassicFrame": {
+          "color": "#222C37",
+          "material": "Metal"
+        },
+        "PartCanopyPack_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
         }
       }
     }

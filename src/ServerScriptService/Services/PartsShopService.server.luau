@@ -1,6 +1,6 @@
 --!strict
--- M9: покупка деталей саней на верстаке в лагере за металлолом.
--- Окно рисует PartsShopHud, ставит деталь PartsService (MountPart), здесь только проверки и оплата.
+-- M9: покупка деталей саней на верстаке в лагере за металлолом: по одной штуке, в руки. Полозьев в продаже нет.
+-- Окно рисует PartsShopHud, деталь выдаёт PartsService (GivePart), ставит игрок сам. Здесь только проверки и оплата.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,7 +10,7 @@ local RunState = require(script.Parent.RunState)
 local L = Config.PartsLoot
 if not Config.Parts.Enabled or not L.Enabled then return end
 
-local mount = script.Parent:WaitForChild("PartsService"):WaitForChild("MountPart") :: BindableFunction
+local give = script.Parent:WaitForChild("PartsService"):WaitForChild("GivePart") :: BindableFunction
 local buy = Instance.new("RemoteFunction"); buy.Name = "BuyPart"; buy.Parent = ReplicatedStorage.Remotes
 local lastCall: {[Player]: number} = {}
 
@@ -32,8 +32,8 @@ buy.OnServerInvoke = function(p: Player, id: any): (boolean, string)
 	if RunState.get("State") ~= "Camp" then return false, "The sled already left the camp" end
 	if not nearWorkbench(p) then return false, "Go to the workbench" end
 	if not RunState.spendScrap(cost) then return false, ("Need %d ⚙ scrap"):format(cost) end
-	local ok, reason = mount:Invoke(p, id)
-	if not ok then RunState.addScrap(cost) end -- деталь не встала: вернуть лом
+	local ok, reason = give:Invoke(p, id)
+	if not ok then RunState.addScrap(cost) end -- не выдали: вернуть лом
 	return ok, reason
 end
 
