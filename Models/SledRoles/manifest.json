@@ -1,0 +1,177 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "RoleGrip": {
+      "tris": 9896,
+      "size_studs": [
+        6.9,
+        25,
+        2.9
+      ],
+      "note": "Trailblazer: шипы и цепи на полозьях, ледовые якоря на корме.",
+      "parts": {
+        "RoleGrip_Iron": {
+          "color": "#464B54",
+          "material": "Metal"
+        },
+        "RoleGrip_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        },
+        "RoleGrip_Yellow": {
+          "color": "#FDCB3C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RoleWarm": {
+      "tris": 6049,
+      "size_studs": [
+        8.3,
+        15,
+        5.2
+      ],
+      "note": "Cozy Cabin: мех и плед на поручнях, медные грелки. Ember — угли, игра ставит туда свет.",
+      "parts": {
+        "RoleWarm_Fur": {
+          "color": "#EEE6D6",
+          "material": "Fabric"
+        },
+        "RoleWarm_Plaid": {
+          "color": "#B02C2C",
+          "material": "Fabric"
+        },
+        "RoleWarm_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "RoleWarm_Copper": {
+          "color": "#C4703E",
+          "material": "Metal"
+        },
+        "RoleWarm_Iron": {
+          "color": "#464B54",
+          "material": "Metal"
+        },
+        "RoleWarm_Ember": {
+          "color": "#FF8228",
+          "material": "Neon"
+        }
+      }
+    },
+    "RoleHauler": {
+      "tris": 6745,
+      "size_studs": [
+        9.1,
+        13,
+        2.3
+      ],
+      "note": "Freighter: боковые багажники с ящиками, мешками и бочонками.",
+      "parts": {
+        "RoleHauler_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "RoleHauler_Iron": {
+          "color": "#464B54",
+          "material": "Metal"
+        },
+        "RoleHauler_Rope": {
+          "color": "#5A5046",
+          "material": "Fabric"
+        },
+        "RoleHauler_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "RoleHauler_LightWood-X": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "RoleHauler_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "RoleHauler_Sack": {
+          "color": "#BA9C6C",
+          "material": "Fabric"
+        },
+        "RoleHauler_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "RoleTough": {
+      "tris": 3280,
+      "size_studs": [
+        7.1,
+        20,
+        4.8
+      ],
+      "note": "Ironclad: клёпаные плиты и бампер с клыками.",
+      "parts": {
+        "RoleTough_Iron": {
+          "color": "#464B54",
+          "material": "Metal"
+        },
+        "RoleTough_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    },
+    "RoleSwift": {
+      "tris": 1306,
+      "size_studs": [
+        9.4,
+        21,
+        6.6
+      ],
+      "note": "Comet: обтекатели, плавники и носовые крылья. Цвета от скина.",
+      "parts": {
+        "RoleSwift_ClassicBody": {
+          "color": "#C4281C",
+          "material": "SmoothPlastic"
+        },
+        "RoleSwift_Gold": {
+          "color": "#F0BE3C",
+          "material": "Metal"
+        },
+        "RoleSwift_ClassicTrim": {
+          "color": "#DA8541",
+          "material": "SmoothPlastic"
+        },
+        "RoleSwift_Steel": {
+          "color": "#BEC4CE",
+          "material": "Metal"
+        }
+      }
+    }
+  }
+}

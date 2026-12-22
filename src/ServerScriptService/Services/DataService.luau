@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Monetization = require(script.Parent.MonetizationService)
 
 local STORE_NAME = "PlayerData_v1"
-local DEFAULT = { Snowflakes = 0, BestStage = 0, BestDistance = 0, Finishes = 0, LongestFlight = 0, Version = 1, EquippedSkin = "Classic", Class = "Rider" }
+local DEFAULT = { Snowflakes = 0, BestStage = 0, BestDistance = 0, Finishes = 0, LongestFlight = 0, Version = 1, EquippedSkin = "Classic", Class = "Rider", SledRole = "Basic" }
 -- OwnedSkins: {[skinId] = true}; создаётся для каждого игрока отдельно (не делить одну таблицу)
 
 local function syncSkins(p: Player, data: {[string]: any})
@@ -18,6 +18,10 @@ local function syncSkins(p: Player, data: {[string]: any})
 	for id in data.OwnedClasses do table.insert(cls, id) end
 	p:SetAttribute("OwnedClasses", table.concat(cls, ","))
 	p:SetAttribute("Class", data.Class)
+	local rl = {}
+	for id in data.OwnedSledRoles do table.insert(rl, id) end
+	p:SetAttribute("OwnedSledRoles", table.concat(rl, ","))
+	p:SetAttribute("SledRole", data.SledRole)
 	local dec = {}
 	for id in data.OwnedDecor do table.insert(dec, id) end
 	p:SetAttribute("OwnedDecor", table.concat(dec, ","))
@@ -76,6 +80,9 @@ local function load(p: Player)
 	data.OwnedClasses = if type(data.OwnedClasses) == "table" then table.clone(data.OwnedClasses) else {}
 	data.OwnedClasses.Rider = true
 	if type(data.Class) ~= "string" or not data.OwnedClasses[data.Class] then data.Class = "Rider" end
+	data.OwnedSledRoles = if type(data.OwnedSledRoles) == "table" then table.clone(data.OwnedSledRoles) else {}
+	data.OwnedSledRoles.Basic = true
+	if type(data.SledRole) ~= "string" or not data.OwnedSledRoles[data.SledRole] then data.SledRole = "Basic" end
 	-- украшения саней: OwnedDecor {[id] = true}, Decor {[слот] = id}
 	data.OwnedDecor = if type(data.OwnedDecor) == "table" then table.clone(data.OwnedDecor) else {}
 	data.Decor = if type(data.Decor) == "table" then table.clone(data.Decor) else {}
@@ -95,9 +102,11 @@ end
 local function save(p: Player)
 	local prof = profiles[p]
 	if not prof or not prof.loaded or not prof.dirty or not store then return end
+	prof.dirty = false -- что изменится, пока идёт запись, сохранит следующий вызов
 	local snapshot = table.clone(prof.data)
 	snapshot.OwnedSkins = table.clone(prof.data.OwnedSkins)
 	snapshot.OwnedClasses = table.clone(prof.data.OwnedClasses)
+	snapshot.OwnedSledRoles = table.clone(prof.data.OwnedSledRoles)
 	snapshot.OwnedDecor = table.clone(prof.data.OwnedDecor)
 	snapshot.Decor = table.clone(prof.data.Decor)
 	local ok, err = pcall(function()
@@ -107,7 +116,16 @@ local function save(p: Player)
 			return merged, {p.UserId}
 		end)
 	end)
-	if ok then prof.dirty = false else warn("[DataService] save failed for " .. p.UserId .. ": " .. tostring(err)) end
+	if not ok then prof.dirty = true; warn("[DataService] save failed for " .. p.UserId .. ": " .. tostring(err)) end
+end
+
+-- сколько записей игрока сейчас идёт: flush ждёт уже начатые
+local saving: {[Player]: number} = {}
+local function saveWait(p: Player)
+	saving[p] = (saving[p] or 0) + 1
+	save(p)
+	local n = (saving[p] or 1) - 1
+	saving[p] = if n > 0 then n else nil
 end
 
 function DataService.award(p: Player, amount: number): number
@@ -147,7 +165,20 @@ function DataService.recordFlight(p: Player, studs: number)
 	if prof and studs > prof.data.LongestFlight then prof.data.LongestFlight = studs; prof.dirty = true end
 end
 
-function DataService.saveNow(p: Player) task.spawn(save, p) end
+function DataService.saveNow(p: Player) task.spawn(saveWait, p) end
+
+-- записать и дождаться: перед переездом на другой сервер, который прочитает эти данные заново.
+-- false — записать не вышло, уезжать нельзя: потерялись бы покупки
+function DataService.flush(p: Player): boolean
+	local prof = profiles[p]
+	if not prof or not prof.loaded or not store then return true end -- сохранять нечего или нечем
+	for _ = 1, 3 do
+		while saving[p] do task.wait(0.1) end
+		if not prof.dirty then return true end
+		saveWait(p)
+	end
+	return not prof.dirty
+end
 
 function DataService.isLoaded(p: Player): boolean
 	local prof = profiles[p]
@@ -171,7 +202,7 @@ local function buyItem(p: Player, ownedField: string, equipField: string, id: st
 	prof.dirty = true
 	syncLeaderstats(p)
 	syncSkins(p, prof.data)
-	task.spawn(save, p)
+	task.spawn(saveWait, p)
 	return true, "Bought"
 end
 
@@ -188,6 +219,12 @@ end
 function DataService.buySkin(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedSkins", "EquippedSkin", id, price) end
 function DataService.equipSkin(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedSkins", "EquippedSkin", id) end
 function DataService.buyClass(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedClasses", "Class", id, price) end
+function DataService.sledRole(p: Player): string
+	local prof = profiles[p]
+	return if prof then prof.data.SledRole else "Basic"
+end
+function DataService.buySledRole(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedSledRoles", "SledRole", id, price) end
+function DataService.equipSledRole(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedSledRoles", "SledRole", id) end
 function DataService.equipClass(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedClasses", "Class", id) end
 
 -- украшения: покупка сразу ставит в слот; повторное нажатие на надетое снимает
@@ -206,7 +243,7 @@ function DataService.buyDecor(p: Player, id: string, slot: string, price: number
 	prof.dirty = true
 	syncLeaderstats(p)
 	syncSkins(p, prof.data)
-	task.spawn(save, p)
+	task.spawn(saveWait, p)
 	return true, "Bought"
 end
 function DataService.equipDecor(p: Player, id: string?, slot: string): (boolean, string)
@@ -222,18 +259,18 @@ end
 Players.PlayerAdded:Connect(load)
 for _, p in Players:GetPlayers() do task.spawn(load, p) end
 Players.PlayerRemoving:Connect(function(p)
-	save(p)
+	saveWait(p)
 	profiles[p] = nil
 end)
 game:BindToClose(function()
 	local threads = {}
-	for p in profiles do table.insert(threads, task.spawn(save, p)) end
+	for p in profiles do table.insert(threads, task.spawn(saveWait, p)) end
 	task.wait(3)
 end)
 task.spawn(function()
 	while true do
 		task.wait(120)
-		for p in profiles do task.spawn(save, p) end
+		for p in profiles do task.spawn(saveWait, p) end
 	end
 end)
 

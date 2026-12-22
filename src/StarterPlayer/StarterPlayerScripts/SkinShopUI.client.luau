@@ -1,5 +1,5 @@
 --!strict
--- Окно магазина скинов саней (открывается у лавки на старте).
+-- Окно магазина в лобби: скины саней, роли саней, украшения, роли игрока. Прилавок открывает свою вкладку (атрибут Tab подсказки).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -52,8 +52,8 @@ local function selectTab(name: string)
 		pages[n].Visible = n == name
 	end
 end
-for i, name in {"SLEDS", "GARAGE", "CLASSES"} do
-	local b = make("TextButton", win, {Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(12 + (i - 1) * 160, 68), BackgroundColor3 = CARD,
+for i, name in {"SLEDS", "SLED ROLES", "GARAGE", "ROLES"} do
+	local b = make("TextButton", win, {Size = UDim2.fromOffset(148, 44), Position = UDim2.fromOffset(12 + (i - 1) * 156, 68), BackgroundColor3 = CARD,
 		Font = FONT, TextSize = 20, TextColor3 = WHITE, Text = name})
 	corner(b, 0.3)
 	tabs[name] = b
@@ -65,13 +65,15 @@ local list = make("ScrollingFrame", win, {Size = UDim2.new(1, -24, 1, -132), Pos
 make("UIGridLayout", list, {CellSize = UDim2.fromOffset(142, 158), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder})
 
 pages.SLEDS = list
-local classList = make("ScrollingFrame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, BorderSizePixel = 0,
-	ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false})
-make("UIListLayout", classList, {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder})
-pages.CLASSES = classList
+local function rowPage(name: string): ScrollingFrame
+	local f = make("ScrollingFrame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, BorderSizePixel = 0,
+		ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false})
+	make("UIListLayout", f, {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder})
+	pages[name] = f
+	return f
+end
 
 local buttons: {[string]: TextButton} = {}
-local classButtons: {[string]: TextButton} = {}
 local refresh: () -> ()
 
 local function hasId(attr: string, id: string): boolean
@@ -158,24 +160,49 @@ for i, it in Config.Decor.Items do
 	end)
 end
 
-for i, cls in Config.Classes do
-	local row = make("Frame", classList, {Size = UDim2.new(1, -12, 0, 76), BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
-	corner(row, 0.15)
-	Ui.icon(row, cls.Icon, {Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(10, 11)})
-	make("TextLabel", row, {Size = UDim2.new(1, -230, 0, 30), Position = UDim2.fromOffset(74, 6), BackgroundTransparency = 1, Font = FONT, TextSize = 22,
-		TextColor3 = WHITE, Text = cls.Title, TextXAlignment = Enum.TextXAlignment.Left})
-	make("TextLabel", row, {Size = UDim2.new(1, -230, 0, 34), Position = UDim2.fromOffset(74, 36), BackgroundTransparency = 1, Font = FONT, TextSize = 15,
-		TextColor3 = GREY, Text = select(2, Ui.split(cls.Text)), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true})
-	local b = make("TextButton", row, {Size = UDim2.fromOffset(140, 50), Position = UDim2.new(1, -150, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
-		Font = FONT, TextSize = 18, TextColor3 = WHITE, BackgroundColor3 = LOCKED, Text = ""})
-	corner(b, 0.25)
-	classButtons[cls.Id] = b
-	b.Activated:Connect(function()
-		if player:GetAttribute("Class") == cls.Id then return end
-		local owned = cls.Price == 0 or hasId("OwnedClasses", cls.Id)
-		local ok, msg = RequestSkin:InvokeServer(if owned then "equipClass" else "buyClass", cls.Id)
-		if not ok then flash(b, msg) end
-	end)
+-- роли игрока и саней: одинаковые строки «значок, название, бонус, что даёт на старте, кнопка»
+type RoleSet = { list: {any}, page: string, owned: string, equipped: string, default: string, buy: string, equip: string, buttons: {[string]: TextButton} }
+local ROLESETS: {RoleSet} = {
+	{ list = Config.Classes, page = "ROLES", owned = "OwnedClasses", equipped = "Class", default = Config.DefaultClass, buy = "buyClass", equip = "equipClass", buttons = {} },
+	{ list = Config.SledRoles, page = "SLED ROLES", owned = "OwnedSledRoles", equipped = "SledRole", default = Config.DefaultSledRole, buy = "buySledRole", equip = "equipSledRole", buttons = {} },
+}
+local function kitText(role: any): string
+	local out, count = {}, {}
+	for _, id in role.Kit do count[id] = (count[id] or 0) + 1 end
+	for _, id in role.Kit do
+		local n = count[id]
+		if n then
+			table.insert(out, Config.Cargo.Items[id].Title .. (if n > 1 then " x" .. n else ""))
+			count[id] = nil
+		end
+	end
+	if role.Scrap then table.insert(out, role.Scrap .. " scrap") end
+	return if #out > 0 then "Starts with: " .. table.concat(out, ", ") else ""
+end
+for _, set in ROLESETS do
+	local page = rowPage(set.page)
+	for i, role in set.list do
+		local row = make("Frame", page, {Size = UDim2.new(1, -12, 0, 90), BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
+		corner(row, 0.15)
+		Ui.icon(row, role.Icon, {Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(10, 18)})
+		local function line(text: string, y: number, h: number, size: number, color: Color3)
+			make("TextLabel", row, {Size = UDim2.new(1, -230, 0, h), Position = UDim2.fromOffset(74, y), BackgroundTransparency = 1, Font = FONT, TextSize = size,
+				TextColor3 = color, Text = text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true})
+		end
+		line(role.Title, 4, 26, 22, WHITE)
+		line(select(2, Ui.split(role.Text)), 30, 32, 15, GREY)
+		line(kitText(role), 62, 24, 14, Color3.fromRGB(255, 226, 140))
+		local b = make("TextButton", row, {Size = UDim2.fromOffset(140, 50), Position = UDim2.new(1, -150, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
+			Font = FONT, TextSize = 18, TextColor3 = WHITE, BackgroundColor3 = LOCKED, Text = ""})
+		corner(b, 0.25)
+		set.buttons[role.Id] = b
+		b.Activated:Connect(function()
+			if player:GetAttribute(set.equipped) == role.Id then return end
+			local owned = role.Price == 0 or hasId(set.owned, role.Id)
+			local ok, msg = RequestSkin:InvokeServer(if owned then set.equip else set.buy, role.Id)
+			if not ok then flash(b, msg) end
+		end)
+	end
 end
 for i, skin in Config.Skins do
 	local card = make("Frame", list, {BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
@@ -228,26 +255,33 @@ refresh = function()
 			b.BackgroundColor3 = if flakes >= it.Price then Color3.fromRGB(255, 160, 0) else LOCKED
 		end
 	end
-	local current = player:GetAttribute("Class") or Config.DefaultClass
-	for _, cls in Config.Classes do
-		local b = classButtons[cls.Id]
-		if current == cls.Id then
-			Ui.setText(b, "Selected ✓"); b.BackgroundColor3 = GREEN
-		elseif cls.Price == 0 or hasId("OwnedClasses", cls.Id) then
-			Ui.setText(b, "Select"); b.BackgroundColor3 = BLUE
-		else
-			Ui.setText(b, ("❄ %d"):format(cls.Price))
-			b.BackgroundColor3 = if flakes >= cls.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+	for _, set in ROLESETS do
+		local current = player:GetAttribute(set.equipped) or set.default
+		for _, role in set.list do
+			local b = set.buttons[role.Id]
+			if current == role.Id then
+				Ui.setText(b, "Selected ✓"); b.BackgroundColor3 = GREEN
+			elseif role.Price == 0 or hasId(set.owned, role.Id) then
+				Ui.setText(b, "Select"); b.BackgroundColor3 = BLUE
+			else
+				Ui.setText(b, ("❄ %d"):format(role.Price))
+				b.BackgroundColor3 = if flakes >= role.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+			end
 		end
 	end
 end
 selectTab("SLEDS")
 showSlot("Paint")
-for _, a in {"Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedDecor", "Decor"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
+for _, a in {"Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole", "OwnedDecor", "Decor"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
 refresh()
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
-	if prompt:GetAttribute("OpensUI") == "Shop" then refresh(); win.Visible = true end
+	if prompt:GetAttribute("OpensUI") == "Shop" then
+		local tab = prompt:GetAttribute("Tab")
+		if type(tab) == "string" and tabs[tab] then selectTab(tab) end
+		refresh()
+		win.Visible = true
+	end
 end)
 
 -- закрыть, если отошли от лавки

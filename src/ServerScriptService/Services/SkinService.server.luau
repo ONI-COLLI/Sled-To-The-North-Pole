@@ -17,6 +17,8 @@ local DECOR: {[string]: any} = {}
 for _, it in Config.Decor.Items do DECOR[it.Id] = it end
 local CLASSES: {[string]: any} = {}
 for _, c in Config.Classes do CLASSES[c.Id] = c end
+local ROLES: {[string]: any} = {}
+for _, r in Config.SledRoles do ROLES[r.Id] = r end
 
 -- значок класса над головой: команда видит, кто что умеет
 local function updateTag(p: Player)
@@ -49,11 +51,14 @@ local function getSled(): Model?
 	return if s and s:IsA("Model") then s else nil
 end
 
--- владелец группы: хозяин приватного сервера, если он здесь, иначе тот, кто зашёл на сервер раньше всех.
+-- владелец группы: кто собрал её в лобби (PartyHost ставит PartyService). Его нет — хозяин приватного сервера, если он здесь, иначе тот, кто зашёл на сервер раньше всех.
 -- Вышел — владельцем становится следующий по времени входа
 local joinedAt: {[Player]: number} = {}
 local joinSeq = 0
 local function hostOf(): Player?
+	local host = workspace:GetAttribute("PartyHost")
+	local h = if type(host) == "number" then Players:GetPlayerByUserId(host) else nil
+	if h then return h end
 	local owner = game.PrivateServerOwnerId
 	if owner ~= 0 then
 		local p = Players:GetPlayerByUserId(owner)
@@ -74,6 +79,10 @@ local function refreshSled()
 	workspace:SetAttribute("GroupOwner", if who then who.UserId else nil)
 	applySkin(sled, if who then DataService.equippedSkin(who) else Config.DefaultSkin)
 	SledLook.setDecor(sled, if who then DataService.decorOf(who) else {})
+	-- роль саней действует весь забег: после выезда её не меняем, даже если хозяин вышел
+	if RunState.get("State") == "Waiting" or sled:GetAttribute("Role") == nil then
+		SledLook.setRole(sled, if who then DataService.sledRole(who) else Config.DefaultSledRole)
+	end
 end
 
 local function watchSled(sled: Instance)
@@ -94,7 +103,9 @@ local function watchPlayer(p: Player)
 	end
 	p:GetAttributeChangedSignal("EquippedSkin"):Connect(changed)
 	p:GetAttributeChangedSignal("Decor"):Connect(changed)
+	p:GetAttributeChangedSignal("SledRole"):Connect(changed)
 end
+workspace:GetAttributeChangedSignal("PartyHost"):Connect(function() refreshSled() end)
 Players.PlayerAdded:Connect(watchPlayer)
 for _, p in Players:GetPlayers() do watchPlayer(p) end
 
@@ -116,12 +127,12 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 	if lastCall[p] and now - lastCall[p] < 0.3 then return false, "Too fast" end
 	lastCall[p] = now
 	if type(action) ~= "string" or type(id) ~= "string" then return false, "Bad request" end
-	if not nearShop(p) then return false, "Go to the sled shop" end
+	if not nearShop(p) then return false, "Go to the shop in the lobby" end
 	-- классы
 	if action == "buyClass" or action == "equipClass" then
 		local cls = CLASSES[id]
 		if not cls then return false, "Unknown class" end
-		if RunState.get("State") ~= "Waiting" then return false, "Change class before the ride" end
+		if not p:GetAttribute("InLobby") then return false, "Change your role in the lobby" end
 		local ok, msg
 		if action == "buyClass" then
 			ok, msg = DataService.buyClass(p, id, cls.Price)
@@ -129,6 +140,16 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 		else
 			ok, msg = DataService.equipClass(p, id)
 		end
+		return ok, msg
+	end
+	-- роли саней
+	if action == "buySledRole" or action == "equipSledRole" then
+		local role = ROLES[id]
+		if not role then return false, "Unknown sled role" end
+		if not p:GetAttribute("InLobby") then return false, "Change the sled role in the lobby" end
+		if action == "equipSledRole" then return DataService.equipSledRole(p, id) end
+		local ok, msg = DataService.buySledRole(p, id, role.Price)
+		if ok then Remotes.Notify:FireAllClients(("%s turned the sled into %s %s!"):format(p.DisplayName, role.Icon, role.Title), "good") end
 		return ok, msg
 	end
 	-- украшения саней: покупка надевает; equip на надетом — снять

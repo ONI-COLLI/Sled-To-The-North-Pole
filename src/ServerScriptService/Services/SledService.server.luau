@@ -320,6 +320,10 @@ local function setupSled(sled: Instance)
 		local dmg = math.min(impact * C.DamagePerImpact, C.MaxDamage)
 		local driverHum = driverSeat.Occupant
 		if classOf(driverHum and Players:GetPlayerFromCharacter(driverHum.Parent)) == "Stuntman" then dmg *= CB.StuntmanDamage end
+		-- механик в санях (на любом месте): удар слабее, второй механик не складывается
+		for _, seat in seatsOf(sled) do
+			if seat.Occupant and classOf(Players:GetPlayerFromCharacter(seat.Occupant.Parent)) == "Mechanic" then dmg *= CB.MechanicDamage break end
+		end
 		-- отвал принимает лобовой удар на себя (лавина бьёт сзади — forced)
 		local plow = sled:GetAttribute("PlowDamageMul") :: number?
 		if plow and not forced and preVel:Dot(base.CFrame.LookVector) > preVel.Magnitude * 0.5 then dmg *= plow end

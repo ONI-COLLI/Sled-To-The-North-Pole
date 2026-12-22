@@ -215,15 +215,40 @@ return {
 	},
 
 
-	-- классы за ❄ (навсегда, выбирается один на забег; менять можно только на старте)
+	-- роли игрока за ❄ (навсегда, выбирается одна; менять можно только в лобби). Text — пассивный бонус (числа в ClassBonus),
+	-- Kit — предметы у саней в начале забега, Scrap — ⚙ команде. В сохранениях и атрибутах роль по-прежнему Class
 	Classes = {
-		{ Id = "Rider", Title = "Rider", Icon = "🛷", Price = 0, Text = "No bonus. Pure skill!" },
-		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 300, Text = "Fixes cracks for half the scrap (75% without scrap)" },
-		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 800, Text = "+50% ⚙ scrap from crates you open" },
-		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 1500, Text = "Warm up 2x faster, freeze 25% slower, thaw friends to 70%" },
-		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 2500, Text = "Your crashes hurt the sled 30% less, you get up 2x faster" },
-	},
+		{ Id = "Rider", Title = "Rider", Icon = "🛷", Price = 0, Text = "No bonus. Pure skill!", Kit = {"Chocolate"} },
+		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 300, Text = "While you ride, crashes hurt the sled 25% less", Kit = {}, Scrap = 40 },
+		{ Id = "Lumberjack", Title = "Lumberjack", Icon = "🪓", Price = 600, Text = "Chop trees and break rocks 2x faster", Kit = {"Axe", "Firewood"} },
+		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 800, Text = "+50% ⚙ scrap from crates you open", Kit = {"Torch"}, Scrap = 15 },
+		{ Id = "Cook", Title = "Cook", Icon = "🍲", Price = 1000, Text = "Food warms you 50% more", Kit = {"Tea", "CanStew", "Bread"} },
+		{ Id = "Hunter", Title = "Hunter", Icon = "🔫", Price = 1300, Text = "Your shots hurt wolves 50% more", Kit = {"Pistol", "Ammo"} },
+		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 1500, Text = "Warm up 2x faster, freeze 25% slower, thaw friends to 70%", Kit = {"Firewood", "Firewood", "Torch"} },
+		{ Id = "Scout", Title = "Scout", Icon = "⛸", Price = 1800, Text = "You walk and run 15% faster", Kit = {"Coffee", "EnergyBar"} },
+		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 2500, Text = "Your crashes hurt the sled 30% less, you get up 2x faster", Kit = {"Dynamite"} },
+	} :: {any},
 	DefaultClass = "Rider",
+
+	-- роли саней за ❄ (навсегда). Действует роль хозяина группы, как и скин; на санях видна моделью Model
+	-- (ServerStorage.Models.SledRoles). Mul и Set — атрибуты саней, как у Parts: SpeedMul, SteerMul, GripMul (сцепление),
+	-- WarmMul (холод для тех, кто сидит), PartArmor (урон по деталям), LoadMul (вес груза). Kit — предметы у саней на старте
+	SledRoles = {
+		{ Id = "Basic", Title = "Basic Sled", Icon = "🛷", Price = 0, Text = "Just a good sled", Mul = {}, Kit = {} },
+		{ Id = "Grip", Title = "Trailblazer", Icon = "⛸", Price = 400, Text = "+35% grip, +10% steering", Model = "RoleGrip", Mul = { GripMul = 1.35, SteerMul = 1.1 }, Kit = {"Shovel"} },
+		{ Id = "Warm", Title = "Cozy Cabin", Icon = "🔥", Price = 700, Text = "Everyone on the sled freezes 40% slower", Model = "RoleWarm", Mul = { WarmMul = 0.6 }, Kit = {"Cocoa"} },
+		{ Id = "Hauler", Title = "Freighter", Icon = "📦", Price = 1000, Text = "Cargo slows the sled 60% less", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
+		{ Id = "Tough", Title = "Ironclad", Icon = "🛡", Price = 1500, Text = "Parts take 35% less damage, 4% slower", Model = "RoleTough", Mul = { PartArmor = 0.65, SpeedMul = 0.96 }, Kit = {} },
+		{ Id = "Swift", Title = "Comet", Icon = "🚀", Price = 2200, Text = "+10% top speed, parts take 15% more damage", Model = "RoleSwift", Mul = { SpeedMul = 1.1, PartArmor = 1.15 }, Kit = {} },
+	} :: {any},
+	DefaultSledRole = "Basic",
+
+	-- лобби: зоны-площадки, где собирается группа (PartyService). MaxPlayers места в Roblox должно быть больше 4: лобби общее
+	Party = {
+		Pads = 4, Max = 4,
+		Countdown = 5,        -- секунд от нажатия GO до отъезда
+		TeleportTimeout = 25, -- не уехали за столько — площадка снова свободна
+	},
 -- сложность растёт с номером участка: d = 0 на первом, d = 1 на FullAt и дальше
 Difficulty = {
 	FullAt = 20,
@@ -498,6 +523,7 @@ Enemies = {
 		ScavengerScrap = 1.5,
 		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,
 		StuntmanDamage = 0.7, StuntmanRagdoll = 0.5,
+		MechanicDamage = 0.75, LumberjackHits = 2, CookWarmth = 1.5, HunterDamage = 1.5, ScoutSpeed = 1.15,
 	},
 	Rewards = { Finish = 1000 }, -- Finish — за все 100 км; со старта из лагеря — доля пройденного пути
 	Run = {

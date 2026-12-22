@@ -24,6 +24,12 @@ RunState.ForceCrash = Instance.new("BindableEvent") -- (impact, velocity): ав�
 RunState.WolfShot = Instance.new("BindableEvent") -- (player, wolfModel, damage, dir): попадание по волку
 RunState.Blast = Instance.new("BindableEvent") -- (player, pos, radius, damage): взрыв динамита
 RunState.CrowTake = Instance.new("BindableFunction") -- (prop): boolean — ворона уносит предмет (отвечает PropService)
+-- какой это сервер. Run — отдельный сервер группы, где идёт забег (зарезервированный, без владельца);
+-- Lobby — обычный или приватный сервер, на нём только лобби; Studio — и то и другое сразу, без переездов
+RunState.Kind = (if game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0 then "Run"
+	elseif game:GetService("RunService"):IsStudio() then "Studio" else "Lobby") :: string
+RunState.LeaveLobby = Instance.new("BindableEvent") -- ({Player}): перенести группу из лобби к саням (Studio)
+RunState.BackToLobby = Instance.new("BindableFunction") -- (): boolean — увезти всех в лобби после забега (Run, отвечает PartyService)
 RunState.section = nil :: any -- текущий участок трассы (ставит RunManager)
 RunState.sections = {} :: {[number]: any} -- все построенные участки (таблица RunManager)
 RunState.ReturnSled = Instance.new("BindableEvent") -- (text): вернуть сани на последнюю контрольную точку

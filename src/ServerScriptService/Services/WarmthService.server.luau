@@ -98,6 +98,9 @@ while true do
 					local canopy = sled and hum.SeatPart:IsDescendantOf(sled) and sled:GetAttribute("BlizzardColdMul") :: number?
 					if canopy then cold = math.max(1, cold * canopy) end
 				end
+				-- роль саней «Cozy Cabin»: тем, кто сидит, теплее
+				local ride = if hum.SeatPart then RunState.sled() else nil
+				if ride and (hum.SeatPart :: BasePart):IsDescendantOf(ride) then cold *= (ride:GetAttribute("WarmMul") :: number?) or 1 end
 				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1) * cold
 			end
 			-- мёд: холод тянет тепло слабее, пока действует (PropService)

@@ -1,6 +1,6 @@
 --!strict
--- Старт: лагерь экспедиции у начала дороги (свои постройки из Models.Base, не те, что у дороги; по ним разложены детали саней) и отдельное лобби,
--- где ждут забег и выбирают класс и вид саней. Строится один раз, между забегами не меняется.
+-- Старт: лагерь экспедиции у начала дороги (свои постройки из Models.Base, не те, что у дороги; по ним разложены детали саней).
+-- Лобби — отдельно, в LobbyCamp. Строится один раз, между забегами не меняется.
 -- Места для деталей — метки KitSpot (PartsService): Long — сюда ляжет полоз, Inside — под крышей, пол в самой метке.
 local CollectionService = game:GetService("CollectionService")
 local Dress = require(script.Parent.Dress)
@@ -155,100 +155,6 @@ function StartCamp.camp(cf: CFrame, area: Instance)
 			if #placed % 10 == 0 then task.wait() end
 		end
 	end)
-end
-
----------------------------------------------------------------- лобби
--- cf — центр поляны на снегу, ворота к саням в -Z. Возвращает точку появления и зону ворот
-function StartCamp.lobby(cf: CFrame): (CFrame, CFrame, Vector3)
-	local lobby = Instance.new("Model"); lobby.Name = "Lobby"
-	lobby.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	-- поляна в кольце снежных холмов: 80 столбиков по 4 studs
-	local N, R = 80, 84
-	local c = cf.Position
-	local lo = Vector3.new(math.floor(c.X / 4) * 4 - N * 2, math.floor(c.Y / 4) * 4 - 16, math.floor(c.Z / 4) * 4 - N * 2)
-	local H = 20
-	local mats, occ = table.create(N), table.create(N)
-	for i = 1, N do
-		mats[i], occ[i] = table.create(H), table.create(H)
-		for y = 1, H do mats[i][y] = table.create(N, Enum.Material.Air); occ[i][y] = table.create(N, 0) end
-		for k = 1, N do
-			local x, z = lo.X + i * 4 - 2, lo.Z + k * 4 - 2
-			local d = math.sqrt((x - c.X) ^ 2 + (z - c.Z) ^ 2)
-			if d > N * 2 - 2 then continue end
-			local t = math.clamp((d - R) / 44, 0, 1)
-			local h = c.Y - 2 + t * t * (3 - 2 * t) * (34 + 16 * math.noise(x / 40, z / 40, 3.3))
-			for y = 1, H do
-				local f = (h - (lo.Y + (y - 1) * 4)) / 4
-				if f <= 0 then break end
-				mats[i][y][k] = Enum.Material.Snow; occ[i][y][k] = math.min(f, 1)
-			end
-		end
-	end
-	workspace.Terrain:WriteVoxels(Region3.new(lo, lo + Vector3.new(N * 4, H * 4, N * 4)), 4, mats :: any, occ :: any)
-
-	local gate = cf * CFrame.new(0, 0, -66)
-	local arch = Dress.put("StartArch", gate, lobby, 1.5)
-	local board = arch and arch:FindFirstChild("Board")
-	if board and board:IsA("BasePart") then
-		Dress.text(board, "TO THE SLED", WHITE, Enum.NormalId.Front)
-		Dress.text(board, "TO THE SLED", WHITE, Enum.NormalId.Back)
-	end
-	-- светящаяся завеса в проёме: пройти сквозь неё
-	local veil = ghost("Veil", gate * CFrame.new(0, 8, 0), lobby)
-	veil.Size = Vector3.new(32, 16, 0.4); veil.Transparency = 0.55; veil.Material = Enum.Material.Neon; veil.Color = Color3.fromRGB(150, 220, 255)
-	local pe = Instance.new("ParticleEmitter")
-	pe.Rate = 40; pe.Lifetime = NumberRange.new(1, 2); pe.Speed = NumberRange.new(1, 4); pe.SpreadAngle = Vector2.new(180, 180)
-	pe.Size = NumberSequence.new(0.5); pe.Transparency = NumberSequence.new(0.2, 1); pe.LightEmission = 0.6; pe.Parent = veil
-	light(gate * CFrame.new(0, 10, 4), 40, 1.6, lobby)
-
-	Dress.put("ChristmasTree", cf * CFrame.new(0, 0, -8), lobby, 1.1, 0.3)
-	Dress.put("StartLodge", cf * CFrame.new(54, 0, -14) * LEFT, lobby, 1, 0.85)
-	Dress.put("CampCabin", cf * CFrame.new(50, 0, 30) * LEFT, lobby, 1, 0.85)
-	Dress.put("CampCabin", cf * CFrame.new(-46, 0, 42) * RIGHT, lobby, 1, 0.85)
-	Dress.put("Snowman", cf * CFrame.new(-24, 0, -44) * RIGHT, lobby, 1, 0.6)
-	Dress.put("Snowman", cf * CFrame.new(28, 0, -46) * LEFT, lobby, 0.8, 0.6)
-	local sign = Dress.put("StartSign", cf * CFrame.new(22, 0, 14) * CFrame.Angles(0, 2.4, 0), lobby, 1.4)
-	local sb = sign and sign:FindFirstChild("Board")
-	if sb and sb:IsA("BasePart") then Dress.text(sb, "SLED TO THE\nNORTH POLE", WHITE, Enum.NormalId.Front) end
-	Dress.put("Bunting", cf * CFrame.new(-38, 0, -58), lobby)
-	Dress.put("Bunting", cf * CFrame.new(38, 0, -58), lobby)
-	Dress.put("Woodpile", cf * CFrame.new(36, 0, 16), lobby, 1, 0.9)
-	local fireAt = cf * CFrame.new(16, 0, 34)
-	if Dress.put("CampFire", fireAt, lobby) then
-		local ember = ghost("Ember", fireAt * CFrame.new(0, 1.5, 0), lobby)
-		local f = Instance.new("Fire"); f.Size = 6; f.Heat = 10; f.Parent = ember
-		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 170, 80); l.Range = 28; l.Brightness = 2; l.Parent = ember
-		for k = 0, 2 do Dress.put("CampBench", fireAt * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, 0, 10), lobby, 1, 0.9) end
-	end
-	for _, v in {Vector3.new(-22, 0, 18), Vector3.new(24, 0, -24), Vector3.new(-20, 0, -30), Vector3.new(34, 0, 46)} do lamp(cf * CFrame.new(v), lobby) end
-	local rng = Random.new(77)
-	for k = 1, 46 do
-		local a = k / 46 * 6.283 + rng:NextNumber(-0.05, 0.05)
-		local r = rng:NextNumber(82, 122)
-		local x, z = math.sin(a) * r, math.cos(a) * r
-		if math.abs(x) < 24 and z < 0 then continue end
-		local w = cf * Vector3.new(x, 0, z)
-		local y = land(w.X, w.Y, w.Z)
-		if y then tree(FIRS[rng:NextInteger(1, #FIRS)], Vector3.new(w.X, y - 0.4, w.Z), rng:NextNumber(0.8, 1.25), rng:NextNumber(0, 6.28), lobby) end
-	end
-	-- невидимое кольцо: с поляны не уйти
-	for k = 0, 23 do
-		local w = ghost("Wall", cf * CFrame.Angles(0, k * math.pi / 12, 0) * CFrame.new(0, 40, -118), lobby)
-		w.Size = Vector3.new(32, 120, 2); w.CanCollide = true
-	end
-	lobby.Parent = workspace
-
-	-- лавка саней и классов переезжает сюда со старта
-	local hub = workspace:FindFirstChild("Hub")
-	if hub and hub:IsA("Model") then
-		local counter = hub:FindFirstChild("Counter")
-		if counter and counter:IsA("BasePart") then
-			hub:PivotTo(hub:GetPivot() + ((cf * CFrame.new(-34, 1.7, 4)).Position - counter.Position))
-		end
-	end
-	local pad = workspace:FindFirstChildOfClass("SpawnLocation")
-	if pad then pad.CFrame = cf * CFrame.new(0, 0.1, 40) end
-	return cf * CFrame.new(0, 3, 40), gate, Vector3.new(17, 20, 4)
 end
 
 return StartCamp

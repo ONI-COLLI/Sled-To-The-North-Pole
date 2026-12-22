@@ -1,0 +1,332 @@
+--!strict
+-- Группы в лобби. Игрок заходит на площадку и становится её хозяином: выбирает, сколько мест (1–4) и кого пускать
+-- (всех, друзей, никого). По кнопке GO вся группа уезжает на отдельный сервер того же места, где идёт только её забег;
+-- после забега — обратно в лобби. В Studio переезда нет: группа едет к саням на этом же сервере.
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local DataService = require(script.Parent.DataService)
+local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
+local P = Config.Party
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local function notify(p: Player, text: string, kind: string?) Remotes.Notify:FireClient(p, text, kind or "info") end
+
+---------------------------------------------------------------- переезд
+-- не удалось начать: Roblox даёт параметры, чтобы отправить игрока туда же, где уже остальные
+local retries: {[Player]: number} = {}
+TeleportService.TeleportInitFailed:Connect(function(p: Player, result: Enum.TeleportResult, msg: string, placeId: number, options: any)
+	warn(("[Party] teleport failed for %d: %s %s"):format(p.UserId, result.Name, msg))
+	local n = (retries[p] or 0) + 1
+	retries[p] = n
+	if n > 3 then return end
+	task.delay(2 * n, function()
+		if p.Parent == Players then pcall(TeleportService.TeleportAsync, TeleportService, placeId, {p}, options) end
+	end)
+end)
+
+local function here(list: {Player}): {Player}
+	local out = {}
+	for _, p in list do if p.Parent == Players then table.insert(out, p) end end
+	return out
+end
+
+-- сохранить всех разом. На новом сервере данные читаются заново, поэтому без записи не уезжаем
+local function saveAll(list: {Player}): boolean
+	local left, ok = #list, true
+	for _, p in list do
+		task.spawn(function()
+			if not DataService.flush(p) then ok = false end
+			left -= 1
+		end)
+	end
+	local t0 = os.clock()
+	while left > 0 and os.clock() - t0 < 20 do task.wait(0.1) end
+	return ok and left <= 0
+end
+
+-- отправить и дождаться, пока уедут. true — все уехали
+local function send(list: {Player}, options: TeleportOptions?): boolean
+	for _, p in list do retries[p] = nil end
+	local ok, err = false, nil :: any
+	for try = 1, 3 do
+		local now = here(list)
+		if #now == 0 then return true end
+		ok, err = pcall(function() return TeleportService:TeleportAsync(game.PlaceId, now, options) end)
+		if ok then break end
+		warn("[Party] TeleportAsync: " .. tostring(err))
+		task.wait(1.5 * try)
+	end
+	if not ok then return false end
+	local t0 = os.clock()
+	while #here(list) > 0 and os.clock() - t0 < P.TeleportTimeout do task.wait(0.25) end
+	return #here(list) == 0
+end
+
+---------------------------------------------------------------- сервер забега: хозяин группы и дорога назад
+if RunState.Kind == "Run" then
+	local function onPlayer(p: Player)
+		-- Host ставит сервер лобби; от него зависят только вид и роль саней
+		local ok, join = pcall(function() return p:GetJoinData() end)
+		local data = ok and join and join.TeleportData
+		local host = type(data) == "table" and data.Host
+		if type(host) == "number" and workspace:GetAttribute("PartyHost") == nil then workspace:SetAttribute("PartyHost", host) end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, p in Players:GetPlayers() do onPlayer(p) end
+	RunState.BackToLobby.OnInvoke = function(): boolean
+		local list = Players:GetPlayers()
+		if not saveAll(list) then
+			for _, p in list do notify(p, "Couldn't save your progress, so the group stays here", "warn") end
+			return false
+		end
+		return send(list, nil)
+	end
+	return
+end
+
+---------------------------------------------------------------- лобби: площадки
+type Pad = { index: number, zone: BasePart, model: Model, members: {Player}, owner: Player?, max: number, mode: string,
+	goAt: number?, busy: boolean, sled: Model?, labels: {TextLabel} }
+local pads: {Pad} = {}
+local padOf: {[Player]: Pad} = {}
+local MODES = { Open = "OPEN", Friends = "FRIENDS ONLY", Closed = "CLOSED" }
+local COLOR = { Idle = Color3.fromRGB(255, 235, 190), Open = Color3.fromRGB(90, 220, 110), Friends = Color3.fromRGB(70, 170, 255), Closed = Color3.fromRGB(240, 70, 60) }
+
+-- сани-витрина: вид, украшения и роль, без физики
+local function dressSled(m: Model, skin: string, decor: {[string]: string}, role: string)
+	SledLook.setSkin(m, skin)
+	SledLook.setDecor(m, decor)
+	SledLook.setRole(m, role)
+	for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true end end
+end
+local function showSled(at: BasePart): Model
+	local m = Instance.new("Model"); m.Name = "DisplaySled"
+	local b = Instance.new("Part"); b.Name = "Base"; b.Size = Vector3.one; b.CFrame = at.CFrame; b.Transparency = 1
+	b.Anchored = true; b.CanCollide = false; b.CanQuery = false; b.CanTouch = false; b.Parent = m
+	m.PrimaryPart = b
+	m.Parent = at.Parent
+	return m
+end
+
+local function textRows(sign: BasePart, rows: {number}): {TextLabel}
+	local sg = Instance.new("SurfaceGui"); sg.Face = Enum.NormalId.Front; sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 40; sg.LightInfluence = 0; sg.Parent = sign
+	local out, y = {}, 0
+	for _, h in rows do
+		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, h); t.Position = UDim2.fromScale(0, y); t.BackgroundTransparency = 1
+		t.Font = Enum.Font.FredokaOne; t.TextScaled = true; t.TextColor3 = Color3.new(1, 1, 1); t.Text = ""; t.Parent = sg
+		y += h
+		table.insert(out, t)
+	end
+	return out
+end
+
+-- доска, кромка и атрибуты зоны (по ним рисует окно PartyUI)
+local function sync(pad: Pad)
+	local z = pad.zone
+	local names = {}
+	for _, p in pad.members do table.insert(names, p.DisplayName) end
+	z:SetAttribute("Owner", if pad.owner then pad.owner.UserId else nil)
+	z:SetAttribute("OwnerName", if pad.owner then pad.owner.DisplayName else nil)
+	z:SetAttribute("Max", pad.max); z:SetAttribute("Mode", pad.mode); z:SetAttribute("Count", #pad.members)
+	z:SetAttribute("Names", table.concat(names, "\n")); z:SetAttribute("GoAt", pad.goAt); z:SetAttribute("Busy", pad.busy)
+	local full = #pad.members >= pad.max
+	local head, big, foot = pad.labels[1], pad.labels[2], pad.labels[3]
+	local color = COLOR.Idle
+	if not pad.owner then
+		head.Text, big.Text, foot.Text = "GROUP " .. pad.index, "STEP IN", "TO START A RUN"
+	else
+		head.Text = pad.owner.DisplayName .. "'s group"
+		big.Text = ("%d / %d"):format(#pad.members, pad.max)
+		foot.Text = if pad.busy then "LEAVING..." elseif pad.goAt then "GET READY!" elseif full then "FULL" else MODES[pad.mode]
+		color = if full or pad.busy then COLOR.Closed else (COLOR :: any)[pad.mode]
+	end
+	foot.TextColor3 = color
+	for _, d in pad.model:GetDescendants() do
+		if d.Name == "Glow" and d:IsA("BasePart") then d.Color = color end
+	end
+end
+
+local function setOwner(pad: Pad, p: Player?)
+	pad.owner = p
+	pad.goAt = nil
+	if pad.sled then pad.sled:Destroy(); pad.sled = nil end
+	if not p then pad.max, pad.mode = P.Max, "Open" return end
+	local spot = pad.model:FindFirstChild("SledSpot")
+	if spot and spot:IsA("BasePart") then
+		local m = showSled(spot)
+		pad.sled = m
+		dressSled(m, DataService.equippedSkin(p), DataService.decorOf(p), DataService.sledRole(p))
+	end
+end
+
+local function leave(p: Player)
+	local pad = padOf[p]
+	if not pad then return end
+	padOf[p] = nil
+	p:SetAttribute("PartyPad", nil)
+	local i = table.find(pad.members, p)
+	if i then table.remove(pad.members, i) end
+	if pad.owner == p then setOwner(pad, pad.members[1]) end -- хозяином становится следующий; отсчёт отменяется
+	if #pad.members == 0 then pad.busy = false end
+	sync(pad)
+end
+
+local function join(p: Player, pad: Pad)
+	padOf[p] = pad
+	table.insert(pad.members, p)
+	if not pad.owner then setOwner(pad, p) end
+	p:SetAttribute("PartyPad", pad.index)
+	sync(pad)
+end
+
+local function pushOut(p: Player, pad: Pad, why: string)
+	local exit = pad.model:FindFirstChild("Exit")
+	local c = p.Character
+	if c and exit and exit:IsA("BasePart") then c:PivotTo(exit.CFrame) end
+	notify(p, why, "warn")
+end
+
+-- можно ли войти; проверка дружбы ждёт ответа Roblox, поэтому идёт отдельно от цикла
+local asking: {[Player]: boolean} = {}
+local function tryJoin(p: Player, pad: Pad)
+	if asking[p] then return end
+	if pad.owner == nil then join(p, pad) return end
+	if pad.busy then pushOut(p, pad, "This group is already leaving") return end
+	if #pad.members >= pad.max then pushOut(p, pad, "This group is full") return end
+	if pad.mode == "Closed" then pushOut(p, pad, "This group is closed") return end
+	if pad.mode == "Open" then join(p, pad) return end
+	asking[p] = true
+	task.spawn(function()
+		local owner = pad.owner :: Player
+		local ok, yes = pcall(function() return p:IsFriendsWithAsync(owner.UserId) end)
+		asking[p] = nil
+		if p.Parent ~= Players or padOf[p] then return end
+		if not ok or not yes then pushOut(p, pad, ("Only friends of %s can join"):format(owner.DisplayName)) return end
+		-- пока ждали ответа, всё могло измениться
+		if pad.owner ~= owner or pad.busy or #pad.members >= pad.max or pad.mode == "Closed" then return end
+		join(p, pad)
+	end)
+end
+
+---------------------------------------------------------------- отъезд
+local function launch(pad: Pad)
+	pad.goAt = nil
+	local owner = pad.owner
+	if not owner then return end
+	pad.busy = true
+	sync(pad)
+	local list = table.clone(pad.members)
+	local function cancel(why: string)
+		for _, p in here(list) do notify(p, why, "warn") end
+		pad.busy = false
+		sync(pad)
+	end
+	if RunState.Kind == "Studio" then
+		if RunState.get("State") ~= "Waiting" then cancel("A run is already going on this test server") return end
+		workspace:SetAttribute("PartyHost", owner.UserId)
+		RunState.LeaveLobby:Fire(list)
+		for _, p in list do leave(p) end
+		return
+	end
+	if not saveAll(list) then cancel("Couldn't save your progress. Try again") return end
+	list = table.clone(pad.members) -- кто-то мог выйти, пока сохраняли
+	if #list == 0 then return end
+	local host = pad.owner or list[1]
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerId = HttpService:GenerateGUID(false)
+	options:SetTeleportData({ Host = host.UserId })
+	if not send(list, options) then cancel("Couldn't start the run. Try again") end
+end
+
+local lastCall: {[Player]: number} = {}
+local action = Instance.new("RemoteEvent"); action.Name = "PartyAction"; action.Parent = Remotes
+action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
+	local now = os.clock()
+	if (lastCall[p] or 0) > now then return end
+	lastCall[p] = now + 0.12
+	local pad = padOf[p]
+	if not pad or pad.owner ~= p or pad.busy then return end
+	if what == "max" and type(value) == "number" and value == value then
+		pad.max = math.clamp(math.floor(value), math.max(1, #pad.members), P.Max)
+	elseif what == "mode" and type(value) == "string" and (MODES :: any)[value] then
+		pad.mode = value
+	elseif what == "go" and not pad.goAt then
+		pad.goAt = workspace:GetServerTimeNow() + P.Countdown
+	elseif what == "cancel" then
+		pad.goAt = nil
+	else
+		return
+	end
+	sync(pad)
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+	leave(p)
+	lastCall[p] = nil; asking[p] = nil; retries[p] = nil
+end)
+
+---------------------------------------------------------------- запуск
+local function addPad(z: Instance)
+	if not z:IsA("BasePart") or not z.Parent or not z.Parent:IsA("Model") then return end
+	for _, q in pads do if q.zone == z then return end end
+	local model = z.Parent :: Model
+	local sign = model:WaitForChild("Sign", 10)
+	if not sign or not sign:IsA("BasePart") then return end
+	local pad: Pad = { index = (z:GetAttribute("Index") :: number?) or #pads + 1, zone = z, model = model, members = {}, owner = nil,
+		max = P.Max, mode = "Open", goAt = nil, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}) }
+	table.insert(pads, pad)
+	sync(pad)
+end
+CollectionService:GetInstanceAddedSignal("PartyPad"):Connect(addPad)
+for _, z in CollectionService:GetTagged("PartyPad") do addPad(z) end
+
+local function inside(z: BasePart, pos: Vector3): boolean
+	local lp, h = z.CFrame:PointToObjectSpace(pos), z.Size / 2
+	return math.abs(lp.X) < h.X and math.abs(lp.Y) < h.Y and math.abs(lp.Z) < h.Z
+end
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		for _, p in Players:GetPlayers() do
+			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			local at: Pad? = nil
+			-- данные ещё грузятся: на площадке показали бы чужой вид саней
+			if root and root:IsA("BasePart") and p:GetAttribute("InLobby") and p:GetAttribute("DataLoaded") ~= nil then
+				for _, pad in pads do if inside(pad.zone, root.Position) then at = pad break end end
+			end
+			local mine = padOf[p]
+			if mine == at then continue end
+			if mine then leave(p) end
+			if at then tryJoin(p, at) end
+		end
+		for _, pad in pads do
+			if pad.goAt and not pad.busy and workspace:GetServerTimeNow() >= pad.goAt then task.spawn(launch, pad) end
+		end
+	end
+end)
+
+---------------------------------------------------------------- выставочные сани в мастерской: по очереди показывают роли
+local function runShow(at: Instance)
+	if not at:IsA("BasePart") then return end
+	local sign = at:WaitForChild("Sign", 10)
+	local label = if sign and sign:IsA("BasePart") then textRows(sign, {1})[1] else nil
+	local m = showSled(at)
+	local i = 0
+	while at:IsDescendantOf(workspace) do
+		local role = Config.SledRoles[i % #Config.SledRoles + 1]
+		local skin = Config.Skins[i % #Config.Skins + 1]
+		dressSled(m, skin.Id, {}, role.Id)
+		if label then label.Text = role.Title .. ": " .. role.Text end
+		i += 1
+		task.wait(9)
+	end
+end
+CollectionService:GetInstanceAddedSignal("ShowSled"):Connect(runShow)
+for _, s in CollectionService:GetTagged("ShowSled") do task.spawn(runShow, s) end

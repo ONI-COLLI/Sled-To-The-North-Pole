@@ -311,7 +311,7 @@ local STEPS: {Step} = {
 		for _, s in Config.Skins do if s.Price > 0 then cheapest = math.min(cheapest, s.Price) end end
 		if ((player:GetAttribute("Snowflakes") :: number?) or 0) < cheapest then return nil end
 		if not timedStep("shop", 10) then return nil end
-		return "You have enough ❄ for a new sled! Visit the SLED SHOP", nearest("SkinShop", nil, 1000)
+		return "You have enough ❄ for a new sled! Visit the SLED WORKSHOP", nearest("SkinShop", nil, 1000)
 	end },
 }
 

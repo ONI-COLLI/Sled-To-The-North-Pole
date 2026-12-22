@@ -236,7 +236,7 @@ RunService.Heartbeat:Connect(function()
 		timerLabel.Text = ""
 	end
 	if result.Visible then
-		rRestart.Text = ("New run in %d"):format(math.max(0, math.ceil(restartAt - os.clock())))
+		rRestart.Text = ("Back to the lobby in %d"):format(math.max(0, math.ceil(restartAt - os.clock())))
 	end
 end)
 

@@ -591,6 +591,7 @@ RunService.PreSimulation:Connect(function()
 	end
 	-- груз на санях (CargoKg, считает PushService) тоже тянет назад
 	local cargoKg = (if sled then (sled:GetAttribute("CargoKg") :: number?) else nil) or 0
+	cargoKg *= (sled and sled:GetAttribute("LoadMul") :: number?) or 1 -- роль саней «Freighter»
 	local loadMul = 1 / (1 + R.PassengerLoad * passengers + (if trailerHitched then R.TrailerAccelLoad else 0) + R.CargoLoad * cargoKg)
 	local brakeMul = 1 / (1 + R.PassengerBrakeLoad * passengers)
 	local gripLoadMul = 1 + R.PassengerGripBonus * passengers + R.RearGripBonus * math.max(balance, 0) + R.FrontGripBonus * math.max(-balance, 0)
@@ -754,12 +755,13 @@ RunService.PreSimulation:Connect(function()
 		-- Сцепление и срыв: обычное — Carve, превысили боковой порог — Slide
 		local spikes = sled ~= nil and sled:GetAttribute("IceGrip") == true
 		local grip = if onIce and not spikes then S.Grip * S.IceGrip else S.Grip
-		grip *= R.GripMul * gripLoadMul * (if RN then RN.Grip else 1)
+		local roleGrip = (sled and sled:GetAttribute("GripMul") :: number?) or 1 -- роль саней «Trailblazer»
+		grip *= R.GripMul * gripLoadMul * (if RN then RN.Grip else 1) * roleGrip
 		if onIce then grip *= R.IceGripMul end
 		if offRoad then grip *= R.DeepSnowGripMul end
 		local wear = (sled and sled:GetAttribute("Wear_Runners") :: number?) or 100
 		if wear < 30 then grip *= 1 - R.WornGripLoss * ((30 - wear) / 30) end
-		local slipStart = R.SlipStart * (if onIce then R.IceSlipMul else 1) * (if offRoad then R.DeepSlipMul else 1)
+		local slipStart = R.SlipStart * (if onIce then R.IceSlipMul else 1) * (if offRoad then R.DeepSlipMul else 1) * roleGrip
 		if not ride.sliding and math.abs(lateral) > slipStart and speed > 2 then
 			ride.sliding = true
 		elseif ride.sliding and (math.abs(lateral) < R.SlipRecover or speed < 2) then

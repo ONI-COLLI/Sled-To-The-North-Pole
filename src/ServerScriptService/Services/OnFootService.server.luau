@@ -194,6 +194,7 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 	if RunState.get("State") ~= "Riding" then want = S.WalkSpeed end
 	if onIce(root) then want = if S.IceSlide then S.IceSpeed else S.WalkSpeed
 	else want *= run end -- по льду не разбежишься: там своя инерция (IceSlide)
+	if p:GetAttribute("Class") == "Scout" then want *= Config.ClassBonus.ScoutSpeed end
 	want *= (p:GetAttribute("CarrySlow") :: number?) or 1 -- с деталью саней в руках
 	want *= (p:GetAttribute("PropSlow") :: number?) or 1 -- с тяжёлым предметом (канистра, дрова)
 	-- кофе, батончик, яблоко: бегом быстрее, пока действует (PropService)

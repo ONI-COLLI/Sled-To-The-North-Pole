@@ -628,12 +628,17 @@ local function fellTree(p: Player, t: Model, dir: Vector3)
 	end
 end
 
+-- лесоруб бьёт за двоих
+local function hitPower(p: Player): number
+	return if p:GetAttribute("Class") == "Lumberjack" then Config.ClassBonus.LumberjackHits else 1
+end
+
 local function chopTree(p: Player, root: BasePart): boolean
 	local t = Trees.target(root.Position, root.CFrame.LookVector)
 	if not t then return false end
 	local dir = (t:GetPivot().Position - root.Position) * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.5 then dir.Unit else (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
-	local hp = ((t:GetAttribute("HP") :: number?) or Config.Trees.Hits[Trees.size(t)]) - 1
+	local hp = ((t:GetAttribute("HP") :: number?) or Config.Trees.Hits[Trees.size(t)]) - hitPower(p)
 	t:SetAttribute("HP", hp)
 	Remotes.WolfAlert:FireAllClients("hit", root.Position)
 	if hp > 0 then
@@ -652,7 +657,7 @@ local function mineRock(p: Player, root: BasePart): boolean
 	local M = Config.Mining
 	local r = (t:GetAttribute("R") :: number?) or 4
 	local hits = M.Hits[if r < M.Sizes[1] then 1 elseif r < M.Sizes[2] then 2 else 3]
-	local hp = ((t:GetAttribute("HP") :: number?) or hits) - 1
+	local hp = ((t:GetAttribute("HP") :: number?) or hits) - hitPower(p)
 	t:SetAttribute("HP", hp)
 	Remotes.WolfAlert:FireAllClients("hit", root.Position)
 	GunFx:FireAllClients("mine", t:GetPivot().Position, r, hp <= 0)
@@ -786,7 +791,8 @@ local function shoot(p: Player, m: Model, def: any, root: BasePart, arg: any)
 			end
 		end
 	end
-	for w, n in damage do RunState.WolfShot:Fire(p, w, n, dir) end
+	local k = if p:GetAttribute("Class") == "Hunter" then Config.ClassBonus.HunterDamage else 1
+	for w, n in damage do RunState.WolfShot:Fire(p, w, n * k, dir) end
 end
 
 local function explode(m: Model, by: Player, def: any)
@@ -870,12 +876,13 @@ local function use(p: Player, arg: any)
 			notify(p, "Rocks need a ⛏ Pickaxe, logs need a 🪓 Axe", "warn")
 			return
 		end
-		local hp = ((b:GetAttribute("HP") :: number?) or 1) - 1
+		local hp = ((b:GetAttribute("HP") :: number?) or 1) - hitPower(p)
 		b:SetAttribute("HP", hp)
 		Remotes.WolfAlert:FireAllClients("hit", root.Position)
 		if hp <= 0 then breakBarrier(b, p.DisplayName) else notify(p, ("%s %d more hits"):format(def.Icon, hp)) end
 	elseif def.Warmth then
-		p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + def.Warmth))
+		local gain = math.floor(def.Warmth * (if p:GetAttribute("Class") == "Cook" then Config.ClassBonus.CookWarmth else 1) + 0.5)
+		p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + gain))
 		local now = workspace:GetServerTimeNow()
 		-- действие еды держится Speed[2] / Insulate[2] секунд (OnFootService, WarmthService); новое сменяет старое
 		if def.Speed then p:SetAttribute("FoodSpeed", def.Speed[1]); p:SetAttribute("FoodSpeedUntil", now + def.Speed[2]) end
@@ -883,7 +890,7 @@ local function use(p: Player, arg: any)
 		local sips = ((m:GetAttribute("Sips") :: number?) or 1) - 1
 		if sips > 0 then
 			m:SetAttribute("Sips", sips)
-			notify(p, ("%s %s +%d warmth · %d left"):format(def.Icon, def.Title, def.Warmth, sips), "good")
+			notify(p, ("%s %s +%d warmth · %d left"):format(def.Icon, def.Title, gain, sips), "good")
 		else
 			consume(p)
 			Remotes.Notify:FireAllClients(("%s ate %s %s +warmth"):format(p.DisplayName, def.Title, def.Icon), "good")
@@ -958,6 +965,50 @@ local function setupSled(s: Instance)
 		m.Parent = s
 	end
 end
+
+-- стартовые ресурсы ролей: предметы ложатся рядом с санями, один раз за забег каждому игроку и один раз саням.
+-- Выдаём на старте, когда игрок уже у саней (не в лобби) и его данные загружены
+local givenRole: {[number]: boolean} = {}
+local givenSled = false
+local ROLE: {[string]: any}, SLEDROLE: {[string]: any} = {}, {}
+for _, c in Config.Classes do ROLE[c.Id] = c end
+for _, r in Config.SledRoles do SLEDROLE[r.Id] = r end
+local kitN = 0
+local function giveKit(list: {string})
+	local base = sledBase()
+	if not base then return end
+	for _, id in list do
+		if not ITEMS[id] or not LOOK[id] then continue end
+		-- два ряда по бокам саней
+		local side = if kitN % 2 == 0 then 1 else -1
+		local at = base.CFrame * Vector3.new(side * (7 + (kitN // 12) * 2.5), 2.5, -6 + (kitN // 2 % 6) * 2.6)
+		kitN += 1
+		local m = makeProp(id, CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
+		m.Parent = sectionFolder()
+		setLoose(m, true)
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if RunState.get("State") ~= "Waiting" then continue end
+		for _, p in Players:GetPlayers() do
+			if givenRole[p.UserId] or p:GetAttribute("InLobby") or p:GetAttribute("DataLoaded") == nil or not rootOf(p) then continue end
+			givenRole[p.UserId] = true
+			local role = ROLE[(p:GetAttribute("Class") :: string?) or Config.DefaultClass]
+			local sled = RunState.sled()
+			if not givenSled and sled then
+				givenSled = true
+				local sr = SLEDROLE[(sled:GetAttribute("Role") :: string?) or ""]
+				if sr then giveKit(sr.Kit) end
+			end
+			if not role then continue end
+			giveKit(role.Kit)
+			if role.Scrap then RunState.addScrap(role.Scrap) end
+			if #role.Kit > 0 or role.Scrap then notify(p, ("%s %s: your starting gear is next to the sled"):format(role.Icon, role.Title), "good") end
+		end
+	end
+end)
 
 RunState.SledCrashed.Event:Connect(function(impact: number, vel: Vector3)
 	local base = sledBase()
@@ -1047,6 +1098,7 @@ end)
 
 RunState.RunReset.Event:Connect(function()
 	table.clear(held)
+	table.clear(givenRole); givenSled, kitN = false, 0
 	-- новые сани уже созданы со стартовым грузом — его не трогаем
 	local sled = RunState.sled()
 	for _, m in CollectionService:GetTagged("Prop") do

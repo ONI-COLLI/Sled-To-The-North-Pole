@@ -263,6 +263,36 @@ local function applyEffects(sled: Model, def: any, sign: number, q: number)
 	end
 end
 
+-- роль саней (Config.SledRoles): множители и модель «Role» поверх вида. Меняют её только до выезда
+local ROLES: {[string]: any} = {}
+for _, r in Config.SledRoles do ROLES[r.Id] = r end
+local function roleModel(sled: Model, def: any)
+	local old = sled:FindFirstChild("Role")
+	if old then old:Destroy() end
+	local set = ServerStorage.Models:FindFirstChild("SledRoles")
+	local src = def.Model and set and set:FindFirstChild(def.Model)
+	if not src or not src:IsA("Model") then return end -- модель ещё не импортирована: бонус есть, вида нет
+	local m = mount(sled, src, "Role")
+	if not m then return end
+	tint(m, skinOf(sled))
+	-- грелки «Cozy Cabin» светятся
+	for _, d in m:GetChildren() do
+		if d:IsA("BasePart") and d.Name == "Ember" then
+			local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 14; l.Brightness = 1.5; l.Parent = d
+		end
+	end
+end
+function SledLook.setRole(sled: Model, id: string)
+	local def = ROLES[id] or ROLES[Config.DefaultSledRole]
+	local was = ROLES[(sled:GetAttribute("Role") :: string?) or ""]
+	if was ~= def then
+		if was then applyEffects(sled, was, -1, 1) end
+		applyEffects(sled, def, 1, 1)
+		sled:SetAttribute("Role", def.Id)
+	end
+	roleModel(sled, def) -- и при той же роли: скин мог смениться, цвета берём от него
+end
+
 -- фары: два луча вперёд из фонарей на носу
 local function addLights(m: Model, base: BasePart, range: number)
 	local lamp = m:FindFirstChild("ClassicLamp")
