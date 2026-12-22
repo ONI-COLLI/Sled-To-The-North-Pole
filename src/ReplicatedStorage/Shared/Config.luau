@@ -344,7 +344,7 @@ Cargo = {
 		Canteen  = { Title = "Hot Water Flask", Icon = "🍲", Text = "3 sips, +18 warmth each", Warmth = 18, Sips = 3 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
 		Shovel   = { Title = "Shovel", Icon = "⛏", Text = "Knocks ice off the runners", Clear = 25 },
-		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50 },
+		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50, Handle = true },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
 		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1, Zoom = 58, Sight = "Iron" },
 		Shotgun  = { Title = "Shotgun", Icon = "💥", Text = "Strong up close", Gun = true, Mag = 2, Damage = 0.5, Pellets = 8, Spread = 4, Range = 90, Cooldown = 0.55, Reload = 1.8, RoundCost = 2, Zoom = 62, Sight = "Iron" },

@@ -277,7 +277,7 @@ local function release(p: Player): Model?
 	return m
 end
 
-local function grab(p: Player, m: Model, at: Vector3?)
+local function grab(p: Player, m: Model)
 	local h = m.PrimaryPart
 	local root = rootOf(p)
 	local char = p.Character
@@ -308,16 +308,11 @@ local function grab(p: Player, m: Model, at: Vector3?)
 	-- оружие, инструменты и мелочь держат твёрдо (целиться, рубить); тяжёлое висит в руке там, где взяли, и качается
 	-- мелочь (до 2 кг: еда, банки, фляга) тоже держат твёрдо: в кулаке она не болтается
 	local rigid = def.Gun or def.Breaks or def.Clear or def.WolfFear or kg <= 2
+	-- дрова и ящик несут перед собой в двух руках за бока, канистру — за ручку сверху
+	local two = not rigid and not def.Handle
 	local att = Instance.new("Attachment"); att.Name = "HoldAtt"; att.Parent = h
-	if not rigid then
-		local lp = Vector3.new(0, h.Size.Y / 2, 0)
-		if at and (at - h.Position).Magnitude < h.Size.Magnitude + 2 then
-			local half = h.Size / 2
-			local q = h.CFrame:PointToObjectSpace(at)
-			lp = Vector3.new(math.clamp(q.X, -half.X, half.X), math.clamp(q.Y, -half.Y, half.Y), math.clamp(q.Z, -half.Z, half.Z))
-		end
-		att.Position = lp
-	end
+	if not rigid and not two then att.Position = Vector3.new(0, h.Size.Y / 2 - 0.12, 0) end
+	m:SetAttribute("TwoHands", if two then true else nil)
 	-- сила руки ограничена (Heft): держит вес предмета и немного сверх, сани и себя ею не поднять
 	local ap = Instance.new("AlignPosition"); ap.Name = "HoldPos"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
 	ap.Attachment0 = att; ap.Responsiveness = if rigid then math.clamp(60 - kg * 3, 30, 60) else Heft.resp(kg)
@@ -334,6 +329,10 @@ local function grab(p: Player, m: Model, at: Vector3?)
 			m:SetAttribute("HeldLight", true)
 			setCarried(m, true)
 		end
+	elseif two then
+		-- держат ровно, но не жёстко: о стену провернётся
+		local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		ao.Attachment0 = att; ao.Responsiveness = 25; ao.MaxTorque = mass * 600; ao.CFrame = h.CFrame; ao.Parent = h
 	else
 		ap.ApplyAtCenterOfMass = false
 		local av = Instance.new("AngularVelocity"); av.Name = "HoldDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
@@ -953,12 +952,12 @@ end
 
 ---------------------------------------------------------------- запросы клиента
 local lastCall: {[Player]: number} = {}
-Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: any, arg2: any)
+Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: any)
 	local now = os.clock()
 	if (lastCall[p] or 0) > now then return end
 	lastCall[p] = now + 0.12
 	if action == "grab" then
-		if typeof(arg) == "Instance" and arg:IsA("Model") and CollectionService:HasTag(arg, "Prop") then grab(p, arg, if typeof(arg2) == "Vector3" then arg2 else nil) end
+		if typeof(arg) == "Instance" and arg:IsA("Model") and CollectionService:HasTag(arg, "Prop") then grab(p, arg) end
 	elseif action == "drop" then
 		drop(p, if typeof(arg) == "Vector3" then arg else nil)
 	elseif action == "attach" then

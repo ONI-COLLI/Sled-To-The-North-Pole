@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local CollectionService = game:GetService("CollectionService")
 
+local Grip = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Grip"))
+
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HandsWork") :: RemoteEvent
 
@@ -87,12 +89,11 @@ local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 	local att = ph and ph:FindFirstChild("HoldAtt") :: Attachment?
 	if ph and att then
 		if ph:FindFirstChild("HoldRot") then
-			-- оружие и инструмент: правая на рукояти (задняя часть), левая под стволом впереди
-			local look = ph.CFrame.LookVector
-			local grip = ph.Position - look * (ph.Size.Z * 0.22) - ph.CFrame.UpVector * (ph.Size.Y * 0.25)
-			local fore = ph.Position + look * (ph.Size.Z * 0.2) - ph.CFrame.UpVector * (ph.Size.Y * 0.2)
-			if ph.Size.Z < 1.6 then return nil, grip end -- пистолет, ракетница: одной рукой
-			return fore, grip
+			if prop:GetAttribute("TwoHands") then
+				return Grip.palms(Grip.frontAt(ph.CFrame, ph.Size, -cf.LookVector), ph.CFrame, ph.Size, right)
+			end
+			-- оружие и инструмент: правая на рукояти (задняя часть), левая под стволом, докуда достаёт
+			return Grip.left(char, cf, ph.CFrame, ph.Size), ph.CFrame * (Grip.points(ph.Size))
 		end
 		-- висит в руке там, где взяли: правая держит, левая свободна
 		return nil, att.WorldPosition
@@ -100,11 +101,33 @@ local function goals(rig: Rig, t: number): (Vector3?, Vector3?)
 	local m = carried(char)
 	local grab = m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitGrab") :: Attachment?
 	if grab then
-		-- деталь висит на точке хвата: обе ладони на ней, рядом. Свой игрок держит руки в точке у тела,
-		-- куда деталь тянут (KitHold), а не на качающейся детали: иначе руки болтаются вместе с ней
+		-- ладони по бокам детали у точки хвата, а не поверх неё. Свой игрок держит руки у точки,
+		-- куда деталь тянут (KitHold), а не у качающейся детали: иначе руки болтаются вместе с ней
 		local hold = owner == player and m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitHold") :: AlignPosition?
-		local g = if hold then hold.Position else grab.WorldPosition
-		return g - right * 0.35, g + right * 0.35
+		local bb, size = (m :: Model):GetBoundingBox()
+		local g = grab.WorldPosition
+		if hold then
+			-- мелкую качку гасим, а если деталь упёрлась и отстала — руки тянутся за ней, а не держат воздух
+			local gap = hold.Position - g
+			if gap.Magnitude > 0.6 then gap = gap.Unit * 0.6 end
+			bb += gap; g += gap
+		end
+		-- точки на самой детали нашёл сервер (sidesAt); если деталь развёрнута к нам боком — ладони под низ
+		local pa, pb = (m :: Model):GetAttribute("HoldL") :: Vector3?, (m :: Model):GetAttribute("HoldR") :: Vector3?
+		if pa and pb then
+			local a, b = bb * pa, bb * pb
+			local across = b - a
+			if (m :: Model):GetAttribute("HoldFace") then
+				if across:Dot(right) < 0 then a, b = b, a end
+				return a - cf.LookVector * 0.15, b - cf.LookVector * 0.15
+			end
+			if across.Magnitude > 0.02 and math.abs(across.Unit:Dot(right)) > 0.6 then
+				if across:Dot(right) < 0 then a, b = b, a end
+				return a - right * 0.12, b + right * 0.12
+			end
+		end
+		if not (m :: Model):GetAttribute("CarryLong") then g = Grip.frontAt(bb, size, -cf.LookVector) end
+		return Grip.palms(g, bb, size, right)
 	end
 	if m then
 		-- несёт перед собой: ладони под деталью, по краям
@@ -180,11 +203,12 @@ RunService.RenderStepped:Connect(function(dt)
 			local g = if i == 1 then a else b
 			local w = if i == 1 then rig.wl else rig.wr
 			if g then
-				local shoulder = Vector3.new(if i == 1 then -1 else 1, 1.1, 0)
+				local arms = Grip.arms(rig.char)
+				local shoulder = if i == 1 then arms.left else arms.right
 				local lp = cf:PointToObjectSpace(g)
-				lp = Vector3.new(lp.X, lp.Y, math.min(lp.Z, -0.9)) -- всегда перед грудью: цель у самого плеча выворачивает руку
+				lp = Vector3.new(lp.X, lp.Y, math.min(lp.Z, -0.75)) -- всегда перед грудью: цель у самого плеча выворачивает руку
 				lp -= shoulder
-				if lp.Magnitude > 2.2 then lp = lp.Unit * 2.2 end
+				if lp.Magnitude > arms.reach then lp = lp.Unit * arms.reach end
 				lp += shoulder
 				local prev = if i == 1 then rig.sl else rig.sr
 				local sm = if prev then prev:Lerp(lp, fk) else lp

@@ -1,9 +1,12 @@
 --!strict
 -- Деталь саней в руках висит по физике (PartsService: точка хвата KitGrab и AlignPosition KitHold).
 -- Физикой владеет несущий, поэтому точку у руки двигаем здесь каждый кадр: перед камерой от первого лица,
--- перед грудью от третьего. Остальная деталь качается, бьётся о деревья, камни и сани и волочится по снегу.
+-- перед грудью от третьего. Длинная деталь качается, бьётся о деревья, камни и сани и волочится по снегу;
+-- сиденье или фонарь (KitTurn) держат перед собой ровно, в двух руках (место — Shared/Grip).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+
+local Grip = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Grip"))
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -31,13 +34,22 @@ RunService.RenderStepped:Connect(function()
 		local flat = Vector3.new(look.X, 0, look.Z)
 		flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
 		local right = Vector3.new(-flat.Z, 0, flat.X)
-		local at = if firstPerson() then camera.CFrame.Position + flat * 1.9 + right * 0.55 + Vector3.yAxis * (look.Y * 1.2 - 1.25)
-			else (root.CFrame * CFrame.new(0.9, 0.5, -2.2)).Position
-		-- не выше головы и не ниже колен, чтобы не поднимать полоз над собой, глядя вверх;
-		-- длинную деталь держат за край у плеча, второй конец волочится сзади по снегу
-		local y = if m:GetAttribute("CarryLong") then root.Position.Y + 1.0
-			else math.clamp(at.Y, root.Position.Y - 1.6, root.Position.Y + 1.6)
-		local goal = Vector3.new(at.X, y, at.Z)
+		if not firstPerson() then
+			flat = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			flat = if flat.Magnitude > 0.05 then flat.Unit else Vector3.zAxis
+			right = Vector3.new(-flat.Z, 0, flat.X)
+		end
+		local goal: Vector3
+		local turn = prim:FindFirstChild("KitTurn") :: AlignOrientation?
+		if turn then
+			local _, size = m:GetBoundingBox()
+			local at = Grip.front(size)
+			goal = root.Position + flat * -at.Z + right * at.X + Vector3.yAxis * (at.Y + math.clamp(look.Y, -0.5, 0.6) * 0.5)
+			turn.CFrame = CFrame.lookAlong(Vector3.zero, flat) * ((turn:GetAttribute("Local") :: CFrame?) or CFrame.identity)
+		else
+			-- за край у пояса, на расстоянии согнутых рук; второй конец волочится по снегу
+			goal = root.Position + flat * 1.35 + right * 0.1 - Vector3.yAxis * 0.25
+		end
 		local f = fly[m]
 		if not f then
 			local grab = prim:FindFirstChild("KitGrab") :: Attachment?

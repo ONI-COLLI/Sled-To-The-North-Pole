@@ -299,7 +299,7 @@ grabAction.Released:Connect(function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if drop and prim and root then
 			-- физика детали у нас: отпускаем и бросаем сразу, не дожидаясь сервера. Тяжёлое летит ближе
-			for _, n in {"KitHold", "KitDamp"} do
+			for _, n in {"KitHold", "KitDamp", "KitTurn"} do
 				local c = prim:FindFirstChild(n) :: Constraint?
 				if c then c.Enabled = false end
 			end

@@ -446,7 +446,7 @@ local function strap(p: Player, m: Model, sled: Model, base: BasePart)
 	carried[p] = nil
 	helperOf[m] = nil
 	for _, d in allParts(m) do
-		for _, n in {"KitGrab", "KitHold", "KitDamp", "CarryWeld"} do local o = d:FindFirstChild(n); if o then o:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn", "CarryWeld"} do local o = d:FindFirstChild(n); if o then o:Destroy() end end
 	end
 	centerAt(m, from * CFrame.new(0, -hit.Distance, 0) * lay)
 	for _, d in allParts(m) do
@@ -497,7 +497,7 @@ local function throwFlight(m: Model, vel: Vector3, root: BasePart?): boolean
 	local primary = primaryOf(m)
 	if not primary then return false end
 	for _, d in allParts(m) do
-		for _, n in {"KitGrab", "KitHold", "KitDamp"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
 		-- брошенная сразу после взятия ещё не твёрдая (Lifting): без этого пролетела бы сквозь снег под карту
 		if d.CollisionGroup == "Lifting" then d.CollisionGroup = "Carried" end
 	end
@@ -537,7 +537,7 @@ dropCarried = function(p: Player, throwVel: Vector3?)
 	if root and ((pos - root.Position).Magnitude > 16 or pos.Y < root.Position.Y - 12) then pos = root.Position end
 	for _, d in allParts(m) do
 		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
-		for _, n in {"KitGrab", "KitHold", "KitDamp"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
 		d.CollisionGroup = "Default"; d.CustomPhysicalProperties = nil
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
@@ -549,6 +549,60 @@ dropCarried = function(p: Player, throwVel: Vector3?)
 	local yaw = math.atan2(-face.X, -face.Z)
 	placeOnGround(m, pos, yaw)
 	setPrompts(m, true, false)
+end
+
+-- за что деталь держат: с боков от точки near (в осях bb) ищем лучами саму деталь, а не её габарит —
+-- трубку фонаря, доску лыжи. ax — вдоль чего идут лучи, ys — на каких высотах искать. Точки в осях bb
+local function sidesAt(m: Model, bb: CFrame, size: Vector3, near: Vector3, ax: Vector3, ys: {number}): (Vector3?, Vector3?)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { m }
+	local along = if ax == Vector3.xAxis then Vector3.zAxis else Vector3.xAxis
+	local half, len = math.abs(size:Dot(ax)) / 2 + 0.3, math.abs(size:Dot(along)) / 2 - 0.1
+	for _, shift in {0, 0.35, -0.35, 0.7, -0.7} do
+		local s = math.clamp(near:Dot(along) + shift, -len, len)
+		for _, y in ys do
+			local mid = along * s + Vector3.yAxis * (y * size.Y)
+			local a = workspace:Raycast(bb * (mid - ax * half), bb:VectorToWorldSpace(ax * half * 2), rp)
+			local b = workspace:Raycast(bb * (mid + ax * half), bb:VectorToWorldSpace(-ax * half * 2), rp)
+			if a and b then return bb:PointToObjectSpace(a.Position), bb:PointToObjectSpace(b.Position) end
+		end
+	end
+	return nil, nil
+end
+
+-- широкую деталь (печка, плуг) за бока не обхватить: ищем лучами её ближнюю к игроку грань, места под две ладони рядом
+local function faceAt(m: Model, bb: CFrame, size: Vector3, near: Vector3, from: Vector3): (Vector3?, Vector3?)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { m }
+	local at = bb * near
+	local to = (at - from) * Vector3.new(1, 0, 1)
+	if to.Magnitude < 0.1 then return nil, nil end
+	-- вперёд — вдоль той горизонтальной оси детали, что ближе к взгляду на неё
+	local fwd, best = to.Unit, 0
+	for _, v in {bb.XVector, bb.YVector, bb.ZVector} do
+		local d = v:Dot(to.Unit)
+		if math.abs(v.Y) < 0.5 and math.abs(d) > best then best = math.abs(d); fwd = (v * math.sign(d) * Vector3.new(1, 0, 1)).Unit end
+	end
+	local side = fwd:Cross(Vector3.yAxis)
+	local reach = size.Magnitude + 1
+	-- из всех пар мест — самая близкая к игроку, к точке хвата по высоте и к ширине плеч
+	local pa: Vector3?, pb: Vector3?, score = nil, nil, math.huge
+	for y = -1.4, 1.41, 0.2 do
+		for _, x in {0.5, 0.7, 0.9, 1.1, 1.3} do
+			local o = at + Vector3.yAxis * y - fwd * (reach / 2)
+			local a = workspace:Raycast(o - side * x, fwd * reach, rp)
+			local b = workspace:Raycast(o + side * x, fwd * reach, rp)
+			if a and b and math.abs(a.Distance - b.Distance) < 0.6 then
+				local s = math.max(a.Distance, b.Distance) + math.abs(y) * 0.6 + math.abs(x - 0.7) * 0.5
+				if s < score then
+					score = s; pa = bb:PointToObjectSpace(a.Position); pb = bb:PointToObjectSpace(b.Position)
+				end
+			end
+		end
+	end
+	return pa, pb
 end
 
 local function takePart(p: Player, m: Model)
@@ -612,15 +666,16 @@ local function takePart(p: Player, m: Model)
 	local parts = allParts(m)
 	local bb, size = m:GetBoundingBox()
 	local lp = bb:PointToObjectSpace(root.Position)
-	local long = math.max(size.X, size.Z) > 6
-	local grabLocal = Vector3.new(0, size.Y / 2 - 0.25, 0)
+	-- длинное и громоздкое волочат за край, остальное (сиденье, фонарь) несут перед собой в двух руках за бока
+	local long = math.max(size.X, size.Y, size.Z) > 6
+	local grabLocal = if long then Vector3.new(0, size.Y / 2 - 0.25, 0) else Vector3.zero
 	-- нажал ЛКМ на деталь — берут ровно за это место
 	local at = grabAt[p]
 	grabAt[p] = nil
-	local clicked = at and at.m == m and os.clock() - at.t < 2 and bb:PointToObjectSpace(at.pos) or nil
+	local clicked = long and at and at.m == m and os.clock() - at.t < 2 and bb:PointToObjectSpace(at.pos) or nil
 	if clicked and math.abs(clicked.X) <= size.X / 2 + 0.6 and math.abs(clicked.Y) <= size.Y / 2 + 0.6 and math.abs(clicked.Z) <= size.Z / 2 + 0.6 then
 		grabLocal = clicked
-		if long then m:SetAttribute("CarryLong", true) end
+		m:SetAttribute("CarryLong", true)
 	elseif long then
 		local ax = if size.X > size.Z then Vector3.xAxis else Vector3.zAxis
 		local half = math.max(size.X, size.Z) / 2 - 0.6
@@ -628,6 +683,28 @@ local function takePart(p: Player, m: Model)
 		-- за край у самого полоза, а не за верх загнутого носка: так задний конец ложится на снег
 		grabLocal = Vector3.new(grabLocal.X, -size.Y / 2 + math.min(0.6, size.Y / 2), grabLocal.Z)
 		m:SetAttribute("CarryLong", true)
+	end
+	do -- ладони: у длинной — по бокам доски там, где взяли, у остальных — у ближнего к себе края (вперёд -Z)
+		for _, d in parts do d.CanQuery = true end
+		local a: Vector3?, b: Vector3?
+		if long then
+			a, b = sidesAt(m, bb, size, grabLocal, if size.X > size.Z then Vector3.zAxis else Vector3.xAxis, {-0.47, -0.42, -0.35, -0.25, -0.1, 0.1, 0.3})
+			if a and b and (a - b).Magnitude < 3 then grabLocal = (a + b) / 2 end
+		else
+			a, b = sidesAt(m, bb, size, Vector3.new(0, 0, size.Z / 2 - 0.35), Vector3.xAxis, {-0.2, -0.35, 0, 0.2, 0.35, -0.45})
+		end
+		local face = not (a and b and (a - b).Magnitude < 3) -- шире плеч: берут за ближнюю грань
+		if face then
+			-- короткую повернут к игроку её задом (+Z), поэтому и грань ищем оттуда
+			local from = if long then root.Position else bb * Vector3.new(0, 0, size.Z / 2 + 3)
+			a, b = faceAt(m, bb, size, grabLocal, from)
+			if long and a and b then
+				-- нажал далеко от этой грани — держат там, где нажал
+				if not clicked or ((a + b) / 2 - grabLocal).Magnitude < 2.5 then grabLocal = (a + b) / 2 else a = nil; b = nil end
+			end
+		end
+		m:SetAttribute("HoldFace", if face and a then true else nil)
+		m:SetAttribute("HoldL", a); m:SetAttribute("HoldR", b)
 	end
 	-- пока летит к руке (полсекунды) — ни с чем не сталкивается (группа Lifting из PropService):
 	-- деталь, лежавшая в санях, иначе выстрелит наружу и упрётся в сани. Потом — Carried
@@ -660,9 +737,17 @@ local function takePart(p: Player, m: Model)
 	local ap = Instance.new("AlignPosition"); ap.Name = "KitHold"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
 	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = Heft.resp(kg); ap.MaxVelocity = Heft.MAX_SPEED
 	ap.MaxForce = Heft.force(kg); ap.Position = root.Position + root.CFrame.LookVector * 3; ap.Parent = primary
-	-- лёгкое трение в воздухе: качается, но не крутится юлой
-	local av = Instance.new("AngularVelocity"); av.Name = "KitDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
-	av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 25; av.Parent = primary
+	if long then
+		-- лёгкое трение в воздухе: качается, но не крутится юлой
+		local av = Instance.new("AngularVelocity"); av.Name = "KitDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
+		av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 25; av.Parent = primary
+	else
+		-- в двух руках держат ровно; поворот за взглядом задаёт клиент (PartsCarry). Сила ограничена: о стену провернётся
+		local turn = Instance.new("AlignOrientation"); turn.Name = "KitTurn"; turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		turn.Attachment0 = att; turn.Responsiveness = 25; turn.MaxTorque = mass * 600; turn.CFrame = primary.CFrame; turn.Parent = primary
+		-- оси детали (как на санях) относительно несущей части: клиент по ним держит её лицом вперёд
+		turn:SetAttribute("Local", bb:ToObjectSpace(primary.CFrame).Rotation)
+	end
 	m.Parent = char
 	pcall(function() primary:SetNetworkOwner(p) end)
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
