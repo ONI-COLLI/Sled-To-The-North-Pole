@@ -4,7 +4,7 @@
 -- Патроны физические: пока коробка рядом (хоть в багажнике), оружие перезаряжается из неё.
 -- Их можно схватить (предмет висит в руках перед камерой), использовать, бросить
 -- или прикрепить к саням в любом месте. При сильной аварии прикреплённое отрывается.
--- Предмет в руках двигает клиент держащего (он владеет физикой предмета) через AlignPosition/AlignOrientation.
+-- Предмет в руках приварен к кисти (в двух руках — к телу) и не сталкивается; где он, решает клиент держащего (Shared/Grip).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Heft = require(ReplicatedStorage.Shared.Heft)
+local Grip = require(ReplicatedStorage.Shared.Grip)
 local Plow = require(ReplicatedStorage.Shared.Plow)
 local Ui = require(ReplicatedStorage.Shared.Ui)
 local Trees = require(ReplicatedStorage.Shared.Trees)
@@ -296,13 +297,14 @@ local function release(p: Player): Model?
 	p:SetAttribute("PropSlow", nil)
 	if not m or not m.Parent then return nil end
 	local h = m.PrimaryPart :: BasePart
-	for _, n in {"HoldPos", "HoldRot", "HoldAtt", "HoldDamp"} do
-		local x = h:FindFirstChild(n); if x then x:Destroy() end
-	end
+	local w = h:FindFirstChild("HoldWeld"); if w then w:Destroy() end
+	for _, part in partsOf(m) do part.Massless = false end
 	m:SetAttribute("Holder", nil)
 	m:SetAttribute("HeldLight", nil)
 	m:SetAttribute("SolidFor", nil)
 	setCarried(m, false)
+	-- отцепленная вещь остаётся у того, кто её держал: бросок он уже начал у себя
+	if p.Parent then pcall(function() h:SetNetworkOwner(p) end) end
 	return m
 end
 
@@ -318,61 +320,42 @@ local function grab(p: Player, m: Model)
 	if fromSled then unweld(m) end
 	h.Anchored = false
 	for _, part in partsOf(m) do part.Massless = false end
-	setCarried(m, true) -- твёрдый: упирается в сани и стены, сквозь людей проходит
-	-- взятый из саней, пока летит к руке, ни с чем не сталкивается (группа Lifting), потом снова твёрдый.
-	-- С земли — сразу твёрдый, иначе провалится сквозь снег
-	if fromSled then
-		for _, part in partsOf(m) do part.CollisionGroup = "Lifting" end
-		task.delay(0.5, function()
-			if held[p] == m and m.Parent then setCarried(m, true) end
-		end)
-	end
 	local id = m:GetAttribute("ItemId") :: string
 	local def = ITEMS[id]
-	-- у каждого предмета свой вес (Cargo.Kg): тяжёлое отстаёт от руки, качается сильнее и замедляет шаг
+	-- у каждого предмета свой вес (Cargo.Kg): тяжёлое замедляет шаг и ближе летит
 	local kg = (C.Kg :: {[string]: number})[id] or 1
 	Heft.apply(partsOf(m), kg)
 	m:SetAttribute("Kg", kg)
-	local mass = h.AssemblyMass
-	-- оружие, инструменты и мелочь держат твёрдо (целиться, рубить); тяжёлое висит в руке там, где взяли, и качается
-	-- мелочь (до 2 кг: еда, банки, фляга) тоже держат твёрдо: в кулаке она не болтается
-	local rigid = def.Gun or def.Breaks or def.Clear or def.WolfFear or kg <= 2
-	-- дрова и ящик несут перед собой в двух руках за бока, канистру — за ручку сверху
-	local two = not rigid and not def.Handle
-	local att = Instance.new("Attachment"); att.Name = "HoldAtt"; att.Parent = h
-	if not rigid and not two then att.Position = Vector3.new(0, h.Size.Y / 2 - 0.12, 0) end
-	m:SetAttribute("TwoHands", if two then true else nil)
-	-- сила руки ограничена (Heft): держит вес предмета и немного сверх, сани и себя ею не поднять
-	local ap = Instance.new("AlignPosition"); ap.Name = "HoldPos"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.Responsiveness = if rigid then math.clamp(60 - kg * 3, 30, 60) else Heft.resp(kg)
-	ap.MaxForce = Heft.force(kg) * (if rigid then 2 else 1); ap.MaxVelocity = Heft.MAX_SPEED
-	ap.Position = att.WorldPosition; ap.Parent = h
+	-- оружие, инструменты и мелочь (до 2 кг) держат в кулаке, канистру — за ручку;
+	-- дрова и ящик несут перед собой в двух руках
+	local fist = def.Gun or def.Breaks or def.Clear or def.WolfFear or def.Handle or kg <= 2
+	m:SetAttribute("TwoHands", if fist then nil else true)
 	p:SetAttribute("PropSlow", if kg >= 3 then math.floor(Heft.walk(kg) * 100 + 0.5) / 100 else nil)
-	if rigid then
-		local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
-		ao.Attachment0 = att; ao.Responsiveness = math.clamp(55 - kg * 4, 22, 50); ao.MaxTorque = math.max(mass * 4000, 20000); ao.CFrame = h.CFrame; ao.Parent = h
-		-- лёгкая вещь в кулаке не отстаёт и не болтается: держится жёстко там, где рука.
-		-- В руке она не сталкивается ни с чем (HeldLight в setCarried): ни во что не вдавится и не выстрелит, на ней не взлететь
-		if kg <= 2 then
-			ap.RigidityEnabled = true; ao.RigidityEnabled = true
-			m:SetAttribute("HeldLight", true)
-			setCarried(m, true)
-		end
-	elseif two then
-		-- держат ровно, но не жёстко: о стену провернётся
-		local ao = Instance.new("AlignOrientation"); ao.Name = "HoldRot"; ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
-		ao.Attachment0 = att; ao.Responsiveness = 25; ao.MaxTorque = mass * 600; ao.CFrame = h.CFrame; ao.Parent = h
+	-- приварен и не сталкивается (HeldLight в setCarried): не отстаёт, не толкает сани, на нём не взлететь
+	m:SetAttribute("HeldLight", true)
+	setCarried(m, true)
+	for _, part in partsOf(m) do part.Massless = true end
+	local hand, palm = Grip.hand(char, "Right")
+	local w = Instance.new("Weld"); w.Name = "HoldWeld"
+	if fist and hand then
+		w.Part0 = hand; w.C1 = Grip.fist(id, h.Size, def.Handle)
+		w:SetAttribute("Palm", palm)
+		if def.Gun then w:SetAttribute("Aimed", true) end
 	else
-		ap.ApplyAtCenterOfMass = false
-		local av = Instance.new("AngularVelocity"); av.Name = "HoldDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
-		av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 8; av.Parent = h
+		w.Part0 = root
 	end
+	w.Part1 = h
+	-- сначала там, где лежал: к руке его плавно подводит каждый клиент (Hands), потом и сервер
+	w.C0 = (w.Part0 :: BasePart).CFrame:ToObjectSpace(h.CFrame) * w.C1
+	h.AssemblyLinearVelocity = Vector3.zero; h.AssemblyAngularVelocity = Vector3.zero
+	w.Parent = h
+	local rest = if fist and hand then palm else CFrame.new(Grip.front(h.Size))
+	task.delay(0.35, function() if w.Parent then w.C0 = rest end end)
 	m.Parent = sectionFolder()
 	m:SetAttribute("Holder", p.UserId)
 	m:SetAttribute("SolidFor", p.UserId)
 	setLoose(m, false)
 	held[p] = m
-	pcall(function() h:SetNetworkOwner(p) end)
 end
 
 -- как в The Long Drive: брошенный или уроненный предмет, который улёгся на сани (или прицеп), там и остаётся —
@@ -462,10 +445,16 @@ local function restOn(m: Model, to: BasePart, sled: Instance, topY: number): CFr
 	return nil
 end
 
-local function attach(p: Player)
+local function attach(p: Player, at: any)
 	local m = held[p]
 	local base = sledBase()
 	if not m or not m.PrimaryPart or not base then return end
+	-- точное место вещи знает только клиент держащего (руки ставит он): крепим там, где он её видит
+	local root = rootOf(p)
+	local w = m.PrimaryPart:FindFirstChild("HoldWeld")
+	if w and w:IsA("Weld") and root and typeof(at) == "CFrame" and at == at and at.Position.Magnitude < 8 then
+		w.Part0 = root; w.C1 = CFrame.identity; w.C0 = at
+	end
 	-- в кузове прицепа (TrailerService) — крепим к нему: едет вместе с прицепом
 	local tb = (base.Parent :: Instance):FindFirstChild("TrailerBody", true) :: BasePart?
 	local onTrailer = false
@@ -1001,7 +990,7 @@ Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: a
 	elseif action == "drop" then
 		drop(p, if typeof(arg) == "Vector3" then arg else nil)
 	elseif action == "attach" then
-		attach(p)
+		attach(p, arg)
 	elseif action == "use" then
 		use(p, arg)
 	elseif action == "reload" then

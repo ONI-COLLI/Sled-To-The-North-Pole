@@ -301,10 +301,11 @@ grabAction.Released:Connect(function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if drop and prim and root then
 			-- физика детали у нас: отпускаем и бросаем сразу, не дожидаясь сервера. Тяжёлое летит ближе
-			for _, n in {"KitHold", "KitDamp", "KitTurn"} do
-				local c = prim:FindFirstChild(n) :: Constraint?
+			for _, n in {"KitHold", "KitDamp", "HoldWeld"} do
+				local c = prim:FindFirstChild(n) :: any
 				if c then c.Enabled = false end
 			end
+			for _, d in part:GetDescendants() do if d:IsA("BasePart") then d.CanCollide = true end end
 			local kg = (part:GetAttribute("Kg") :: number?) or 10
 			local look = workspace.CurrentCamera.CFrame.LookVector
 			local vel = (look * 24 + Vector3.new(0, 8, 0)) * math.clamp(16 / (kg + 6), 0.3, 1) + root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
