@@ -136,6 +136,7 @@ local function setupSled(sled: Instance)
 
 	-- детектор аварий: резкая потеря скорости по направлению движения
 	local history: {{t: number, v: Vector3}} = {}
+	local pushedAt = -math.huge -- когда сани последний раз толкали руками
 	local immuneUntil = 0
 	local lastMass = base.AssemblyMass
 	local function settle(dur: number)
@@ -367,11 +368,17 @@ local function setupSled(sled: Instance)
 		local now = time()
 		local v = base.AssemblyLinearVelocity
 		if base.Anchored then history = {}; return end
+		-- физика саней — у водителя, без него у сервера. Закреплённая вещь или деталь из рук могла отдать сани тому, кто её нёс:
+		-- тогда его тело и вещи расталкивали сани, и они улетали
+		local owner = driverSeat.Occupant and Players:GetPlayerFromCharacter(driverSeat.Occupant.Parent) or nil
+		pcall(function() if base:GetNetworkOwner() ~= owner then base:SetNetworkOwner(owner) end end)
 
-		-- без водителя: брошенные на ходу (или хорошо толкнутые) сани катятся сами, стоящие держит стояночный тормоз
+		-- без водителя: брошенные на ходу сани катятся сами, стоящие держит стояночный тормоз. Толкнутые руками сами
+		-- не катятся: иначе под уклон они убегали от толкающего
 		if driverSeat.Occupant then coast = false; activeAt = time()
 		else
-			if sled:GetAttribute("Pushed") then activeAt = time() end
+			local pushed = sled:GetAttribute("Pushed") == true
+			if pushed then activeAt = time(); pushedAt = time(); coast = false end
 			local up = base.CFrame.UpVector
 			local look, right = base.CFrame.LookVector, base.CFrame.RightVector
 			local S = Config.Sled
@@ -380,7 +387,7 @@ local function setupSled(sled: Instance)
 			local under = if speed > 1 then workspace:Raycast(base.Position, -up * 5, roadRay) else nil
 			local drift = under ~= nil and under.Instance:GetAttribute("Surface") == "Drift"
 			if drift and speed < S.CoastStart * 1.5 then coast = false
-			elseif not coast and speed > S.CoastStart and time() - activeAt < 1 then coast = true; coastT = 0 end
+			elseif not coast and speed > S.CoastStart and time() - activeAt < 1 and time() - pushedAt > 2 then coast = true; coastT = 0 end
 			if coast and speed < S.CoastStop then coast = false end
 			local n = (sled:GetAttribute("RunnersOn") :: number?) or 2
 			local tilt = ((sled:GetAttribute("RunnerGap") :: number?) or 0) * Config.Ride.RunnerTilt
@@ -397,7 +404,8 @@ local function setupSled(sled: Instance)
 			local gSlope = if up.Y > 0.9 then g - up * g:Dot(up) else Vector3.zero -- круче ~25° (нос на камне) не держим: съедут сами
 			-- только что вели или толкали — тормозим мягко, без рывка. Стоят давно — держим крепко:
 			-- ни предмет в руках, ни задевший их человек сани не сдвинет
-			local brake = if time() - activeAt < 1.5 then S.ParkingBrake else Config.Push.HoldBrake
+			-- пока толкают руками, тормоз отпущен: остаётся лёгкое трение о снег
+			local brake = if pushed then Config.Push.Friction elseif time() - activeAt < 1.5 then S.ParkingBrake else Config.Push.HoldBrake
 			local vt = v - up * v:Dot(up) -- крепко держим только вдоль снега: падать и садиться на снег сани должны свободно
 			drive.Force = -(gSlope + vt * brake + (v - vt) * S.ParkingBrake) * base.AssemblyMass
 			turn.Torque = -base.AssemblyAngularVelocity * base.AssemblyMass * 40

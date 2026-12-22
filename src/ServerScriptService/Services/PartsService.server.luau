@@ -294,6 +294,38 @@ local function mountPart(p: Player, id: string, state: SledLook.State): (boolean
 	return true, "Installed"
 end
 
+-- Поставить деталь можно с любой стороны саней, а не только у её места: важно лишь, сколько до борта.
+-- Подсказка стоит на средней линии саней напротив игрока, чтобы её было видно отовсюду
+local HULL = { X = 2.7, Front = -6.5, Back = 9 } -- корпус саней в осях Base
+local function toSled(base: BasePart, pos: Vector3): number
+	local lp = base.CFrame:PointToObjectSpace(pos)
+	local dx = math.max(math.abs(lp.X) - HULL.X, 0)
+	local dz = math.max(HULL.Front - lp.Z, lp.Z - HULL.Back, 0)
+	return math.sqrt(dx * dx + dz * dz)
+end
+local function installSpot(p: Player, base: BasePart): Attachment
+	local name = "InstallSpot_" .. p.UserId
+	local a = base:FindFirstChild(name) :: Attachment?
+	if not a then
+		local new = Instance.new("Attachment"); new.Name = name; new.Parent = base
+		a = new
+	end
+	local root = rootOf(p)
+	if root then
+		local lp = base.CFrame:PointToObjectSpace(root.Position)
+		local at = Vector3.new(0, lp.Y, math.clamp(lp.Z, HULL.Front + 1.5, HULL.Back - 1.5))
+		-- стоит в самих санях: точка перед ним, а не в нём
+		if ((at - lp) * Vector3.new(1, 0, 1)).Magnitude < 3 then at = lp + base.CFrame:VectorToObjectSpace(root.CFrame.LookVector) * 3 end
+		;(a :: Attachment).Position = at
+	end
+	return a :: Attachment
+end
+Players.PlayerRemoving:Connect(function(p)
+	local sled = RunState.sled()
+	local a = sled and sled.PrimaryPart and sled.PrimaryPart:FindFirstChild("InstallSpot_" .. p.UserId)
+	if a then a:Destroy() end
+end)
+
 -- сборка на старте: место детали на санях (SlotCF — CFrame её главной части в осях Base)
 local function slotOf(m: Model, base: BasePart): CFrame?
 	local sc = m:GetAttribute("SlotCF") :: CFrame?
@@ -364,8 +396,8 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?, we
 	local kd = K.Items[kind]
 	local root, slot = rootOf(p), base and slotOf(m, base)
 	if not sled or not base or not kd or not root or not slot then return end
-	if not force and (root.Position - slot.Position).Magnitude > K.SlotRange + 3 then
-		notify(p, "Bring it to the glowing spot on the sled", "warn")
+	if not force and toSled(base, root.Position) > L.InstallReach + 3 then
+		notify(p, "Bring it closer to the sled", "warn")
 		return
 	end
 	if sled:GetAttribute("KitIn_" .. kind) then return end
@@ -455,7 +487,7 @@ local function strap(p: Player, m: Model, sled: Model, base: BasePart)
 		local w = Instance.new("WeldConstraint"); w.Name = "StrapWeld"; w.Part0 = base; w.Part1 = d; w.Parent = d
 		d.Anchored = false
 	end
-	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
+	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil); m:SetAttribute("SolidFor", nil)
 	m:SetAttribute("Strapped", true)
 	for _, pr in {installPrompts[m] :: any, weldPrompts[m] :: any} do if pr then pr.Parent = primaryOf(m) end end
 	m.Parent = sled
@@ -474,7 +506,7 @@ local function installPart(p: Player, m: Model, weld: boolean?)
 	if kind then installKit(p, m, kind, false, weld) return end
 	local id = m:GetAttribute("PartId") :: string?
 	if not id then return end
-	if (primary.Position - base.Position).Magnitude > L.InstallRange + 4 then
+	if toSled(base, root.Position) > L.InstallReach + 3 then
 		notify(p, "Bring it closer to the sled", "warn")
 		return
 	end
@@ -499,7 +531,7 @@ local function throwFlight(m: Model, vel: Vector3, root: BasePart?): boolean
 	for _, d in allParts(m) do
 		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
 		-- брошенная сразу после взятия ещё не твёрдая (Lifting): без этого пролетела бы сквозь снег под карту
-		if d.CollisionGroup == "Lifting" then d.CollisionGroup = "Carried" end
+		if d.CollisionGroup == "Lifting" then d.CollisionGroup = "Held" end
 	end
 	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
 	-- в полёте деталь остаётся у бросившего: перенос в мир отдал бы физику серверу и сбросил скорость броска
@@ -541,7 +573,7 @@ dropCarried = function(p: Player, throwVel: Vector3?)
 		d.CollisionGroup = "Default"; d.CustomPhysicalProperties = nil
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
-	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
+	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil); m:SetAttribute("SolidFor", nil)
 	local prim = primaryOf(m)
 	for _, pr in {installPrompts[m] :: any, weldPrompts[m] :: any} do if pr and prim then pr.Parent = prim end end
 	m.Parent = workspace.Track
@@ -636,21 +668,10 @@ local function takePart(p: Player, m: Model)
 	setPrompts(m, false, false)
 	local ip, wp, sled = installPrompts[m], weldPrompts[m], RunState.sled()
 	if ip and wp and sled and sled.PrimaryPart then
-		-- деталь набора ставят у её места на санях, а не где угодно рядом
-		local kind = m:GetAttribute("KitPart") :: string?
-		local sc = m:GetAttribute("SlotCF") :: CFrame?
-		if kind and sc then
-			local base = sled.PrimaryPart :: BasePart
-			local att = base:FindFirstChild("KitSlot_" .. kind) :: Attachment?
-			if not att then
-				local a = Instance.new("Attachment"); a.Name = "KitSlot_" .. kind; a.Parent = base
-				att = a
-			end
-			(att :: Attachment).CFrame = sc
-			ip.MaxActivationDistance = K.SlotRange; wp.MaxActivationDistance = K.SlotRange
-			ip.Parent = att; wp.Parent = att
-		else
-			ip.Parent = sled.PrimaryPart; wp.Parent = sled.PrimaryPart
+		local spot = installSpot(p, sled.PrimaryPart)
+		ip.Parent = spot; wp.Parent = spot
+		ip:SetAttribute("For", p.UserId); wp:SetAttribute("For", p.UserId) -- чужую подсказку клиент не показывает
+		if not m:GetAttribute("KitPart") then
 			-- куда она встанет: по SlotCF клиент рисует контур (KitGhost)
 			local id = m:GetAttribute("PartId") :: string
 			local def = partDef(id)
@@ -716,7 +737,7 @@ local function takePart(p: Player, m: Model)
 		return #workspace:GetPartBoundsInBox(bb, size, op) > 0
 	end)()
 	for _, d in parts do
-		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = if lifting then "Lifting" else "Carried"
+		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = if lifting then "Lifting" else "Held"
 		d.CanTouch = false; d.CanQuery = false; d.Massless = false
 		if d ~= primary then
 			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = primary; w.Part1 = d; w.Parent = d
@@ -724,7 +745,7 @@ local function takePart(p: Player, m: Model)
 	end
 	task.delay(0.5, function()
 		if carried[p] ~= m or not m.Parent then return end
-		for _, d in parts do if d.Parent and d.CollisionGroup == "Lifting" then d.CollisionGroup = "Carried" end end
+		for _, d in parts do if d.Parent and d.CollisionGroup == "Lifting" then d.CollisionGroup = "Held" end end
 	end)
 	-- у каждой детали свой вес (PartsLoot.Kg): лёгкая идёт за рукой сразу, тяжёлая отстаёт и качается.
 	-- Сила руки ограничена (Heft), поэтому деталью нельзя приподнять сани или себя
@@ -748,6 +769,7 @@ local function takePart(p: Player, m: Model)
 		-- оси детали (как на санях) относительно несущей части: клиент по ним держит её лицом вперёд
 		turn:SetAttribute("Local", bb:ToObjectSpace(primary.CFrame).Rotation)
 	end
+	m:SetAttribute("SolidFor", p.UserId) -- твёрдая для саней только у несущего (PartsCarry): толкнуть сани ею нельзя
 	m.Parent = char
 	pcall(function() primary:SetNetworkOwner(p) end)
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
@@ -764,7 +786,9 @@ local function armLoose(m: Model)
 		take.Name = "TakePrompt"; take.ActionText = "Take"; take.ObjectText = title
 		take.HoldDuration = 0; take.MaxActivationDistance = L.TakeRange; take.RequiresLineOfSight = false
 		-- берут и ставят левой кнопкой мыши (Interact: ЛКМ жмёт подсказки с атрибутом Mouse), клавиша не нужна
-		take.KeyboardKeyCode = Enum.KeyCode.Unknown; take:SetAttribute("Mouse", true)
+		-- Unknown ставить нельзя: у кнопок мыши код тоже Unknown, и движок сам отдавал подсказке любой клик —
+		-- рядом с деталью ПКМ не толкала сани, а короткий ЛКМ не бросал. F15 на клавиатуре нет
+		take.KeyboardKeyCode = Enum.KeyCode.F15; take:SetAttribute("Mouse", true)
 		take.Parent = primary
 		take.Triggered:Connect(function(p: Player) takePart(p, m) end)
 		-- длинная деталь (полоз, лыжи): ещё по подсказке у каждого конца, иначе с края её не видно
@@ -784,16 +808,18 @@ local function armLoose(m: Model)
 
 		local install = Instance.new("ProximityPrompt")
 		install.Name = "InstallPrompt"; install.ActionText = "Attach"; install.ObjectText = title
-		install.HoldDuration = L.InstallTime; install.MaxActivationDistance = L.InstallRange; install.RequiresLineOfSight = false
+		install.HoldDuration = L.InstallTime; install.MaxActivationDistance = L.InstallReach + 8; install.RequiresLineOfSight = false
+		install.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow -- лежащая рядом деталь не перебивает
 		install.Enabled = false
-		install.KeyboardKeyCode = Enum.KeyCode.Unknown; install:SetAttribute("Mouse", true) -- удержание ЛКМ
+		install.KeyboardKeyCode = Enum.KeyCode.F15; install:SetAttribute("Mouse", true) -- удержание ЛКМ
 		install.Parent = primary
 		installPrompts[m] = install
 		install.Triggered:Connect(function(p: Player) installPart(p, m) end)
 		-- приварить: дольше держать, зато удар не сорвёт
 		local weld = Instance.new("ProximityPrompt")
 		weld.Name = "WeldPrompt"; weld.ActionText = "Weld"; weld.ObjectText = title
-		weld.HoldDuration = L.WeldTime; weld.MaxActivationDistance = L.InstallRange; weld.RequiresLineOfSight = false
+		weld.HoldDuration = L.WeldTime; weld.MaxActivationDistance = L.InstallReach + 8; weld.RequiresLineOfSight = false
+		weld.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 		weld.Enabled = false
 		weld.KeyboardKeyCode = Enum.KeyCode.Z; weld.GamepadKeyCode = Enum.KeyCode.ButtonY
 		weld.Parent = primary
@@ -1495,16 +1521,15 @@ RunService.Heartbeat:Connect(function(dt)
 			local primary = primaryOf(m)
 			if m:GetAttribute("Strapped") then
 				setPrompts(m, base ~= nil and base.AssemblyLinearVelocity.Magnitude < 4, false)
-			elseif m:GetAttribute("KitPart") then
-				-- деталь набора: «Attach» только в руках и у её места на санях
+			elseif primary and base then
+				-- «Attach» — только с деталью в руках и рядом с санями, с любой стороны
 				local near = false
 				local cp = carrierId and Players:GetPlayerByUserId(carrierId)
 				local r = cp and rootOf(cp)
-				local slot = base and slotOf(m, base)
-				if r and slot then near = (r.Position - slot.Position).Magnitude <= K.SlotRange end
-				setPrompts(m, carrierId == nil, near)
-			elseif primary and base then
-				local near = (primary.Position - base.Position).Magnitude <= L.InstallRange
+				if cp and r then
+					near = toSled(base, r.Position) <= L.InstallReach
+					if near then installSpot(cp, base) end
+				end
 				setPrompts(m, carrierId == nil, near)
 			elseif primary then
 				setPrompts(m, carrierId == nil, false)

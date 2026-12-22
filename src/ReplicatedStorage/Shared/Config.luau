@@ -524,7 +524,6 @@ Kit = {
 		Seat3   = { Title = "Seat", Group = "Seats", Shape = "Seat", Z = 3.3, Back = true, Lay = Vector3.new(-18, 0, 14) },
 		Seat4   = { Title = "Back seat", Group = "Seats", Shape = "Seat", Z = 6.9, Back = false, Lay = Vector3.new(-18, 0, 18) },
 	},
-	SlotRange = 9, -- с какого расстояния от силуэта можно поставить деталь
 	-- детали на старте раскиданы вокруг саней: от Min до Max шагов, не ниже и не выше саней больше чем на Drop
 	Scatter = { Min = 26, Max = 80, Drop = 14 },
 },
@@ -685,6 +684,7 @@ Enemies = {
 		-- вес = BodyKg (рама) + LoadKg (поставленные детали и груз, считает PushService):
 		-- пустая рама ~27 studs/с², собранные сани ~13, с грузом в 30 кг ~10
 		Force = 1100, BodyKg = 40,
+		Friction = 0.5, -- трение, пока сани толкают руками (стояночный тормоз в это время отпущен)
 		HoldBrake = 20, -- стоящие сани, которые никто не толкает: держит сильнее, чтобы их не сдвигал предмет в руках
 		MaxSpeed = 12,
 		MaxPushers = 4,
@@ -703,7 +703,7 @@ Enemies = {
 		Second = { Ahead = {350, 700}, Side = {6, 20}, Every = 2 },
 		SideOffset = {42, 85}, -- от края дороги: за первыми деревьями
 		TakeRange = 14,
-		InstallRange = 15,
+		InstallReach = 7,           -- деталь ставят, подойдя к саням с любой стороны: столько studs до борта
 		InstallTime = 1.2,          -- держать ЛКМ у саней: прикрепить
 		WeldTime = 2.5,             -- держать Z: приварить. Удар приваренную не срывает, снимать её дольше (WeldOffTime)
 		WeldOffTime = 3,

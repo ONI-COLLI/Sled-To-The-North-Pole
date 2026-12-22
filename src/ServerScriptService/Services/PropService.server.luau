@@ -57,6 +57,29 @@ pcall(function() PhysicsService:CollisionGroupSetCollidable("SledLook", "Ragdoll
 -- упавший (ragdoll) тоже не стоит на вещи в руках и не подбрасывается ею
 pcall(function() PhysicsService:CollisionGroupSetCollidable("Carried", "Ragdoll", false) end)
 PhysicsService:CollisionGroupSetCollidable("SledLook", "Carried", true)
+-- Held — вещь в руках или в полёте для всех, кроме того, кто её держит. Её двигает компьютер игрока, и для сервера она
+-- неодолимая: коснулась саней — вытолкнула их, сколько бы они ни весили. Поэтому с санями (SledHull — их твёрдый каркас,
+-- SledLook — вид) Held не сталкивается, а у себя держащий меняет группу на Carried (PartsCarry, атрибут SolidFor):
+-- вещь упирается в сани, но сдвинуть их не может
+for _, g in {"Held", "SledHull"} do
+	if not PhysicsService:IsCollisionGroupRegistered(g) then PhysicsService:RegisterCollisionGroup(g) end
+end
+for _, g in {"SledHull", "SledLook", "Characters", "Ragdoll"} do
+	pcall(function() PhysicsService:CollisionGroupSetCollidable("Held", g, false) end)
+end
+PhysicsService:CollisionGroupSetCollidable("SledHull", "SledLook", false)
+-- Thrown — брошенная вещь у бросившего: каркас саней для неё твёрдый, а видимые детали нет. Их форма столкновений грубая и
+-- накрывает кузов «крышкой»: вещь ложилась на неё в воздухе, не долетала до сидений и не закреплялась
+if not PhysicsService:IsCollisionGroupRegistered("Thrown") then PhysicsService:RegisterCollisionGroup("Thrown") end
+for _, g in {"SledLook", "Characters", "Ragdoll"} do
+	pcall(function() PhysicsService:CollisionGroupSetCollidable("Thrown", g, false) end)
+end
+-- С телом игрока то же самое: шёл мимо и задел сани — они уезжали. Для сервера тела (Characters) саней не касаются,
+-- а каждый игрок у себя переводит своё тело в группу Walker (PartsCarry): стоит на санях и упирается в борт, но не сдвигает.
+-- Толкают сани только руками, по ПКМ (PushService)
+if not PhysicsService:IsCollisionGroupRegistered("Walker") then PhysicsService:RegisterCollisionGroup("Walker") end
+PhysicsService:CollisionGroupSetCollidable("SledHull", "Characters", false)
+for _, g in {"Carried", "Held", "Thrown", "SledLook"} do PhysicsService:CollisionGroupSetCollidable("Walker", g, false) end
 -- Lifting — только что взятая вещь, пока летит к руке (полсекунды): ни с чем не сталкивается.
 -- Иначе вещь из багажа или кузова, став твёрдой внутри саней, выстреливает наружу и застревает за санями
 if not PhysicsService:IsCollisionGroupRegistered("Lifting") then PhysicsService:RegisterCollisionGroup("Lifting") end
@@ -65,9 +88,10 @@ for _, g in PhysicsService:GetRegisteredCollisionGroups() do
 end
 
 local function lookPart(d: Instance, sled: Instance)
-	if not d:IsA("BasePart") or d.CanCollide or d.Transparency >= 0.95 or d.CollisionGroup ~= "Default" then return end
+	if not d:IsA("BasePart") or d.CollisionGroup ~= "Default" or not d:IsDescendantOf(sled) then return end
 	local prop = d:FindFirstAncestorOfClass("Model")
 	if prop and prop ~= sled and CollectionService:HasTag(prop, "Prop") then return end -- закреплённый груз
+	if d.CanCollide or d.Transparency >= 0.95 then d.CollisionGroup = "SledHull" return end
 	d.CollisionGroup = "SledLook"; d.CanCollide = true
 end
 local function watchSled(sled: Instance)
@@ -90,7 +114,7 @@ end
 local function setCarried(m: Model, on: boolean)
 	for _, part in m:GetChildren() do
 		if part:IsA("BasePart") then
-			part.CollisionGroup = if on then "Carried" else "Default"
+			part.CollisionGroup = if on then "Held" else "Default"
 			-- сталкивается только невидимая коробка Handle: тонкие детали модели (морковка, ручка, крышка)
 			-- иначе цепляются за снег и сани, и вещь в руке дёргается
 			-- лёгкая вещь в руке (HeldLight) вовсе не сталкивается: держится жёстко, и вдавить её во что-то,
@@ -229,9 +253,13 @@ end
 ---------------------------------------------------------------- крепление к саням
 local function weldTo(m: Model, base: BasePart)
 	local h = m.PrimaryPart :: BasePart
+	-- брошенной вещью владеет игрок; приваренная так, она отдавала ему физику всех саней (см. SledService)
+	pcall(function() h:SetNetworkOwner(nil) end)
 	for _, p in partsOf(m) do p.Massless = true; p.CanCollide = false end
 	local w = Instance.new("WeldConstraint"); w.Name = "PropWeld"; w.Part0 = base; w.Part1 = h; w.Parent = h
 	m:SetAttribute("Attached", true)
+	m:SetAttribute("SolidFor", nil)
+	for _, p in partsOf(m) do p.CollisionGroup = "Default" end
 	setLoose(m, false)
 end
 
@@ -273,6 +301,7 @@ local function release(p: Player): Model?
 	end
 	m:SetAttribute("Holder", nil)
 	m:SetAttribute("HeldLight", nil)
+	m:SetAttribute("SolidFor", nil)
 	setCarried(m, false)
 	return m
 end
@@ -340,6 +369,7 @@ local function grab(p: Player, m: Model)
 	end
 	m.Parent = sectionFolder()
 	m:SetAttribute("Holder", p.UserId)
+	m:SetAttribute("SolidFor", p.UserId)
 	setLoose(m, false)
 	held[p] = m
 	pcall(function() h:SetNetworkOwner(p) end)
@@ -380,18 +410,28 @@ local function settleOnSled(m: Model)
 	end)
 end
 
-local function drop(p: Player, vel: Vector3?)
+-- скорость броска задаёт бросивший у себя (PropClient, throwHeld): вещью в полёте владеет он. Запись той же скорости с сервера
+-- обрывала полёт — через четверть секунды вещь падала камнем. Сервер пишет её, только если роняет сам (byServer) или вещь не у игрока
+local function drop(p: Player, vel: Vector3?, byServer: boolean?)
 	local m = release(p)
 	if not m then return end
 	local h = m.PrimaryPart :: BasePart
-	if vel then
+	-- в полёте вещь всё ещё у бросившего: саней она не толкает, пока не уляжется (группа Held)
+	local thrown = os.clock()
+	m:SetAttribute("Thrown", thrown)
+	m:SetAttribute("SolidFor", p.UserId)
+	for _, part in partsOf(m) do part.CollisionGroup = "Held" end
+	local okOwner, owner = pcall(function() return h:GetNetworkOwner() end)
+	if vel and (byServer or not okOwner or owner ~= p) then
 		local v = if vel.Magnitude > C.ThrowSpeed + 90 then vel.Unit * (C.ThrowSpeed + 90) else vel
 		h.AssemblyLinearVelocity = v
 	end
 	setLoose(m, true)
 	settleOnSled(m)
 	task.delay(4, function()
-		if h.Parent and not m:GetAttribute("Holder") and not m:GetAttribute("Attached") then
+		if h.Parent and m:GetAttribute("Thrown") == thrown and not m:GetAttribute("Holder") and not m:GetAttribute("Attached") then
+			m:SetAttribute("SolidFor", nil)
+			for _, part in partsOf(m) do part.CollisionGroup = "Default" end
 			pcall(function() h:SetNetworkOwnershipAuto() end)
 		end
 	end)
@@ -1098,7 +1138,7 @@ task.spawn(function()
 			if not m.Parent or not h or not root or not hum or hum.Health <= 0 then
 				release(p)
 			elseif Ragdoll.isRagdolled(char :: Model) or (char :: Model):GetAttribute("Frozen") or (h.Position - root.Position).Magnitude > 30 then
-				drop(p, root.AssemblyLinearVelocity + Vector3.new(0, 15, 0))
+				drop(p, root.AssemblyLinearVelocity + Vector3.new(0, 15, 0), true)
 			elseif m:GetAttribute("Burn") then
 				local left = (m:GetAttribute("Burn") :: number) - 0.25
 				m:SetAttribute("Burn", left)

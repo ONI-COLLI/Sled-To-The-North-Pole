@@ -14,19 +14,38 @@ local crashCam = false
 local crashPos = Vector3.zero
 local crashDir = Vector3.new(0, 0, -1)
 
--- на спавне и после аварии — снова от первого лица: максимум на миг 0.5 прижимает камеру к голове
+-- Вид выбирает игрок колесом, и он не меняется сам: ни при посадке и выходе из саней, ни после аварии.
+-- Камера Roblox помнит отъезд отдельно для сиденья и для ходьбы, поэтому наш отъезд ставим сами:
+-- минимум и максимум на миг одинаковые — камера встаёт ровно туда
+local zoom = 0.5
+local holdUntil = 0
 local function applyView()
-	firstPerson = true
-	player:SetAttribute("FirstPerson", true)
+	firstPerson = zoom < 1.5
+	player:SetAttribute("FirstPerson", firstPerson)
+	holdUntil = os.clock() + 0.25
+	-- порядок важен: минимум не может стать больше максимума
 	player.CameraMinZoomDistance = 0.5
-	player.CameraMaxZoomDistance = 0.5
-	task.delay(0.1, function() player.CameraMaxZoomDistance = MAX_ZOOM end)
+	player.CameraMaxZoomDistance = zoom
+	player.CameraMinZoomDistance = zoom
 end
 applyView()
+local subject: Instance? = nil
 -- вид определяется по тому, насколько камера отъехала от головы
 RunService:BindToRenderStep("ViewMode", Enum.RenderPriority.Camera.Value + 2, function()
 	if crashCam or camera.CameraType ~= Enum.CameraType.Custom then return end
-	local fp = (camera.Focus.Position - camera.CFrame.Position).Magnitude < 1.5
+	if camera.CameraSubject ~= subject then
+		subject = camera.CameraSubject
+		applyView() -- сел или вышел: отъезд прежний
+	end
+	if holdUntil > 0 then
+		if os.clock() < holdUntil then return end
+		holdUntil = 0
+		player.CameraMinZoomDistance = 0.5
+		player.CameraMaxZoomDistance = MAX_ZOOM
+	end
+	local dist = (camera.Focus.Position - camera.CFrame.Position).Magnitude
+	zoom = math.clamp(dist, 0.5, MAX_ZOOM)
+	local fp = dist < 1.5
 	if fp ~= firstPerson then
 		firstPerson = fp
 		player:SetAttribute("FirstPerson", fp)

@@ -220,6 +220,9 @@ RunService.Heartbeat:Connect(function()
 	local base = r.sled.PrimaryPart
 	if not base then return end
 	local driverHere = hitched(r) and r.sled:GetAttribute("Driver") ~= nil
+	-- закреплённый груз мог отдать физику прицепа тому, кто его бросил (как у саней, см. SledService)
+	local owner = if driverHere then Players:GetPlayerByUserId(r.sled:GetAttribute("Driver") :: number) else nil
+	pcall(function() if not r.body.Anchored and r.body:GetNetworkOwner() ~= owner then r.body:SetNetworkOwner(owner) end end)
 	if driverHere then return end
 	local b = r.body
 	local v = b.AssemblyLinearVelocity
