@@ -125,6 +125,10 @@ for _, side in {-1, 1} do
 	end
 end
 
+-- в лобби высоты и полюса ещё нет
+local function inLobby() gui.Enabled = not player:GetAttribute("InLobby") end
+player:GetAttributeChangedSignal("InLobby"):Connect(inLobby)
+inLobby()
 gui.Parent = player:WaitForChild("PlayerGui")
 
 -- тот же короткий джингл, что у SledAudio.Stage; своего ассета у вехи нет

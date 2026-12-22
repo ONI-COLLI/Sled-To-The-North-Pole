@@ -39,13 +39,8 @@ local function lamp(cf: CFrame, parent: Instance)
 	local m = Dress.put("LampPost", cf, parent)
 	local w = m and m:FindFirstChild("Window")
 	if w then
-		local l = Instance.new("PointLight"); l.Color = WARM; l.Range = 26; l.Brightness = 1.6; l.Parent = w
+		local l = Instance.new("PointLight"); l.Color = WARM; l.Range = 26; l.Brightness = 0.8; l.Parent = w
 	end
-end
-local function land(x: number, y: number, z: number): number?
-	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
-	local hit = workspace:Raycast(Vector3.new(x, y + 80, z), Vector3.new(0, -160, 0), rp)
-	return if hit then hit.Position.Y else nil
 end
 -- доска модели (роль Board) или своя, если модели нет
 local function boardOf(m: Model?, cf: CFrame, size: Vector3, parent: Instance): BasePart
@@ -68,6 +63,11 @@ local function solids(at: CFrame, list: {Solid}, parent: Instance)
 end
 
 ---------------------------------------------------------------- поляна
+-- высота снега в точке: ровная поляна на 2 ниже cf, за ней холмы. Считаем, а не ищем лучом: луч видит новую землю только со следующего кадра
+local function height(c: Vector3, x: number, z: number): number
+	local t = math.clamp((math.sqrt((x - c.X) ^ 2 + (z - c.Z) ^ 2) - CLEAR) / 40, 0, 1)
+	return c.Y - 2 + t * t * (3 - 2 * t) * (34 + 16 * math.noise(x / 40, z / 40, 3.3))
+end
 local function ground(cf: CFrame)
 	local N = 80 -- столбиков по 4 studs
 	local c = cf.Position
@@ -81,8 +81,7 @@ local function ground(cf: CFrame)
 			local x, z = lo.X + i * 4 - 2, lo.Z + k * 4 - 2
 			local d = math.sqrt((x - c.X) ^ 2 + (z - c.Z) ^ 2)
 			if d > N * 2 - 2 then continue end
-			local t = math.clamp((d - CLEAR) / 40, 0, 1)
-			local h = c.Y - 2 + t * t * (3 - 2 * t) * (34 + 16 * math.noise(x / 40, z / 40, 3.3))
+			local h = height(c, x, z) - 2 -- поверхность Terrain выходит на 2 выше записанного (измерено)
 			for y = 1, H do
 				local f = (h - (lo.Y + (y - 1) * 4)) / 4
 				if f <= 0 then break end
@@ -127,7 +126,7 @@ local function pad(i: number, at: CFrame, lobby: Instance)
 	CollectionService:AddTag(zone, "PartyPad")
 	ghost("SledSpot", at * CFrame.new(0, LobbyCamp.PadTop + LobbyCamp.SledUp, 0) * BACK, m)
 	ghost("Exit", at * CFrame.new(0, 3.5, -S.Z / 2 - 9) * BACK, m)
-	for _, x in {-1, 1} do light(at * CFrame.new(x * 10.6, 7, -S.Z / 2 + 1), 18, 1, m) end
+	for _, x in {-1, 1} do light(at * CFrame.new(x * 10.6, 7, -S.Z / 2 + 1), 18, 0.6, m) end
 	-- хозяин открывает отсюда окно группы ещё раз
 	local pr = Instance.new("ProximityPrompt"); pr.Name = "PartyPrompt"; pr.ActionText = "Group settings"; pr.ObjectText = ""
 	pr.HoldDuration = 0; pr.MaxActivationDistance = 14; pr.RequiresLineOfSight = false; pr.Enabled = false
@@ -152,7 +151,7 @@ local function shop(model: string, title: string, prompt: string, tab: string, a
 	pr:SetAttribute("OpensUI", "Shop"); pr:SetAttribute("Tab", tab)
 	pr.Parent = c
 	CollectionService:AddTag(c, "SkinShop")
-	light(at * CFrame.new(counter + Vector3.new(0, 5, -1)), 22, 1.4, lobby)
+	light(at * CFrame.new(counter + Vector3.new(0, 5, -1)), 22, 0.7, lobby)
 end
 
 -- cf — центр поляны, площадки в -Z. Возвращает точку появления
@@ -173,6 +172,10 @@ function LobbyCamp.build(cf: CFrame): CFrame
 	-- слева роли игрока, справа мастерская саней с выставочными санями (их меняет PartyService)
 	shop("OutfitterShop", "ROLES", "Choose your role", "ROLES", snow * CFrame.new(-62, 0, 2) * RIGHT, Vector3.new(0, 1.8, -5), Vector3.new(0, 11.4, -6.6), Vector3.new(10, 2.8, 0.4),
 		{ {0, 0.22, 0.8, 18.4, 0.45, 11.4}, {-8.6, 5, 0.8, 0.6, 10, 11}, {8.6, 5, 0.8, 0.6, 10, 11}, {0, 5, 6, 17.6, 10, 0.6}, {0, 1.7, -5, 12.8, 3.4, 2.4} }, lobby)
+	for _, x in {-8.6, 8.6} do -- тёмная подложка в боковых стенах: между досками модели виден просвет
+		local b = block("Backing", snow * CFrame.new(-62, 0, 2) * RIGHT * CFrame.new(x, 5.25, 0.8), Vector3.new(0.08, 9.4, 9.5), Color3.fromRGB(92, 60, 38), Enum.Material.Wood, lobby)
+		b.CanCollide = false
+	end
 	local w = snow * CFrame.new(66, 0, 2) * LEFT
 	shop("SledWorkshop", "SLED WORKSHOP", "Skins and sled roles", "SLEDS", w, Vector3.new(-16, 1.8, -5), Vector3.new(0, 13.6, -9.2), Vector3.new(16, 3, 0.4),
 		{ {0, 0.25, 0.5, 42.4, 0.5, 18.2}, {-20.5, 5.5, 0.5, 0.7, 11, 17.6}, {20.5, 5.5, 0.5, 0.7, 11, 17.6}, {0, 5.5, 9, 41.6, 11, 0.6}, {-10.6, 5.7, -8, 0.9, 11.4, 0.9},
@@ -180,14 +183,14 @@ function LobbyCamp.build(cf: CFrame): CFrame
 	local show = ghost("ShowSled", w * CFrame.new(4, 0.5 + LobbyCamp.SledUp, 0) * LEFT, lobby)
 	CollectionService:AddTag(show, "ShowSled")
 	signFace(w * CFrame.new(4, 9.6, -8.4), Vector3.new(14, 1.8, 0), show)
-	light(w * CFrame.new(4, 9, -4), 34, 1.8, lobby)
+	light(w * CFrame.new(4, 9, -4), 34, 0.8, lobby)
 
 	-- костёр посередине
 	local fireAt = snow
 	if Dress.put("CampFire", fireAt, lobby) then
 		local ember = ghost("Ember", fireAt * CFrame.new(0, 1.5, 0), lobby)
 		local f = Instance.new("Fire"); f.Size = 6; f.Heat = 10; f.Parent = ember
-		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 170, 80); l.Range = 28; l.Brightness = 2; l.Parent = ember
+		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 170, 80); l.Range = 28; l.Brightness = 1.2; l.Parent = ember
 		for _, a in {-0.9, 0.9, 2.3, -2.3} do Dress.put("CampBench", fireAt * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 11), lobby, 1, 0.9) end
 	end
 
@@ -207,8 +210,7 @@ function LobbyCamp.build(cf: CFrame): CFrame
 		local a = k / 52 * 6.283 + rng:NextNumber(-0.05, 0.05)
 		local r = rng:NextNumber(114, 144)
 		local w3 = cf * Vector3.new(math.sin(a) * r, 0, math.cos(a) * r)
-		local y = land(w3.X, w3.Y, w3.Z)
-		if y then Dress.put(FIRS[rng:NextInteger(1, #FIRS)], CFrame.new(w3.X, y - 0.4, w3.Z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), lobby, rng:NextNumber(0.8, 1.25)) end
+		Dress.put(FIRS[rng:NextInteger(1, #FIRS)], CFrame.new(w3.X, height(cf.Position, w3.X, w3.Z) - 0.6, w3.Z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), lobby, rng:NextNumber(0.8, 1.25))
 	end
 	-- невидимое кольцо: с поляны не уйти
 	for k = 0, 23 do

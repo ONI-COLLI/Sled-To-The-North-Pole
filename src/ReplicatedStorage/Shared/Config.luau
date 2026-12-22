@@ -237,7 +237,7 @@ return {
 		{ Id = "Basic", Title = "Basic Sled", Icon = "🛷", Price = 0, Text = "Just a good sled", Mul = {}, Kit = {} },
 		{ Id = "Grip", Title = "Trailblazer", Icon = "⛸", Price = 400, Text = "+35% grip, +10% steering", Model = "RoleGrip", Mul = { GripMul = 1.35, SteerMul = 1.1 }, Kit = {"Shovel"} },
 		{ Id = "Warm", Title = "Cozy Cabin", Icon = "🔥", Price = 700, Text = "Everyone on the sled freezes 40% slower", Model = "RoleWarm", Mul = { WarmMul = 0.6 }, Kit = {"Cocoa"} },
-		{ Id = "Hauler", Title = "Freighter", Icon = "📦", Price = 1000, Text = "Cargo slows the sled 60% less", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
+		{ Id = "Hauler", Title = "Freighter", Icon = "🎒", Price = 1000, Text = "Cargo slows the sled 60% less", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
 		{ Id = "Tough", Title = "Ironclad", Icon = "🛡", Price = 1500, Text = "Parts take 35% less damage, 4% slower", Model = "RoleTough", Mul = { PartArmor = 0.65, SpeedMul = 0.96 }, Kit = {} },
 		{ Id = "Swift", Title = "Comet", Icon = "🚀", Price = 2200, Text = "+10% top speed, parts take 15% more damage", Model = "RoleSwift", Mul = { SpeedMul = 1.1, PartArmor = 1.15 }, Kit = {} },
 	} :: {any},
