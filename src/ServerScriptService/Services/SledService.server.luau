@@ -136,6 +136,7 @@ local function setupSled(sled: Instance)
 
 	-- детектор аварий: резкая потеря скорости по направлению движения
 	local history: {{t: number, v: Vector3}} = {}
+	local pushedAt = -math.huge -- когда сани последний раз толкали руками
 	local immuneUntil = 0
 	local lastMass = base.AssemblyMass
 	local function settle(dur: number)
@@ -372,11 +373,12 @@ local function setupSled(sled: Instance)
 		local owner = driverSeat.Occupant and Players:GetPlayerFromCharacter(driverSeat.Occupant.Parent) or nil
 		pcall(function() if base:GetNetworkOwner() ~= owner then base:SetNetworkOwner(owner) end end)
 
-		-- без водителя: брошенные на ходу (или хорошо толкнутые) сани катятся сами, стоящие держит стояночный тормоз
+		-- без водителя: брошенные на ходу сани катятся сами, стоящие держит стояночный тормоз. Толкнутые руками сами
+		-- не катятся: иначе под уклон они убегали от толкающего
 		if driverSeat.Occupant then coast = false; activeAt = time()
 		else
 			local pushed = sled:GetAttribute("Pushed") == true
-			if pushed then activeAt = time() end
+			if pushed then activeAt = time(); pushedAt = time(); coast = false end
 			local up = base.CFrame.UpVector
 			local look, right = base.CFrame.LookVector, base.CFrame.RightVector
 			local S = Config.Sled
@@ -385,7 +387,7 @@ local function setupSled(sled: Instance)
 			local under = if speed > 1 then workspace:Raycast(base.Position, -up * 5, roadRay) else nil
 			local drift = under ~= nil and under.Instance:GetAttribute("Surface") == "Drift"
 			if drift and speed < S.CoastStart * 1.5 then coast = false
-			elseif not coast and speed > S.CoastStart and time() - activeAt < 1 then coast = true; coastT = 0 end
+			elseif not coast and speed > S.CoastStart and time() - activeAt < 1 and time() - pushedAt > 2 then coast = true; coastT = 0 end
 			if coast and speed < S.CoastStop then coast = false end
 			local n = (sled:GetAttribute("RunnersOn") :: number?) or 2
 			local tilt = ((sled:GetAttribute("RunnerGap") :: number?) or 0) * Config.Ride.RunnerTilt
