@@ -11,7 +11,7 @@ local Relief = {}
 
 -- a — высота склона (меньше нуля — обрыв), run — на сколько растянут, st — где начинается от края дороги
 export type Side = {a: number, run: number, st: number}
-export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа, 2 — скалы с обеих сторон; fill: под дорогой тоже земля
+export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа, 2 — скалы с обеих сторон, 3 — ровное поле; fill: под дорогой тоже земля
 export type Road = {rows: {Row}, side: number?, openStart: boolean?, openEnd: boolean?, startW: number?}
 -- площадка: земля ровная на высоте y, от краёв плавно переходит в склон. y2 — высота дальнего края (+Z), если это съезд
 export type Flat = {cf: CFrame, hx: number, hz: number, y: number, y2: number?, margin: number}
@@ -25,6 +25,7 @@ local LIP = 3.1         -- земля у дороги ниже полотна (�
 local NEUTRAL: Side = {a = 60, run = 170, st = 60}
 local ABYSS: Side = {a = -300, run = 62, st = 1}   -- карниз: пропасть сразу за обочиной
 local CRAG: Side = {a = 120, run = 52, st = 16}   -- и скала с другой стороны
+local CALM: Side = {a = 18, run = 180, st = 105}  -- поле у большого места (LandmarkGen)
 local INNER: Side = {a = 28, run = 140, st = 50} -- между дорогами развилки
 
 -- виды местности: слева, справа
@@ -126,7 +127,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 			if road.side < 0 then r = INNER else l = INNER end
 		end
 		if cliffs[i] ~= 0 then
-			if cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
+			if cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] == 3 then l, r = CALM, CALM elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
 		end
 		left[i], right[i] = l, r
 	end

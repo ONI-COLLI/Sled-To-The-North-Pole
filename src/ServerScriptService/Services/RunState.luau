@@ -30,6 +30,7 @@ RunState.Kind = (if game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 
 	elseif game:GetService("RunService"):IsStudio() then "Studio" else "Lobby") :: string
 RunState.LeaveLobby = Instance.new("BindableEvent") -- ({Player}): перенести группу из лобби к саням (Studio)
 RunState.BackToLobby = Instance.new("BindableFunction") -- (): boolean — увезти всех в лобби после забега (Run, отвечает PartyService)
+RunState.Forecast = Instance.new("BindableFunction") -- (n): {string} — погода на следующих n участках (отвечает EventService)
 RunState.section = nil :: any -- текущий участок трассы (ставит RunManager)
 RunState.sections = {} :: {[number]: any} -- все построенные участки (таблица RunManager)
 RunState.ReturnSled = Instance.new("BindableEvent") -- (text): вернуть сани на последнюю контрольную точку

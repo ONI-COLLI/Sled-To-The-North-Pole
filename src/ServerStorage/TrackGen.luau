@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
 local PlaceGen = require(script.Parent.PlaceGen)
+local LandmarkGen = require(script.Parent.LandmarkGen)
 local Clutter = require(script.Parent.Clutter)
 local Relief = require(script.Parent.Relief)
 
@@ -155,13 +156,14 @@ function TrackGen.new(seed: number)
 		return m
 	end
 
-	local function crate(parent: Instance, cf: CFrame, stage: number, stop: boolean)
+	local function crate(parent: Instance, cf: CFrame, stage: number, stop: boolean): BasePart
 		local c = part({Name = "Crate", Size = Vector3.new(4.5, 4, 4.5), CFrame = cf * CFrame.new(0, 2, 0), Color = Color3.fromRGB(160, 110, 60), Material = Enum.Material.WoodPlanks}, parent)
 		part({Name = "CrateBand", Size = Vector3.new(4.6, 0.6, 4.6), CFrame = c.CFrame, Color = Color3.fromRGB(55, 71, 79), Material = Enum.Material.Metal, CanQuery = false}, c)
 		if Dress.put("LootCrate", cf, c, 1.15) then Dress.hide(c) end
 		c:SetAttribute("Stage", stage)
 		if stop then c:SetAttribute("StopCrate", true) end
 		tag(c, "LootCrate")
+		return c
 	end
 
 	local function fireBarrel(parent: Instance, cf: CFrame)
@@ -257,7 +259,7 @@ function TrackGen.new(seed: number)
 
 	---------------------------------------------------------------- участок
 	-- o.yaw: курс на старте (продолжение предыдущего участка), o.center: центр большого кольца, по которому идёт бесконечная дорога
-	function G.build(o: {index: number, origin: Vector3, startDist: number, length: number, final: boolean, biome: string, parent: Instance, platform: boolean, difficulty: number?, yaw: number?, center: Vector3?, ring: number?, continued: boolean?, nextWidth: number?, cancelled: (() -> boolean)?})
+	function G.build(o: {index: number, origin: Vector3, startDist: number, length: number, final: boolean, biome: string, parent: Instance, platform: boolean, difficulty: number?, yaw: number?, center: Vector3?, ring: number?, continued: boolean?, nextWidth: number?, cancelled: (() -> boolean)?, landmark: {Id: string, Km: number}?})
 		local biome = TrackGen.BIOMES[o.biome]
 		local stageIdx = o.index
 		local folder = Instance.new("Folder"); folder.Name = "Section_" .. stageIdx
@@ -501,7 +503,7 @@ function TrackGen.new(seed: number)
 
 			-- вешки по краю обрыва: столбик с красной полосой, сани не держит
 			local cliff = c.cliff
-			if cliff and cliff ~= 2 and not opts.bridge and not opts.camp then
+			if cliff and math.abs(cliff) == 1 and not opts.bridge and not opts.camp then
 				c.stake = (c.stake or 0) + len
 				if (c.stake :: number) >= 22 then
 					c.stake = 0
@@ -778,7 +780,8 @@ function TrackGen.new(seed: number)
 		---------------------------------------------------------------- сборка участка
 		local endAt = o.startDist + o.length - 220
 		-- не больше одной развилки на участок и не на каждом участке
-		local forksLeft = if not o.final and not (o :: any).cursor and rng:NextNumber() < Config.Track.ForkChance then 1 else 0
+		-- на участке с большим местом развилки нет: иначе его можно было бы не встретить
+		local forksLeft = if not o.final and not o.landmark and not (o :: any).cursor and rng:NextNumber() < Config.Track.ForkChance then 1 else 0
 		local nextFork = o.startDist + rng:NextInteger(500, 1200)
 		local nextStop = o.startDist + rng:NextInteger(300, 700)
 		-- стаи волков: одна в середине, на сложных участках больше
@@ -951,10 +954,46 @@ function TrackGen.new(seed: number)
 			end
 		end
 
+		-- большое место на своём километре: ровный прямой кусок, вокруг земля под модель
+		local landmarkAt: number? = if o.landmark then math.clamp(o.landmark.Km * 1000, o.startDist + 380, math.max(o.startDist + 380, endAt - 700)) else nil
+		local landmarkModel: Model? = nil
+		local landmarkSpan: {number}? = nil
+		local function landmark(id: string)
+			landmarkAt = nil
+			local LC = Config.Landmarks
+			local shape = LandmarkGen.SHAPES[id]
+			local slope = biome.slope[1]
+			local off = relYaw(cur)
+			if math.abs(off) > math.rad(20) then turn(cur, -math.deg(off), 420, slope, baseEnv, true) end
+			-- убрать остаток виража, чтобы место не стояло боком к дороге
+			for _ = 1, 40 do
+				local rh = CFrame.Angles(0, cur.yaw, 0).LookVector:Cross(Vector3.yAxis).Unit
+				if math.abs((rh - cur.planeUp * rh:Dot(cur.planeUp)).Unit.Y) < 0.004 then break end
+				piece(cur, 14, slope, baseEnv, {noObst = true})
+			end
+			local from = cur.dist
+			cur.cliff = shape.cliff
+			piece(cur, LC.Before, slope, baseEnv, {noObst = true})
+			local env: Env = table.clone(baseEnv)
+			if shape.ice then env.ice = true end
+			local cf = piece(cur, shape.len, 0, env, {noObst = true, noDecor = true})
+			local side = if rng:NextNumber() < 0.5 then -1 else 1
+			local m, flats = LandmarkGen.build({id = id, cf = flatCF(cf.Position, cur.yaw), side = side, stage = stageIdx, rng = rng, crate = crate})
+			for _, f in flats do table.insert(stopPads, f) end
+			landmarkModel = m
+			piece(cur, LC.After, slope, baseEnv, {noObst = true})
+			cur.cliff = nil
+			landmarkSpan = {from, cur.dist}
+			-- обычная стая не приходит к самому месту
+			while wolfAts[wolfIdx] and wolfAts[wolfIdx] < cur.dist + 250 do wolfIdx += 1 end
+			folder:SetAttribute("Landmark", id)
+		end
+
 		straight(cur, 150, biome.slope[1], baseEnv, {noObst = true})
 		while cur.dist < endAt do
+			if o.landmark and landmarkAt and cur.dist >= landmarkAt then landmark(o.landmark.Id) end
 			-- стая волков на основной дороге (проверяем перед любым куском, чтобы не пропустить из-за развилки)
-			if wolfAts[wolfIdx] and cur.dist >= wolfAts[wolfIdx] then
+			if wolfAts[wolfIdx] and cur.dist >= wolfAts[wolfIdx] and not (landmarkAt and cur.dist > landmarkAt - 450) then
 				wolfIdx += 1
 				local wm = marker("WolfTrigger", flatCF(cur.P + Vector3.new(0, 3, 0), cur.yaw), Markers)
 				tag(wm, "WolfTrigger")
@@ -1033,7 +1072,7 @@ function TrackGen.new(seed: number)
 			budget = if o.continued then nil else Config.Relief.StartBudget})
 		for _, f in stopPads do table.insert(relief.flats, f) end
 		local places = PlaceGen.build({
-			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards,
+			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards, block = landmarkSpan,
 			margin = Config.Places.EndMargin + (if o.final then 160 else 0),
 		})
 		local terrainBlocks = relief.build()
@@ -1053,6 +1092,7 @@ function TrackGen.new(seed: number)
 			task.wait()
 		end
 		for _, m in places do m.Parent = folder end
+		if landmarkModel then landmarkModel.Parent = folder end
 		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
 		local clock, budget = os.clock(), if o.continued then Config.Relief.Budget else Config.Relief.StartBudget
 		for _, d in decorQueue do
@@ -1101,7 +1141,7 @@ function TrackGen.new(seed: number)
 		folder:SetAttribute("Length", cur.dist - o.startDist)
 		return {
 			folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine, sideRoads = sideRoads,
-			startDist = o.startDist, endDist = cur.dist, endTrigger = endTrigger, parking = parking, final = o.final, terrain = terrainBlocks,
+			startDist = o.startDist, endDist = cur.dist, endTrigger = endTrigger, parking = parking, final = o.final, terrain = terrainBlocks, landmark = landmarkSpan,
 			endPos = cur.P, endYaw = cur.yaw, campCF = campCF,
 		}
 	end

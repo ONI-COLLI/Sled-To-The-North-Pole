@@ -955,7 +955,8 @@ end
 local function onPartSpawn(g: Instance)
 	if not g:IsA("BasePart") or g:GetAttribute("Used") or not g:IsDescendantOf(workspace) then return end
 	g:SetAttribute("Used", true)
-	local id = pickPart(g:GetAttribute("Prefer") :: string?)
+	-- Exact: ровно эта деталь (большие места), Prefer: сначала эта, если её ещё нет
+	local id = (g:GetAttribute("Exact") :: string?) or pickPart(g:GetAttribute("Prefer") :: string?)
 	local look = g.CFrame.LookVector
 	if id then spawnLoose(id, g.Position, (g.Parent :: Instance).Parent :: Instance, math.atan2(-look.X, -look.Z)) end
 	g:Destroy()

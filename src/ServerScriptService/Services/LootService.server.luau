@@ -35,6 +35,8 @@ local function setupCrate(crate: Instance)
 		-- меток над ящиком нет: просто ящик
 		np.Triggered:Connect(function(player)
 			if crate:GetAttribute("Opened") then return end
+			local locked = crate:GetAttribute("Locked") -- почему заперт (метеостанция)
+			if locked then Remotes.Notify:FireClient(player, locked, "warn") return end
 			crate:SetAttribute("Opened", true)
 			np.Enabled = false
 			setLook(crate :: BasePart, true)

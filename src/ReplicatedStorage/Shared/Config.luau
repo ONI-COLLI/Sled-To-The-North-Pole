@@ -400,6 +400,25 @@ Places = {
 	AirdropScrap = {20, 40},
 	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
 },
+-- большие места на своих километрах (LandmarkGen, LandmarkService). Без знаков и меток: видно самих.
+-- На участке с таким местом нет развилки, погода начинается после него
+Landmarks = {
+	Enabled = true,
+	List = {
+		{ Id = "WeatherStation", Km = 15 },
+		{ Id = "FrozenFalls", Km = 35 },
+		{ Id = "HerdersVillage", Km = 55 },
+		{ Id = "Icebreaker", Km = 75 },
+	},
+	Before = 160, After = 110,  -- спокойная дорога до и после ровного куска, studs
+	HoldTime = 1.2,
+	GeneratorFuel = 2, StationScrap = {30, 40}, ForecastStages = 2, -- метеостанция: топлива, ⚙ в ящике, на сколько участков прогноз
+	-- деревня: сколько вещей купят и по какой цене, ⚙; рыба ещё и греет всех в SoupRange
+	TradeLimit = 8, TradeDefault = 4, SoupRange = 40, ReindeerCost = 60,
+	TradePrice = { Fish = 8, FuelCan = 7, Dynamite = 8, Ammo = 5, Firewood = 3, Pistol = 12, Revolver = 14, Shotgun = 16, Rifle = 18,
+		SMG = 18, Marksman = 22, LeverRifle = 18, Crossbow = 16, FlareGun = 10 },
+	HoldCrates = {3, 4},        -- ящиков в разломе ледокола
+},
 -- обстановка вокруг мест и стоянок (Clutter): сугробы, шины, ветки, хлам
 Clutter = {
 	Enabled = true,

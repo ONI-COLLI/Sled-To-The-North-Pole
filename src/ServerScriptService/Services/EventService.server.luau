@@ -28,6 +28,8 @@ local TITLES = {
 	Aurora = "✨ Northern Lights! Crates give x2 scrap",
 }
 
+-- план на участки: заранее, чтобы метеостанция могла его показать
+local plans: {[number]: {kind: string?, at: number}} = {}
 -- план на текущий участок
 local plannedStage = 0
 local plannedKind: string? = nil
@@ -265,7 +267,25 @@ end)
 RunState.RunReset.Event:Connect(function()
 	if active then stopEvent(false) end
 	plannedStage, plannedKind = 0, nil
+	table.clear(plans)
 end)
+
+local function planFor(stage: number): {kind: string?, at: number}
+	local plan = plans[stage]
+	if not plan then
+		local d = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
+		local on = stage >= E.FirstSection and rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * d)
+		plan = {kind = if on then weightedPick(E.Weights) else nil, at = rng:NextNumber(E.StartAt[1], E.StartAt[2])}
+		plans[stage] = plan
+	end
+	return plan
+end
+RunState.Forecast.OnInvoke = function(n: number): {string}
+	local stage = (RunState.get("Stage") :: number?) or 1
+	local list = {}
+	for i = 1, n do table.insert(list, planFor(stage + i).kind or "Clear") end
+	return list
+end
 
 while true do
 	task.wait(0.25)
@@ -280,12 +300,11 @@ while true do
 		if not sec then return end
 		if plannedStage ~= stage then
 			plannedStage = stage
-			plannedKind = nil
-			if stage >= E.FirstSection and rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * difficulty()) then
-				plannedKind = weightedPick(E.Weights)
-				local len = sec.endDist - sec.startDist
-				plannedAt = sec.startDist + len * rng:NextNumber(E.StartAt[1], E.StartAt[2])
-			end
+			local plan = planFor(stage)
+			plannedKind = plan.kind
+			plannedAt = sec.startDist + (sec.endDist - sec.startDist) * plan.at
+			-- у большого места погода спокойная: ивент начнётся после него
+			if sec.landmark then plannedAt = math.max(plannedAt, sec.landmark[2] + 200) end
 		end
 		local dist = (RunState.get("Distance") :: number?) or 0
 		if plannedKind and not active and dist >= plannedAt then

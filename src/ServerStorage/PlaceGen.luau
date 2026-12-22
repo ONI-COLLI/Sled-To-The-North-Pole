@@ -20,6 +20,7 @@ export type Road = Relief.Road
 type Args = {
 	rng: Random, roads: {Road}, folder: Folder, persist: Instance, stops: Instance, relief: any, stage: number, margin: number,
 	crate: (Instance, CFrame, number, boolean) -> (),
+	block: {number}?, -- кусок дороги с большим местом (LandmarkGen): от и до, метры
 	yards: {Clutter.Yard}, -- дворы: Clutter обставит их, когда готова земля
 }
 
@@ -204,6 +205,7 @@ function PlaceGen.build(a: Args): {Model}
 	end
 
 	local function try(road: Road, at: number, kind: string, side: number, cut: boolean): boolean
+		if a.block and at > a.block[1] - 90 and at < a.block[2] + 90 then return false end
 		local def = (P.Types :: any)[kind]
 		local src = Dress.source(def.Model)
 		if not src then return false end

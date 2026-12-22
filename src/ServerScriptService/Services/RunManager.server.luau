@@ -232,6 +232,24 @@ local function leave(myGen: number)
 	working[myGen] = if n > 0 then n else nil
 end
 
+-- большие места (Config.Landmarks): каждое один раз за забег, на участке, куда попал его километр
+local landmarksDone: {[string]: boolean} = {}
+local function landmarkFor(i: number, startDist: number, len: number): any
+	local LC = Config.Landmarks
+	if not LC.Enabled then return nil end
+	-- для проверок из Studio: workspace.DebugLandmarks = "FrozenFalls,Icebreaker" — по одному на участок с первого
+	local dbg = if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugLandmarks") else nil
+	if type(dbg) == "string" and dbg ~= "" then
+		local id = string.split(dbg, ",")[i - startStage + 1]
+		return if id then {Id = id, Km = 0} else nil
+	end
+	for _, d in LC.List do
+		local at = d.Km * 1000
+		if not landmarksDone[d.Id] and at < startDist + len - 500 and at > startDist - 1500 then return d end
+	end
+	return nil
+end
+
 local function buildSection(i: number)
 	if sections[i] or building[i] then return end
 	local prev = sections[i - 1]
@@ -247,11 +265,12 @@ local function buildSection(i: number)
 	-- новый участок начинается ровно там, где кончился предыдущий (выезд из лагеря)
 	local origin = if prev then (prev :: any).endPos else START
 	local yaw = if prev then (prev :: any).endYaw else 0
+	local lm = if final then nil else landmarkFor(i, startDist, len)
 	enter(myGen)
 	if myGen ~= generation then leave(myGen) return end
 	local ok, res = pcall(function()
 		return gen.build({ index = i, origin = origin, yaw = yaw, center = CENTER, ring = RING, continued = prev ~= nil,
-			startDist = startDist, length = len, final = final, biome = biomeFor(i), parent = Track, platform = false,
+			startDist = startDist, length = len, final = final, biome = biomeFor(i), parent = Track, platform = false, landmark = lm,
 			nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cancelled = function() return myGen ~= generation end,
 			difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
 	end)
@@ -264,6 +283,7 @@ local function buildSection(i: number)
 	building[i] = nil
 	if not ok then warn("[RunManager] section build failed: " .. tostring(res)) return end
 	sections[i] = res :: any
+	if lm then landmarksDone[lm.Id] = true end
 end
 
 -- остаток участка от выбранной дороги: до лагеря включительно
@@ -340,6 +360,7 @@ local function reset()
 	clearSections()
 	table.clear(biomes)
 	table.clear(lens)
+	table.clear(landmarksDone)
 	runRng = Random.new()
 	gen = TrackGen.new(runRng:NextInteger(1, 2 ^ 30))
 	RunState.resetValues()

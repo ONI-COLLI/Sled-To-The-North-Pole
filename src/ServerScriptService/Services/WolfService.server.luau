@@ -183,7 +183,8 @@ local function roadAhead(meters: number): (Vector3?, Vector3)
 end
 
 -- at — точка на дороге, look — куда едут. false — рядом нет места, где стае стоять
-local function spawnPack(at: Vector3, look: Vector3): boolean
+-- denAt — логово (ледокол): стая ждёт там; forceAlpha — альфа со стаей всегда
+local function spawnPack(at: Vector3, look: Vector3, denAt: Vector3?, forceAlpha: boolean?): boolean
 	local dir = look * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(0, 0, -1)
 	local right = dir:Cross(Vector3.yAxis)
@@ -197,7 +198,8 @@ local function spawnPack(at: Vector3, look: Vector3): boolean
 		return half
 	end
 	local from: Vector3? = nil
-	for try = 1, 16 do
+	if denAt then from = Vector3.new(denAt.X, groundY(denAt, denAt.Y), denAt.Z) end
+	for try = 1, if denAt then 0 else 16 do
 		local side = if math.random() < 0.5 then 1 else -1
 		local p = at + right * side * (roadHalf(side) + math.random(W.Side[1], W.Side[2])) + dir * math.random(-30, 30)
 		local y = groundY(p, -1e5)
@@ -211,7 +213,7 @@ local function spawnPack(at: Vector3, look: Vector3): boolean
 	local diff = math.clamp((st - 1) / (D.FullAt - 1), 0, 1)
 	packCount = W.Count + math.floor(D.WolfCountAdd * diff + 0.5) + (if RunState.get("Night") then Config.DayNight.PackAdd else 0)
 	packSpeed = W.Speed + D.WolfSpeedAdd * diff
-	local withAlpha = A.Enabled and st >= A.From and (RunState.get("Night") == true or math.random() < A.DayChance)
+	local withAlpha = A.Enabled and st >= A.From and (RunState.get("Night") == true or math.random() < A.DayChance) or (A.Enabled and forceAlpha == true)
 	local total = packCount + (if withAlpha then 1 else 0)
 	for i = 1, total do
 		local alpha = withAlpha and i == total
@@ -405,9 +407,10 @@ RunService.Heartbeat:Connect(function(dt)
 			if not t:IsA("BasePart") or t:GetAttribute("Fired") then continue end
 			local to = t.Position - base.Position
 			-- только впереди: за спиной стая не появляется
-			if to.Magnitude < W.Ahead and to.Magnitude > 160 and to:Dot(t.CFrame.LookVector) > 0 then
+			-- логово у ледокола срабатывает и ближе: стая там должна быть всегда
+			if to.Magnitude < W.Ahead and to.Magnitude > (if t:GetAttribute("DenAt") then 100 else 160) and to:Dot(t.CFrame.LookVector) > 0 then
 				t:SetAttribute("Fired", true)
-				if spawnPack(t.Position, t.CFrame.LookVector) then break end
+				if spawnPack(t.Position, t.CFrame.LookVector, t:GetAttribute("DenAt") :: Vector3?, t:GetAttribute("Alpha") == true) then break end
 			end
 		end
 		return
