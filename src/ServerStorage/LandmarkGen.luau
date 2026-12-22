@@ -138,7 +138,7 @@ function FILL.Icebreaker(c: Ctx)
 	light(c.L * CFrame.new(-62, 33, 28), WARM, 40, 1.4, c.m)
 	-- логово у носа: стая с альфой ждёт всегда. Метка на дороге, откуда выходят волки — DenAt
 	local wm = ghost("WolfTrigger", c.L * CFrame.new(0, 3, -70), c.m)
-	wm:SetAttribute("DenAt", (c.L * CFrame.new(-47, 0, -74)).Position)
+	wm:SetAttribute("DenAt", (c.L * CFrame.new(-42, 0, -91)).Position) -- перед входом: ближе волки попадают в сугроб и глыбы
 	wm:SetAttribute("Alpha", true)
 	tagged(wm, "WolfTrigger")
 end
