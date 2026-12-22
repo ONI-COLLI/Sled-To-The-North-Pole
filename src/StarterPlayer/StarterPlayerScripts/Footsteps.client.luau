@@ -5,14 +5,16 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local M = Enum.Material
-local SETS: {[string]: { ids: {string}, vol: number }} = {
-	Snow  = { ids = { "rbxassetid://96692894596329", "rbxassetid://104023118530628", "rbxassetid://75297687214064", "rbxassetid://123155171379155" }, vol = 0.3 },
-	Ice   = { ids = { "rbxassetid://109539706772312" }, vol = 0.25 },
-	Wood  = { ids = { "rbxassetid://111727675061014" }, vol = 0.25 },
-	Stone = { ids = { "rbxassetid://107199811484184" }, vol = 0.22 },
-	Metal = { ids = { "rbxassetid://89370658606132" }, vol = 0.18 },
-	Gravel = { ids = { "rbxassetid://97191716418261" }, vol = 0.22 },
+-- файлы записаны с разной громкостью (замер AudioAnalyzer), поэтому vol свой у каждого: на слух все поверхности ровные и тихие
+local SETS: {[string]: {{ id: string, vol: number }}} = {
+	Snow  = { { id = "rbxassetid://96692894596329", vol = 0.1 }, { id = "rbxassetid://104023118530628", vol = 0.11 }, { id = "rbxassetid://75297687214064", vol = 0.12 }, { id = "rbxassetid://123155171379155", vol = 0.07 } },
+	Ice   = { { id = "rbxassetid://109539706772312", vol = 0.06 } },
+	Wood  = { { id = "rbxassetid://111727675061014", vol = 1.3 } },
+	Stone = { { id = "rbxassetid://107199811484184", vol = 0.03 } },
+	Metal = { { id = "rbxassetid://89370658606132", vol = 0.35 } },
+	Gravel = { { id = "rbxassetid://97191716418261", vol = 0.055 } },
 }
+local LAND_VOL = 0.15 -- стандартный звук приземления (у Roblox 0.65)
 local KIND: {[Enum.Material]: string} = {
 	[M.Snow] = "Snow", [M.Fabric] = "Snow", [M.Sand] = "Snow",
 	[M.Ice] = "Ice", [M.Glacier] = "Ice", [M.Glass] = "Ice",
@@ -48,12 +50,14 @@ local function setup(char: Model): Walker?
 	-- стандартный одинаковый «топ-топ» Roblox убираем: шаги теперь свои
 	local run = root:WaitForChild("Running", 3)
 	if run and run:IsA("Sound") then run.Volume = 0 end
+	local land = root:WaitForChild("Landing", 3)
+	if land and land:IsA("Sound") then land.Volume = LAND_VOL end
 	local e = Instance.new("AudioEmitter"); e.Name = "Footsteps"; e.Parent = root
 	local w: Walker = { emitter = e, players = {}, next = 0, foot = 0 }
 	for kind, set in SETS do
 		local list = {}
-		for i, id in set.ids do
-			local a = Instance.new("AudioPlayer"); a.Name = kind .. i; a.Asset = id; a.Volume = set.vol; a.Parent = e
+		for i, step in set do
+			local a = Instance.new("AudioPlayer"); a.Name = kind .. i; a.Asset = step.id; a.Volume = step.vol; a.Parent = e
 			local wire = Instance.new("Wire"); wire.SourceInstance = a; wire.TargetInstance = e; wire.Parent = a
 			table.insert(list, a)
 		end
@@ -95,9 +99,10 @@ RunService.Heartbeat:Connect(function()
 		w.next = now + math.clamp(3.6 / speed, 0.22, 0.6)
 		local list = w.players[kind]
 		w.foot += 1
-		local a = list[(w.foot % #list) + 1]
+		local i = (w.foot % #list) + 1
+		local a = list[i]
 		a.PlaybackSpeed = rng:NextNumber(0.9, 1.1)
-		a.Volume = SETS[kind].vol * math.clamp(speed / 16, 0.7, 1.1)
+		a.Volume = SETS[kind][i].vol * math.clamp(speed / 16, 0.7, 1.1)
 		a.TimePosition = 0
 		a:Play()
 	end

@@ -200,8 +200,9 @@ local function refresh()
 			TweenService:Create(fadeText, TweenInfo.new(0.6), {TextTransparency = 1}):Play()
 		end)
 	end
-	-- в лобби сверху ничего не пишем: ни пути до полюса, ни сообщений забега
+	-- в лобби сверху ничего не пишем: ни пути до полюса, ни сообщений забега; тепло там не тратится — шкалы нет
 	local inLobby = player:GetAttribute("InLobby") == true
+	warmPill.Visible = not inLobby
 	stagePill.Visible = not inLobby
 	msgLabel.Text = if inLobby then "" else (info:GetAttribute("Message") or "")
 	scrapLabel.Text = tostring(info:GetAttribute("Scrap") or 0)
