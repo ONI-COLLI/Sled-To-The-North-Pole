@@ -165,10 +165,14 @@ end
 
 -- от первого лица камера прячет всё, что внутри персонажа; деталь в руках должна быть видна
 RunService:BindToRenderStep("CarriedVisible", Enum.RenderPriority.Last.Value, function()
-	local m = player.Character and carried(player.Character)
-	if not m then return end
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then d.LocalTransparencyModifier = 0 end
+	local char = player.Character
+	if not char then return end
+	for _, m in char:GetChildren() do
+		-- и брошенная тоже: пока летит, она ещё внутри персонажа
+		if not m:IsA("Model") or not (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then continue end
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then d.LocalTransparencyModifier = 0 end
+		end
 	end
 end)
 

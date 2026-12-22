@@ -37,8 +37,24 @@ local function start()
 	if #list == 0 then return end
 	params.FilterDescendantsInstances = list
 	local ray = camera:ViewportPointToRay(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * 14, params)
-	if not hit or (hit.Position - root.Position).Magnitude > REACH then return end
+	-- от третьего лица камера позади: луч длиннее на её отъезд
+	local back = (camera.CFrame.Position - root.Position).Magnitude
+	local hit: RaycastResult? = workspace:Raycast(ray.Origin, ray.Direction * (14 + back), params)
+	if not hit or (hit.Position - root.Position).Magnitude > REACH then
+		-- прицел прошёл мимо или попал в дальний край: толкаем то, что прямо перед игроком
+		hit = nil
+		local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+		for _, dir in { look, root.CFrame.LookVector * Vector3.new(1, 0, 1) } do
+			if dir.Magnitude < 0.05 then continue end
+			for _, y in { 0, -1.2 } do
+				-- начинаем за спиной: стоя вплотную, иначе стартуем уже внутри борта
+				hit = workspace:Spherecast(root.Position + Vector3.yAxis * y - dir.Unit * 2, 0.8, dir.Unit * (REACH + 1), params)
+				if hit then break end
+			end
+			if hit then break end
+		end
+		if not hit then return end
+	end
 	local sled = hit.Instance:FindFirstAncestorOfClass("Model")
 	while sled and not CollectionService:HasTag(sled, "Sled") do sled = sled:FindFirstAncestorOfClass("Model") end
 	if not sled then return end

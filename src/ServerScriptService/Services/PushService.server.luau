@@ -30,6 +30,11 @@ remote.OnServerEvent:Connect(function(p: Player, what: any, sled: any, at: any)
 	local base = sled.PrimaryPart
 	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not base or not root or (root.Position - at).Magnitude > REACH + 3 then return end
+	if base.Anchored and RunState.get("State") == "Waiting" then -- до выезда сани закреплены: говорим, а не молчим
+		local n = ReplicatedStorage.Remotes:FindFirstChild("Notify") :: RemoteEvent?
+		if n then n:FireClient(p, "The sled is parked. Sit in front and press W to set off", "info") end
+		return
+	end
 	local att = Instance.new("Attachment"); att.Name = "PushHand_" .. p.UserId
 	att.WorldPosition = at; att.Parent = base
 	att.Position = base.CFrame:PointToObjectSpace(at)

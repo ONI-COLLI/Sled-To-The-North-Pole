@@ -112,6 +112,8 @@ end
 
 local function show(pr: ProximityPrompt)
 	if rows[pr] then return end
+	local only = pr:GetAttribute("For") -- «поставить» и «приварить» — тому, кто несёт деталь
+	if only and only ~= player.UserId then return end
 	pr.Style = Enum.ProximityPromptStyle.Custom
 	local o = Outline.new()
 	local t = targetOf(pr)
@@ -253,7 +255,7 @@ grabAction.Pressed:Connect(function()
 	if player:GetAttribute("PropBusy") and not carryingPart then return end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then return end -- у геймпада свои кнопки подсказок
 	local cam = workspace.CurrentCamera
-	local best: ProximityPrompt?, bd = nil, -2
+	local best: ProximityPrompt?, bd = nil, 0.3 -- за спиной и далеко в стороне от прицела не берут
 	-- сначала — подсказка у предмета под прицелом: что написано над ним, то и делает ЛКМ
 	for pr in lines do
 		if carryingPart and pr.Name ~= "InstallPrompt" then continue end -- с деталью в руках чужую не берут
@@ -319,9 +321,15 @@ RunService.RenderStepped:Connect(function()
 	-- предмет под прицелом: из всех подсказок рядом — та, чей предмет ближе всего к центру экрана.
 	-- Пока прицел на предмете груза (PropClient), подсказку показывает он
 	local key: Instance?, top: Vector3?, best = nil, nil, 0.55
-	if not player:GetAttribute("MenuOpen") and not player:GetAttribute("PropHover") then
+	local carrying = carriedPart() ~= nil
+	if not player:GetAttribute("MenuOpen") and (carrying or not player:GetAttribute("PropHover")) then
 		for pr, row in rows do
 			if not pr.Parent then continue end
+			-- с деталью у саней главное — поставить её, куда бы ни смотрел прицел
+			if carrying and pr.Enabled and (pr.Name == "InstallPrompt" or pr.Name == "WeldPrompt") then
+				best = 2; key = pr.Parent; top = cam.CFrame.Position + cam.CFrame.LookVector * 5
+				break
+			end
 			local up, mid = spotOf(pr, row.target)
 			if not mid then continue end
 			local d = cam.CFrame.LookVector:Dot((mid - cam.CFrame.Position).Unit)

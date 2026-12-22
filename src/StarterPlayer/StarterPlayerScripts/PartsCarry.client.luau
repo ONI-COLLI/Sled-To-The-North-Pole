@@ -5,6 +5,7 @@
 -- сиденье или фонарь (KitTurn) держат перед собой ровно, в двух руках (место — Shared/Grip).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 
 local Grip = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Grip"))
 
@@ -19,6 +20,42 @@ end
 -- только что взятая деталь плавно летит от того места, где лежала, к руке
 local FLY_TIME = 0.35
 local fly: {[Model]: {from: Vector3, at: number}} = {}
+
+-- вещь в руках и в полёте упирается в сани только у того, кто её держит (атрибут SolidFor): для остальных и для сервера
+-- она в группе Held и саней не касается, поэтому столкнуть их ею нельзя (группы — PropService)
+local solid: {[BasePart]: boolean} = {}
+local function solidOf(m: Instance)
+	if not m:IsA("Model") or m:GetAttribute("SolidFor") ~= player.UserId then return end
+	-- брошенный предмет сквозь видимые детали саней падает на сиденья и пол (Thrown), в руках упирается и в них (Carried)
+	local want = if m:GetAttribute("Thrown") and not m:GetAttribute("Holder") then "Thrown" else "Carried"
+	for _, d in m:GetDescendants() do
+		if not d:IsA("BasePart") or d.CollisionGroup == want then continue end
+		if d.CollisionGroup == "Held" or d.CollisionGroup == "Carried" or d.CollisionGroup == "Thrown" then
+			d.CollisionGroup = want; solid[d] = true
+		end
+	end
+end
+RunService.Heartbeat:Connect(function()
+	local char = player.Character
+	if char then
+		for _, m in char:GetChildren() do
+			-- своё тело упирается в сани тоже только у себя (группа Walker, см. PropService)
+			if m:IsA("BasePart") then
+				if m.CollisionGroup == "Characters" then m.CollisionGroup = "Walker" end
+			else solidOf(m) end
+		end
+	end
+	for _, m in CollectionService:GetTagged("Prop") do solidOf(m) end
+	for d in solid do
+		local m = d:FindFirstAncestorOfClass("Model")
+		if not m or m:GetAttribute("SolidFor") == player.UserId then
+			if not m then solid[d] = nil end
+			continue
+		end
+		solid[d] = nil
+		if m:GetAttribute("SolidFor") and (d.CollisionGroup == "Carried" or d.CollisionGroup == "Thrown") then d.CollisionGroup = "Held" end -- теперь её держит другой
+	end
+end)
 
 RunService.RenderStepped:Connect(function()
 	local char = player.Character
