@@ -147,6 +147,13 @@ function Grip.front(size: Vector3): Vector3
 	local y = math.min(-0.75 + size.Y / 2, 1.05 - size.Y / 2)
 	return Vector3.new(0.1, math.max(y, -2.8 + size.Y / 2), -(1.05 + size.Z / 2))
 end
+-- то же от первого лица: перед камерой, ближе к центру экрана, верх ниже прицела; за взглядом вниз и вверх идёт не до конца
+function Grip.view(cam: CFrame, size: Vector3): CFrame
+	local rx, ry = cam:ToOrientation()
+	local flat = CFrame.new(cam.Position) * CFrame.fromOrientation(math.clamp(rx, -0.7, 0.5) * 0.8, ry, 0)
+	local at = flat * Vector3.new(0, -0.55 - size.Y / 2, -(2.4 + size.Z / 2))
+	return CFrame.new(at) * CFrame.fromOrientation(math.clamp(rx, -0.7, 0.5) * 0.35, ry, 0)
+end
 -- и за какое место её держат: у ближнего края, ниже середины
 function Grip.frontAt(cf: CFrame, size: Vector3, back: Vector3): Vector3
 	local d = cf:VectorToObjectSpace(back)

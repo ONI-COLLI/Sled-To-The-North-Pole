@@ -10,13 +10,14 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local CollectionService = game:GetService("CollectionService")
 
 local Grip = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Grip"))
+local ViewArms = require(ReplicatedStorage.Shared:WaitForChild("ViewArms"))
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HandsWork") :: RemoteEvent
 local poseRemote = ReplicatedStorage.Remotes:WaitForChild("HoldPose") :: UnreliableRemoteEvent
 
 type Arm = { ik: IKControl?, hand: BasePart?, palm: Attachment?, joint: Motor6D?, target: Attachment, w: number, at: Vector3?, want: CFrame? }
-type Rig = { char: Model, root: BasePart, hum: Humanoid, left: Arm, right: Arm, pose: CFrame?, weld: Weld?, from: CFrame, since: number, pull: number }
+type Rig = { char: Model, root: BasePart, hum: Humanoid, left: Arm, right: Arm, pose: CFrame?, weld: Weld?, from: CFrame, since: number, pull: number, first: boolean?, hand: BasePart? }
 local rigs: {[Model]: Rig} = {}
 
 local function arm(char: Model, root: BasePart, hum: Humanoid, side: string): Arm?
@@ -80,6 +81,46 @@ end
 
 -- вещь у руки: крепление ставим туда, где ей место, и говорим, где при этом кисти (в осях тела)
 local FLY = 0.22 -- взятая вещь подлетает к руке, а не прыгает в неё
+-- свой вид изнутри: вещь стоит перед камерой, а не в кисти, руки рисует ViewArms
+local function viewFirst(char: Model, hum: Humanoid): boolean
+	return char == player.Character and player:GetAttribute("FirstPerson") ~= false and not char:GetAttribute("Ragdolled") and hum.Health > 0
+end
+
+-- от первого лица: вещь крепим к телу там, где она видна, и говорим, куда дотянуться рукам (точки в мире)
+local function holdFirst(rig: Rig, m: Model, weld: Weld, dt: number): (Vector3?, Vector3?)
+	local item = weld.Part1 :: BasePart?
+	if not item then return nil, nil end
+	local root, cam = rig.root, workspace.CurrentCamera.CFrame
+	local box, size = m:GetAttribute("HoldBox") :: CFrame?, m:GetAttribute("HoldSize") :: Vector3?
+	local bsize = size or item.Size
+	local fist = weld:GetAttribute("Palm") ~= nil
+	if rig.weld ~= weld then
+		rig.weld = weld; rig.since = os.clock(); rig.first = false
+		ViewArms.reset()
+	end
+	if not rig.first or weld.Part0 ~= root then
+		-- взял или вернулся из третьего лица: подлетает оттуда, где была
+		rig.first = true
+		rig.from = root.CFrame:ToObjectSpace(item.CFrame * (box or CFrame.identity))
+		if weld.Part0 ~= root then rig.hand = weld.Part0 end
+		weld.Part0 = root
+	end
+	local want = root.CFrame * (Grip.mine or CFrame.new(Grip.front(bsize)))
+	local at = ViewArms.sway(want, cam, root, rig.hum.SeatPart ~= nil, (m:GetAttribute("Kg") :: number?) or 1, dt)
+	local k = math.clamp((os.clock() - rig.since) / FLY, 0, 1)
+	k = 1 - (1 - k) ^ 3
+	local pose = rig.from:Lerp(root.CFrame:ToObjectSpace(at), k)
+	Grip.shown = pose
+	at = root.CFrame * pose
+	weld.C0 = pose * (box or CFrame.identity):Inverse() * weld.C1
+	if fist then
+		local _, fore = Grip.points(bsize)
+		return if fore and bsize.Z >= 2.4 and weld:GetAttribute("Aimed") then at * fore - cam.RightVector * 0.2 - cam.UpVector * 0.1 else nil, at * weld.C1.Position
+	end
+	local a, b = Grip.pair(pose, bsize, m:GetAttribute("HoldL") :: Vector3?, m:GetAttribute("HoldR") :: Vector3?, 0.5)
+	return root.CFrame * a.Position, root.CFrame * b.Position
+end
+
 local function holdItem(rig: Rig, m: Model, weld: Weld, dt: number): (CFrame?, CFrame?, boolean?)
 	local char = rig.char
 	local item = weld.Part1 :: BasePart?
@@ -87,6 +128,15 @@ local function holdItem(rig: Rig, m: Model, weld: Weld, dt: number): (CFrame?, C
 	local mine = char == player.Character
 	local box, size = m:GetAttribute("HoldBox") :: CFrame?, m:GetAttribute("HoldSize") :: Vector3?
 	local bsize = size or item.Size
+	if rig.first then
+		-- вышел в третье лицо: вещь снова в кисти
+		rig.first = false
+		if weld:GetAttribute("Palm") and rig.hand and rig.hand.Parent then
+			weld.C0 = rig.hand.CFrame:ToObjectSpace(item.CFrame) * weld.C1
+			weld.Part0 = rig.hand
+		end
+		rig.weld = nil
+	end
 	local fresh = rig.weld ~= weld
 	if fresh then rig.weld = weld; rig.from = weld.C0; rig.since = os.clock(); rig.pose = nil end
 	-- где вещь: своя — где решил PropClient или PartsCarry, чужая — где держит её хозяин
@@ -116,14 +166,14 @@ local function holdItem(rig: Rig, m: Model, weld: Weld, dt: number): (CFrame?, C
 		return if fore and lh then (pose.Rotation + fore) * lgrip:Inverse() else nil, pose * weld.C1 * palm:Inverse()
 	end
 	local hl, hr = m:GetAttribute("HoldL") :: Vector3?, m:GetAttribute("HoldR") :: Vector3?
-	-- руки коротки — придвигаем вещь к телу, чтобы обе кисти лежали на ней
+	-- руки коротки — придвигаем вещь к телу, чтобы обе кисти лежали на ней (хозяин от первого лица видит её дальше)
 	local arms = Grip.arms(char)
 	local need = 0
-	for _ = 1, 3 do
+	for _ = 1, 5 do
 		local a, b = Grip.pair(pose + Vector3.zAxis * need, bsize, hl, hr, thick)
 		local over = math.max((a.Position - arms.left).Magnitude, (b.Position - arms.right).Magnitude) - arms.reach
 		if over <= 0.01 then break end
-		need = math.min(need + over * 1.3, 1.4)
+		need = math.min(need + over * 1.3, 2.6)
 	end
 	rig.pull = if fresh then need else rig.pull + (need - rig.pull) * (1 - math.exp(-dt * 10))
 	pose += Vector3.zAxis * rig.pull
@@ -176,9 +226,7 @@ local function workAt(rig: Rig, t: number): (Vector3?, Vector3?)
 end
 
 ---------------------------------------------------------------- вид от первого лица
--- Видны только свои руки, от плеча до кисти, и только пока заняты. Объёмную верхнюю одежду снимает сервер (HandsService):
--- она один меш на торс и руки, показать от неё одни рукава нельзя.
--- Камера чуть впереди шеи (CameraOffset), чтобы плечо осталось за ней и не закрывало вид
+-- Своё тело не видно совсем, руки вместо настоящих рисует ViewArms. Камера чуть впереди шеи (CameraOffset)
 local ARM_PARTS = { Left = { "LeftUpperArm", "LeftLowerArm", "LeftHand", "Left Arm" }, Right = { "RightUpperArm", "RightLowerArm", "RightHand", "Right Arm" } }
 local offset = Vector3.zero
 RunService:BindToRenderStep("ArmsVisible", Enum.RenderPriority.Last.Value, function(dt)
@@ -187,11 +235,10 @@ RunService:BindToRenderStep("ArmsVisible", Enum.RenderPriority.Last.Value, funct
 	if not char or not rig then return end
 	local fp = player:GetAttribute("FirstPerson") ~= false and not char:GetAttribute("Ragdolled") and rig.hum.Health > 0
 	if fp then
-		for side, names in ARM_PARTS do
-			local hide = if (if side == "Left" then rig.left.w else rig.right.w) > 0.3 then 0 else 1
+		for _, names in ARM_PARTS do
 			for _, n in names do
 				local d = char:FindFirstChild(n) :: BasePart?
-				if d and d.LocalTransparencyModifier ~= hide then d.LocalTransparencyModifier = hide end
+				if d and d.LocalTransparencyModifier ~= 1 then d.LocalTransparencyModifier = 1 end
 			end
 		end
 	end
@@ -255,6 +302,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local lc: CFrame?, rc: CFrame? = nil, nil
 		local lp: Vector3?, rp: Vector3? = nil, nil
 		local held: Weld? = nil
+		local vl: Vector3?, vr: Vector3? = nil, nil
 		local byPalm: boolean? = nil
 		if rig.hum.Health > 0 and not char:GetAttribute("Ragdolled") then
 			local owner = Players:GetPlayerFromCharacter(char)
@@ -262,13 +310,21 @@ RunService.RenderStepped:Connect(function(dt)
 			local prim = m and m.PrimaryPart
 			local weld = prim and prim:FindFirstChild("HoldWeld") :: Weld?
 			local grab = prim and prim:FindFirstChild("KitGrab") :: Attachment?
-			if m and weld and weld.Enabled then
+			if m and weld and weld.Enabled and viewFirst(char, rig.hum) then
+				held = weld
+				vl, vr = holdFirst(rig, m, weld, dt)
+			elseif m and weld and weld.Enabled then
 				held = weld
 				lc, rc, byPalm = holdItem(rig, m, weld, dt)
 			elseif m and grab then lp, rp = holdLong(rig, m, grab)
 			elseif not m and rig.hum.SeatPart == nil then lp, rp = workAt(rig, t) end
 		end
-		if not held then rig.weld = nil; rig.pose = nil end
+		if not held then rig.weld = nil; rig.pose = nil; rig.first = nil end
+		if char == player.Character then
+			if viewFirst(char, rig.hum) then
+				ViewArms.update(char, workspace.CurrentCamera.CFrame, vl or lp, vr or rp, dt)
+			else ViewArms.hide() end
+		end
 		apply(rig, rig.left, -1, lc, lp, byPalm, dt)
 		apply(rig, rig.right, 1, rc, rp, byPalm, dt)
 	end

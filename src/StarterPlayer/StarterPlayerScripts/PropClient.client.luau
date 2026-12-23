@@ -11,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local WeaponFx = require(ReplicatedStorage.Shared:WaitForChild("WeaponFx"))
 local Grip = require(ReplicatedStorage.Shared:WaitForChild("Grip"))
+local ViewArms = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViewArms"))
 local Trees = require(ReplicatedStorage.Shared:WaitForChild("Trees"))
 local C = Config.Cargo
 local ITEMS = C.Items :: {[string]: any}
@@ -326,7 +327,7 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	for _, m in CollectionService:GetTagged("Prop") do
 		if m:GetAttribute("Holder") == player.UserId then holding = m break end
 	end
-	if not holding and wasHolding then Grip.mine = nil end
+	if not holding and wasHolding then Grip.mine = nil; ViewArms.aim = 0; ViewArms.scoped = false end
 	wasHolding = holding ~= nil
 	if root and holding and holding:GetAttribute("ItemId") == "Axe" then chop = findTree(root, "ChopTree")
 	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
@@ -348,8 +349,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			-- ствол смотрит туда, куда полетит пуля; отдача подбрасывает, при перезарядке опущен
 			local ray = aimRay()
 			-- рукоять у правого бока, в пределах обеих рук; длинное ружьё ближе, чтобы левая достала до цевья
-			local back = if h.Size.Z < 2.6 then 1.55 else 1.2
-			local at = if firstPerson() then (camera.CFrame * CFrame.new(if h.Size.Z < 2.4 then 0.6 else 0.3, -0.95, -back - h.Size.Z * 0.22)).Position
+			local back = if firstPerson() then 1.9 elseif h.Size.Z < 2.6 then 1.55 else 1.2
+			local at = if firstPerson() then (camera.CFrame * CFrame.new(0.62, -0.72, -back - h.Size.Z * 0.22)).Position
 				else (root.CFrame * CFrame.new(0.35, 0.4, -0.75 - h.Size.Z * 0.22)).Position
 			local pose = if holding:GetAttribute("Reloading") then CFrame.new(0, -0.35, 0.2) * CFrame.Angles(math.rad(-35), math.rad(25), math.rad(20))
 				else CFrame.new(0, 0.1 * kick, 0.4 * kick) * CFrame.Angles(math.rad(16) * kick, 0, 0)
@@ -365,9 +366,11 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			local flat = Vector3.new(look.X, 0, look.Z)
 			flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
 			local body = CFrame.lookAlong(root.Position, flat)
-			target = body * CFrame.new(Grip.front(h.Size) + Vector3.new(0, math.clamp(look.Y, -0.5, 0.6) * 0.5, 0))
+			target = if firstPerson() then Grip.view(camera.CFrame, h.Size)
+				else body * CFrame.new(Grip.front(h.Size) + Vector3.new(0, math.clamp(look.Y, -0.5, 0.6) * 0.5, 0))
 		elseif firstPerson() then
-			target = camera.CFrame * CFrame.new(1.3, -1.05, -2.2) * swingRot * (GRIP[id] or CFrame.new())
+			-- у вещи с ручкой рука наверху: опускаем, чтобы кисть была ниже прицела
+			target = camera.CFrame * CFrame.new(0.85, if def.Handle then -0.55 - h.Size.Y / 2 else -0.6, -3) * swingRot * (GRIP[id] or CFrame.new())
 		else
 			target = root.CFrame * CFrame.new(1.2, 0.5, -1.7) * swingRot * (GRIP[id] or CFrame.new())
 		end
@@ -385,18 +388,20 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			local lp = root.CFrame:PointToObjectSpace(tp)
 			if lp.Z > -1 then tp = root.CFrame * Vector3.new(lp.X, lp.Y, -1) end
 			target = target.Rotation + Vector3.new(tp.X, math.max(tp.Y, root.Position.Y - 1.2), tp.Z)
-			if def.Handle then
+			if def.Handle and not firstPerson() then
 				-- канистра висит на ручке: рука чуть ниже пояса
 				target = target.Rotation + (root.CFrame * Vector3.new(0.85, -0.05 - (h.Size.Y / 2 - 0.12), -1.35))
-			elseif not (def.Gun and aimT > 0) then
+			elseif not firstPerson() then
 				target = Grip.within(char, root.CFrame, target, h.Size)
 			end
 		end
 		-- вещь ни во что не упирается сама: ищем, докуда её можно вытянуть. Место отдаём рукам (Hands)
 		target = Grip.clear(root, char, holding, target, h.Size, dt)
 		Grip.mine = root.CFrame:ToObjectSpace(target)
+		ViewArms.aim = aimT
 		-- в оптику своё оружие не видно
 		local hide = if def.Sight == "Scope" and aimT > 0.8 and firstPerson() then 1 else 0
+		ViewArms.scoped = hide == 1
 		for _, d in holding:GetChildren() do if d:IsA("BasePart") and d.LocalTransparencyModifier ~= hide then d.LocalTransparencyModifier = hide end end
 		local title = def.Title
 		local useText = if def.Breaks then "hit" else USE_TEXT[id]

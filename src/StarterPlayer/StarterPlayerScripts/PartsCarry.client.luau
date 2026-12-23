@@ -59,9 +59,17 @@ RunService.RenderStepped:Connect(function(dt)
 			local prim = m.PrimaryPart
 			local weld = prim and prim:FindFirstChild("HoldWeld") :: Weld?
 			local box, size = m:GetAttribute("HoldBox") :: CFrame?, m:GetAttribute("HoldSize") :: Vector3?
+			-- длинную от первого лица держим дальше от камеры и чуть ведём за взглядом
+			local aim = prim and prim:FindFirstChild("KitGrab") and root:FindFirstChild("KitAim") :: Attachment?
+			if aim then
+				local first = player:GetAttribute("FirstPerson") ~= false
+				local to = if first then Vector3.new(0.35, 0.1 + math.clamp(look.Y, -0.6, 0.5) * 1.6, -2.7) else Vector3.new(0.1, -0.25, -1.35)
+				aim.Position = aim.Position:Lerp(to, 1 - math.exp(-dt * 10))
+			end
 			if weld and weld.Enabled and box and size then
 				local at = Grip.front(size) + Vector3.yAxis * math.clamp(look.Y, -0.5, 0.6) * 0.5
-				local target = Grip.clear(root, char, m, root.CFrame * CFrame.new(at), size, dt)
+				local first = player:GetAttribute("FirstPerson") ~= false
+				local target = Grip.clear(root, char, m, if first then Grip.view(camera.CFrame, size) else root.CFrame * CFrame.new(at), size, dt)
 				Grip.mine = root.CFrame:ToObjectSpace(target)
 				short = true
 			end
