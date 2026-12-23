@@ -1,5 +1,5 @@
 --!strict
--- Группы в лобби. Игрок заходит на площадку и становится её хозяином: выбирает, сколько мест (1–4) и кого пускать
+-- Группы в лобби. Игрок заходит на площадку и становится её хозяином: выбирает, сколько мест (1–4, админ до 8) и кого пускать
 -- (всех, друзей, никого). По кнопке GO вся группа уезжает на отдельный сервер того же места, где идёт только её забег;
 -- после забега — обратно в лобби. В Studio переезда нет: группа едет к саням на этом же сервере.
 local CollectionService = game:GetService("CollectionService")
@@ -153,11 +153,19 @@ local function sync(pad: Pad)
 	end
 end
 
+-- сколько мест может открыть этот хозяин: у админов (Config.Party.Admins) больше
+local function limitOf(p: Player): number
+	return if table.find(P.Admins, p.UserId) then P.AdminMax else P.Max
+end
+
 local function setOwner(pad: Pad, p: Player?)
 	pad.owner = p
 	pad.goAt = nil
 	if pad.sled then pad.sled:Destroy(); pad.sled = nil end
 	if not p then pad.max, pad.mode = P.Max, "Open" return end
+	-- админ сразу открывает все места; к обычному игроку большая группа переходит без новых мест
+	if #pad.members <= 1 then pad.max = limitOf(p)
+	else pad.max = math.max(math.min(pad.max, limitOf(p)), #pad.members) end
 	local spot = pad.model:FindFirstChild("SledSpot")
 	if spot and spot:IsA("BasePart") then
 		local m = showSled(spot)
@@ -254,7 +262,7 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 	local pad = padOf[p]
 	if not pad or pad.owner ~= p or pad.busy then return end
 	if what == "max" and type(value) == "number" and value == value then
-		pad.max = math.clamp(math.floor(value), math.max(1, #pad.members), P.Max)
+		pad.max = math.clamp(math.floor(value), math.max(1, #pad.members), math.max(limitOf(p), #pad.members))
 	elseif what == "mode" and type(value) == "string" and (MODES :: any)[value] then
 		pad.mode = value
 	elseif what == "go" and not pad.goAt then

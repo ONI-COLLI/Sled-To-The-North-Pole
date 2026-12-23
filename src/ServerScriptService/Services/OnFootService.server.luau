@@ -144,10 +144,16 @@ local function hasTorch(p: Player): boolean
 end
 
 local function freeSeat(sled: Model): Seat?
+	local rail: Seat? = nil
+	local full = true -- борта открыты, только когда заняты все обычные места (SledService)
 	for _, d in sled:GetChildren() do
-		if d:IsA("Seat") and not d.Occupant and (sled:GetAttribute("Kit_Seats") ~= false or sled:GetAttribute("KitIn_" .. d.Name)) then return d end
+		if not d:IsA("Seat") then continue end
+		if d:GetAttribute("Rail") then
+			if not d.Occupant then rail = d end
+		elseif sled:GetAttribute("Kit_Seats") == false and not sled:GetAttribute("KitIn_" .. d.Name) then full = false
+		elseif not d.Occupant then return d end
 	end
-	return nil
+	return if full then rail else nil
 end
 
 local function returnToSled(p: Player, sled: Model)

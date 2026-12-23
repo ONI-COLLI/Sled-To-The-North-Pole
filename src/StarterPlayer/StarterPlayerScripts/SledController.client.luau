@@ -594,10 +594,11 @@ RunService.PreSimulation:Connect(function()
 	-- груз на санях (CargoKg, считает PushService) тоже тянет назад
 	local cargoKg = (if sled then (sled:GetAttribute("CargoKg") :: number?) else nil) or 0
 	cargoKg *= (sled and sled:GetAttribute("LoadMul") :: number?) or 1 -- роль саней «Freighter»
-	local loadMul = 1 / (1 + R.PassengerLoad * passengers + (if trailerHitched then R.TrailerAccelLoad else 0) + R.CargoLoad * cargoKg)
-	local brakeMul = 1 / (1 + R.PassengerBrakeLoad * passengers)
-	local gripLoadMul = 1 + R.PassengerGripBonus * passengers + R.RearGripBonus * math.max(balance, 0) + R.FrontGripBonus * math.max(-balance, 0)
-	local turnLoadMul = 1 / (1 + R.PassengerTurnPenalty * passengers + R.RearTurnPenalty * math.max(balance, 0))
+	local heavy = math.min(passengers, 4) -- ввосьмером сани не тяжелее, чем с четырьмя пассажирами
+	local loadMul = 1 / (1 + R.PassengerLoad * heavy + (if trailerHitched then R.TrailerAccelLoad else 0) + R.CargoLoad * cargoKg)
+	local brakeMul = 1 / (1 + R.PassengerBrakeLoad * heavy)
+	local gripLoadMul = 1 + R.PassengerGripBonus * heavy + R.RearGripBonus * math.max(balance, 0) + R.FrontGripBonus * math.max(-balance, 0)
+	local turnLoadMul = 1 / (1 + R.PassengerTurnPenalty * heavy + R.RearTurnPenalty * math.max(balance, 0))
 
 	-- 4 точки контакта: покрытие и нормаль под каждым полозом
 	local normalSum, hits, iceHits, deepHits, driftHits = Vector3.zero, 0, 0, 0, 0

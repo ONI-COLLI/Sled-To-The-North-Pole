@@ -117,7 +117,8 @@ local function teleportNearSled(p: Player, i: number?)
 	if Ragdoll.isRagdolled(c) then Ragdoll.disable(c) end
 	local k = i or math.random(1, 4)
 	local side = if k % 2 == 0 then 1 else -1
-	local cf = sled.PrimaryPart.CFrame * CFrame.new(side * 7, 4, (k - 2.5) * 4)
+	-- по двое с каждой стороны; пятый–восьмой — вторым рядом подальше от саней
+	local cf = sled.PrimaryPart.CFrame * CFrame.new(side * (7 + (k - 1) // 4 * 4), 4, ((k - 1) % 4 - 1.5) * 4)
 	c:PivotTo(CFrame.new(cf.Position) * CFrame.Angles(0, select(2, sled.PrimaryPart.CFrame:ToOrientation()), 0))
 end
 local function toLobby(p: Player, i: number?)

@@ -58,8 +58,24 @@ end
 
 -- место стоит на санях? Сиденье сняли или оно отлетело — сесть туда нельзя
 local function seatReady(sled: Model, seat: Instance): boolean
-	if not Config.Kit.Enabled or sled:GetAttribute("Kit_Seats") ~= false then return true end
+	if not Config.Kit.Enabled or seat:GetAttribute("Rail") or sled:GetAttribute("Kit_Seats") ~= false then return true end
 	return sled:GetAttribute("KitIn_" .. (if seat.Name == "DriverSeat" then "Seat1" else seat.Name)) == true
+end
+
+-- места на бортах для пятого–восьмого: сидят лицом наружу, свесив ноги. Своей модели и детали у них нет,
+-- открываются, когда заняты все четыре обычных места
+local RAILS = { Vector3.new(-2.75, 1.75, 1.5), Vector3.new(2.75, 1.75, 1.5), Vector3.new(-2.75, 1.75, 5.1), Vector3.new(2.75, 1.75, 5.1) }
+local function addRails(sled: Model, base: BasePart)
+	for i, at in RAILS do
+		local name = "Rail" .. i
+		if sled:FindFirstChild(name) then continue end
+		local s = Instance.new("Seat"); s.Name = name; s:SetAttribute("Rail", true)
+		s.Size = Vector3.new(1.4, 0.3, 1); s.Transparency = 1; s.CastShadow = false
+		s.CanCollide = false; s.CanTouch = false; s.CanQuery = false; s.Massless = true
+		s.CFrame = base.CFrame * CFrame.new(at) * CFrame.Angles(0, if at.X > 0 then -math.pi / 2 else math.pi / 2, 0)
+		local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = s; w.Parent = s
+		s.Parent = sled
+	end
 end
 
 -- какие полозья держат сани: пара-запчасть — оба, одна найденная лыжа — на своей стороне, на другой может стоять свой.
@@ -133,6 +149,7 @@ local function setupSled(sled: Instance)
 	table.insert(conns, base:GetPropertyChangedSignal("Anchored"):Connect(updateOwner))
 
 	watchRunners(sled, base)
+	addRails(sled, base)
 
 	-- детектор аварий: резкая потеря скорости по направлению движения
 	local history: {{t: number, v: Vector3}} = {}
@@ -188,13 +205,22 @@ local function setupSled(sled: Instance)
 		if not beside and not workspace:Raycast(root.Position, Vector3.new(0, -10, 0), hopRay) then return end -- приземлился не на сани
 		-- ближнее свободное сиденье из поставленных. Без сиденья не сесть
 		local best: (Seat | VehicleSeat)?, bd = nil, math.huge
-		local any = false
+		local any, full = false, true
 		for _, seat in seatsOf(sled) do
+			if seat:GetAttribute("Rail") then continue end
 			local d = (seat.Position - root.Position).Magnitude
-			if not seatReady(sled, seat) then continue end
+			if not seatReady(sled, seat) then full = false continue end
 			any = true
-			if seat.Occupant or d >= 9 then continue end
-			if d < bd then best, bd = seat, d end
+			if seat.Occupant then continue end
+			full = false
+			if d < 9 and d < bd then best, bd = seat, d end
+		end
+		-- все четыре заняты: садимся на борт
+		if full then
+			for _, seat in seatsOf(sled) do
+				local d = (seat.Position - root.Position).Magnitude
+				if seat:GetAttribute("Rail") and not seat.Occupant and d < 9 and d < bd then best, bd = seat, d end
+			end
 		end
 		if best then best:Sit(hum)
 		elseif not any and time() - (toldAt[hum] or -99) > 6 then

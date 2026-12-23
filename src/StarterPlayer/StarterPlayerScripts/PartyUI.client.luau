@@ -43,8 +43,11 @@ end
 
 caption("How many players", 60)
 local sizes: {TextButton} = {}
-for i = 1, Config.Party.Max do
-	sizes[i] = button(tostring(i), UDim2.fromOffset(96, 48), UDim2.fromOffset(20 + (i - 1) * 108, 88), function() send("max", i) end)
+local LIMIT = if table.find(Config.Party.Admins, player.UserId) then Config.Party.AdminMax else Config.Party.Max
+local GAP = if LIMIT > 4 then 8 else 12
+local CELL = (420 - (LIMIT - 1) * GAP) / LIMIT
+for i = 1, LIMIT do
+	sizes[i] = button(tostring(i), UDim2.fromOffset(CELL, 48), UDim2.fromOffset(20 + (i - 1) * (CELL + GAP), 88), function() send("max", i) end)
 end
 caption("Who can join", 146)
 local modes: {[string]: TextButton} = {}
@@ -71,7 +74,14 @@ local function refresh()
 	local left = if goAt then math.max(0, math.ceil(goAt - workspace:GetServerTimeNow())) else 0
 	for i, b in sizes do b.BackgroundColor3 = if i == max then C.Orange elseif i < count then Color3.fromRGB(60, 68, 78) else C.Blue end
 	for id, b in modes do b.BackgroundColor3 = if id == mode then C.Orange else C.Blue end
-	names.Text = (z:GetAttribute("Names") :: string?) or ""
+	local list = string.split((z:GetAttribute("Names") :: string?) or "", "\n")
+	-- больше четырёх имён не влезает столбиком: по два в строке
+	if #list > 4 then
+		local rows = {}
+		for i = 1, #list, 2 do table.insert(rows, list[i] .. (if list[i + 1] then "  ·  " .. list[i + 1] else "")) end
+		list = rows
+	end
+	names.Text = table.concat(list, "\n")
 	go.BackgroundColor3 = if busy then OFF elseif goAt then C.Red else C.Green
 	go.Text = if busy then "Leaving..." elseif goAt then ("Cancel (%d)"):format(left) else ("GO!  %d / %d"):format(count, max)
 	if not mine() then win.Visible = false end
