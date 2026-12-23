@@ -35,7 +35,8 @@ function Outline.set(self: Outline, target: Instance?)
 	if self.line then self.line:Destroy(); self.line = nil end
 	if not target or not (target:IsA("Model") or target:IsA("BasePart")) then return end
 	local h = Instance.new("Highlight")
-	h.FillTransparency = self.fill
+	-- большого зверя целиком не заливаем: только контур
+	h.FillTransparency = if target and target:IsA("Model") and target:GetExtentsSize().Y > 9 then 1 else self.fill
 	h.FillColor = self.color
 	h.OutlineColor = self.color
 	h.OutlineTransparency = 0

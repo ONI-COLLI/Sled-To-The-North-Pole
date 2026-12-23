@@ -323,9 +323,14 @@ Beasts = {
 	Enabled = true, PerSection = {3, 5}, Ahead = 480, Behind = 520, Side = {14, 60},
 	Any = { PolarBear = 3, Fox = 3, Husky = 1.6 },
 	Where = {
-		Frozen = { Seal = 6, PolarBear = 4, IceGolem = 1.5 }, Glacier = { IceGolem = 7, Seal = 4 }, Volcano = { LavaSlime = 10, PolarBear = 0, Fox = 1 },
-		Burnt = { LavaSlime = 4, Fox = 3 }, Bones = { PolarBear = 5, IceGolem = 1 }, Candy = { Fox = 4, Husky = 3, PolarBear = 1 }, Rocky = { PolarBear = 4 },
+		Forest = { Yeti = 1.5 }, Taiga = { Yeti = 3 }, Canyon = { Yeti = 2 },
+		Frozen = { Seal = 6, PolarBear = 4, IceGolem = 1.5, Yeti = 2 }, Glacier = { IceGolem = 7, Seal = 4, Yeti = 3 }, Volcano = { LavaSlime = 10, PolarBear = 0, Fox = 1 },
+		Burnt = { LavaSlime = 4, Fox = 3 }, Bones = { PolarBear = 5, IceGolem = 1 }, Candy = { Fox = 4, Husky = 3, PolarBear = 1 }, Rocky = { PolarBear = 4, Yeti = 4 },
 	},
+	-- йети: не больше одного на участок, с участка From. Balls — снежков до погони, Ice — сколько льда на полозья от снежка,
+	-- Drop — урон, после которого бросает украденную деталь, Run — сколько секунд уносит, Guard — сколько сидит с ней
+	Yeti = { HP = 16, From = 2, Wake = 230, Balls = 3, Every = 1.9, Near = 95, Radius = 7, BallDamage = 12, Ice = 15, Speed = 24, SledSpeed = 58, Chase = 12,
+		Damage = 30, Cold = 12, Crash = 34, Drop = 4, Run = 4.5, Guard = 75, Meat = 3, Scrap = 25, Flakes = 12, Gift = 15 },
 	PolarBear = { HP = 9, Wake = 24, Hear = 48, Speed = 18, Chase = 14, SledSpeed = 44, Damage = 30, Cold = 12, Crash = 34, Meat = 3, Scrap = 8 },
 	IceGolem = { HP = 11, Wake = 120, Range = 190, Every = 3.4, Speed = 7, Crash = 40, Damage = 25, Radius = 8, Scrap = 12, Flakes = 6 },
 	LavaSlime = { HP = 1.5, Count = {2, 4}, Wake = 85, Speed = 25, Crash = 30, Damage = 18, Scrap = 3 },

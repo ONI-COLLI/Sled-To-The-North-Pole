@@ -8,7 +8,7 @@ local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local A = AnimalRig.angles
 type Joint = { weld: Weld, c0: CFrame }
 type Beast = { model: Model, stride: number, run: number, root: BasePart, kind: string, last: Vector3, speed: number, t: number, joints: {[string]: Joint},
-	scale: number, look: number, look2: number?, team: boolean?, lookTo: number, lookAt: number, seed: number }
+	scale: number, look: number, look2: number?, armL: number?, armR: number?, team: boolean?, lookTo: number, lookAt: number, seed: number }
 local beasts: {[Model]: Beast} = {}
 
 ---------------------------------------------------------------- волк: галоп
@@ -34,7 +34,7 @@ local function add(m: Instance)
 	task.wait(0.5) -- суставы приходят с сервера вместе с моделью, даём им доехать
 	local joints = AnimalRig.joints(m)
 	if not m.Parent or next(joints) == nil then return end
-	local kind = if m.Name == "Deer" or m.Name == "IceGolem" or m.Name == "Seal" then m.Name else "Wolf"
+	local kind = if m.Name == "Deer" or m.Name == "IceGolem" or m.Name == "Seal" or m.Name == "Yeti" then m.Name else "Wolf"
 	local gait = GAIT[m.Name] or { STRIDE, 14 }
 	beasts[m] = { model = m, stride = gait[1], run = gait[2], root = root, kind = kind, team = m:HasTag("TeamAnimal"), last = root.Position, speed = 0, t = math.random(), joints = joints,
 		scale = if m.Name == "AlphaWolf" then 1.35 else 1, look = 0, lookTo = 0, lookAt = 0, seed = math.random() * 10 }
@@ -119,6 +119,27 @@ local function golem(b: Beast, dt: number, now: number)
 	set(b, "ArmR", A(-28 * math.sin(T) * k + 160 * up - 20 * fold, 0, 0))
 	set(b, "Head", A(-34 * fold, b.look * (1 - fold), 0))
 end
+-- йети: бежит вперевалку с подскоком, машет руками. Pose: roar — руки вверх, throw — замах правой, hold — несёт деталь, eat — жуёт
+local function yeti(b: Beast, dt: number, now: number)
+	b.t += b.speed * dt / 16
+	local pose = b.model:GetAttribute("Pose")
+	local T, k = b.t * math.pi * 2, math.clamp(b.speed / 14, 0, 1)
+	-- углы рук (вперёд-вверх) и наклон корпуса для позы
+	local l, r, lean = 0, 0, 0
+	if pose == "roar" then l, r, lean = 150 + 8 * math.sin(now * 22), 150 - 8 * math.sin(now * 22), -10
+	elseif pose == "throw" then r, lean = 165, -8
+	elseif pose == "hold" then l, r = 68, 68
+	elseif pose == "eat" then l, r, lean = 95 + 14 * math.sin(now * 9), 95 + 14 * math.sin(now * 9), 6 end
+	local e = math.min(1, dt * 10)
+	b.armL = (b.armL or 0) + (l - (b.armL or 0)) * e
+	b.armR = (b.armR or 0) + (r - (b.armR or 0)) * e
+	b.look2 = (b.look2 or 0) + (lean - (b.look2 or 0)) * e
+	local swing = if pose == nil then 1 else 0
+	local breathe = math.sin(now * 1.8 + b.seed) * (1 - k)
+	set(b, "Torso", CFrame.new(0, 0.7 * math.abs(math.sin(T)) * k + 0.08 * breathe, 0) * A(-(b.look2 :: number) - 9 * k, 3 * math.sin(T) * k, 7 * math.sin(T) * k))
+	set(b, "ArmL", A((b.armL :: number) + (42 * math.sin(T) * k + 3 * breathe) * swing, 0, 0))
+	set(b, "ArmR", A((b.armR :: number) + (-42 * math.sin(T) * k + 3 * breathe) * swing, 0, 0))
+end
 -- тюлень: лежит, поднимает голову, ползёт волной
 local function seal(b: Beast, _dt: number, now: number)
 	local k = math.clamp(b.speed / 5, 0, 1)
@@ -142,6 +163,6 @@ RunService.PreRender:Connect(function(dt)
 		end
 		b.look += (b.lookTo - b.look) * math.min(1, dt * 3)
 		if b.root.Anchored == false and not b.team then continue end -- убитый волк падает телом, суставы не трогаем
-		if b.kind == "Deer" then deer(b, dt, now) elseif b.kind == "IceGolem" then golem(b, dt, now) elseif b.kind == "Seal" then seal(b, dt, now) else wolf(b, dt, now) end
+		if b.kind == "Deer" then deer(b, dt, now) elseif b.kind == "IceGolem" then golem(b, dt, now) elseif b.kind == "Yeti" then yeti(b, dt, now) elseif b.kind == "Seal" then seal(b, dt, now) else wolf(b, dt, now) end
 	end
 end)

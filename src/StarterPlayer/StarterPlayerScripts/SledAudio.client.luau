@@ -118,6 +118,7 @@ local lastBite = 0
 Remotes:WaitForChild("WolfAlert").OnClientEvent:Connect(function(kind: string, pos: Vector3)
 	if kind == "howl" then howl.TimePosition = 0; howl:Play()
 	elseif kind == "bite" and os.clock() - lastBite > 0.4 then lastBite = os.clock(); play3D(SFX.Bite, pos, 1)
+	elseif kind == "roar" then play3D(SFX.Bite, pos, 1.6, 0.5); task.delay(0.35, play3D, SFX.Bite, pos, 1.3, 0.6) -- йети: рык ниже и вдвое
 	elseif kind == "hit" then play3D(SFX.Crash, pos, 0.45) end
 end)
 

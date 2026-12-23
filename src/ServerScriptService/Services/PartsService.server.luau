@@ -1439,7 +1439,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 		end
 		partSound(if broken then "break" else "off", pos, true)
 		local def = partDef(id)
-		if def then
+		if def and os.clock() - ((sled:GetAttribute("Thief") :: number?) or -9) > 1 then
 			notifyAll(if broken then ("💥 %s broke off! It is weaker now"):format(def.Pair or def.Title)
 				else ("💥 %s flew off! Put it back"):format(def.Pair or def.Title), "warn")
 		end
@@ -1460,7 +1460,9 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	local m = spawnKit(sled, name, pos)
 	if m then keepState(m, { Wear = hp, Q = q }); flyOff(m, base) end
 	partSound(if broken then "break" else "off", pos, kd.Group == "Runners")
-	notifyAll(("💥 The %s came off! Put it back"):format(string.lower(kd.Title)), "warn")
+	if os.clock() - ((sled:GetAttribute("Thief") :: number?) or -9) > 1 then
+		notifyAll(("💥 The %s came off! Put it back"):format(string.lower(kd.Title)), "warn")
+	end
 end)
 
 -- для проверок из Studio: workspace:SetAttribute("DebugSled", "build") ставит все детали набора,
@@ -1511,6 +1513,21 @@ DropPart.OnServerEvent:Connect(function(p: Player, vel: any)
 	if v.Magnitude > 60 then v = v.Unit * 60 end
 	task.spawn(dropCarried, p, v)
 end)
+
+-- йети (BeastService) бросил украденную деталь: ложится на снег, её снова можно взять
+local land = Instance.new("BindableFunction"); land.Name = "LandPart"; land.Parent = script
+land.OnInvoke = function(m: Model, pos: Vector3)
+	if not m.Parent or not primaryOf(m) then return end
+	for _, d in allParts(m) do
+		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
+		d.CollisionGroup = "Default"; d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
+	end
+	m:SetAttribute("Carrier", nil); m:SetAttribute("Flying", nil)
+	m:SetAttribute("Torn", workspace:GetServerTimeNow())
+	m.Parent = workspace.Track
+	placeOnGround(m, pos, math.random() * 6.28)
+	setPrompts(m, true, false)
+end
 
 -- магазин в лагере (PartsShopService): одна купленная штука — в руки, а если они заняты, на снег рядом
 local api = Instance.new("BindableFunction"); api.Name = "GivePart"; api.Parent = script

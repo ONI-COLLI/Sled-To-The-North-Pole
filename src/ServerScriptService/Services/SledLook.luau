@@ -682,6 +682,23 @@ function SledLook.tear(sled: Model, count: number)
 	end
 end
 
+-- йети срывает одну деталь. Водительское сиденье и полозья не трогает: на санях ещё ехать. Приваренное не оторвать
+function SledLook.steal(sled: Model): boolean
+	local base = sled.PrimaryPart
+	if not base then return false end
+	local slots, seats = {}, {}
+	for _, c in targets(sled, base) do
+		if c.weld or c.name == "Seat1" or string.find(c.name, "Runner") then continue end
+		table.insert(if c.kind == "Slot" then slots else seats, c)
+	end
+	local from = if #slots > 0 then slots else seats
+	if #from == 0 then return false end
+	local c = from[math.random(1, #from)]
+	sled:SetAttribute("Thief", os.clock()) -- PartsService не советует «поставь обратно»: деталь у йети
+	knock(sled, c.kind, c.name, false)
+	return true
+end
+
 function SledLook.damage(sled: Model, amount: number, at: Vector3?)
 	local base = sled.PrimaryPart
 	if not base or amount <= 0 then return end

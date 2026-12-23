@@ -6,6 +6,7 @@
 --  Fox       — ведёт к тайнику, если идти за ней
 --  Husky     — потерявшийся вожак упряжки: накормишь мясом или рыбой — впряжёт в сани всю команду
 --  Seal      — погладишь, поделится рыбой
+--  Yeti      — кидает снежки, догоняет сани и уносит с них деталь. Отдаст, если подстрелить или накормить мясом
 -- Тело — неподвижная невидимая коробка, её двигает сервер; лапы и голову шевелит WolfFX. Все лежат в workspace.Wolves:
 -- так по ним работают прицел и выстрелы (RunState.WolfShot).
 local CollectionService = game:GetService("CollectionService")
@@ -20,6 +21,7 @@ local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
 local Dress = require(ServerStorage.Dress)
+local SledLook = require(script.Parent.SledLook)
 local B = Config.Beasts
 if not B.Enabled then return end
 local ITEMS = Config.Cargo.Items :: {[string]: any}
@@ -61,9 +63,11 @@ local BODY: {[string]: {High: number, Size: Vector3, Scale: number?}} = {
 	Fox = { High = 1.3, Size = Vector3.new(1.1, 1.3, 3) },
 	Husky = { High = 1.7, Size = Vector3.new(1.4, 1.6, 3.4) },
 	Seal = { High = 1.2, Size = Vector3.new(2, 1.8, 4.6) },
+	Yeti = { High = 6.8, Size = Vector3.new(6, 12, 8) },
 }
 type Beast = { kind: string, m: Model, body: BasePart, pos: Vector3, look: Vector3, high: number, hp: number, state: string, t: number, home: Vector3, away: Vector3,
-	next: number, hop: number, sink: number, stash: Vector3?, told: boolean?, prompt: ProximityPrompt?, turned: number }
+	next: number, hop: number, sink: number, stash: Vector3?, told: boolean?, prompt: ProximityPrompt?, turned: number,
+	held: Model?, grip: CFrame?, lost: number?, balls: number?, bait: Model?, baitAt: number?, lair: Vector3? }
 local beasts: {Beast} = {}
 
 local function make(kind: string, at: Vector3, look: Vector3, away: Vector3): Beast?
@@ -92,12 +96,26 @@ local function make(kind: string, at: Vector3, look: Vector3, away: Vector3): Be
 	table.insert(beasts, b)
 	return b
 end
+-- йети выпускает украденную деталь: она ложится на снег
+local function release(b: Beast)
+	local m = b.held
+	if not m then return end
+	b.held = nil
+	local parts = script.Parent:FindFirstChild("PartsService")
+	local land = parts and parts:FindFirstChild("LandPart")
+	if m.Parent and land and land:IsA("BindableFunction") then
+		local at = b.pos + b.look * 4 - Vector3.yAxis * b.high
+		task.spawn(function() land:Invoke(m, at) end)
+	end
+end
 local function remove(b: Beast)
+	release(b)
 	local i = table.find(beasts, b)
 	if i then table.remove(beasts, i) end
 	b.m:Destroy()
 end
 local function fall(b: Beast, dir: Vector3)
+	release(b)
 	local i = table.find(beasts, b); if i then table.remove(beasts, i) end
 	b.m:SetAttribute("Dead", true); b.m:SetAttribute("Sleep", nil)
 	if b.prompt then b.prompt:Destroy() end
@@ -249,8 +267,17 @@ function SPAWN.IceGolem(at, away)
 	local b = make("IceGolem", at, -away, away)
 	if b then b.state = "sleep"; b.sink = 3.2; b.m:SetAttribute("Pose", "sleep") end
 end
-local flying: {{m: Model, from: Vector3, vel: Vector3, t: number, b: Beast}} = {}
+local flying: {{m: Model, from: Vector3, vel: Vector3, t: number, snow: boolean}} = {}
 local G = 70 -- тяжесть для льдины
+-- в сани целит с упреждением, в пешего — туда, где он стоит
+local function hurl(b: Beast, w: Walker, base: BasePart?, model: string, scale: number, snow: boolean)
+	local from = b.pos + Vector3.yAxis * 6
+	local vel = if w.riding and base then base.AssemblyLinearVelocity else Vector3.zero
+	local T = math.clamp((w.root.Position - from).Magnitude / 85, 0.8, 2.4)
+	local aim = w.root.Position + vel * T * 0.92 + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
+	local m = Dress.put(model, CFrame.new(from), folder.Parent :: Instance, scale)
+	if m then table.insert(flying, { m = m, from = from, vel = (aim - from) / T + Vector3.yAxis * G * T / 2, t = 0, snow = snow }) end
+end
 function THINK.IceGolem(b, dt, now, list, base, _speed)
 	local D = B.IceGolem
 	local w, wd = nearest(list, b.pos)
@@ -269,31 +296,45 @@ function THINK.IceGolem(b, dt, now, list, base, _speed)
 	if b.state == "throw" then
 		if now < b.t then return end
 		b.state = "awake"; b.next = now + D.Every; b.m:SetAttribute("Pose", nil)
-		-- в сани целит с упреждением, в пешего — туда, где он стоит
-		local from = b.pos + Vector3.yAxis * 6
-		local target = w.root
-		local vel = if w.riding and base then base.AssemblyLinearVelocity else Vector3.zero
-		local T = math.clamp((target.Position - from).Magnitude / 85, 0.8, 2.4)
-		local aim = target.Position + vel * T * 0.92 + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
-		local shard = Dress.put("BigShard", CFrame.new(from), folder.Parent :: Instance, 1.5)
-		if shard then table.insert(flying, { m = shard, from = from, vel = (aim - from) / T + Vector3.yAxis * G * T / 2, t = 0, b = b }) end
+		hurl(b, w, base, "BigShard", 1.5, false)
 	elseif now > b.next then
 		b.state = "throw"; b.t = now + 0.85; b.m:SetAttribute("Pose", "throw")
 	elseif not w.riding and wd > 14 then walk(b, w.root.Position, D.Speed, dt) end
 end
+-- от точки до корпуса саней (не до середины: сани длинные)
+local function gapTo(base: BasePart?, p: Vector3): number
+	if not base then return math.huge end
+	local l, h = base.CFrame:PointToObjectSpace(p), base.Size / 2
+	return (l - Vector3.new(math.clamp(l.X, -h.X, h.X), math.clamp(l.Y, -h.Y, h.Y + 3), math.clamp(l.Z, -h.Z, h.Z))).Magnitude
+end
 local function flyShards(dt: number, list: {Walker}, base: BasePart?)
 	for i = #flying, 1, -1 do
 		local s = flying[i]
-		s.t += dt
-		local p = s.from + s.vel * s.t - Vector3.yAxis * G * s.t * s.t / 2
+		local D = if s.snow then B.Yeti else B.IceGolem
+		-- за кадр глыба пролетает несколько studs: путь мелкими шагами, иначе перескочит сани
+		local p, landed = s.from, false
+		for _ = 1, 4 do
+			s.t += dt / 4
+			p = s.from + s.vel * s.t - Vector3.yAxis * G * s.t * s.t / 2
+			landed = p.Y <= (ground(p) or -1e5) + 1 or gapTo(base, p) < 3 or s.t > 5
+			if landed then break end
+		end
 		s.m:PivotTo(CFrame.new(p) * CFrame.Angles(s.t * 5, s.t * 3, 0))
-		local y = ground(p) or -1e5
-		local D = B.IceGolem
-		local onSled = base ~= nil and (base.Position - p).Magnitude < D.Radius
-		if p.Y <= y + 1 or onSled or s.t > 5 then
+		if landed then
 			table.remove(flying, i); s.m:Destroy()
+			if s.snow then
+				-- снежок не ломает: залепляет полозья, пешего сбивает с ног
+				Remotes.WolfAlert:FireAllClients("hit", p)
+				local sled = base and base.Parent
+				if sled and gapTo(base, p) < 6 then
+					sled:SetAttribute("Ice", math.min(95, ((sled:GetAttribute("Ice") :: number?) or 0) + B.Yeti.Ice))
+					notifyAll("A giant snowball! The runners are icing up", "warn")
+				end
+				for _, w in list do if not w.riding and (w.root.Position - p).Magnitude < D.Radius then hurt(w, p, B.Yeti.BallDamage, B.Yeti.Cold, 34, "The yeti hit you with a snowball!") end end
+				continue
+			end
 			Remotes.PuzzleFx:FireAllClients("ice", p)
-			if base and (base.Position - p).Magnitude < D.Radius + 2 then hitSled(D.Crash, s.from, "An ice boulder hit the sled!") end
+			if gapTo(base, p) < 6 then hitSled(D.Crash, s.from, "An ice boulder hit the sled!") end
 			for _, w in list do if not w.riding and (w.root.Position - p).Magnitude < D.Radius then hurt(w, p, D.Damage, 8, 34, "The golem hit you with ice!") end end
 		end
 	end
@@ -388,6 +429,7 @@ function THINK.Fox(b, dt, now, list, _base, _speed)
 	else b.look = flat(b.look:Lerp(flat(w.root.Position - b.pos), math.min(1, dt * 4))) end -- отстали: ждёт и оглядывается
 end
 
+local FOOD: {[string]: boolean} = { Meat = true, Fish = true, Sausages = true, CanStew = true, CanFish = true }
 function SPAWN.Husky(at, away)
 	if RunState.sled() and (RunState.sled() :: Model):GetAttribute("Engine") == "Huskies" then SPAWN.Fox(at, away) return end
 	local b = make("Husky", at, -away, away)
@@ -396,7 +438,7 @@ function SPAWN.Husky(at, away)
 	pr.Triggered:Connect(function(p: Player)
 		local m = heldItem(p)
 		local id = m and m:GetAttribute("ItemId") :: string?
-		if not m or not (id == "Meat" or id == "Fish" or id == "Sausages" or id == "CanStew" or id == "CanFish") then
+		if not m or not id or not FOOD[id] then
 			notify(p, "It is hungry. Bring meat, sausages or fish", "warn") return
 		end
 		m:Destroy(); pr.Enabled = false
@@ -450,6 +492,143 @@ function THINK.Seal(b, dt, now, _list, _base, _speed)
 	elseif ((b.home - b.pos) * FLAT).Magnitude > 0.5 and b.next - now > 3 then walk(b, b.home, 2, dt) end
 end
 
+---------------------------------------------------------------- йети
+local GIFTS = {"Honey", "Dynamite", "FuelCan", "Battery", "FlareGun", "RepairKit"}
+local function befriend(b: Beast, who: string?)
+	local had = b.held ~= nil
+	release(b)
+	b.state = "friend"; b.t = time(); b.bait = nil
+	b.m:SetAttribute("Pose", "eat")
+	if b.prompt then b.prompt.Enabled = false end
+	RunState.addScrap(B.Yeti.Gift)
+	drop(GIFTS[rng:NextInteger(1, #GIFTS)], b.pos + b.look * 6 - Vector3.yAxis * (b.high - 1), 1)
+	notifyAll((if who then who .. " fed the yeti!" else "The yeti loved the meat!") .. " It left a gift" .. (if had then " and your part" else ""), "good")
+end
+function SPAWN.Yeti(at, away)
+	for _, x in beasts do if x.kind == "Yeti" then return end end
+	local b = make("Yeti", at, -away, away)
+	if not b then return end
+	b.state = "watch"
+	prompt(b, "Feed", "the yeti", 15).Triggered:Connect(function(p: Player)
+		local m = heldItem(p)
+		local id = m and m:GetAttribute("ItemId") :: string?
+		if not m or not id or not FOOD[id] then notify(p, "It is hungry. Bring meat, sausages or fish", "warn") return end
+		m:Destroy()
+		befriend(b, p.DisplayName)
+	end)
+end
+local function goHome(b: Beast, now: number)
+	b.state = "home"; b.t = now; b.m:SetAttribute("Pose", nil)
+end
+local function roar(b: Beast, now: number)
+	b.state = "roar"; b.t = now; b.m:SetAttribute("Pose", "roar")
+	Remotes.WolfAlert:FireAllClients("roar", b.pos)
+	notifyAll("A YETI! It steals parts. Weld them or throw it meat", "warn")
+end
+-- только что сорванная деталь ещё летит: йети ловит её
+local function catch(b: Beast, base: BasePart): boolean
+	local now = workspace:GetServerTimeNow()
+	for _, m in CollectionService:GetTagged("SledPartLoose") do
+		local torn = m:GetAttribute("Torn") :: number?
+		if not m:IsA("Model") or not torn or now - torn > 1.5 or m:GetAttribute("Carrier") then continue end
+		local cf, size = m:GetBoundingBox()
+		if (cf.Position - base.Position).Magnitude > 60 then continue end
+		m:SetAttribute("Carrier", 0) -- занята: игроки её не возьмут, полёт в PartsService закончится сам
+		for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false; d.CanQuery = false end end
+		b.held = m
+		-- длинной стороной поперёк груди
+		b.grip = (if size.Z > size.X then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity) * cf:ToObjectSpace(m:GetPivot())
+		local part = (Config.Parts :: any)[m:GetAttribute("PartId") or ""]
+		notifyAll(("The yeti stole the %s! Shoot it or feed it"):format(if part then part.Title else "seat"), "bad")
+		return true
+	end
+	return false
+end
+local function meatNear(pos: Vector3, r: number): Model?
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:IsA("Model") and m:GetAttribute("ItemId") == "Meat" and m.PrimaryPart and not m:GetAttribute("Holder") and not m:GetAttribute("Attached")
+			and m:IsDescendantOf(workspace) and (m.PrimaryPart.Position - pos).Magnitude < r then return m end
+	end
+	return nil
+end
+function THINK.Yeti(b, dt, now, list, base, _speed)
+	local D = B.Yeti
+	local function pose(p: string?) if b.m:GetAttribute("Pose") ~= p then b.m:SetAttribute("Pose", p) end end
+	local function face(at: Vector3) b.look = flat(b.look:Lerp(flat(at - b.pos), math.min(1, dt * 5))) end
+	if b.state == "friend" then
+		if now - b.t > 12 then remove(b)
+		elseif now - b.t > 3.5 then pose(nil); walk(b, b.pos + b.away * 20, 12, dt) end
+		return
+	end
+	-- мясо на снегу важнее всего
+	if b.state ~= "watch" then
+		if now > (b.baitAt or 0) then b.baitAt = now + 0.4; b.bait = meatNear(b.pos, 55) end
+		local meat = b.bait
+		if meat and meat.Parent and meat.PrimaryPart and not meat:GetAttribute("Holder") then
+			pose(if b.held then "hold" else nil)
+			if walk(b, meat.PrimaryPart.Position, D.Speed, dt) < 5 then meat:Destroy(); befriend(b) end
+			return
+		end
+	end
+	local w, wd = nearest(list, b.pos)
+	if b.state == "watch" then
+		if w and wd < 300 then face(w.root.Position) end
+		if w and wd < D.Wake and now > b.next then roar(b, now) end
+	elseif b.state == "roar" then
+		if w then face(w.root.Position) end
+		if now - b.t > 1.3 then b.state = "throw"; b.balls = D.Balls; b.next = now; b.turned = 0; pose(nil) end
+	elseif b.state == "throw" then
+		if not w or wd > 300 then goHome(b, now) return end
+		face(w.root.Position)
+		if b.m:GetAttribute("Pose") == "throw" then
+			if now > b.t then
+				pose(nil); b.next = now + D.Every; b.balls = (b.balls or 1) - 1
+				hurl(b, w, base, "YetiSnowball", 1.3, true)
+			end
+		elseif wd < D.Near or (b.balls or 0) <= 0 then b.state = "chase"; b.t = now
+		elseif now > b.next then pose("throw"); b.t = now + 0.6 end
+	elseif b.state == "chase" then
+		if not w or now - b.t > D.Chase or wd > 260 or nearFire(b.pos, 22) then goHome(b, now) return end
+		local walker, fd = nearest(list, b.pos, true)
+		if walker and fd < 30 then
+			if fd > 6.5 then walk(b, walker.root.Position, D.Speed, dt)
+			elseif now > b.next then
+				b.next = now + 2
+				Remotes.WolfAlert:FireAllClients("bite", b.pos)
+				hurt(walker, b.pos, D.Damage, D.Cold, 46, "The yeti knocked you down!")
+			end
+		elseif base then
+			local gap = ((base.Position - b.pos) * FLAT).Magnitude
+			if gap > 11 then walk(b, base.Position + base.AssemblyLinearVelocity * math.clamp(gap / D.SledSpeed, 0, 1.2), D.SledSpeed, dt) return end
+			Remotes.WolfAlert:FireAllClients("bite", b.pos)
+			if SledLook.steal(base.Parent :: Model) then b.state = "grab"; b.t = now
+			else hitSled(D.Crash, b.pos, "The yeti hit the sled!"); goHome(b, now) end
+		end
+	elseif b.state == "grab" then
+		if base and catch(b, base) then
+			b.state = "run"; b.t = now; b.lost = 0; pose("hold")
+			-- в лес с той стороны, где стоит, чтобы не бежать через сани
+			local side = flat(b.pos - base.Position)
+			local out = if b.away:Dot(side) >= 0 then b.away else -b.away
+			b.lair = b.pos + out * 110
+		elseif now - b.t > 1.2 then goHome(b, now) end
+	elseif b.state == "run" then
+		if walk(b, b.lair :: Vector3, 30, dt) < 4 or now - b.t > D.Run then b.state = "guard"; b.t = now end
+	elseif b.state == "guard" then
+		local walker, fd = nearest(list, b.pos, true)
+		if walker and fd < 60 then face(walker.root.Position) end
+		if walker and fd < 9 and now > b.next then
+			b.next = now + 3
+			Remotes.WolfAlert:FireAllClients("bite", b.pos)
+			hurt(walker, b.pos, D.Damage, D.Cold, 46, "The yeti knocked you down!")
+		elseif now - b.t > D.Guard then
+			release(b); notifyAll("The yeti got bored and dropped your part", "info"); goHome(b, now)
+		end
+	else
+		if walk(b, b.home, D.Speed, dt) < 3 or now - b.t > 12 then b.state = "watch"; b.next = now + 25 end
+	end
+end
+
 ---------------------------------------------------------------- выстрелы и взрывы
 local function wound(b: Beast, by: Player, damage: number, dir: Vector3)
 	local now = time()
@@ -463,7 +642,25 @@ local function wound(b: Beast, by: Player, damage: number, dir: Vector3)
 	end
 	if b.state == "sleep" and b.kind == "PolarBear" then wakeBear(b, now) end
 	b.hp -= damage
+	if b.kind == "Yeti" and b.hp > 0 then
+		if b.state == "watch" then roar(b, now)
+		elseif b.held then
+			b.lost = (b.lost or 0) + damage
+			if b.lost :: number >= B.Yeti.Drop then
+				release(b); goHome(b, now)
+				notifyAll(("%s made the yeti drop the part!"):format(by.DisplayName), "good")
+			end
+		end
+	end
 	if b.hp > 0 then return end
+	if b.kind == "Yeti" then
+		local D = B.Yeti
+		b.m:SetAttribute("Pose", nil)
+		fall(b, dir); drop("Meat", b.pos - Vector3.yAxis * (b.high - 1.5), D.Meat); RunState.addScrap(D.Scrap)
+		for _, q in Players:GetPlayers() do RunState.give(q, D.Flakes) end
+		notifyAll(("%s beat the yeti: +%d scrap, +%d snowflakes"):format(by.DisplayName, D.Scrap, D.Flakes), "good")
+		return
+	end
 	if b.kind == "PolarBear" then
 		fall(b, dir); drop("Meat", b.pos, B.PolarBear.Meat); RunState.addScrap(B.PolarBear.Scrap)
 		notifyAll(("%s took down the bear: meat and +%d scrap"):format(by.DisplayName, B.PolarBear.Scrap), "good")
@@ -501,6 +698,7 @@ local function planFor(stage: number, sec: any): {Meet}
 	local weights: {[string]: number} = {}
 	for k, v in B.Any :: {[string]: number} do weights[k] = v end
 	for k, v in ((B.Where :: any)[sec.biome.Id] or {}) :: {[string]: number} do weights[k] = v end
+	if stage < B.Yeti.From then weights.Yeti = nil :: any end
 	local D = Config.Difficulty
 	local diff = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
 	local n = math.floor(B.PerSection[1] + (B.PerSection[2] - B.PerSection[1]) * diff + 0.5)
@@ -516,6 +714,7 @@ local function planFor(stage: number, sec: any): {Meet}
 			if x <= 0 then last = k break end
 		end
 		table.insert(list, { at = from + (to - from) * (i - rng:NextNumber(0.2, 0.8)) / n, kind = last })
+		if last == "Yeti" then weights.Yeti = nil :: any end -- один на участок
 	end
 	return list
 end
@@ -547,12 +746,12 @@ local function place(kind: string, sec: any, at: number): boolean
 	return false
 end
 RunState.field = { people = people, hurt = hurt, hitSled = hitSled, ground = ground, roadPoint = roadPoint }
--- проверка из Studio: workspace.DebugBeast = "kill" — застрелить всех; workspace.DebugBeast = "PolarBear" — встреча в 130 метрах впереди
+-- проверка из Studio: workspace.DebugBeast = "kill" — застрелить всех; "hurt" — ранить всех на 2; workspace.DebugBeast = "PolarBear" — встреча в 130 метрах впереди
 workspace:GetAttributeChangedSignal("DebugBeast"):Connect(function()
 	local kind = workspace:GetAttribute("DebugBeast")
 	if not RunService:IsStudio() or type(kind) ~= "string" then return end
-	if kind == "kill" then
-		for _, b in table.clone(beasts) do wound(b, Players:GetPlayers()[1], 99, Vector3.xAxis) end
+	if kind == "kill" or kind == "hurt" then
+		for _, b in table.clone(beasts) do wound(b, Players:GetPlayers()[1], if kind == "kill" then 99 else 2, Vector3.xAxis) end
 		workspace:SetAttribute("DebugBeast", nil)
 	end
 	if not SPAWN[kind] then return end
@@ -562,7 +761,11 @@ workspace:GetAttributeChangedSignal("DebugBeast"):Connect(function()
 end)
 
 local function clear()
-	for i = #beasts, 1, -1 do beasts[i].m:Destroy() end
+	for i = #beasts, 1, -1 do
+		local held = beasts[i].held
+		if held then held:Destroy() end
+		beasts[i].m:Destroy()
+	end
 	table.clear(beasts)
 	for _, s in flying do s.m:Destroy() end
 	table.clear(flying)
@@ -608,6 +811,7 @@ RunService.Heartbeat:Connect(function(dt)
 			local y = -b.sink
 			if b.kind == "LavaSlime" and b.hop > 0 then y += math.sin(b.hop / 0.55 * math.pi) * 5 end
 			b.body.CFrame = CFrame.lookAlong(b.pos + Vector3.yAxis * y, b.look)
+			if b.held and b.held.Parent and b.grip then b.held:PivotTo(b.body.CFrame * CFrame.new(0, 0.4, -4.4) * b.grip) end
 		end
 	end
 	flyShards(dt, list, base)
