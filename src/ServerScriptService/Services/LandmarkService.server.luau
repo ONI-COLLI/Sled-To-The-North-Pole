@@ -130,14 +130,16 @@ onTag("LandmarkReindeer", function(gate, m)
 			notify(p, ("Need %d ⚙ scrap"):format(C.ReindeerCost), "warn")
 			return
 		end
+		-- олени сами бегут к саням и запрягаются; сани далеко — упряжка в руках или рядом с покупателем
+		local give = script.Parent:WaitForChild("PartsService"):WaitForChild("GivePart") :: BindableFunction
+		local ok, how = give:Invoke(p, "Reindeer", true)
+		if not ok then
+			RunState.addScrap(C.ReindeerCost)
+			notify(p, how, "warn")
+			return
+		end
 		pr.Enabled = false
-		local g = Instance.new("Part"); g.Name = "PartSpawn"; g.Size = Vector3.one; g.Anchored = true; g.Transparency = 1
-		g.CanCollide = false; g.CanQuery = false; g.CanTouch = false
-		g.CFrame = gate.CFrame * CFrame.new(24, -1.8, 20) -- на площадке между тотемом и костром
-		g:SetAttribute("Exact", "Reindeer")
-		g.Parent = m
-		CollectionService:AddTag(g, "PartSpawn")
-		notifyAll("🦌 Reindeer team bought! Take it to the sled", "built")
+		notifyAll(if how == "mounted" then "🦌 Reindeer team bought and harnessed! Hold W: they pull" else "🦌 Reindeer team bought! Carry it to the sled", "built")
 	end)
 end)
 

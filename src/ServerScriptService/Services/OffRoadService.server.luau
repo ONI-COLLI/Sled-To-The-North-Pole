@@ -9,6 +9,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local O = Config.OffRoad
 local FLAT = Vector3.new(1, 0, 1)
+local Notify = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notify") :: RemoteEvent
+local lost: {[Player]: boolean} = {} -- кому уже сказали, что он далеко от саней
+Players.PlayerRemoving:Connect(function(p) lost[p] = nil end)
 
 local function nearestOn(spine: {{pos: Vector3, dist: number}}, pos: Vector3, best: number, point: Vector3?): (number, Vector3?)
 	for i = 1, #spine - 1 do
@@ -62,17 +65,35 @@ while true do
 		if not active then clear(p) continue end
 		if not root or not hum or hum.Health <= 0 then continue end -- у погибшего метель видна до возрождения
 		local d, point = nearestRoad(root.Position)
-		if not point or d < O.HintAt then clear(p) continue end
+		local storm = stormAt(d)
+		-- пешком далеко от саней: туда тоже приходит метель, хоть и слабее
+		local sled = RunState.sled()
+		local base = sled and sled.PrimaryPart
+		if sled and base and not hum.SeatPart then
+			local far = (root.Position - base.Position).Magnitude
+			local s = math.clamp((far - O.SledAt) / (O.SledFull - O.SledAt), 0, 1) * O.SledMax
+			if far > O.SledAt - 90 and s >= storm then
+				if not lost[p] then
+					lost[p] = true
+					Notify:FireClient(p, "You are far from the sled: a blizzard is coming. Go back!", "warn")
+				end
+				storm = s; d = far; point = base.Position
+			elseif far < O.SledAt - 150 then lost[p] = nil end
+		end
+		if not point or (d < O.HintAt and storm <= 0) then clear(p) continue end
 		p:SetAttribute("RoadDist", math.floor(d + 0.5))
 		p:SetAttribute("RoadPoint", point)
-		local storm = stormAt(d)
 		p:SetAttribute("Storm", if storm > 0 then storm else nil)
 		if storm <= 0 then continue end
 		local warmth = math.max(0, ((p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max) - O.Cold * storm * DT)
 		p:SetAttribute("Warmth", warmth)
 		if warmth <= 0 then
 			hum:TakeDamage(O.Damage * DT)
-			if hum.Health <= 0 then task.delay(1, rescueSled) end
+			if hum.Health <= 0 then
+				lost[p] = nil
+				Notify:FireAllClients(("☠ %s froze to death in the blizzard"):format(p.DisplayName), "bad")
+				task.delay(1, rescueSled)
+			end
 		end
 	end
 end

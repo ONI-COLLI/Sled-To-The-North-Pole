@@ -231,7 +231,8 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 	local base = sled.PrimaryPart
 	if not base then return end
 	local dist = (root.Position - base.Position).Magnitude
-	if dist > S.LeftBehindDistance then
+	-- отставших больше не возвращаем: далеко от саней их ждёт метель (OffRoadService)
+	if S.ReturnLost and dist > S.LeftBehindDistance then
 		if not farSince[p] then
 			farSince[p] = now
 			bestDist[p] = dist

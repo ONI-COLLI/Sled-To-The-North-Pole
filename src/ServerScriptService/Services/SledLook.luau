@@ -574,10 +574,7 @@ end
 
 -- удар по саням: достаётся ближней к точке удара детали (без точки — случайной).
 -- Деталь гнётся; сильный удар может её сорвать, на нуле срывает всегда
-function SledLook.damage(sled: Model, amount: number, at: Vector3?)
-	local base = sled.PrimaryPart
-	if not base or amount <= 0 then return end
-	amount *= (sled:GetAttribute("PartArmor") :: number?) or 1
+local function targets(sled: Model, base: BasePart): {{kind: string, name: string, pos: Vector3, attr: string, q: number, weld: boolean}}
 	local list: {{kind: string, name: string, pos: Vector3, attr: string, q: number, weld: boolean}} = {}
 	for slot, id in SledLook.installed(sled) do
 		local def = PARTS[id]
@@ -594,6 +591,27 @@ function SledLook.damage(sled: Model, amount: number, at: Vector3?)
 				weld = sled:GetAttribute("KitWeld_" .. kind) == true })
 		end
 	end
+	return list
+end
+
+-- сильный удар: срывает сразу несколько случайных деталей; приваренная чаще держится
+function SledLook.tear(sled: Model, count: number)
+	local base = sled.PrimaryPart
+	if not base then return end
+	local list = targets(sled, base)
+	for _ = 1, count do
+		if #list == 0 then return end
+		local pick = table.remove(list, math.random(1, #list)) :: any
+		if pick.weld and math.random() < Config.Crash.WeldHold then continue end
+		knock(sled, pick.kind, pick.name, false)
+	end
+end
+
+function SledLook.damage(sled: Model, amount: number, at: Vector3?)
+	local base = sled.PrimaryPart
+	if not base or amount <= 0 then return end
+	amount *= (sled:GetAttribute("PartArmor") :: number?) or 1
+	local list = targets(sled, base)
 	if #list == 0 then return end
 	local pick = list[math.random(1, #list)]
 	if at then

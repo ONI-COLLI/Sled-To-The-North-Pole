@@ -358,6 +358,11 @@ local function setupSled(sled: Instance)
 		-- удар приходится в сторону движения; лавина бьёт сзади
 		local at = if preVel.Magnitude > 1 then base.Position + preVel.Unit * (if forced then -10 else 10) else nil
 		SledLook.damage(sled, dmg, at)
+		-- сильный удар разбрасывает детали
+		local tear = 0
+		for _, t in C.Tear do if impact >= t[1] then tear = t[2] end end
+		if plow and not forced then tear -= 1 end
+		if tear > 0 then SledLook.tear(sled, tear) end
 
 		local fwd = Vector3.new(preVel.X, math.max(preVel.Y, 0), preVel.Z) * C.EjectForwardMul
 		local right = base.CFrame.RightVector

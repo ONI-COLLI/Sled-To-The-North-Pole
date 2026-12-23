@@ -1387,6 +1387,37 @@ end
 -- деталь сорвало (SledLook.damage / wear): снимаем с саней и кладём рядом. Чинить её нельзя:
 -- сломанную (broken) можно поставить обратно, но она слабее и её прибавки меньше
 local D = Config.Damage
+local function flyOff(m: Model?, base: BasePart)
+	local prim = m and primaryOf(m)
+	if not m or not prim then return end
+	local side = if math.random() < 0.5 then 1 else -1
+	local out = (base.CFrame.RightVector * side + base.CFrame.LookVector * (math.random() * 1.6 - 0.6)).Unit
+	m:PivotTo(m:GetPivot() + (base.Position + out * 5 + Vector3.yAxis * 4 - m:GetBoundingBox().Position))
+	for _, d in allParts(m) do
+		d.CollisionGroup = "Held"; d.CanCollide = true; d.CanTouch = false; d.Massless = false
+		if d ~= prim then
+			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = prim; w.Part1 = d; w.Parent = d
+		end
+	end
+	for _, d in allParts(m) do d.Anchored = false end
+	prim.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 16
+	local vel = base.AssemblyLinearVelocity * Vector3.new(0.5, 0, 0.5) + out * (16 + math.random() * 20) + Vector3.yAxis * (26 + math.random() * 16)
+	m:SetAttribute("Torn", workspace:GetServerTimeNow()) -- у игроков над ней метка (Interact)
+	task.spawn(function()
+		local fell = throwFlight(m, vel, nil)
+		if not m.Parent or m:GetAttribute("Carrier") then return end
+		local pos = m:GetBoundingBox().Position
+		-- улетела под карту или в пропасть: лежит у саней
+		if (fell or pos.Y < base.Position.Y - 25) and base.Parent then pos = base.Position + base.CFrame.RightVector * side * 9 end
+		for _, d in allParts(m) do
+			local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
+			d.CollisionGroup = "Default"; d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
+		end
+		m.Parent = workspace.Track
+		placeOnGround(m, pos, math.random() * 6.28)
+		setPrompts(m, true, false)
+	end)
+end
 SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string, broken: boolean)
 	local base = sled.PrimaryPart
 	if not base or sled ~= RunState.sled() then return end
@@ -1399,7 +1430,9 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 			state.Q = math.max(D.MinQ, (state.Q or 1) * D.BrokenQ)
 			state.Wear = D.BrokenWear
 		end
-		keepState(spawnLoose(id, pos, workspace.Track, math.random() * 6.28, SledLook.looksBent(state.Wear, state.Q)), state)
+		local flown = spawnLoose(id, pos, workspace.Track, math.random() * 6.28, SledLook.looksBent(state.Wear, state.Q))
+		keepState(flown, state)
+		flyOff(flown, base)
 		-- отлетела одна из пары: та, что ближе к месту падения. Приваренная, если была одна, остаётся
 		if partDef(id).Pair then
 			SledLook.setHalf(sled, name, id, { Wear = if broken then 40 else math.max(state.Wear or 100, 40), Q = if broken then nil else state.Q, Weld = state.Weld }, if side:Dot(base.CFrame.RightVector) > 0 then -1 else 1)
@@ -1425,7 +1458,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 		hp = D.BrokenWear
 	end
 	local m = spawnKit(sled, name, pos)
-	if m then keepState(m, { Wear = hp, Q = q }) end
+	if m then keepState(m, { Wear = hp, Q = q }); flyOff(m, base) end
 	partSound(if broken then "break" else "off", pos, kd.Group == "Runners")
 	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled drags to one side without it: put it back (hold LMB)"):format(string.lower(kd.Title))
 		else ("💥 The %s came off! Put it back (hold LMB) to sit again"):format(string.lower(kd.Title)), "warn")
@@ -1482,9 +1515,20 @@ end)
 
 -- магазин в лагере (PartsShopService): одна купленная штука — в руки, а если они заняты, на снег рядом
 local api = Instance.new("BindableFunction"); api.Name = "GivePart"; api.Parent = script
-api.OnInvoke = function(p: Player, id: string): (boolean, string)
+-- mount: сразу на сани, если они недалеко; что стояло на этом месте, ложится рядом (упряжка из деревни)
+api.OnInvoke = function(p: Player, id: string, mount: boolean?): (boolean, string)
 	local root = standing(p)
 	if not root then return false, "Stand up first" end
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	if mount and sled and base and (base.Position - root.Position).Magnitude < 320 then
+		local slot = partDef(id).Slot
+		if sled:GetAttribute("Slot_" .. slot) then
+			local old, st = SledLook.remove(sled, slot)
+			if old then keepState(spawnLoose(old, base.Position + base.CFrame.RightVector * 10, workspace.Track, 0, SledLook.looksBent(st and st.Wear, st and st.Q)), st) end
+		end
+		if mountPart(p, id, { Wear = 100 }) then return true, "mounted" end
+	end
 	local m = spawnLoose(id, root.Position + root.CFrame.LookVector * 4, workspace.Track, 0)
 	if not m then return false, "Try again" end
 	if carried[p] then return true, "It is on the snow next to you" end
