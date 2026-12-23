@@ -12,8 +12,8 @@ ViewArms.aim = 0
 -- смотрит в оптику: ни оружия, ни рук не видно
 ViewArms.scoped = false
 
-local THICK = 0.6
-local FIST = 0.5 -- длина кисти: рукав до неё не доходит
+local THICK = 0.72 -- одна на всю руку: кисть продолжает рукав без ступеньки
+local FIST = 0.36 -- длина кисти: рукав до неё не доходит
 local LENGTH = 3.6 -- дальний конец всегда за краем экрана, даже когда рука вытянута
 local SHOULDER = Vector3.new(1.45, -1.75, 0.35) -- откуда выходит рука, в осях камеры
 local REACH = LENGTH - 0.15
@@ -44,7 +44,7 @@ local function build(char: Model)
 		-- рубашка ложится на детали с именами рук R6; кисть отдельно, чтобы на ней была кожа
 		arms[side] = {
 			part = limb(side .. " Arm", Vector3.new(THICK, LENGTH, THICK)),
-			fist = limb(side .. "Fist", Vector3.new(THICK + 0.05, FIST, THICK + 0.05)), w = 0,
+			fist = limb(side .. "Fist", Vector3.new(THICK, FIST, THICK)), w = 0,
 		}
 	end
 	hum.Parent = m
@@ -99,8 +99,9 @@ function ViewArms.update(char: Model, cam: CFrame, left: Vector3?, right: Vector
 		local back = Vector3.xAxis:Cross(up)
 		back = if back.Magnitude > 0.05 then back.Unit else Vector3.zAxis
 		local cf = cam * CFrame.fromMatrix(tip, up:Cross(back), up, back)
-		a.part.CFrame = cf * CFrame.new(0, LENGTH / 2 - 0.1, 0)
+		-- кисть начинается там, где кончается рукав: детали не пересекаются и не мерцают
 		a.fist.CFrame = cf * CFrame.new(0, FIST / 2 - 0.14, 0)
+		a.part.CFrame = cf * CFrame.new(0, FIST - 0.14 + LENGTH / 2, 0)
 		show(a, not ViewArms.scoped)
 	end
 end
@@ -110,6 +111,20 @@ function ViewArms.hide()
 		a.w = 0; a.at = nil
 		show(a, false)
 	end
+end
+
+-- Опора для вещи от первого лица. К телу её крепить нельзя: в шаге физики тело доворачивается
+-- за взглядом уже после нашего расчёта, и вещь дёргается. Опора стоит на якоре, где поставили, там и нарисуют.
+local carrier: Part? = nil
+function ViewArms.carrier(): Part
+	local c = carrier
+	if not c or not c.Parent then
+		c = Instance.new("Part"); c.Name = "ViewCarrier"; c.Size = Vector3.one * 0.2
+		c.Anchored = true; c.CanCollide = false; c.CanTouch = false; c.CanQuery = false; c.CastShadow = false
+		c.Transparency = 1; c.Parent = workspace.CurrentCamera
+		carrier = c
+	end
+	return c :: Part
 end
 
 ---------------------------------------------------------------- движение вещи
@@ -126,10 +141,11 @@ end
 
 local lastLook: CFrame? = nil
 local off, offV = Vector3.zero, Vector3.zero -- сдвиг в осях камеры
+local rate = Vector2.zero -- сглаженная скорость взгляда: мышь шлёт сдвиги неровно
 local phase, pace = 0, 0
 
 function ViewArms.reset()
-	lastLook = nil; off = Vector3.zero; offV = Vector3.zero
+	lastLook = nil; off = Vector3.zero; offV = Vector3.zero; rate = Vector2.zero
 end
 
 -- куда сдвинуть вещь от её места: кадр в мире, вокруг камеры
@@ -142,7 +158,8 @@ function ViewArms.sway(target: CFrame, cam: CFrame, root: BasePart, seated: bool
 	local rx, ry = turn:ToOrientation()
 	-- угловая скорость взгляда: вещь остаётся позади поворота
 	local lag = 0.045 + 0.05 * heavy
-	local goal = Vector3.new(math.clamp(ry / dt * lag, -0.5, 0.5), math.clamp(-rx / dt * lag, -0.35, 0.35), 0)
+	rate = rate:Lerp(Vector2.new(rx, ry) / dt, 1 - math.exp(-dt * 20))
+	local goal = Vector3.new(math.clamp(rate.Y * lag, -0.5, 0.5), math.clamp(-rate.X * lag, -0.35, 0.35), 0)
 	local v = root.AssemblyLinearVelocity
 	if not seated then
 		-- прыжок и падение; разгон чуть отбрасывает к себе

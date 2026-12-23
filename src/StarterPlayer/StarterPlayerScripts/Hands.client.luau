@@ -86,7 +86,20 @@ local function viewFirst(char: Model, hum: Humanoid): boolean
 	return char == player.Character and player:GetAttribute("FirstPerson") ~= false and not char:GetAttribute("Ragdolled") and hum.Health > 0
 end
 
--- от первого лица: вещь крепим к телу там, где она видна, и говорим, куда дотянуться рукам (точки в мире)
+-- вышел из первого лица (или упал): вещь снова там, где её закрепил сервер, — в кисти или у тела
+local function handBack(rig: Rig)
+	if not rig.first then return end
+	rig.first = false
+	local weld, part = rig.weld, rig.hand
+	local item = weld and weld.Part1
+	if weld and weld.Parent and item and part and part.Parent then
+		weld.C0 = part.CFrame:ToObjectSpace(item.CFrame) * weld.C1
+		weld.Part0 = part
+	end
+	rig.weld = nil
+end
+
+-- от первого лица: вещь крепим к опоре у камеры там, где она видна, и говорим, куда дотянуться рукам (точки в мире)
 local function holdFirst(rig: Rig, m: Model, weld: Weld, dt: number): (Vector3?, Vector3?)
 	local item = weld.Part1 :: BasePart?
 	if not item then return nil, nil end
@@ -98,12 +111,13 @@ local function holdFirst(rig: Rig, m: Model, weld: Weld, dt: number): (Vector3?,
 		rig.weld = weld; rig.since = os.clock(); rig.first = false
 		ViewArms.reset()
 	end
-	if not rig.first or weld.Part0 ~= root then
+	local stand = ViewArms.carrier()
+	if not rig.first or weld.Part0 ~= stand then
 		-- взял или вернулся из третьего лица: подлетает оттуда, где была
 		rig.first = true
 		rig.from = root.CFrame:ToObjectSpace(item.CFrame * (box or CFrame.identity))
-		if weld.Part0 ~= root then rig.hand = weld.Part0 end
-		weld.Part0 = root
+		if weld.Part0 ~= stand then rig.hand = weld.Part0 end
+		weld.Part0 = stand
 	end
 	local want = root.CFrame * (Grip.mine or CFrame.new(Grip.front(bsize)))
 	local at = ViewArms.sway(want, cam, root, rig.hum.SeatPart ~= nil, (m:GetAttribute("Kg") :: number?) or 1, dt)
@@ -112,7 +126,8 @@ local function holdFirst(rig: Rig, m: Model, weld: Weld, dt: number): (Vector3?,
 	local pose = rig.from:Lerp(root.CFrame:ToObjectSpace(at), k)
 	Grip.shown = pose
 	at = root.CFrame * pose
-	weld.C0 = pose * (box or CFrame.identity):Inverse() * weld.C1
+	stand.CFrame = at
+	weld.C0 = (box or CFrame.identity):Inverse() * weld.C1
 	if fist then
 		local _, fore = Grip.points(bsize)
 		return if fore and bsize.Z >= 2.4 and weld:GetAttribute("Aimed") then at * fore - cam.RightVector * 0.2 - cam.UpVector * 0.1 else nil, at * weld.C1.Position
@@ -128,15 +143,7 @@ local function holdItem(rig: Rig, m: Model, weld: Weld, dt: number): (CFrame?, C
 	local mine = char == player.Character
 	local box, size = m:GetAttribute("HoldBox") :: CFrame?, m:GetAttribute("HoldSize") :: Vector3?
 	local bsize = size or item.Size
-	if rig.first then
-		-- вышел в третье лицо: вещь снова в кисти
-		rig.first = false
-		if weld:GetAttribute("Palm") and rig.hand and rig.hand.Parent then
-			weld.C0 = rig.hand.CFrame:ToObjectSpace(item.CFrame) * weld.C1
-			weld.Part0 = rig.hand
-		end
-		rig.weld = nil
-	end
+	handBack(rig)
 	local fresh = rig.weld ~= weld
 	if fresh then rig.weld = weld; rig.from = weld.C0; rig.since = os.clock(); rig.pose = nil end
 	-- где вещь: своя — где решил PropClient или PartsCarry, чужая — где держит её хозяин
@@ -319,7 +326,7 @@ RunService.RenderStepped:Connect(function(dt)
 			elseif m and grab then lp, rp = holdLong(rig, m, grab)
 			elseif not m and rig.hum.SeatPart == nil then lp, rp = workAt(rig, t) end
 		end
-		if not held then rig.weld = nil; rig.pose = nil; rig.first = nil end
+		if not held then handBack(rig); rig.weld = nil; rig.pose = nil; rig.first = nil end
 		if char == player.Character then
 			if viewFirst(char, rig.hum) then
 				ViewArms.update(char, workspace.CurrentCamera.CFrame, vl or lp, vr or rp, dt)

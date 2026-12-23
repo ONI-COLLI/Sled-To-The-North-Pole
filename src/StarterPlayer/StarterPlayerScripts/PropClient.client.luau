@@ -385,8 +385,11 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 				tp = Vector3.new(root.Position.X, tp.Y, root.Position.Z) + dir * MIN_R
 			end
 			-- и не дальше бока: за спину рука не заводится
-			local lp = root.CFrame:PointToObjectSpace(tp)
-			if lp.Z > -1 then tp = root.CFrame * Vector3.new(lp.X, lp.Y, -1) end
+			-- (от первого лица «перёд» — это взгляд: тело за ним доворачивается с опозданием)
+			local _, yaw = camera.CFrame:ToOrientation()
+			local front = if firstPerson() then CFrame.new(root.Position) * CFrame.fromOrientation(0, yaw, 0) else root.CFrame
+			local lp = front:PointToObjectSpace(tp)
+			if lp.Z > -1 then tp = front * Vector3.new(lp.X, lp.Y, -1) end
 			target = target.Rotation + Vector3.new(tp.X, math.max(tp.Y, root.Position.Y - 1.2), tp.Z)
 			if def.Handle and not firstPerson() then
 				-- канистра висит на ручке: рука чуть ниже пояса

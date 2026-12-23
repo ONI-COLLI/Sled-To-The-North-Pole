@@ -170,7 +170,7 @@ local clearParams = RaycastParams.new()
 clearParams.FilterType = Enum.RaycastFilterType.Exclude
 clearParams.RespectCanCollide = true
 clearParams.CollisionGroup = "Carried" -- те же преграды, что у тяжёлых вещей в руках
-local pulled = 0 -- на сколько studs рука сейчас подтянута
+local pulled, sunk = 0, 0 -- на сколько studs вещь сейчас подтянута к телу и сдвинута по высоте
 function Grip.clear(root: BasePart, char: Model, item: Model, target: CFrame, size: Vector3, dt: number): CFrame
 	clearParams.FilterDescendantsInstances = { char, item }
 	local box = size
@@ -183,14 +183,17 @@ function Grip.clear(root: BasePart, char: Model, item: Model, target: CFrame, si
 	local BACK = 0.6
 	local hit = workspace:Blockcast(target.Rotation + (from - out.Unit * BACK), box, out.Unit * (far + BACK + 0.1), clearParams)
 	local need = if hit then math.max(0, far - math.max(0.35, hit.Distance - BACK - 0.1)) else 0
-	-- к телу — сразу, обратно — плавно
-	pulled = if need > pulled then need else math.max(need, pulled - dt * 8)
-	local at = from + out.Unit * math.max(0.35, far - pulled)
+	local at = from + out.Unit * math.max(0.35, far - need)
 	local dy = tp.Y - at.Y
 	if math.abs(dy) > 0.01 then
 		local v = workspace:Blockcast(target.Rotation + at, box, Vector3.yAxis * dy, clearParams)
 		at += Vector3.yAxis * (if v then math.sign(dy) * math.max(0, v.Distance - 0.05) else dy)
 	end
+	-- к телу — быстро, обратно — спокойнее, но никогда не за один кадр: при повороте у стены вещь иначе скачет
+	local short = tp.Y - at.Y
+	pulled += (need - pulled) * (1 - math.exp(-dt * (if need > pulled then 10 else 6)))
+	sunk += (short - sunk) * (1 - math.exp(-dt * 9))
+	at = Vector3.new(from.X, tp.Y - sunk, from.Z) + out.Unit * math.max(0.35, far - pulled)
 	return target.Rotation + at
 end
 
