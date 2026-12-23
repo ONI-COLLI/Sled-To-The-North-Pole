@@ -7,8 +7,8 @@ local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 
 local A = AnimalRig.angles
 type Joint = { weld: Weld, c0: CFrame }
-type Beast = { root: BasePart, kind: string, last: Vector3, speed: number, t: number, joints: {[string]: Joint},
-	scale: number, look: number, lookTo: number, lookAt: number, seed: number }
+type Beast = { model: Model, stride: number, run: number, root: BasePart, kind: string, last: Vector3, speed: number, t: number, joints: {[string]: Joint},
+	scale: number, look: number, look2: number?, lookTo: number, lookAt: number, seed: number }
 local beasts: {[Model]: Beast} = {}
 
 ---------------------------------------------------------------- волк: галоп
@@ -18,6 +18,9 @@ local SWING = { Front = {-0.8, 0.55, 1.5}, Back = {-0.6, 0.75, 1.1} } -- вын�
 local STANCE = 0.42 -- доля цикла, когда лапа на земле
 ---------------------------------------------------------------- олень: шаг и рысь
 local DEER_STRIDE = 9
+
+-- звери с волчьими лапами: длина скачка и скорость полного галопа
+local GAIT: {[string]: {number}} = { PolarBear = {15, 11}, Fox = {9, 9}, Husky = {13, 12} }
 
 local function set(b: Beast, bone: string, cf: CFrame)
 	local j = b.joints[bone]
@@ -31,8 +34,9 @@ local function add(m: Instance)
 	task.wait(0.5) -- суставы приходят с сервера вместе с моделью, даём им доехать
 	local joints = AnimalRig.joints(m)
 	if not m.Parent or next(joints) == nil then return end
-	local kind = if m.Name == "Deer" then "Deer" else "Wolf"
-	beasts[m] = { root = root, kind = kind, last = root.Position, speed = 0, t = math.random(), joints = joints,
+	local kind = if m.Name == "Deer" or m.Name == "IceGolem" or m.Name == "Seal" then m.Name else "Wolf"
+	local gait = GAIT[m.Name] or { STRIDE, 14 }
+	beasts[m] = { model = m, stride = gait[1], run = gait[2], root = root, kind = kind, last = root.Position, speed = 0, t = math.random(), joints = joints,
 		scale = if m.Name == "AlphaWolf" then 1.35 else 1, look = 0, lookTo = 0, lookAt = 0, seed = math.random() * 10 }
 end
 
@@ -42,8 +46,19 @@ folder.ChildRemoved:Connect(function(m) beasts[m :: any] = nil end)
 for _, m in folder:GetChildren() do task.spawn(add, m) end
 
 local function wolf(b: Beast, dt: number, now: number)
-	b.t += b.speed * dt / STRIDE
-	local k = math.clamp(b.speed / 14, 0, 1) -- 0 — стоит, 1 — полный галоп
+	if b.model:GetAttribute("Sleep") then
+		-- спит на брюхе: лапы вытянуты, бок медленно поднимается
+		for name in PHASE do
+			local front = string.sub(name, 1, 1) == "F"
+			set(b, name .. "Up", A(if front then 78 else -70, 0, 0))
+			set(b, name .. "Low", A(if front then 8 else -12, 0, 0))
+		end
+		set(b, "Torso", CFrame.new(0, 0.1 * math.sin(now * 1.1 + b.seed), 0))
+		set(b, "Head", A(-22, 14, 0))
+		return
+	end
+	b.t += b.speed * dt / b.stride
+	local k = math.clamp(b.speed / b.run, 0, 1) -- 0 — стоит, 1 — полный галоп
 	for name, ph in PHASE do
 		local u = (b.t - ph) % 1
 		local sw = if string.sub(name, 1, 1) == "F" then SWING.Front else SWING.Back
@@ -85,6 +100,26 @@ local function deer(b: Beast, dt: number, now: number)
 	set(b, "Head", A(4 * math.sin(2 * T) * math.min(k, 1) - 40 * graze, b.look * (1 - graze), 0))
 end
 
+-- ледяной голем: спит комом, идёт вперевалку, поднимает руки перед броском (атрибут Pose)
+local function golem(b: Beast, dt: number, now: number)
+	b.t += b.speed * dt / 12
+	local pose = b.model:GetAttribute("Pose")
+	local T, k = b.t * math.pi * 2, math.clamp(b.speed / 6, 0, 1)
+	b.look2 = (b.look2 or 0) + ((if pose == "throw" then 1 else 0) - (b.look2 or 0)) * math.min(1, dt * 7)
+	local up = b.look2 :: number
+	local fold = if pose == "sleep" then 1 else 0
+	set(b, "Torso", CFrame.new(0, 0.1 * math.sin(now * 1.4) * (1 - fold), 0) * A(18 * fold - 8 * up, 0, 6 * math.sin(T) * k))
+	set(b, "ArmL", A(28 * math.sin(T) * k + 160 * up - 20 * fold, 0, 0))
+	set(b, "ArmR", A(-28 * math.sin(T) * k + 160 * up - 20 * fold, 0, 0))
+	set(b, "Head", A(-34 * fold, b.look * (1 - fold), 0))
+end
+-- тюлень: лежит, поднимает голову, ползёт волной
+local function seal(b: Beast, _dt: number, now: number)
+	local k = math.clamp(b.speed / 5, 0, 1)
+	set(b, "Torso", CFrame.new(0, 0.22 * math.abs(math.sin(now * 7)) * k, 0) * A(7 * math.sin(now * 7) * k, 0, 0))
+	set(b, "Head", A(10 * math.sin(now * 0.8 + b.seed) + 8, b.look, 0))
+end
+
 RunService.PreRender:Connect(function(dt)
 	local now = os.clock()
 	local cam = workspace.CurrentCamera
@@ -101,6 +136,6 @@ RunService.PreRender:Connect(function(dt)
 		end
 		b.look += (b.lookTo - b.look) * math.min(1, dt * 3)
 		if b.root.Anchored == false then continue end -- убитый волк падает телом, суставы не трогаем
-		if b.kind == "Deer" then deer(b, dt, now) else wolf(b, dt, now) end
+		if b.kind == "Deer" then deer(b, dt, now) elseif b.kind == "IceGolem" then golem(b, dt, now) elseif b.kind == "Seal" then seal(b, dt, now) else wolf(b, dt, now) end
 	end
 end)

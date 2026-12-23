@@ -1,0 +1,715 @@
+{
+  "IceSpireA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IceSpireA_IceBlue: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "IceSpireA_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 606,
+      "size": [
+        22.08,
+        18.55,
+        34.69
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceSpireB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IceSpireB_IceBlue: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "IceSpireB_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 604,
+      "size": [
+        17.68,
+        16.05,
+        27.37
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceSpireC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IceSpireC_IceBlue: открытых (незамкнутых) кусков 2, краевых рёбер 22",
+        "IceSpireC_IcePale: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "IceSpireC_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 750,
+      "size": [
+        24.6,
+        12.8,
+        18.46
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceCrystal": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IceCrystal_IcePale: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "IceCrystal_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 694,
+      "size": [
+        9.92,
+        8.46,
+        9.5
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceArch": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IceArch_IceBlue: открытых (незамкнутых) кусков 26, краевых рёбер 670",
+        "IceArch_IceDeep: открытых (незамкнутых) кусков 29, краевых рёбер 335",
+        "IceArch_SnowCap: открытых (незамкнутых) кусков 13, краевых рёбер 319",
+        "IceArch_IcePale: открытых (незамкнутых) кусков 11, краевых рёбер 75",
+        "IceArch_GlowIce: открытых (незамкнутых) кусков 2, краевых рёбер 8"
+      ],
+      "tris": 5189,
+      "size": [
+        113.96,
+        22.25,
+        44.27
+      ],
+      "islands": 97
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceGeode": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IceGeode_Geode: открытых (незамкнутых) кусков 2, краевых рёбер 247",
+        "IceGeode_IceDeep: открытых (незамкнутых) кусков 1, краевых рёбер 205",
+        "IceGeode_SnowCap: открытых (незамкнутых) кусков 2, краевых рёбер 172",
+        "IceGeode_GlowIce: открытых (незамкнутых) кусков 2, краевых рёбер 8",
+        "IceGeode_IceBlue: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "IceGeode_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 22",
+        "накладка граней (мерцание): IceGeode_Geode и IceGeode_IceDeep, плоскость d≈7.04",
+        "накладка граней (мерцание): IceGeode_Geode и IceGeode_IceDeep, плоскость d≈12.48",
+        "накладка граней (мерцание): IceGeode_Geode и IceGeode_IceDeep, плоскость d≈11.96"
+      ],
+      "tris": 3690,
+      "size": [
+        30.18,
+        30.97,
+        17.63
+      ],
+      "islands": 26
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BasaltA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BasaltA_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 31",
+        "накладка граней (мерцание): BasaltA_BasaltTop и BasaltA_BasaltTop, плоскость d≈1.00",
+        "накладка граней (мерцание): BasaltA_BasaltTop и BasaltA_BasaltTop, плоскость d≈1.00",
+        "накладка граней (мерцание): BasaltA_BasaltTop и BasaltA_Basalt, плоскость d≈1.00",
+        "…и ещё накладок: 28"
+      ],
+      "tris": 637,
+      "size": [
+        21.39,
+        19.73,
+        27.62
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BasaltB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BasaltB_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 27",
+        "накладка граней (мерцание): BasaltB_BasaltTop и BasaltB_BasaltTop, плоскость d≈1.00",
+        "накладка граней (мерцание): BasaltB_BasaltTop и BasaltB_BasaltTop, плоскость d≈1.00",
+        "накладка граней (мерцание): BasaltB_BasaltTop и BasaltB_Basalt, плоскость d≈1.00",
+        "…и ещё накладок: 50"
+      ],
+      "tris": 831,
+      "size": [
+        26.92,
+        24.32,
+        11.78
+      ],
+      "islands": 25
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LavaRock": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "LavaRock_Crust: открытых (незамкнутых) кусков 10, краевых рёбер 339",
+        "LavaRock_Lava: открытых (незамкнутых) кусков 6, краевых рёбер 339"
+      ],
+      "tris": 1866,
+      "size": [
+        8.01,
+        7.9,
+        6.68
+      ],
+      "islands": 16
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LavaPool": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "LavaPool_Lava: открытых (незамкнутых) кусков 1, краевых рёбер 30",
+        "LavaPool_LavaHot: открытых (незамкнутых) кусков 1, краевых рёбер 16",
+        "LavaPool_Crust: открытых (незамкнутых) кусков 9, краевых рёбер 80",
+        "LavaPool_Basalt: открытых (незамкнутых) кусков 4, краевых рёбер 22",
+        "накладка граней (мерцание): LavaPool_Basalt и LavaPool_Basalt, плоскость d≈0.48",
+        "накладка граней (мерцание): LavaPool_Basalt и LavaPool_Basalt, плоскость d≈0.48",
+        "накладка граней (мерцание): LavaPool_Basalt и LavaPool_Basalt, плоскость d≈0.48",
+        "…и ещё накладок: 9"
+      ],
+      "tris": 3792,
+      "size": [
+        30.63,
+        28.37,
+        3.02
+      ],
+      "islands": 28
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LavaVent": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "LavaVent_Basalt: открытых (незамкнутых) кусков 1, краевых рёбер 508",
+        "LavaVent_Lava: открытых (незамкнутых) кусков 6, краевых рёбер 510",
+        "LavaVent_LavaHot: открытых (незамкнутых) кусков 1, краевых рёбер 16",
+        "LavaVent_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 50",
+        "накладка граней (мерцание): LavaVent_Basalt и LavaVent_Lava, плоскость d≈8.68",
+        "накладка граней (мерцание): LavaVent_Basalt и LavaVent_Lava, плоскость d≈9.40",
+        "накладка граней (мерцание): LavaVent_Basalt и LavaVent_Lava, плоскость d≈9.40",
+        "…и ещё накладок: 7"
+      ],
+      "tris": 3762,
+      "size": [
+        37.29,
+        34.85,
+        15.18
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BasaltGate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BasaltGate_Basalt: открытых (незамкнутых) кусков 10, краевых рёбер 432",
+        "BasaltGate_Ash: открытых (незамкнутых) кусков 8, краевых рёбер 189",
+        "BasaltGate_Lava: открытых (незамкнутых) кусков 14, краевых рёбер 203",
+        "накладка граней (мерцание): BasaltGate_Basalt и BasaltGate_Lava, плоскость d≈-36.20",
+        "накладка граней (мерцание): BasaltGate_Basalt и BasaltGate_Lava, плоскость d≈-32.36"
+      ],
+      "tris": 3816,
+      "size": [
+        110.27,
+        20.67,
+        42.7
+      ],
+      "islands": 50
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CharTreeA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CharTreeA_Char: открытых (незамкнутых) кусков 20, краевых рёбер 142",
+        "CharTreeA_Lava: открытых (незамкнутых) кусков 3, краевых рёбер 26",
+        "CharTreeA_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 1414,
+      "size": [
+        11.07,
+        15.0,
+        31.75
+      ],
+      "islands": 31
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CharTreeB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CharTreeB_Char: открытых (незамкнутых) кусков 17, краевых рёбер 121",
+        "CharTreeB_Lava: открытых (незамкнутых) кусков 2, краевых рёбер 11",
+        "CharTreeB_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 1300,
+      "size": [
+        9.7,
+        9.42,
+        25.69
+      ],
+      "islands": 27
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CharTreeC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CharTreeC_Char: открытых (незамкнутых) кусков 22, краевых рёбер 160",
+        "CharTreeC_Lava: открытых (незамкнутых) кусков 4, краевых рёбер 22",
+        "CharTreeC_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 1502,
+      "size": [
+        14.05,
+        12.12,
+        35.96
+      ],
+      "islands": 34
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CharStump": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CharStump_Char: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "CharStump_Lava: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "CharStump_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 17"
+      ],
+      "tris": 261,
+      "size": [
+        9.35,
+        6.8,
+        5.09
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BurntCabin": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BurntCabin_Char: открытых (незамкнутых) кусков 3, краевых рёбер 34",
+        "BurntCabin_CharLight: открытых (незамкнутых) кусков 2, краевых рёбер 20",
+        "BurntCabin_Brick: открытых (незамкнутых) кусков 2, краевых рёбер 7",
+        "BurntCabin_Lava: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "BurntCabin_Socket: открытых (незамкнутых) кусков 1, краевых рёбер 9",
+        "BurntCabin_Ash: открытых (незамкнутых) кусков 1, краевых рёбер 22",
+        "накладка граней (мерцание): BurntCabin_Lava и BurntCabin_Socket, плоскость d≈2.96"
+      ],
+      "tris": 2804,
+      "size": [
+        27.48,
+        22.37,
+        13.97
+      ],
+      "islands": 58
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RibCage": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RibCage_Bone: открытых (незамкнутых) кусков 7, краевых рёбер 49",
+        "RibCage_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 20"
+      ],
+      "tris": 3881,
+      "size": [
+        18.71,
+        25.0,
+        13.25
+      ],
+      "islands": 38
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RibGate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RibGate_Bone: открытых (незамкнутых) кусков 1, краевых рёбер 4"
+      ],
+      "tris": 3654,
+      "size": [
+        89.52,
+        40.48,
+        48.95
+      ],
+      "islands": 34
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TuskPair": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "TuskPair_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 658,
+      "size": [
+        9.18,
+        9.09,
+        11.72
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BonePile": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BonePile_BoneDark: открытых (незамкнутых) кусков 40, краевых рёбер 1019",
+        "BonePile_Bone: открытых (незамкнутых) кусков 4, краевых рёбер 59",
+        "BonePile_Socket: открытых (незамкнутых) кусков 3, краевых рёбер 53",
+        "BonePile_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 6839,
+      "size": [
+        9.42,
+        10.33,
+        5.18
+      ],
+      "islands": 48
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "MammothSkull": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "MammothSkull_Bone: открытых (незамкнутых) кусков 8, краевых рёбер 164",
+        "MammothSkull_Socket: открытых (незамкнутых) кусков 4, краевых рёбер 157",
+        "MammothSkull_Tusk: открытых (незамкнутых) кусков 2, краевых рёбер 28",
+        "MammothSkull_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 22"
+      ],
+      "tris": 2771,
+      "size": [
+        26.38,
+        29.71,
+        15.09
+      ],
+      "islands": 15
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "MammothFrozen": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "MammothFrozen_Mammoth: открытых (незамкнутых) кусков 7, краевых рёбер 331",
+        "MammothFrozen_MammothDark: открытых (незамкнутых) кусков 27, краевых рёбер 389",
+        "MammothFrozen_Tusk: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "MammothFrozen_Socket: открытых (незамкнутых) кусков 2, краевых рёбер 54",
+        "MammothFrozen_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 22"
+      ],
+      "tris": 4338,
+      "size": [
+        34.57,
+        35.62,
+        17.75
+      ],
+      "islands": 49
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CandyCane": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CandyCane_CandyWhite: открытых (незамкнутых) кусков 2, краевых рёбер 74",
+        "CandyCane_CandyGreen: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "CandyCane_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 2200,
+      "size": [
+        11.77,
+        5.52,
+        20.92
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Lollipop": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Lollipop_CandyWhite: открытых (незамкнутых) кусков 2, краевых рёбер 48",
+        "Lollipop_CandyPink: открытых (незамкнутых) кусков 2, краевых рёбер 48",
+        "Lollipop_CandyPurple: открытых (незамкнутых) кусков 2, краевых рёбер 48",
+        "Lollipop_CandyRed: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "Lollipop_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 14",
+        "накладка граней (мерцание): Lollipop_CandyWhite и Lollipop_CandyPink, плоскость d≈0.76",
+        "накладка граней (мерцание): Lollipop_CandyWhite и Lollipop_CandyPink, плоскость d≈0.76",
+        "накладка граней (мерцание): Lollipop_CandyWhite и Lollipop_CandyPink, плоскость d≈0.84",
+        "…и ещё накладок: 18"
+      ],
+      "tris": 1650,
+      "size": [
+        9.84,
+        5.74,
+        19.12
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Gumdrop": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Gumdrop_CandyGreen: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "Gumdrop_CandyPink: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "Gumdrop_CandyYellow: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "Gumdrop_CandyWhite: открытых (незамкнутых) кусков 12, краевых рёбер 72"
+      ],
+      "tris": 978,
+      "size": [
+        5.77,
+        4.86,
+        2.97
+      ],
+      "islands": 30
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "GumdropTree": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "GumdropTree_CandyGreen: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "GumdropTree_Icing: открытых (незамкнутых) кусков 1, краевых рёбер 44",
+        "GumdropTree_CandyPink: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "GumdropTree_CandyBlue: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "GumdropTree_CandyYellow: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "GumdropTree_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 2770,
+      "size": [
+        10.69,
+        10.58,
+        21.09
+      ],
+      "islands": 43
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "XmasTree": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "XmasTree_FirDark: открытых (незамкнутых) кусков 2, краевых рёбер 48",
+        "XmasTree_Drift: открытых (незамкнутых) кусков 3, краевых рёбер 56",
+        "XmasTree_CandyRed: открытых (незамкнутых) кусков 4, краевых рёбер 49",
+        "XmasTree_Glow: открытых (незамкнутых) кусков 3, краевых рёбер 26",
+        "XmasTree_CandyBlue: открытых (незамкнутых) кусков 3, краевых рёбер 50",
+        "XmasTree_CandyYellow: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "XmasTree_Fir: открытых (незамкнутых) кусков 2, краевых рёбер 44"
+      ],
+      "tris": 9301,
+      "size": [
+        14.46,
+        13.76,
+        25.7
+      ],
+      "islands": 39
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "GiftPile": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "GiftPile_CandyRed: открытых (незамкнутых) кусков 11, краевых рёбер 248",
+        "GiftPile_Bow: открытых (незамкнутых) кусков 6, краевых рёбер 200",
+        "GiftPile_CandyGreen: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "GiftPile_CandyBlue: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "GiftPile_CandyWhite: открытых (незамкнутых) кусков 4, краевых рёбер 74",
+        "GiftPile_CandyPurple: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "GiftPile_CandyYellow: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "GiftPile_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "накладка граней (мерцание): GiftPile_CandyRed и GiftPile_CandyRed, плоскость d≈3.92",
+        "накладка граней (мерцание): GiftPile_CandyRed и GiftPile_CandyRed, плоскость d≈2.60",
+        "накладка граней (мерцание): GiftPile_CandyRed и GiftPile_CandyRed, плоскость d≈7.72",
+        "…и ещё накладок: 7"
+      ],
+      "tris": 4082,
+      "size": [
+        21.03,
+        12.93,
+        8.86
+      ],
+      "islands": 46
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CandyArch": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CandyArch_CandyWhite: открытых (незамкнутых) кусков 2, краевых рёбер 70",
+        "CandyArch_CandyRed: открытых (незамкнутых) кусков 1, краевых рёбер 20",
+        "CandyArch_CandyGreen: открытых (незамкнутых) кусков 5, краевых рёбер 128",
+        "CandyArch_CandyYellow: открытых (незамкнутых) кусков 2, краевых рёбер 36",
+        "CandyArch_CandyBlue: открытых (незамкнутых) кусков 2, краевых рёбер 36",
+        "CandyArch_Drift: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "CandyArch_StarGold: открытых (незамкнутых) кусков 1, краевых рёбер 18"
+      ],
+      "tris": 6044,
+      "size": [
+        96.32,
+        14.97,
+        43.34
+      ],
+      "islands": 18
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "GingerHouse": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "GingerHouse_Ginger: открытых (незамкнутых) кусков 1, краевых рёбер 24",
+        "GingerHouse_GingerDark: открытых (незамкнутых) кусков 3, краевых рёбер 48",
+        "GingerHouse_Icing: открытых (незамкнутых) кусков 25, краевых рёбер 420",
+        "GingerHouse_CandyRed: открытых (незамкнутых) кусков 21, краевых рёбер 418",
+        "GingerHouse_CandyGreen: открытых (незамкнутых) кусков 12, краевых рёбер 144",
+        "GingerHouse_CandyYellow: открытых (незамкнутых) кусков 13, краевых рёбер 148",
+        "GingerHouse_CandyBlue: открытых (незамкнутых) кусков 12, краевых рёбер 144",
+        "GingerHouse_CandyPink: открытых (незамкнутых) кусков 12, краевых рёбер 144",
+        "GingerHouse_CandyWhite: открытых (незамкнутых) кусков 7, краевых рёбер 78",
+        "GingerHouse_Glow: открытых (незамкнутых) кусков 3, краевых рёбер 58",
+        "GingerHouse_Drift: открытых (незамкнутых) кусков 1, краевых рёбер 24",
+        "накладка граней (мерцание): GingerHouse_GingerDark и GingerHouse_GingerDark, плоскость d≈8.48",
+        "накладка граней (мерцание): GingerHouse_GingerDark и GingerHouse_GingerDark, плоскость d≈8.48",
+        "накладка граней (мерцание): GingerHouse_CandyRed и GingerHouse_CandyWhite, плоскость d≈8.40",
+        "…и ещё накладок: 25"
+      ],
+      "tris": 13088,
+      "size": [
+        29.61,
+        23.24,
+        21.55
+      ],
+      "islands": 123
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

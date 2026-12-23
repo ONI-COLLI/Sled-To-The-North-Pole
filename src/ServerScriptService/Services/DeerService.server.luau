@@ -66,7 +66,7 @@ local function buildDeer(): Model
 	return m
 end
 
-type Deer = { model: Model, root: BasePart, pos: Vector3, dir: Vector3, delay: number, phase: number, flee: boolean, hit: boolean, jump: number }
+type Deer = { model: Model, root: BasePart, pos: Vector3, dir: Vector3, delay: number, phase: number, flee: boolean, hit: boolean, jump: number, hp: number }
 local herd: {Deer} = {}
 local herdAt = 0
 local scared = false
@@ -104,7 +104,7 @@ local function spawnHerd(base: BasePart)
 		m:PivotTo(CFrame.lookAt(p, p + dir))
 		m.Parent = folder
 		table.insert(herd, { model = m, root = m.PrimaryPart :: BasePart, pos = p, dir = dir, delay = (i - 1) * 0.5 + math.random() * 0.3,
-			phase = math.random() * 6, flee = false, hit = false, jump = 0 })
+			phase = math.random() * 6, flee = false, hit = false, jump = 0, hp = D.HP })
 	end
 	herdAt = time()
 	Remotes.Notify:FireAllClients("🦌 Deer crossing ahead! Slow down or steer around", "warn")
@@ -117,8 +117,25 @@ local function scare()
 	for _, d in herd do d.flee = true end
 end
 
-RunState.WolfShot.Event:Connect(function(_by: Player, model: Model)
-	for _, d in herd do if d.model == model then scare() return end end
+RunState.WolfShot.Event:Connect(function(by: Player, model: Model, damage: number, dir: Vector3)
+	for i, d in herd do
+		if d.model == model then
+			scare()
+			d.hp -= damage
+			if d.hp > 0 then return end
+			-- добыли: падает, рядом мясо
+			table.remove(herd, i)
+			model:SetAttribute("Dead", true)
+			CollectionService:RemoveTag(model, "Obstacle")
+			d.root.CanCollide = true; d.root.Anchored = false
+			d.root.AssemblyLinearVelocity = dir * Vector3.new(1, 0, 1) * 18 + Vector3.yAxis * 14
+			d.root.AssemblyAngularVelocity = d.root.CFrame.LookVector * 5
+			game:GetService("Debris"):AddItem(model, 8)
+			for k = 1, D.Meat do RunState.MakeProp:Invoke("Meat", CFrame.new(d.pos + Vector3.new(k * 1.5 - 2, 1, 0))) end
+			Remotes.Notify:FireAllClients(by.DisplayName .. " got a deer: fresh meat", "good")
+			return
+		end
+	end
 end)
 RunState.Blast.Event:Connect(function(_by: Player, pos: Vector3, radius: number)
 	for _, d in herd do if (d.pos - pos).Magnitude < radius * 2 then scare() return end end

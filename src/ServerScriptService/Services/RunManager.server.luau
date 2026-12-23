@@ -195,11 +195,18 @@ local function biomeFor(i: number): string
 		biomes[i] = first[runRng:NextInteger(1, #first)]
 		return biomes[i]
 	end
-	local prev = biomeFor(i - 1)
-	local pick = prev
-	while pick == prev do pick = TrackGen.ORDER[runRng:NextInteger(1, #TrackGen.ORDER)] end
-	biomes[i] = pick
-	return pick
+	-- обычная и необычная местность чередуются, без повторов, пока не пройдены все; у полюса — рождественская долина
+	if (i - 1) * (T.SectionLength[1] + T.SectionLength[2]) / 2 > T.FinishDistance - 7000 then biomes[i] = "Candy" return "Candy" end
+	local list = if i % 2 == 0 then TrackGen.STRANGE else TrackGen.ORDER
+	local seen: {[string]: number} = {}
+	for k = 1, i - 1 do local b = biomeFor(k); seen[b] = (seen[b] or 0) + 1 end
+	local least = math.huge
+	for _, b in list do least = math.min(least, seen[b] or 0) end
+	local pool = {}
+	for _, b in list do if (seen[b] or 0) == least and b ~= biomes[i - 1] then table.insert(pool, b) end end
+	if #pool == 0 then pool = list end
+	biomes[i] = pool[runRng:NextInteger(1, #pool)]
+	return biomes[i]
 end
 
 -- длины участков заранее: чтобы знать, с какого метра начинается базовый лагерь
@@ -402,8 +409,9 @@ end
 
 -- для проверок из Studio: workspace:SetAttribute("DebugStage", 27) — начать с этого участка (последний — полюс)
 -- смена старта (только пока ждём посадку): участок строится заново
-local function setStart(s: number)
-	if RunState.get("State") ~= "Waiting" or launchAt or s == startStage then return end
+local function setStart(s: number, biome: string?)
+	if RunState.get("State") ~= "Waiting" or launchAt or (s == startStage and not biome) then return end
+	if biome then biomes[s] = biome end
 	startStage = s
 	generation += 1
 	clearSections()
@@ -836,7 +844,12 @@ reset2 = reset
 if game:GetService("RunService"):IsStudio() then
 	workspace:GetAttributeChangedSignal("DebugStage"):Connect(function()
 		local n = workspace:GetAttribute("DebugStage")
-		if type(n) == "number" then workspace:SetAttribute("DebugStage", nil); setStart(n) end
+		-- "4 Volcano" — участок 4 и местность
+		if type(n) == "string" then
+			local a, b = string.match(n, "^(%d+)%s*(%a*)$")
+			workspace:SetAttribute("DebugStage", nil)
+			if a then setStart(tonumber(a) :: number, if b ~= "" and TrackGen.BIOMES[b] then b else nil) end
+		elseif type(n) == "number" then workspace:SetAttribute("DebugStage", nil); setStart(n) end
 	end)
 end
 -- таблички выбора старта с лагеря больше нет: забег всегда начинается с 0 км

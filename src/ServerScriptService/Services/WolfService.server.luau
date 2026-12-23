@@ -227,6 +227,13 @@ local function spawnPack(at: Vector3, look: Vector3, denAt: Vector3?, forceAlpha
 			hp = if alpha then A.HP else W.HP, stunTo = 0, alpha = alpha })
 	end
 	den = from
+	-- стая сидит у добычи: мясо, иногда чьи-то вещи
+	if not denAt then
+		for i = 1, math.random(1, 2) do
+			task.spawn(function() RunState.MakeProp:Invoke("Meat", CFrame.new(from + Vector3.new(i * 2 - 3, 1.5, 0))) end)
+		end
+		if math.random() < 0.5 then task.spawn(function() RunState.MakeProp:Invoke(if math.random() < 0.5 then "Ammo" else "CanStew", CFrame.new(from + Vector3.new(0, 1.5, 3))) end) end
+	end
 	waiting = true
 	fleeing = false
 	guardTold = false
@@ -332,6 +339,19 @@ local function targets(): {Target}
 	end
 	return list
 end
+
+-- брошенное мясо: волк бежит к нему и ест, пока не съест
+local function baitFor(pos: Vector3): Model?
+	local best: Model?, bd = nil, W.BaitRange
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:IsA("Model") and m:GetAttribute("ItemId") == "Meat" and m.PrimaryPart and not m:GetAttribute("Holder") and not m:GetAttribute("Attached") and m:IsDescendantOf(workspace) then
+			local d = (m.PrimaryPart.Position - pos).Magnitude
+			if d < bd then best, bd = m, d end
+		end
+	end
+	return best
+end
+local baitTold = 0
 
 -- факелы в руках игроков: волки держатся от них чуть дальше укуса
 local TORCH_FEAR = Config.Cargo.Items.Torch.WolfFear
@@ -478,7 +498,20 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		local look = w.root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local move: Vector3
-		if goal then
+		local bait = if fleeing then nil else baitFor(w.pos)
+		if bait then
+			goal = nil
+			local h = bait.PrimaryPart :: BasePart
+			local flat = (h.Position - w.pos) * Vector3.new(1, 0, 1)
+			if flat.Magnitude > 0.5 then look = flat.Unit end
+			move = if flat.Magnitude > 3.5 then flat.Unit * packSpeed * dt else Vector3.zero
+			if flat.Magnitude <= 4.5 then
+				local left = ((bait:GetAttribute("Eat") :: number?) or W.BaitTime) - dt
+				bait:SetAttribute("Eat", left)
+				if left <= 0 then bait:Destroy() end
+				if now > baitTold then baitTold = now + 30; Remotes.Notify:FireAllClients("🐺 The wolves are busy with the meat. Go!", "good") end
+			end
+		elseif goal then
 			-- заходят с разных сторон, а не в одну точку
 			local ang = (w.slot / #pack) * math.pi * 2
 			local aim = goal.pos + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (if goal.riding then 7 else 1.5)

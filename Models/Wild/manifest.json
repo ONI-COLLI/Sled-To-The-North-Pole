@@ -1,0 +1,403 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "PolarBear": {
+      "tris": 4150,
+      "size_studs": [
+        4.6,
+        14.2,
+        7.2
+      ],
+      "note": "Белый медведь: спит у дороги, гонится за пешими, бьёт лапой. Кости: {\"Head\": [[0, -4.1, 5.1], \"Body\"], \"FrontLUp\": [[1.35, -2.5, 4.0], \"Body\"], \"FrontLLow\": [[1.35, -2.55, 1.95], \"FrontLUp\"], \"BackLUp\": [[1.35, 2.9, 4.0], \"Body\"], \"BackLLow\": [[1.35, 3.2, 1.95], \"BackLUp\"], \"FrontRUp\": [[-1.35, -2.5, 4.0], \"Body\"], \"FrontRLow\": [[-1.35, -2.55, 1.95], \"FrontRUp\"], \"BackRUp\": [[-1.35, 2.9, 4.0], \"Body\"], \"BackRLow\": [[-1.35, 3.2, 1.95], \"BackRUp\"]}",
+      "parts": {
+        "PolarBear_BearFur": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_BearShade": {
+          "color": "#D6CEBC",
+          "material": "Fabric"
+        },
+        "PolarBear_BearShade-Head": {
+          "color": "#D6CEBC",
+          "material": "Fabric"
+        },
+        "PolarBear_BearFur-Head": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_Nose-Head": {
+          "color": "#262224",
+          "material": "SmoothPlastic"
+        },
+        "PolarBear_BearFur-FrontLUp": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_BearFur-FrontLLow": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_Claw-FrontLLow": {
+          "color": "#342E2C",
+          "material": "SmoothPlastic"
+        },
+        "PolarBear_BearFur-BackLUp": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_BearFur-BackLLow": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_Claw-BackLLow": {
+          "color": "#342E2C",
+          "material": "SmoothPlastic"
+        },
+        "PolarBear_BearFur-FrontRUp": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_BearFur-FrontRLow": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_Claw-FrontRLow": {
+          "color": "#342E2C",
+          "material": "SmoothPlastic"
+        },
+        "PolarBear_BearFur-BackRUp": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_BearFur-BackRLow": {
+          "color": "#EEEADE",
+          "material": "Fabric"
+        },
+        "PolarBear_Claw-BackRLow": {
+          "color": "#342E2C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "IceGolem": {
+      "tris": 3704,
+      "size_studs": [
+        13,
+        7,
+        12.6
+      ],
+      "note": "Ледяной голем: стоит как глыба, просыпается, бросает лёд в сани. Кости: {\"Head\": [[0, -0.4, 9.4], \"Body\"], \"ArmL\": [[-4.1, 0.1, 8.4], \"Body\"], \"ArmR\": [[4.1, 0.1, 8.4], \"Body\"]}",
+      "parts": {
+        "IceGolem_GolemIce": {
+          "color": "#84C2EC",
+          "material": "Ice"
+        },
+        "IceGolem_GolemPale": {
+          "color": "#CEECFC",
+          "material": "Glacier"
+        },
+        "IceGolem_GolemCore": {
+          "color": "#5CE2FF",
+          "material": "Neon"
+        },
+        "IceGolem_GolemIce-Head": {
+          "color": "#84C2EC",
+          "material": "Ice"
+        },
+        "IceGolem_GolemPale-Head": {
+          "color": "#CEECFC",
+          "material": "Glacier"
+        },
+        "IceGolem_GolemCore-Head": {
+          "color": "#5CE2FF",
+          "material": "Neon"
+        },
+        "IceGolem_GolemIce-ArmL": {
+          "color": "#84C2EC",
+          "material": "Ice"
+        },
+        "IceGolem_GolemPale-ArmL": {
+          "color": "#CEECFC",
+          "material": "Glacier"
+        },
+        "IceGolem_GolemIce-ArmR": {
+          "color": "#84C2EC",
+          "material": "Ice"
+        },
+        "IceGolem_GolemPale-ArmR": {
+          "color": "#CEECFC",
+          "material": "Glacier"
+        }
+      }
+    },
+    "LavaSlime": {
+      "tris": 1588,
+      "size_studs": [
+        5,
+        4.8,
+        3.3
+      ],
+      "note": "Лавовый слизень: прыгает у дороги, при ударе взрывается. Кости: {}",
+      "parts": {
+        "LavaSlime_Slime": {
+          "color": "#FF741C",
+          "material": "Neon"
+        },
+        "LavaSlime_SlimeCrust": {
+          "color": "#342A2C",
+          "material": "Basalt"
+        },
+        "LavaSlime_SlimeEye": {
+          "color": "#FFF0AA",
+          "material": "Neon"
+        }
+      }
+    },
+    "Fox": {
+      "tris": 2986,
+      "size_studs": [
+        1.5,
+        6.2,
+        2.8
+      ],
+      "note": "Лиса: ведёт к тайнику. Кости: {\"Head\": [[0.0, -1.225, 1.95], \"Body\"], \"Tail\": [[0.0, 1.175, 1.775], \"Body\"], \"FrontLUp\": [[0.36, -0.9, 1.45], \"Body\"], \"FrontLLow\": [[0.36, -0.85, 0.775], \"FrontLUp\"], \"BackLUp\": [[0.36, 0.875, 1.45], \"Body\"], \"BackLLow\": [[0.36, 1.125, 0.8], \"BackLUp\"], \"FrontRUp\": [[-0.36, -0.9, 1.45], \"Body\"], \"FrontRLow\": [[-0.36, -0.85, 0.775], \"FrontRUp\"], \"BackRUp\": [[-0.36, 0.875, 1.45], \"Body\"], \"BackRLow\": [[-0.36, 1.125, 0.8], \"BackRUp\"]}",
+      "parts": {
+        "Fox_FoxFur": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxLight": {
+          "color": "#FAF4E8",
+          "material": "Fabric"
+        },
+        "Fox_FoxDark": {
+          "color": "#462C24",
+          "material": "Fabric"
+        },
+        "Fox_FoxLight-Head": {
+          "color": "#FAF4E8",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-Head": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxDark-Head": {
+          "color": "#462C24",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-Tail": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxDark-Tail": {
+          "color": "#462C24",
+          "material": "Fabric"
+        },
+        "Fox_FoxLight-Tail": {
+          "color": "#FAF4E8",
+          "material": "Fabric"
+        },
+        "Fox_EyeGlow-Head": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
+        "Fox_Coal-Head": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Fox_FoxFur-FrontLUp": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxDark-FrontLLow": {
+          "color": "#462C24",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-FrontLLow": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-BackLUp": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxDark-BackLLow": {
+          "color": "#462C24",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-BackLLow": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-FrontRUp": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxDark-FrontRLow": {
+          "color": "#462C24",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-FrontRLow": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-BackRUp": {
+          "color": "#E27028",
+          "material": "Fabric"
+        },
+        "Fox_FoxDark-BackRLow": {
+          "color": "#462C24",
+          "material": "Fabric"
+        },
+        "Fox_FoxFur-BackRLow": {
+          "color": "#E27028",
+          "material": "Fabric"
+        }
+      }
+    },
+    "Husky": {
+      "tris": 3294,
+      "size_studs": [
+        2.2,
+        6.9,
+        4.0
+      ],
+      "note": "Хаски: потерявшийся пёс и собачья упряжка. Кости: {\"Head\": [[0.0, -1.764, 2.808], \"Body\"], \"Tail\": [[0.0, 1.692, 2.556], \"Body\"], \"FrontLUp\": [[0.518, -1.296, 2.088], \"Body\"], \"FrontLLow\": [[0.518, -1.224, 1.116], \"FrontLUp\"], \"BackLUp\": [[0.518, 1.26, 2.088], \"Body\"], \"BackLLow\": [[0.518, 1.62, 1.152], \"BackLUp\"], \"FrontRUp\": [[-0.518, -1.296, 2.088], \"Body\"], \"FrontRLow\": [[-0.518, -1.224, 1.116], \"FrontRUp\"], \"BackRUp\": [[-0.518, 1.26, 2.088], \"Body\"], \"BackRLow\": [[-0.518, 1.62, 1.152], \"BackRUp\"]}",
+      "parts": {
+        "Husky_HuskyLight": {
+          "color": "#F6F7FA",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyDark": {
+          "color": "#3E4452",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-Head": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyLight-Head": {
+          "color": "#F6F7FA",
+          "material": "Fabric"
+        },
+        "Husky_HuskyDark-Head": {
+          "color": "#3E4452",
+          "material": "Fabric"
+        },
+        "Husky_HuskyDark-Tail": {
+          "color": "#3E4452",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-Tail": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyLight-Tail": {
+          "color": "#F6F7FA",
+          "material": "Fabric"
+        },
+        "Husky_EyeGlow-Head": {
+          "color": "#FFC428",
+          "material": "Neon"
+        },
+        "Husky_Coal-Head": {
+          "color": "#232328",
+          "material": "SmoothPlastic"
+        },
+        "Husky_HuskyFur-FrontLUp": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyDark-FrontLLow": {
+          "color": "#3E4452",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-FrontLLow": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-BackLUp": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyDark-BackLLow": {
+          "color": "#3E4452",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-BackLLow": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-FrontRUp": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyDark-FrontRLow": {
+          "color": "#3E4452",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-FrontRLow": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-BackRUp": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_HuskyDark-BackRLow": {
+          "color": "#3E4452",
+          "material": "Fabric"
+        },
+        "Husky_HuskyFur-BackRLow": {
+          "color": "#707A8A",
+          "material": "Fabric"
+        },
+        "Husky_Collar": {
+          "color": "#D63034",
+          "material": "Fabric"
+        },
+        "Husky_Tag": {
+          "color": "#FFCE46",
+          "material": "Metal"
+        }
+      }
+    },
+    "Seal": {
+      "tris": 1936,
+      "size_studs": [
+        4.4,
+        8.3,
+        3.2
+      ],
+      "note": "Тюлень у воды: даёт рыбу. Кости: {\"Head\": [[0, -1.6, 1.7], \"Body\"]}",
+      "parts": {
+        "Seal_SealFur": {
+          "color": "#96A4B4",
+          "material": "SmoothPlastic"
+        },
+        "Seal_SealLight": {
+          "color": "#E2E8EE",
+          "material": "SmoothPlastic"
+        },
+        "Seal_SealLight-Head": {
+          "color": "#E2E8EE",
+          "material": "SmoothPlastic"
+        },
+        "Seal_SealFur-Head": {
+          "color": "#96A4B4",
+          "material": "SmoothPlastic"
+        },
+        "Seal_Nose-Head": {
+          "color": "#262224",
+          "material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}

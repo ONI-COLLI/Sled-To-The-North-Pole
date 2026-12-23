@@ -57,7 +57,7 @@ end
 
 ---------------------------------------------------------------- добыча и свет по видам мест
 -- L — начало координат модели (вход смотрит в -Z), m — модель места, look — вставленная модель
-type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> (), item: (string, CFrame, number?) -> (), part: (CFrame, number?, string?) -> () }
+type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> BasePart, item: (string, CFrame, number?) -> (), part: (CFrame, number?, string?) -> () }
 local WARM = Color3.fromRGB(255, 190, 100)
 local CYAN = Color3.fromRGB(110, 215, 255)
 local SIDEWAYS = CFrame.Angles(0, math.pi / 2, 0)
@@ -166,6 +166,9 @@ function FILL.Gas(c: Ctx)
 	for _, x in {-5, 5} do light(c.L * CFrame.new(x, 12.4, -6.2), WARM, 22, 1.4, c.m) end
 end
 
+-- места с загадками
+for kind, fill in require(script.Parent.PuzzleGen)({ ghost = ghost, light = light }) do FILL[kind] = fill end
+
 ---------------------------------------------------------------- расстановка
 function PlaceGen.build(a: Args): {Model}
 	local made: {Model} = {}
@@ -175,14 +178,19 @@ function PlaceGen.build(a: Args): {Model}
 	local kinds: {string} = {}
 	for k, d in P.Types :: {[string]: any} do table.insert(kinds, k); total += d.Weight end
 	table.sort(kinds) -- порядок не должен зависеть от хеша: трасса повторяется по зерну
-	local last = ""
+	local last: {string} = {} -- три последних вида: места не повторяются подряд
+	-- проверка из Studio: workspace.DebugPlaces = "Runes,Bunker" — только эти места по очереди
+	local forced = if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugPlaces") :: string? else nil
+	local queue = if forced then string.split(forced, ",") else {}
+	local turn = 0
 	local function pickKind(): string
+		if #queue > 0 then return queue[turn % #queue + 1] end
 		while true do
 			local x = rng:NextNumber() * total
 			for _, k in kinds do
 				x -= (P.Types :: any)[k].Weight
 				if x <= 0 then
-					if k ~= last then return k end
+					if not table.find(last, k) then return k end
 					break
 				end
 			end
@@ -222,6 +230,7 @@ function PlaceGen.build(a: Args): {Model}
 		local bcf, size = src:GetBoundingBox()
 		local off = src:GetPivot():PointToObjectSpace(bcf.Position)
 		local hx, hz = size.X / 2 + 2, size.Z / 2 + 2
+		if def.Pad then hx, hz, off = def.Pad[1], def.Pad[2], Vector3.new(0, off.Y, 0) end
 		local nearest = w / 2 + 8 + 14 + hz - off.Z
 		if cut then nearest += rng:NextNumber(0, 25) end
 		local lateral = if cut then nearest else math.max(nearest, rng:NextNumber(def.Side[1], def.Side[2]))
@@ -283,7 +292,7 @@ function PlaceGen.build(a: Args): {Model}
 		if not look then m:Destroy() return false end
 		local ctx: Ctx = {
 			m = m, look = look, L = L, rng = rng,
-			crate = function(cf: CFrame) a.crate(m, L * cf, a.stage, true) end,
+			crate = function(cf: CFrame): BasePart return (a.crate :: any)(m, L * cf, a.stage, true) end,
 			item = function(id: string, cf: CFrame, chance: number?)
 				if rng:NextNumber() > (chance or 1) then return end
 				local g = ghost("PropSpawn", L * cf, m)
@@ -299,6 +308,10 @@ function PlaceGen.build(a: Args): {Model}
 			end,
 		}
 		FILL[kind](ctx)
+		-- страница дневника: у загадок место своё, у остальных — у входа
+		if not m:FindFirstChild("JournalSpot") and rng:NextNumber() < Config.Journal.Chance then
+			CollectionService:AddTag(ghost("JournalSpot", L * CFrame.new(rng:NextNumber(-4, 4), 0, off.Z - hz + 1), m), "JournalSpot")
+		end
 		table.insert(a.yards, Clutter.yard(m, kind, L, padCF, hx, hz))
 		PlaceGen.mark(def.Title, def.Icon, L.Position + Vector3.new(0, size.Y + 6, 0), at, a.persist)
 		if def.Wolves and rng:NextNumber() < def.Wolves then
@@ -307,7 +320,7 @@ function PlaceGen.build(a: Args): {Model}
 		end
 		table.insert(made, m)
 		table.insert(taken, padCF.Position)
-		last = kind
+		table.insert(last, 1, kind); last[4] = nil
 		return true
 	end
 
@@ -327,7 +340,7 @@ function PlaceGen.build(a: Args): {Model}
 				if try(road, at, kind, s, k > 5) then ok = true break end
 			end
 			if ok then
-				count += 1
+				count += 1; turn += 1
 				at += rng:NextNumber(P.Gap[1], P.Gap[2])
 			else
 				at += 50

@@ -127,7 +127,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 			if road.side < 0 then r = INNER else l = INNER end
 		end
 		if cliffs[i] ~= 0 then
-			if cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] == 3 then l, r = CALM, CALM elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
+			if cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] == 4 then l, r = ABYSS, ABYSS elseif cliffs[i] == 3 then l, r = CALM, CALM elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
 		end
 		left[i], right[i] = l, r
 	end
@@ -211,7 +211,8 @@ local LOW = -1e6
 -- o.roads: оси дорог участка; o.steep — чем покрыты крутые склоны
 Relief.SKIN = 2.1 -- ровная земля видна на столько выше заданной высоты: воксели (2) и чуть-чуть запаса
 
-function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.Material?, cancelled: (() -> boolean)?, budget: number?})
+function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.Material?, cancelled: (() -> boolean)?, budget: number?,
+	ground: Enum.Material?, patch: Enum.Material?, from: {p: Vector3, ground: Enum.Material, patch: Enum.Material?}?})
 	local samples: {Sample} = {}
 	for _, road in o.roads do buildSamples(road, o.rng, o.biome, samples) end
 	local flats: {Flat} = {}
@@ -314,7 +315,20 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 			breathe()
 		end
 		-- высоты -> воксели: слой снега, на крутом скала
-		local Air, Snow, Rock = Enum.Material.Air, Enum.Material.Snow, o.steep or Enum.Material.Rock
+		local Air, Snow, Rock = Enum.Material.Air, o.ground or Enum.Material.Snow, o.steep or Enum.Material.Rock
+		local plain = not o.patch and not o.from
+		-- земля в точке: пятна второго материала; у начала участка ещё проступает земля предыдущего
+		local function surface(x: number, z: number): Enum.Material
+			if plain then return Snow end
+			local g, p = Snow, o.patch
+			local fr = o.from
+			if fr then
+				local d = math.sqrt((x - fr.p.X) ^ 2 + (z - fr.p.Z) ^ 2) / 230
+				if d < 1 and math.noise(x / 24, z / 24, 3.3) * 0.8 + 0.5 > d then g, p = fr.ground, fr.patch end
+			end
+			if p and math.noise(x / 46, z / 46, 8.1) + math.noise(x / 13, z / 13, 2.7) * 0.35 > 0.14 then return p end
+			return g
+		end
 		local chunks: {Chunk} = {}
 		local hs, lows, mats = table.create(256, 0), table.create(256, 0), table.create(256, Snow)
 		for _, c in order do
@@ -337,7 +351,7 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 						if q and q > LOW then low = math.min(low, q); top = math.max(top, q) end
 					end
 					lows[n] = low - 9
-					mats[n] = if top - low > 10.5 + math.noise((bx + i) / 7, (bz + j) / 7, 2.2) * 6 then Rock else Snow
+					mats[n] = if top - low > 10.5 + math.noise((bx + i) / 7, (bz + j) / 7, 2.2) * 6 then Rock else surface((bx + i) * 4, (bz + j) * 4)
 					lo = math.min(lo, low - 9); hi = math.max(hi, h)
 				end
 			end

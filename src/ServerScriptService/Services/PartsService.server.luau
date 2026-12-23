@@ -1440,8 +1440,8 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 		partSound(if broken then "break" else "off", pos, true)
 		local def = partDef(id)
 		if def then
-			notifyAll(if broken then ("💥 %s broke and fell off! Find a new one, or put this one back: it is weaker now"):format(def.Pair or def.Title)
-				else ("💥 %s flew off! Pick it up and put it back"):format(def.Pair or def.Title), "warn")
+			notifyAll(if broken then ("💥 %s broke off! It is weaker now"):format(def.Pair or def.Title)
+				else ("💥 %s flew off! Put it back"):format(def.Pair or def.Title), "warn")
 		end
 		return
 	end
@@ -1460,8 +1460,7 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 	local m = spawnKit(sled, name, pos)
 	if m then keepState(m, { Wear = hp, Q = q }); flyOff(m, base) end
 	partSound(if broken then "break" else "off", pos, kd.Group == "Runners")
-	notifyAll(if kd.Group == "Runners" then ("💥 The %s came off! The sled drags to one side without it: put it back (hold LMB)"):format(string.lower(kd.Title))
-		else ("💥 The %s came off! Put it back (hold LMB) to sit again"):format(string.lower(kd.Title)), "warn")
+	notifyAll(("💥 The %s came off! Put it back"):format(string.lower(kd.Title)), "warn")
 end)
 
 -- для проверок из Studio: workspace:SetAttribute("DebugSled", "build") ставит все детали набора,

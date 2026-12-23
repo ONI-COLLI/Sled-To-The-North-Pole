@@ -1,0 +1,669 @@
+{
+  "RuneStoneA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneStoneA_StoneDark: открытых (незамкнутых) кусков 2, краевых рёбер 6",
+        "RuneStoneA_Rune: открытых (незамкнутых) кусков 11, краевых рёбер 55",
+        "RuneStoneA_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 30"
+      ],
+      "tris": 723,
+      "size": [
+        9.36,
+        6.11,
+        10.41
+      ],
+      "islands": 19
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneSignA": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneSignA_Rune: открытых (незамкнутых) кусков 9, краевых рёбер 46"
+      ],
+      "tris": 220,
+      "size": [
+        2.55,
+        0.65,
+        2.65
+      ],
+      "islands": 10
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneStoneB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneStoneB_Rune: открытых (незамкнутых) кусков 14, краевых рёбер 76",
+        "RuneStoneB_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 36",
+        "накладка граней (мерцание): RuneStoneB_Rune и RuneStoneB_Rune, плоскость d≈1.52",
+        "накладка граней (мерцание): RuneStoneB_Rune и RuneStoneB_Rune, плоскость d≈1.52",
+        "накладка граней (мерцание): RuneStoneB_Rune и RuneStoneB_Rune, плоскость d≈1.52",
+        "…и ещё накладок: 22"
+      ],
+      "tris": 702,
+      "size": [
+        8.81,
+        6.97,
+        10.94
+      ],
+      "islands": 22
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneSignB": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneSignB_Rune: открытых (незамкнутых) кусков 15, краевых рёбер 60",
+        "накладка граней (мерцание): RuneSignB_Rune и RuneSignB_Rune, плоскость d≈0.36",
+        "накладка граней (мерцание): RuneSignB_Rune и RuneSignB_Rune, плоскость d≈0.36",
+        "накладка граней (мерцание): RuneSignB_Rune и RuneSignB_Rune, плоскость d≈0.36"
+      ],
+      "tris": 194,
+      "size": [
+        2.64,
+        0.63,
+        2.58
+      ],
+      "islands": 16
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneStoneC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneStoneC_StoneDark: открытых (незамкнутых) кусков 3, краевых рёбер 24",
+        "RuneStoneC_Rune: открытых (незамкнутых) кусков 5, краевых рёбер 20",
+        "RuneStoneC_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 38",
+        "накладка граней (мерцание): RuneStoneC_Rune и RuneStoneC_Rune, плоскость d≈1.52",
+        "накладка граней (мерцание): RuneStoneC_Rune и RuneStoneC_Rune, плоскость d≈1.52",
+        "накладка граней (мерцание): RuneStoneC_Rune и RuneStoneC_Rune, плоскость d≈1.52",
+        "…и ещё накладок: 4"
+      ],
+      "tris": 602,
+      "size": [
+        7.56,
+        7.56,
+        11.46
+      ],
+      "islands": 12
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneSignC": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneSignC_Rune: открытых (незамкнутых) кусков 5, краевых рёбер 20",
+        "накладка граней (мерцание): RuneSignC_Rune и RuneSignC_Rune, плоскость d≈0.36",
+        "накладка граней (мерцание): RuneSignC_Rune и RuneSignC_Rune, плоскость d≈0.36",
+        "накладка граней (мерцание): RuneSignC_Rune и RuneSignC_Rune, плоскость d≈0.36"
+      ],
+      "tris": 94,
+      "size": [
+        2.58,
+        0.64,
+        2.62
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneStoneD": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneStoneD_StoneDark: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "RuneStoneD_Rune: открытых (незамкнутых) кусков 1, краевых рёбер 30",
+        "RuneStoneD_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 42"
+      ],
+      "tris": 710,
+      "size": [
+        7.45,
+        7.84,
+        11.97
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneSignD": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneSignD_Rune: открытых (незамкнутых) кусков 1, краевых рёбер 15",
+        "накладка граней (мерцание): RuneSignD_StoneDark и RuneSignD_Rune, плоскость d≈0.24",
+        "накладка граней (мерцание): RuneSignD_StoneDark и RuneSignD_Rune, плоскость d≈0.24",
+        "накладка граней (мерцание): RuneSignD_StoneDark и RuneSignD_Rune, плоскость d≈0.24",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 253,
+      "size": [
+        2.61,
+        0.64,
+        2.63
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneAltar": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneAltar_StoneDark: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "RuneAltar_Stone: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "RuneAltar_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 20"
+      ],
+      "tris": 602,
+      "size": [
+        15.13,
+        17.19,
+        4.54
+      ],
+      "islands": 6
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RuneWall": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RuneWall_Stone: открытых (незамкнутых) кусков 2, краевых рёбер 6",
+        "RuneWall_StoneDark: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "RuneWall_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 81",
+        "накладка граней (мерцание): RuneWall_StoneDark и RuneWall_Snow, плоскость d≈0.76",
+        "накладка граней (мерцание): RuneWall_StoneDark и RuneWall_Snow, плоскость d≈0.76"
+      ],
+      "tris": 511,
+      "size": [
+        18.41,
+        7.19,
+        8.68
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Bunker": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Bunker_Concrete: открытых (незамкнутых) кусков 4, краевых рёбер 24",
+        "Bunker_ConcreteDark: открытых (незамкнутых) кусков 3, краевых рёбер 32",
+        "Bunker_Hazard: открытых (незамкнутых) кусков 3, краевых рёбер 32",
+        "Bunker_SteelDark: открытых (незамкнутых) кусков 15, краевых рёбер 153",
+        "Bunker_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 53",
+        "Bunker_Steel: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "Bunker_Olive: открытых (незамкнутых) кусков 1, краевых рёбер 3",
+        "Bunker_Screen: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "накладка граней (мерцание): Bunker_Concrete и Bunker_Concrete, плоскость d≈14.00",
+        "накладка граней (мерцание): Bunker_Concrete и Bunker_ConcreteDark, плоскость d≈0.48",
+        "накладка граней (мерцание): Bunker_Concrete и Bunker_ConcreteDark, плоскость d≈0.48",
+        "…и ещё накладок: 11"
+      ],
+      "tris": 3271,
+      "size": [
+        41.36,
+        38.13,
+        26.0
+      ],
+      "islands": 68
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BunkerDoor": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BunkerDoor_SteelDark: открытых (незамкнутых) кусков 4, краевых рёбер 32",
+        "BunkerDoor_Brass: открытых (незамкнутых) кусков 8, краевых рёбер 64",
+        "BunkerDoor_RedPaint: открытых (незамкнутых) кусков 3, краевых рёбер 52"
+      ],
+      "tris": 1000,
+      "size": [
+        10.0,
+        1.92,
+        9.4
+      ],
+      "islands": 20
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Shrine": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Shrine_StoneDark: открытых (незамкнутых) кусков 2, краевых рёбер 13",
+        "Shrine_Stone: открытых (незамкнутых) кусков 4, краевых рёбер 34",
+        "Shrine_Snow: открытых (незамкнутых) кусков 4, краевых рёбер 89",
+        "Shrine_Rune: открытых (незамкнутых) кусков 12, краевых рёбер 48",
+        "накладка граней (мерцание): Shrine_Rune и Shrine_Rune, плоскость d≈-5.92",
+        "накладка граней (мерцание): Shrine_Rune и Shrine_Rune, плоскость d≈-5.92",
+        "накладка граней (мерцание): Shrine_Rune и Shrine_Rune, плоскость d≈-5.92",
+        "…и ещё накладок: 35"
+      ],
+      "tris": 1452,
+      "size": [
+        32.92,
+        28.78,
+        22.09
+      ],
+      "islands": 39
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "ShrineIce": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "ShrineIce_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 44"
+      ],
+      "tris": 820,
+      "size": [
+        15.42,
+        5.28,
+        13.16
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Brazier": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Brazier_SteelDark: открытых (незамкнутых) кусков 4, краевых рёбер 29",
+        "Brazier_CoalBed: открытых (незамкнутых) кусков 2, краевых рёбер 7",
+        "Brazier_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 12"
+      ],
+      "tris": 1254,
+      "size": [
+        5.37,
+        4.03,
+        5.12
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Vault": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Vault_Stone: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "Vault_Rune: открытых (незамкнутых) кусков 4, краевых рёбер 22",
+        "Vault_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 73",
+        "накладка граней (мерцание): Vault_Rune и Vault_Rune, плоскость d≈7.40",
+        "накладка граней (мерцание): Vault_Rune и Vault_Rune, плоскость d≈7.40",
+        "накладка граней (мерцание): Vault_Rune и Vault_Rune, плоскость d≈7.40"
+      ],
+      "tris": 1141,
+      "size": [
+        35.1,
+        27.46,
+        17.03
+      ],
+      "islands": 20
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "VaultGate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "VaultGate_Stone: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "VaultGate_Rune: открытых (незамкнутых) кусков 9, краевых рёбер 48",
+        "VaultGate_Brass: открытых (незамкнутых) кусков 6, краевых рёбер 48"
+      ],
+      "tris": 376,
+      "size": [
+        9.94,
+        1.93,
+        10.05
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PressPlate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 44,
+      "size": [
+        7.0,
+        7.0,
+        0.7
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PressPad": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "PressPad_Rune: открытых (незамкнутых) кусков 1, краевых рёбер 48",
+        "накладка граней (мерцание): PressPad_Rune и PressPad_Rune, плоскость d≈-0.68",
+        "накладка граней (мерцание): PressPad_Rune и PressPad_Rune, плоскость d≈-0.68",
+        "накладка граней (мерцание): PressPad_Rune и PressPad_Rune, плоскость d≈-0.68",
+        "…и ещё накладок: 3"
+      ],
+      "tris": 224,
+      "size": [
+        5.6,
+        5.6,
+        0.82
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PolarLab": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "PolarLab_Orange: открытых (незамкнутых) кусков 4, краевых рёбер 36",
+        "PolarLab_Steel: открытых (незамкнутых) кусков 1, краевых рёбер 9",
+        "PolarLab_White: открытых (незамкнутых) кусков 9, краевых рёбер 114",
+        "PolarLab_Glass: открытых (незамкнутых) кусков 4, краевых рёбер 32",
+        "PolarLab_SteelDark: открытых (незамкнутых) кусков 6, краевых рёбер 66",
+        "PolarLab_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 46",
+        "PolarLab_Screen: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "накладка граней (мерцание): PolarLab_Steel и PolarLab_White, плоскость d≈13.52",
+        "накладка граней (мерцание): PolarLab_White и PolarLab_White, плоскость d≈13.52",
+        "накладка граней (мерцание): PolarLab_White и PolarLab_White, плоскость d≈13.52",
+        "…и ещё накладок: 5"
+      ],
+      "tris": 2599,
+      "size": [
+        46.93,
+        24.01,
+        23.1
+      ],
+      "islands": 48
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PowerPanel": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "PowerPanel_Steel: открытых (незамкнутых) кусков 5, краевых рёбер 24",
+        "PowerPanel_SteelDark: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "PowerPanel_Brass: открытых (незамкнутых) кусков 4, краевых рёбер 144",
+        "PowerPanel_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 1196,
+      "size": [
+        12.08,
+        4.8,
+        8.5
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PanelLever": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "PanelLever_Steel: открытых (незамкнутых) кусков 1, краевых рёбер 16"
+      ],
+      "tris": 464,
+      "size": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "JournalPage": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "JournalPage_Ink: открытых (незамкнутых) кусков 6, краевых рёбер 24",
+        "JournalPage_Wax: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "накладка граней (мерцание): JournalPage_Ink и JournalPage_Ink, плоскость d≈0.24",
+        "накладка граней (мерцание): JournalPage_Ink и JournalPage_Ink, плоскость d≈0.24",
+        "накладка граней (мерцание): JournalPage_Ink и JournalPage_Ink, плоскость d≈0.24",
+        "…и ещё накладок: 1"
+      ],
+      "tris": 208,
+      "size": [
+        1.94,
+        2.32,
+        0.22
+      ],
+      "islands": 9
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Stash": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Stash_Brass: открытых (незамкнутых) кусков 4, краевых рёбер 28",
+        "Stash_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 16",
+        "накладка граней (мерцание): Stash_Wood и Stash_Brass, плоскость d≈-0.08",
+        "накладка граней (мерцание): Stash_Wood и Stash_Brass, плоскость d≈-0.08"
+      ],
+      "tris": 356,
+      "size": [
+        7.71,
+        5.95,
+        2.79
+      ],
+      "islands": 8
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Meteor": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Meteor_Meteor: открытых (незамкнутых) кусков 2, краевых рёбер 162",
+        "Meteor_MeteorGlow: открытых (незамкнутых) кусков 1, краевых рёбер 162"
+      ],
+      "tris": 1124,
+      "size": [
+        5.63,
+        5.67,
+        5.41
+      ],
+      "islands": 3
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Meat": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Meat_BoneW: открытых (незамкнутых) кусков 3, краевых рёбер 20"
+      ],
+      "tris": 578,
+      "size": [
+        1.4,
+        2.35,
+        1.38
+      ],
+      "islands": 5
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "Battery": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Battery_BattBlue: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "Battery_Brass: открытых (незамкнутых) кусков 2, краевых рёбер 24",
+        "накладка граней (мерцание): Battery_Battery и Battery_BattBlue, плоскость d≈0.56",
+        "накладка граней (мерцание): Battery_Battery и Battery_BattBlue, плоскость d≈0.56"
+      ],
+      "tris": 466,
+      "size": [
+        1.74,
+        1.2,
+        2.03
+      ],
+      "islands": 7
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BigShard": {
+    "geometry": {
+      "errors": [],
+      "warnings": [],
+      "tris": 44,
+      "size": [
+        2.2,
+        1.91,
+        4.8
+      ],
+      "islands": 1
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartJet": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "PartJet_Orange: открытых (незамкнутых) кусков 1, краевых рёбер 56",
+        "PartJet_SteelDark: открытых (незамкнутых) кусков 6, краевых рёбер 90",
+        "PartJet_White: открытых (незамкнутых) кусков 3, краевых рёбер 168",
+        "PartJet_Brass: открытых (незамкнутых) кусков 5, краевых рёбер 59",
+        "PartJet_Steel: открытых (незамкнутых) кусков 12, краевых рёбер 64",
+        "PartJet_JetCore: открытых (незамкнутых) кусков 1, краевых рёбер 20",
+        "PartJet_RedPaint: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "PartJet_Rope: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "накладка граней (мерцание): PartJet_Steel и PartJet_Steel, плоскость d≈-11.16",
+        "накладка граней (мерцание): PartJet_Steel и PartJet_Steel, плоскость d≈-11.16",
+        "накладка граней (мерцание): PartJet_Steel и PartJet_Steel, плоскость d≈-11.16",
+        "…и ещё накладок: 2"
+      ],
+      "tris": 2323,
+      "size": [
+        6.6,
+        6.6,
+        6.95
+      ],
+      "islands": 38
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "PartHuskies": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "PartHuskies_Brass: открытых (незамкнутых) кусков 1, краевых рёбер 7",
+        "PartHuskies_Rope: открытых (незамкнутых) кусков 10, краевых рёбер 64"
+      ],
+      "tris": 4341,
+      "size": [
+        4.74,
+        12.02,
+        2.04
+      ],
+      "islands": 35
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

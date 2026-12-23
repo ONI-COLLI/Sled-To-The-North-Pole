@@ -23,6 +23,19 @@ local BASE = {
 	atmo = atmo and { Density = atmo.Density, Haze = atmo.Haze, Color = atmo.Color, Decay = atmo.Decay, Glare = atmo.Glare } or nil,
 	cc = cc and { Saturation = cc.Saturation, TintColor = cc.TintColor } or nil,
 }
+-- у каждой местности свой воздух: меняем только то, что указано, остальное как в BASE. Ключ — RunInfo.Biome (название)
+local rgb = Color3.fromRGB
+local AIR: {[string]: any} = {
+	["Deep Taiga"] = { atmo = { Density = 0.42, Haze = 1.4, Color = rgb(168, 188, 200), Decay = rgb(104, 128, 146) }, cc = { Saturation = -0.08, TintColor = rgb(232, 242, 250) } },
+	["Frozen River"] = { atmo = { Density = 0.36, Haze = 1.6, Color = rgb(205, 226, 246), Decay = rgb(160, 190, 225) }, cc = { Saturation = -0.05, TintColor = rgb(226, 240, 255) } },
+	["Canyon"] = { atmo = { Density = 0.34, Haze = 1.7, Color = rgb(226, 200, 180), Decay = rgb(182, 140, 122) }, cc = { Saturation = 0.04, TintColor = rgb(255, 243, 230) } },
+	["Rocky Pass"] = { atmo = { Density = 0.38, Haze = 1.3, Color = rgb(188, 198, 220), Decay = rgb(128, 138, 168) }, cc = { Saturation = -0.15, TintColor = rgb(238, 242, 255) } },
+	["Crystal Glacier"] = { lighting = { OutdoorAmbient = rgb(140, 182, 222) }, atmo = { Density = 0.3, Haze = 1.1, Color = rgb(150, 215, 255), Decay = rgb(96, 140, 235), Glare = 0.4 }, cc = { Saturation = 0.16, TintColor = rgb(218, 240, 255) } },
+	["Ash Volcano"] = { lighting = { OutdoorAmbient = rgb(150, 112, 104), Brightness = 1.7 }, atmo = { Density = 0.5, Haze = 2.8, Color = rgb(158, 104, 84), Decay = rgb(200, 166, 154), Glare = 0.2 }, cc = { Saturation = 0.08, TintColor = rgb(255, 224, 204) } },
+	["Burnt Forest"] = { lighting = { OutdoorAmbient = rgb(148, 142, 140), Brightness = 1.8 }, atmo = { Density = 0.5, Haze = 2.4, Color = rgb(172, 160, 152), Decay = rgb(178, 158, 148) }, cc = { Saturation = -0.4, TintColor = rgb(244, 234, 226) } },
+	["Mammoth Graveyard"] = { atmo = { Density = 0.36, Haze = 2.1, Color = rgb(230, 206, 166), Decay = rgb(226, 196, 150), Glare = 0.3 }, cc = { Saturation = -0.04, TintColor = rgb(255, 240, 214) } },
+	["Christmas Valley"] = { atmo = { Density = 0.27, Haze = 1.1, Color = rgb(255, 212, 234), Decay = rgb(196, 156, 255), Glare = 0.3 }, cc = { Saturation = 0.25, TintColor = rgb(255, 240, 248) } },
+}
 local LOOKS: {[string]: any} = {
 	Blizzard = {
 		lighting = { Brightness = 1.6, OutdoorAmbient = Color3.fromRGB(190, 200, 215) },
@@ -101,11 +114,37 @@ local function snapshot(): any
 	return snap
 end
 
+-- воздух местности плавно меняется, когда въезжаем в следующую
+local function airOf(title: string): any
+	local out = {}
+	for key, b in BASE :: any do
+		out[key] = table.clone(b)
+		local over = AIR[title] and AIR[title][key]
+		if over then for prop, v in over do out[key][prop] = v end end
+	end
+	return out
+end
+local AIR_TIME = 9
+local air, airFrom, airTo, airT = airOf(""), airOf(""), airOf(""), 1
+local function airStep(dt: number)
+	if airT >= 1 then return end
+	airT = math.min(1, airT + dt / AIR_TIME)
+	for key, b in airTo do
+		for prop, v in b do air[key][prop] = mix(airFrom[key][prop], v, airT) end
+	end
+end
+local function onBiome()
+	airFrom, airTo, airT = {}, airOf((info:GetAttribute("Biome") :: string?) or ""), 0
+	for key, b in air do airFrom[key] = table.clone(b) end
+end
+info:GetAttributeChangedSignal("Biome"):Connect(onBiome)
+onBiome()
+
 -- цель на этот кадр: смесь дня и ночи, поверх — вид ивента
 local function goal(n: number): any
 	local g = {}
 	for key in INST do
-		local b = (BASE :: any)[key]
+		local b = air[key]
 		if b then
 			g[key] = {}
 			for prop, v in b do
@@ -151,6 +190,7 @@ RunService.Heartbeat:Connect(function(dt)
 	lightAcc += dt
 	if lightAcc < 0.05 then return end -- свет 20 раз в секунду хватает
 	fadeT = math.min(1, fadeT + lightAcc / fadeDur)
+	airStep(lightAcc)
 	lightAcc = 0
 	local g = goal(n)
 	local t = fadeT * fadeT * (3 - 2 * fadeT)

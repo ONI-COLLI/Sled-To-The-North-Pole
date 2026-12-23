@@ -1,0 +1,797 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "RuneStoneA": {
+      "tris": 723,
+      "size_studs": [
+        9.4,
+        6.1,
+        10.4
+      ],
+      "note": "Рунный камень",
+      "parts": {
+        "RuneStoneA_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "RuneStoneA_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneStoneA_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        },
+        "RuneStoneA_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "RuneSignA": {
+      "tris": 220,
+      "size_studs": [
+        2.5,
+        0.7,
+        2.6
+      ],
+      "note": "Табличка с руной",
+      "parts": {
+        "RuneSignA_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneSignA_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "RuneStoneB": {
+      "tris": 702,
+      "size_studs": [
+        8.8,
+        7.0,
+        10.9
+      ],
+      "note": "Рунный камень",
+      "parts": {
+        "RuneStoneB_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "RuneStoneB_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneStoneB_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        },
+        "RuneStoneB_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "RuneSignB": {
+      "tris": 194,
+      "size_studs": [
+        2.6,
+        0.6,
+        2.6
+      ],
+      "note": "Табличка с руной",
+      "parts": {
+        "RuneSignB_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneSignB_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "RuneStoneC": {
+      "tris": 602,
+      "size_studs": [
+        7.6,
+        7.6,
+        11.5
+      ],
+      "note": "Рунный камень",
+      "parts": {
+        "RuneStoneC_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "RuneStoneC_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneStoneC_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        },
+        "RuneStoneC_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "RuneSignC": {
+      "tris": 94,
+      "size_studs": [
+        2.6,
+        0.6,
+        2.6
+      ],
+      "note": "Табличка с руной",
+      "parts": {
+        "RuneSignC_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneSignC_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "RuneStoneD": {
+      "tris": 710,
+      "size_studs": [
+        7.5,
+        7.8,
+        12.0
+      ],
+      "note": "Рунный камень",
+      "parts": {
+        "RuneStoneD_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "RuneStoneD_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneStoneD_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        },
+        "RuneStoneD_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "RuneSignD": {
+      "tris": 253,
+      "size_studs": [
+        2.6,
+        0.6,
+        2.6
+      ],
+      "note": "Табличка с руной",
+      "parts": {
+        "RuneSignD_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneSignD_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "RuneAltar": {
+      "tris": 602,
+      "size_studs": [
+        15.1,
+        17.2,
+        4.5
+      ],
+      "note": "Алтарь рун",
+      "parts": {
+        "RuneAltar_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneAltar_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "RuneAltar_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        },
+        "RuneAltar_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "RuneWall": {
+      "tris": 511,
+      "size_studs": [
+        18.4,
+        7.2,
+        8.7
+      ],
+      "note": "Стена с подсказкой",
+      "parts": {
+        "RuneWall_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "RuneWall_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "RuneWall_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "Bunker": {
+      "tris": 3271,
+      "size_studs": [
+        41.4,
+        38.1,
+        26.0
+      ],
+      "note": "Старый бункер с кодовой дверью",
+      "parts": {
+        "Bunker_Concrete": {
+          "color": "#969CA4",
+          "material": "Concrete"
+        },
+        "Bunker_ConcreteDark": {
+          "color": "#707680",
+          "material": "Concrete"
+        },
+        "Bunker_Hazard": {
+          "color": "#FFC428",
+          "material": "Metal"
+        },
+        "Bunker_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "Bunker_Sack": {
+          "color": "#B09C74",
+          "material": "Fabric"
+        },
+        "Bunker_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "Bunker_Steel": {
+          "color": "#5C6674",
+          "material": "Metal"
+        },
+        "Bunker_Olive": {
+          "color": "#68744C",
+          "material": "Metal"
+        },
+        "Bunker_Screen": {
+          "color": "#46E696",
+          "material": "Neon"
+        }
+      }
+    },
+    "BunkerDoor": {
+      "tris": 1000,
+      "size_studs": [
+        10.0,
+        1.9,
+        9.4
+      ],
+      "note": "Дверь бункера: три колеса с цифрами встают на панель x = -1.4, 0, 1.4, z = 2.9",
+      "parts": {
+        "BunkerDoor_Steel": {
+          "color": "#5C6674",
+          "material": "Metal"
+        },
+        "BunkerDoor_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "BunkerDoor_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "BunkerDoor_RedPaint": {
+          "color": "#CE3630",
+          "material": "Metal"
+        },
+        "BunkerDoor_Hazard": {
+          "color": "#FFC428",
+          "material": "Metal"
+        }
+      }
+    },
+    "Shrine": {
+      "tris": 1452,
+      "size_studs": [
+        32.9,
+        28.8,
+        22.1
+      ],
+      "note": "Замёрзшее святилище",
+      "parts": {
+        "Shrine_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "Shrine_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "Shrine_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "Shrine_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "ShrineIce": {
+      "tris": 820,
+      "size_studs": [
+        15.4,
+        5.3,
+        13.2
+      ],
+      "note": "Стена льда: тает, когда горят все жаровни",
+      "parts": {
+        "ShrineIce_IceWall": {
+          "color": "#A0D8FA",
+          "material": "Ice"
+        },
+        "ShrineIce_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "Brazier": {
+      "tris": 1254,
+      "size_studs": [
+        5.4,
+        4.0,
+        5.1
+      ],
+      "note": "Жаровня",
+      "parts": {
+        "Brazier_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "Brazier_Steel": {
+          "color": "#5C6674",
+          "material": "Metal"
+        },
+        "Brazier_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "Brazier_CoalBed": {
+          "color": "#2E2A2C",
+          "material": "Slate"
+        },
+        "Brazier_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "Vault": {
+      "tris": 1141,
+      "size_studs": [
+        35.1,
+        27.5,
+        17.0
+      ],
+      "note": "Склеп: ворота держат две нажимные плиты",
+      "parts": {
+        "Vault_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "Vault_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "Vault_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        },
+        "Vault_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "VaultGate": {
+      "tris": 376,
+      "size_studs": [
+        9.9,
+        1.9,
+        10.1
+      ],
+      "note": "Каменные ворота",
+      "parts": {
+        "VaultGate_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "VaultGate_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "VaultGate_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        },
+        "VaultGate_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        }
+      }
+    },
+    "PressPlate": {
+      "tris": 44,
+      "size_studs": [
+        7.0,
+        7.0,
+        0.7
+      ],
+      "note": "Нажимная плита: рамка",
+      "parts": {
+        "PressPlate_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        }
+      }
+    },
+    "PressPad": {
+      "tris": 224,
+      "size_studs": [
+        5.6,
+        5.6,
+        0.8
+      ],
+      "note": "Нажимная плита: середина, уходит вниз",
+      "parts": {
+        "PressPad_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "PressPad_Rune": {
+          "color": "#60E2FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "PolarLab": {
+      "tris": 2599,
+      "size_studs": [
+        46.9,
+        24.0,
+        23.1
+      ],
+      "note": "Полярная станция: щит с рычагами у входа",
+      "parts": {
+        "PolarLab_Orange": {
+          "color": "#EC782C",
+          "material": "Metal"
+        },
+        "PolarLab_Steel": {
+          "color": "#5C6674",
+          "material": "Metal"
+        },
+        "PolarLab_White": {
+          "color": "#F0F4F8",
+          "material": "Metal"
+        },
+        "PolarLab_Glass": {
+          "color": "#6EBEE2",
+          "material": "Glass"
+        },
+        "PolarLab_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "PolarLab_RedPaint": {
+          "color": "#CE3630",
+          "material": "Metal"
+        },
+        "PolarLab_Ember": {
+          "color": "#FF7828",
+          "material": "Neon"
+        },
+        "PolarLab_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "PolarLab_Screen": {
+          "color": "#46E696",
+          "material": "Neon"
+        }
+      }
+    },
+    "PowerPanel": {
+      "tris": 1196,
+      "size_studs": [
+        12.1,
+        4.8,
+        8.5
+      ],
+      "note": "Щит: 4 лампы и 4 рычага",
+      "parts": {
+        "PowerPanel_Steel": {
+          "color": "#5C6674",
+          "material": "Metal"
+        },
+        "PowerPanel_Hazard": {
+          "color": "#FFC428",
+          "material": "Metal"
+        },
+        "PowerPanel_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "PowerPanel_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "PowerPanel_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "PanelLever": {
+      "tris": 464,
+      "size_studs": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "note": "Рычаг щита",
+      "parts": {
+        "PanelLever_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "PanelLever_Steel": {
+          "color": "#5C6674",
+          "material": "Metal"
+        },
+        "PanelLever_RedPaint": {
+          "color": "#CE3630",
+          "material": "Metal"
+        }
+      }
+    },
+    "JournalPage": {
+      "tris": 208,
+      "size_studs": [
+        1.9,
+        2.3,
+        0.2
+      ],
+      "note": "Страница дневника",
+      "parts": {
+        "JournalPage_PagePaper": {
+          "color": "#F4E6C0",
+          "material": "SmoothPlastic"
+        },
+        "JournalPage_Ink": {
+          "color": "#604A3C",
+          "material": "SmoothPlastic"
+        },
+        "JournalPage_Wax": {
+          "color": "#C4282C",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Stash": {
+      "tris": 356,
+      "size_studs": [
+        7.7,
+        6.0,
+        2.8
+      ],
+      "note": "Тайник",
+      "parts": {
+        "Stash_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Stash_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Stash_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "Stash_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "Meteor": {
+      "tris": 1124,
+      "size_studs": [
+        5.6,
+        5.7,
+        5.4
+      ],
+      "note": "Метеорит",
+      "parts": {
+        "Meteor_Meteor": {
+          "color": "#38303C",
+          "material": "Basalt"
+        },
+        "Meteor_MeteorGlow": {
+          "color": "#BE5CFF",
+          "material": "Neon"
+        }
+      }
+    },
+    "Meat": {
+      "tris": 578,
+      "size_studs": [
+        1.4,
+        2.4,
+        1.4
+      ],
+      "note": "Мясо",
+      "parts": {
+        "Meat_RawMeat": {
+          "color": "#C43E3C",
+          "material": "SmoothPlastic"
+        },
+        "Meat_Fat": {
+          "color": "#FADECE",
+          "material": "SmoothPlastic"
+        },
+        "Meat_BoneW": {
+          "color": "#F6EEDA",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Battery": {
+      "tris": 466,
+      "size_studs": [
+        1.7,
+        1.2,
+        2.0
+      ],
+      "note": "Аккумулятор",
+      "parts": {
+        "Battery_Battery": {
+          "color": "#282E3A",
+          "material": "SmoothPlastic"
+        },
+        "Battery_BattBlue": {
+          "color": "#348CEC",
+          "material": "SmoothPlastic"
+        },
+        "Battery_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "Battery_Hazard": {
+          "color": "#FFC428",
+          "material": "Metal"
+        },
+        "Battery_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        }
+      }
+    },
+    "BigShard": {
+      "tris": 44,
+      "size_studs": [
+        2.2,
+        1.9,
+        4.8
+      ],
+      "note": "Осколок льда: бросает голем",
+      "parts": {
+        "BigShard_IceWall": {
+          "color": "#A0D8FA",
+          "material": "Ice"
+        }
+      }
+    },
+    "PartJet": {
+      "tris": 2323,
+      "size_studs": [
+        6.6,
+        6.6,
+        7.0
+      ],
+      "note": "Реактивная турбина на корме",
+      "parts": {
+        "PartJet_Orange": {
+          "color": "#EC782C",
+          "material": "Metal"
+        },
+        "PartJet_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "PartJet_White": {
+          "color": "#F0F4F8",
+          "material": "Metal"
+        },
+        "PartJet_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "PartJet_Steel": {
+          "color": "#5C6674",
+          "material": "Metal"
+        },
+        "PartJet_JetCore": {
+          "color": "#FFAA46",
+          "material": "Neon"
+        },
+        "PartJet_RedPaint": {
+          "color": "#CE3630",
+          "material": "Metal"
+        },
+        "PartJet_Rope": {
+          "color": "#CEB280",
+          "material": "Fabric"
+        }
+      }
+    },
+    "PartHuskies": {
+      "tris": 4341,
+      "size_studs": [
+        4.7,
+        12.0,
+        2.0
+      ],
+      "note": "Собачья упряжка: потяг и шлейки",
+      "parts": {
+        "PartHuskies_RedCloth": {
+          "color": "#CE2C34",
+          "material": "Fabric"
+        },
+        "PartHuskies_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "PartHuskies_Rope": {
+          "color": "#CEB280",
+          "material": "Fabric"
+        }
+      }
+    }
+  }
+}

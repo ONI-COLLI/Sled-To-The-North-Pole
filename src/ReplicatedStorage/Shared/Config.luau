@@ -258,7 +258,7 @@ return {
 	},
 -- сложность растёт с номером участка: d = 0 на первом, d = 1 на FullAt и дальше
 Difficulty = {
-	FullAt = 20,
+	FullAt = 14,
 	BarrierMul = 1.3,   -- шанс завала x(1 + 1.3d)
 	TreeMul = 0.5,      -- деревьев на дороге x(1 + 0.5d)
 	StopGapMul = 0.8,   -- стоянки реже: интервал x(1 + 0.8d)
@@ -301,6 +301,23 @@ Events = {
 		NearGap = 90, FarGap = 220, NearMul = 0.9, FarMul = 1.3, PaceUp = 0.35, PaceDecay = 1.5,
 		Impact = 95, Reward = 15, Width = 100, Height = 34, KnockRadius = 60 },
 },
+-- звери у дороги (BeastService). PerSection — встреч на участок (на дальних больше), Where — вес по местности, Any — в любой
+Beasts = {
+	Enabled = true, PerSection = {3, 5}, Ahead = 480, Behind = 520, Side = {14, 60},
+	Any = { PolarBear = 3, Fox = 3, Husky = 1.6 },
+	Where = {
+		Frozen = { Seal = 6, PolarBear = 4, IceGolem = 1.5 }, Glacier = { IceGolem = 7, Seal = 4 }, Volcano = { LavaSlime = 10, PolarBear = 0, Fox = 1 },
+		Burnt = { LavaSlime = 4, Fox = 3 }, Bones = { PolarBear = 5, IceGolem = 1 }, Candy = { Fox = 4, Husky = 3, PolarBear = 1 }, Rocky = { PolarBear = 4 },
+	},
+	PolarBear = { HP = 9, Wake = 24, Hear = 48, Speed = 18, Chase = 14, SledSpeed = 44, Damage = 30, Cold = 12, Crash = 34, Meat = 3, Scrap = 8 },
+	IceGolem = { HP = 11, Wake = 120, Range = 190, Every = 3.4, Speed = 7, Crash = 40, Damage = 25, Radius = 8, Scrap = 12, Flakes = 6 },
+	LavaSlime = { HP = 1.5, Count = {2, 4}, Wake = 85, Speed = 25, Crash = 30, Damage = 18, Scrap = 3 },
+	Fox = { Notice = 70, Lead = 24, Speed = 26, Stash = {90, 150}, Scrap = {15, 25}, Flakes = 8 },
+	Husky = { FeedRange = 9 },
+	Seal = { Fish = 2 },
+},
+-- лава: урон игроку, как часто жжёт, удар по саням
+Hazards = { LavaDamage = 25, LavaEvery = 1.5, LavaCrash = 45 },
 -- груз в санях: физические предметы в багажнике, при сильной аварии вылетают
 Cargo = {
 	Start = {"Axe", "Food", "Firewood"}, -- остальное находят в пути
@@ -312,12 +329,12 @@ Cargo = {
 	Kg = { Pickaxe = 4, Axe = 3, Food = 1.2, Fish = 1, Beans = 0.6, Cocoa = 0.9, Chocolate = 0.2,
 		Coffee = 0.4, Tea = 1.4, Bread = 0.7, CanStew = 0.6, CanFish = 0.5, CanPeas = 0.5, CanPeach = 0.6,
 		Sausages = 0.8, Apple = 0.2, Honey = 1.1, EnergyBar = 0.1, Canteen = 1.5,
-		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5,
+		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2,
 		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8 },
 	AttachHold = 1, -- сколько держать ЛКМ, чтобы прикрепить предмет к саням
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
-	CrateItems = { FuelCan = 3, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
+	CrateItems = { FuelCan = 3, Battery = 2.5, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
 		Pickaxe = 2, Axe = 1, Pistol = 2, Revolver = 1, Shotgun = 1, Rifle = 1,
 		Coffee = 2, Tea = 2, Bread = 3, CanStew = 1.5, CanFish = 1.5, CanPeas = 1.5, CanPeach = 1.5, Sausages = 2, Apple = 3, Honey = 1, EnergyBar = 2, Canteen = 2,
 		SMG = 1, Marksman = 0.5, LeverRifle = 1, Crossbow = 1, FlareGun = 1.5 },
@@ -349,6 +366,8 @@ Cargo = {
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
 		Shovel   = { Title = "Shovel", Icon = "⛏", Text = "Knocks ice off the runners", Clear = 25 },
 		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50, Handle = true },
+		Battery  = { Title = "Battery", Icon = "🔧", Text = "Charges the electric motor and the hover pads", Charge = 60 },
+		Meat     = { Title = "Raw Meat", Icon = "🍲", Text = "+20 warmth. Wolves and dogs love it", Warmth = 20 },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
 		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1, Zoom = 58, Sight = "Iron" },
 		Shotgun  = { Title = "Shotgun", Icon = "💥", Text = "Strong up close", Gun = true, Mag = 2, Damage = 0.5, Pellets = 8, Spread = 4, Range = 90, Cooldown = 0.55, Reload = 1.8, RoundCost = 2, Zoom = 62, Sight = "Iron" },
@@ -401,12 +420,30 @@ Places = {
 		Airdrop = { Title = "Airdrop", Icon = "🪂", Model = "Airdrop", Weight = 12, Side = {130, 220}, Wolves = 0.5 },
 		Plane   = { Title = "Crashed Plane", Icon = "🛩", Model = "CrashedPlane", Weight = 10, Side = {100, 205}, Wolves = 0.4 },
 		Gas     = { Title = "Gas Station", Icon = "⛽", Model = "GasStation", Weight = 14, Side = {75, 135} },
+		-- места с загадками (PuzzleGen строит, PuzzleService ведёт). Pad — площадка больше самой постройки: {полширины, полглубины}
+		Runes   = { Title = "Rune Circle", Icon = "🔮", Model = "RuneAltar", Weight = 24, Side = {75, 160}, Pad = {25, 27} },
+		Bunker  = { Title = "Old Bunker", Icon = "🔒", Model = "Bunker", Weight = 24, Side = {85, 190} },
+		Shrine  = { Title = "Frozen Shrine", Icon = "❄", Model = "Shrine", Weight = 22, Side = {80, 180}, Pad = {24, 24} },
+		Vault   = { Title = "Ice Vault", Icon = "🗝", Model = "Vault", Weight = 22, Side = {80, 180}, Pad = {21, 23} },
+		Lab     = { Title = "Polar Lab", Icon = "📡", Model = "PolarLab", Weight = 22, Side = {85, 170}, Pad = {25, 20} },
 	},
 	CrystalHits = 2, CrystalFlakes = {3, 5}, -- кристалл в пещере: ударов киркой и ❄ всем
 	FishTime = 5, FishCount = 2,             -- держать E у лунки; рыбы в одной лунке
 	AirdropScrap = {20, 40},
 	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
 },
+-- загадки: награда всем, время на жаровни, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
+Puzzles = { Flakes = 25, Scrap = {30, 45}, ShrineTime = 60, PlateKg = 2, WrongCold = 10 },
+Journal = { Flakes = 20, Chance = 0.4, Show = 14, Pages = {
+	{ "Nov 3, 1928", "Six of us, two sleds, one map drawn by a man who never came home. The Pole hums at night, he wrote. We laughed." },
+	{ "Nov 19, 1928", "Old stones stand along the road. Touch them in the order the wall shows and they sing. Eriksen wept and could not say why." },
+	{ "Dec 2, 1928", "We dug the bunker for the winter. I painted the door code outside, one number on each wall. My memory freezes first." },
+	{ "Dec 9, 1928", "The dogs refuse to pull. Something white walks behind us and never leaves tracks. It keeps its distance. For now." },
+	{ "Dec 14, 1928", "Four fires melt the shrine. Inside we found gifts. Fresh paper. No footprints but ours." },
+	{ "Dec 17, 1928", "The ground burns under the ice. The mountain is awake. Halvorsen says it is not a mountain at all, it is a chimney." },
+	{ "Dec 21, 1928", "Only two of us left on the road. The others stayed in the valley of lights. They looked happy. I could not make them leave." },
+	{ "Dec 24, 1928", "I see it. A house with smoke over the roof, where no house can be. Someone opens the door. He knows my name." },
+} },
 -- большие места на своих километрах (LandmarkGen, LandmarkService). Без знаков и меток: видно самих.
 -- На участке с таким местом нет развилки, погода начинается после него
 Landmarks = {
@@ -457,6 +494,11 @@ Relief = {
 		Frozen = { Open = 60, Valley = 25, Ledge = 15 },
 		Canyon = { Walls = 65, Ledge = 35 },
 		Rocky  = { Ledge = 50, Valley = 25, Ridge = 25 },
+		Glacier = { Walls = 30, Ledge = 40, Valley = 30 },
+		Volcano = { Ledge = 45, Ridge = 25, Valley = 30 },
+		Burnt  = { Valley = 60, Ledge = 40 },
+		Bones  = { Open = 65, Valley = 35 },
+		Candy  = { Valley = 60, Open = 40 },
 	},
 	FallBelow = 45, -- сани ниже дороги на столько: возврат
 },
@@ -502,6 +544,7 @@ Wolves = {
 	Count = 3,
 	Speed = 31,
 	ChaseTime = 20, -- погоня недолгая: не «душат» всю дорогу
+	BaitRange = 60, BaitTime = 14, -- мясо на снегу: с какого расстояния учуют и сколько волко-секунд едят
 	GiveUpDist = 170,
 	BiteRange = 9, BiteDamage = 3, BiteCooldown = 2, -- сани волки не трогают: кусают едущих
 	RiderBiteWarmth = 0.5, -- сколько тепла теряет едущий за укус: BiteDamage (у вожака Alpha.Bite) x это; по одному укусу за BiteCooldown на игрока
@@ -541,7 +584,7 @@ Enemies = {
 	Alpha = { Enabled = true, From = 6, DayChance = 0.3, HP = 8, Bite = 6, SpeedAdd = 4, Scrap = 10, Flakes = 5 },
 	-- олени: днём в лесу и тайге стадо переходит дорогу впереди саней, раз за участок с шансом Chance.
 	-- наезд — авария и Damage саням; выстрел пугает стадо, оно убегает с дороги
-	Deer = { Enabled = true, Chance = 0.4, Count = {4, 7}, Damage = 15, Biomes = {"Forest", "Taiga"},
+	Deer = { Enabled = true, HP = 3, Meat = 2, Chance = 0.4, Count = {4, 7}, Damage = 15, Biomes = {"Forest", "Taiga"},
 		AheadTime = 4, Ahead = {100, 260}, Cross = 30, Speed = 9, FleeSpeed = 30, MinSledSpeed = 25, After = {15, 60} },
 	-- вороны-воришки (CrowService): раз в Every участков стая из Count ворон уносит незакреплённый груз
 	-- из саней и прицепа на FlyAway studs в сторону от дороги; попал в ворону — она роняет предмет
@@ -591,7 +634,7 @@ Enemies = {
 		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets" },
 			Icon = "🚀", Text = "Driver: Shift for a rocket dash. 3 per camp" },
 		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
-			Icon = "🚜", Text = "Smashes log and rock piles at speed" },
+			Icon = "🚜", Text = "Smashes 3 rock or log piles at speed, then breaks" },
 		WolfGuard = { Slot = "Sides",  Title = "Wolf guards", Pair = "Wolf guard", Half = "One guard stops every second bite", Model = "PartWolfGuard", Set = { WolfProof = true },
 			Icon = "🛡", Text = "Two guards: wolves can't bite riders" },
 		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy", Pack = "PartCanopyPack",    Set = { BlizzardColdMul = 0.5 },
@@ -667,7 +710,7 @@ Enemies = {
 	Reindeer = { Thrust = 14, MaxSpeed = 45, NightMul = 0.7 },
 	-- износ деталей: 100 новая, 0 сломана и не работает, пока не починят
 	Care = {
-		PlowHit = 12,       -- отвал: за завал
+		PlowUses = 3,       -- отвал: столько завалов сносит, потом разваливается
 		GuardBite = 1.5,    -- решётка: за укус, который она отбила
 		EngineRun = 0.6,    -- мотор: за секунду работы
 		CanopyBlizzard = 0.25, -- тент: за секунду метели

@@ -1,0 +1,942 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "IceSpireA": {
+      "tris": 606,
+      "size_studs": [
+        22.1,
+        18.6,
+        34.7
+      ],
+      "note": "Ледяной шпиль",
+      "parts": {
+        "IceSpireA_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IceSpireA_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IceSpireA_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "IceSpireA_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "IceSpireB": {
+      "tris": 604,
+      "size_studs": [
+        17.7,
+        16.1,
+        27.4
+      ],
+      "note": "Двойной шпиль",
+      "parts": {
+        "IceSpireB_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IceSpireB_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IceSpireB_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "IceSpireB_GlowIce": {
+          "color": "#78E2FF",
+          "material": "Neon"
+        },
+        "IceSpireB_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "IceSpireC": {
+      "tris": 750,
+      "size_studs": [
+        24.6,
+        12.8,
+        18.5
+      ],
+      "note": "Ледяной веер",
+      "parts": {
+        "IceSpireC_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IceSpireC_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IceSpireC_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "IceSpireC_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "IceCrystal": {
+      "tris": 694,
+      "size_studs": [
+        9.9,
+        8.5,
+        9.5
+      ],
+      "note": "Светящийся кристалл",
+      "parts": {
+        "IceCrystal_GlowIce": {
+          "color": "#78E2FF",
+          "material": "Neon"
+        },
+        "IceCrystal_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IceCrystal_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "IceCrystal_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IceCrystal_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "IceArch": {
+      "tris": 5189,
+      "size_studs": [
+        114.0,
+        22.2,
+        44.3
+      ],
+      "note": "Ледяная арка над дорогой",
+      "parts": {
+        "IceArch_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IceArch_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "IceArch_SnowCap": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "IceArch_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IceArch_GlowIce": {
+          "color": "#78E2FF",
+          "material": "Neon"
+        }
+      }
+    },
+    "IceGeode": {
+      "tris": 3690,
+      "size_studs": [
+        30.2,
+        31.0,
+        17.6
+      ],
+      "note": "Жеода",
+      "parts": {
+        "IceGeode_Geode": {
+          "color": "#4A5470",
+          "material": "Slate"
+        },
+        "IceGeode_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "IceGeode_SnowCap": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "IceGeode_GlowIce": {
+          "color": "#78E2FF",
+          "material": "Neon"
+        },
+        "IceGeode_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IceGeode_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IceGeode_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "BasaltA": {
+      "tris": 637,
+      "size_studs": [
+        21.4,
+        19.7,
+        27.6
+      ],
+      "note": "Базальтовые столбы",
+      "parts": {
+        "BasaltA_BasaltTop": {
+          "color": "#5C565C",
+          "material": "Slate"
+        },
+        "BasaltA_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        },
+        "BasaltA_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "BasaltB": {
+      "tris": 831,
+      "size_studs": [
+        26.9,
+        24.3,
+        11.8
+      ],
+      "note": "Базальтовая ступень",
+      "parts": {
+        "BasaltB_BasaltTop": {
+          "color": "#5C565C",
+          "material": "Slate"
+        },
+        "BasaltB_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        },
+        "BasaltB_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "LavaRock": {
+      "tris": 1866,
+      "size_studs": [
+        8.0,
+        7.9,
+        6.7
+      ],
+      "note": "Камень с лавой",
+      "parts": {
+        "LavaRock_Crust": {
+          "color": "#2E2628",
+          "material": "Basalt"
+        },
+        "LavaRock_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        }
+      }
+    },
+    "LavaPool": {
+      "tris": 3792,
+      "size_studs": [
+        30.6,
+        28.4,
+        3.0
+      ],
+      "note": "Лавовое озеро",
+      "parts": {
+        "LavaPool_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "LavaPool_LavaHot": {
+          "color": "#FFBE46",
+          "material": "Neon"
+        },
+        "LavaPool_Crust": {
+          "color": "#2E2628",
+          "material": "Basalt"
+        },
+        "LavaPool_BasaltTop": {
+          "color": "#5C565C",
+          "material": "Slate"
+        },
+        "LavaPool_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        }
+      }
+    },
+    "LavaVent": {
+      "tris": 3762,
+      "size_studs": [
+        37.3,
+        34.9,
+        15.2
+      ],
+      "note": "Малый вулкан",
+      "parts": {
+        "LavaVent_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        },
+        "LavaVent_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "LavaVent_LavaHot": {
+          "color": "#FFBE46",
+          "material": "Neon"
+        },
+        "LavaVent_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "BasaltGate": {
+      "tris": 3816,
+      "size_studs": [
+        110.3,
+        20.7,
+        42.7
+      ],
+      "note": "Базальтовые ворота",
+      "parts": {
+        "BasaltGate_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        },
+        "BasaltGate_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        },
+        "BasaltGate_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "BasaltGate_BasaltTop": {
+          "color": "#5C565C",
+          "material": "Slate"
+        }
+      }
+    },
+    "CharTreeA": {
+      "tris": 1414,
+      "size_studs": [
+        11.1,
+        15.0,
+        31.8
+      ],
+      "note": "Обгоревшая сосна",
+      "parts": {
+        "CharTreeA_Char": {
+          "color": "#282425",
+          "material": "Wood"
+        },
+        "CharTreeA_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "CharTreeA_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "CharTreeB": {
+      "tris": 1300,
+      "size_studs": [
+        9.7,
+        9.4,
+        25.7
+      ],
+      "note": "Кривое обгоревшее дерево",
+      "parts": {
+        "CharTreeB_Char": {
+          "color": "#282425",
+          "material": "Wood"
+        },
+        "CharTreeB_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "CharTreeB_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "CharTreeC": {
+      "tris": 1502,
+      "size_studs": [
+        14.1,
+        12.1,
+        36.0
+      ],
+      "note": "Высокое обгоревшее дерево",
+      "parts": {
+        "CharTreeC_Char": {
+          "color": "#282425",
+          "material": "Wood"
+        },
+        "CharTreeC_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "CharTreeC_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "CharStump": {
+      "tris": 261,
+      "size_studs": [
+        9.3,
+        6.8,
+        5.1
+      ],
+      "note": "Тлеющий пень",
+      "parts": {
+        "CharStump_Char": {
+          "color": "#282425",
+          "material": "Wood"
+        },
+        "CharStump_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "CharStump_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "BurntCabin": {
+      "tris": 2804,
+      "size_studs": [
+        27.5,
+        22.4,
+        14.0
+      ],
+      "note": "Сгоревшая избушка",
+      "parts": {
+        "BurntCabin_Char": {
+          "color": "#282425",
+          "material": "Wood"
+        },
+        "BurntCabin_CharLight": {
+          "color": "#585252",
+          "material": "Wood"
+        },
+        "BurntCabin_Brick": {
+          "color": "#784236",
+          "material": "Slate"
+        },
+        "BurntCabin_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "BurntCabin_Socket": {
+          "color": "#2C2420",
+          "material": "Slate"
+        },
+        "BurntCabin_Ash": {
+          "color": "#B0ACAE",
+          "material": "Snow"
+        }
+      }
+    },
+    "RibCage": {
+      "tris": 3881,
+      "size_studs": [
+        18.7,
+        25.0,
+        13.2
+      ],
+      "note": "Скелет мамонта",
+      "parts": {
+        "RibCage_Bone": {
+          "color": "#ECE2C8",
+          "material": "Limestone"
+        },
+        "RibCage_BoneDark": {
+          "color": "#BAA888",
+          "material": "Limestone"
+        },
+        "RibCage_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "RibGate": {
+      "tris": 3654,
+      "size_studs": [
+        89.5,
+        40.5,
+        49.0
+      ],
+      "note": "Рёбра исполина над дорогой",
+      "parts": {
+        "RibGate_Bone": {
+          "color": "#ECE2C8",
+          "material": "Limestone"
+        },
+        "RibGate_BoneDark": {
+          "color": "#BAA888",
+          "material": "Limestone"
+        }
+      }
+    },
+    "TuskPair": {
+      "tris": 658,
+      "size_studs": [
+        9.2,
+        9.1,
+        11.7
+      ],
+      "note": "Пара бивней",
+      "parts": {
+        "TuskPair_Tusk": {
+          "color": "#F8F0D8",
+          "material": "SmoothPlastic"
+        },
+        "TuskPair_BoneDark": {
+          "color": "#BAA888",
+          "material": "Limestone"
+        },
+        "TuskPair_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "BonePile": {
+      "tris": 6839,
+      "size_studs": [
+        9.4,
+        10.3,
+        5.2
+      ],
+      "note": "Груда костей",
+      "parts": {
+        "BonePile_BoneDark": {
+          "color": "#BAA888",
+          "material": "Limestone"
+        },
+        "BonePile_Bone": {
+          "color": "#ECE2C8",
+          "material": "Limestone"
+        },
+        "BonePile_Socket": {
+          "color": "#2C2420",
+          "material": "Slate"
+        },
+        "BonePile_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "MammothSkull": {
+      "tris": 2771,
+      "size_studs": [
+        26.4,
+        29.7,
+        15.1
+      ],
+      "note": "Череп мамонта",
+      "parts": {
+        "MammothSkull_Bone": {
+          "color": "#ECE2C8",
+          "material": "Limestone"
+        },
+        "MammothSkull_Socket": {
+          "color": "#2C2420",
+          "material": "Slate"
+        },
+        "MammothSkull_Tusk": {
+          "color": "#F8F0D8",
+          "material": "SmoothPlastic"
+        },
+        "MammothSkull_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "MammothFrozen": {
+      "tris": 4338,
+      "size_studs": [
+        34.6,
+        35.6,
+        17.8
+      ],
+      "note": "Мамонт во льду",
+      "parts": {
+        "MammothFrozen_Mammoth": {
+          "color": "#6E462C",
+          "material": "Fabric"
+        },
+        "MammothFrozen_MammothDark": {
+          "color": "#482E20",
+          "material": "Fabric"
+        },
+        "MammothFrozen_Tusk": {
+          "color": "#F8F0D8",
+          "material": "SmoothPlastic"
+        },
+        "MammothFrozen_Socket": {
+          "color": "#2C2420",
+          "material": "Slate"
+        },
+        "MammothFrozen_IceBlock": {
+          "color": "#A8DAF6",
+          "material": "Ice"
+        },
+        "MammothFrozen_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "MammothFrozen_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "MammothFrozen_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "CandyCane": {
+      "tris": 2200,
+      "size_studs": [
+        11.8,
+        5.5,
+        20.9
+      ],
+      "note": "Леденцовая трость",
+      "parts": {
+        "CandyCane_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "CandyCane_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "CandyCane_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "CandyCane_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "Lollipop": {
+      "tris": 1650,
+      "size_studs": [
+        9.8,
+        5.7,
+        19.1
+      ],
+      "note": "Леденец",
+      "parts": {
+        "Lollipop_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "Lollipop_CandyPink": {
+          "color": "#FF86B4",
+          "material": "SmoothPlastic"
+        },
+        "Lollipop_CandyPurple": {
+          "color": "#A868E8",
+          "material": "SmoothPlastic"
+        },
+        "Lollipop_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "Lollipop_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "Gumdrop": {
+      "tris": 978,
+      "size_studs": [
+        5.8,
+        4.9,
+        3.0
+      ],
+      "note": "Мармеладки",
+      "parts": {
+        "Gumdrop_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "Gumdrop_CandyPink": {
+          "color": "#FF86B4",
+          "material": "SmoothPlastic"
+        },
+        "Gumdrop_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "Gumdrop_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "GumdropTree": {
+      "tris": 2770,
+      "size_studs": [
+        10.7,
+        10.6,
+        21.1
+      ],
+      "note": "Мармеладная ёлка",
+      "parts": {
+        "GumdropTree_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "GumdropTree_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "GumdropTree_Icing": {
+          "color": "#FFFCFA",
+          "material": "SmoothPlastic"
+        },
+        "GumdropTree_CandyPink": {
+          "color": "#FF86B4",
+          "material": "SmoothPlastic"
+        },
+        "GumdropTree_CandyBlue": {
+          "color": "#54B0FF",
+          "material": "SmoothPlastic"
+        },
+        "GumdropTree_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "GumdropTree_StarGold": {
+          "color": "#FFD246",
+          "material": "Neon"
+        },
+        "GumdropTree_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "XmasTree": {
+      "tris": 9301,
+      "size_studs": [
+        14.5,
+        13.8,
+        25.7
+      ],
+      "note": "Наряженная ёлка",
+      "parts": {
+        "XmasTree_Trunk": {
+          "color": "#6E4A2E",
+          "material": "Wood"
+        },
+        "XmasTree_FirDark": {
+          "color": "#185C3E",
+          "material": "Fabric"
+        },
+        "XmasTree_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "XmasTree_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "XmasTree_Glow": {
+          "color": "#FFD678",
+          "material": "Neon"
+        },
+        "XmasTree_CandyBlue": {
+          "color": "#54B0FF",
+          "material": "SmoothPlastic"
+        },
+        "XmasTree_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "XmasTree_Fir": {
+          "color": "#247A4C",
+          "material": "Fabric"
+        },
+        "XmasTree_StarGold": {
+          "color": "#FFD246",
+          "material": "Neon"
+        }
+      }
+    },
+    "GiftPile": {
+      "tris": 4082,
+      "size_studs": [
+        21.0,
+        12.9,
+        8.9
+      ],
+      "note": "Подарки",
+      "parts": {
+        "GiftPile_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "GiftPile_Bow": {
+          "color": "#FFD63C",
+          "material": "Fabric"
+        },
+        "GiftPile_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "GiftPile_CandyBlue": {
+          "color": "#54B0FF",
+          "material": "SmoothPlastic"
+        },
+        "GiftPile_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "GiftPile_CandyPurple": {
+          "color": "#A868E8",
+          "material": "SmoothPlastic"
+        },
+        "GiftPile_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "GiftPile_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "CandyArch": {
+      "tris": 6044,
+      "size_studs": [
+        96.3,
+        15.0,
+        43.3
+      ],
+      "note": "Леденцовая арка",
+      "parts": {
+        "CandyArch_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "CandyArch_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "CandyArch_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "CandyArch_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "CandyArch_CandyBlue": {
+          "color": "#54B0FF",
+          "material": "SmoothPlastic"
+        },
+        "CandyArch_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "CandyArch_StarGold": {
+          "color": "#FFD246",
+          "material": "Neon"
+        }
+      }
+    },
+    "GingerHouse": {
+      "tris": 13088,
+      "size_studs": [
+        29.6,
+        23.2,
+        21.6
+      ],
+      "note": "Пряничный домик",
+      "parts": {
+        "GingerHouse_Ginger": {
+          "color": "#BA703A",
+          "material": "Slate"
+        },
+        "GingerHouse_GingerDark": {
+          "color": "#8C502A",
+          "material": "Slate"
+        },
+        "GingerHouse_Icing": {
+          "color": "#FFFCFA",
+          "material": "SmoothPlastic"
+        },
+        "GingerHouse_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "GingerHouse_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "GingerHouse_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "GingerHouse_CandyBlue": {
+          "color": "#54B0FF",
+          "material": "SmoothPlastic"
+        },
+        "GingerHouse_CandyPink": {
+          "color": "#FF86B4",
+          "material": "SmoothPlastic"
+        },
+        "GingerHouse_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "GingerHouse_Glow": {
+          "color": "#FFD678",
+          "material": "Neon"
+        },
+        "GingerHouse_Drift": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    }
+  }
+}

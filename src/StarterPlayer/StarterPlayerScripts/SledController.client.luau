@@ -446,6 +446,21 @@ local function driverHint(): string
 	return text
 end
 
+-- подсказка «деталь можно снять»: пешему у стоящих саней с пустыми руками, всего 20 секунд за игру
+local offHintLeft, offHintAt = 20, 0
+local function takeOffHint(hs: Model): boolean
+	local base, char = hs.PrimaryPart, player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local state = ReplicatedStorage.RunInfo:GetAttribute("State")
+	if offHintLeft <= 0 or player:GetAttribute("InLobby") or (state ~= "Riding" and state ~= "Camp") or not base or not char or not root then return false end
+	if (root.Position - base.Position).Magnitude > 13 or base.AssemblyLinearVelocity.Magnitude > 4 then return false end
+	for _, m in char:GetChildren() do if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then return false end end
+	local now = os.clock()
+	if now - offHintAt < 1 then offHintLeft -= now - offHintAt end
+	offHintAt = now
+	return true
+end
+
 ---------------------------------------------------------------- crash fx
 local function snowBurst(pos: Vector3, impact: number)
 	local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false
@@ -512,12 +527,14 @@ RunService.PreSimulation:Connect(function()
 	elseif char and char:GetAttribute("Frozen") then
 		hint.Text = "You are frozen! Wait for a friend to warm you up"
 	elseif hs and (hs:GetAttribute("RunnersOn") :: number? or 2) < 2 and ReplicatedStorage.RunInfo:GetAttribute("State") == "Riding" then
-		hint.Text = if hs:GetAttribute("RunnersOn") == 0 then "No runners: the sled only slides downhill. Find some and put them on (hold LMB)"
-			else "One runner: the sled pulls to the side. Find the other and put it on (hold LMB)"
+		hint.Text = if hs:GetAttribute("RunnersOn") == 0 then "No runners: the sled only slides downhill. Find some, bring them here and hold LMB"
+			else "One runner: the sled pulls to the side. Bring the other one here and hold LMB"
 	elseif hs and (hs:GetAttribute("Ice") :: number? or 0) >= 100 then
 		hint.Text = "Runners are frozen! Get off, take the shovel and knock the ice off (click near the sled)"
 	elseif isDriver then
 		hint.Text = driverHint()
+	elseif hs and takeOffHint(hs) then
+		hint.Text = "Aim at a part of the sled: hold E to take it off"
 	elseif not sled and hs and ReplicatedStorage.RunInfo:GetAttribute("State") == "Riding" then
 		hint.Text = "Run back and sit in the sled"
 	else

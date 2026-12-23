@@ -146,6 +146,8 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame
 	Torch    = { Model = "Torch", Scale = 0.75, Size = Vector3.new(0.4, 2.6, 0.4), At = CFrame.new() },
 	Dynamite = { Model = "Dynamite", Scale = 0.8, Size = Vector3.new(1.2, 0.8, 1.5), At = CFrame.new(0, 0.05, 0) },
 	FuelCan  = { Model = "FuelCan", Scale = 0.8, Size = Vector3.new(1.45, 2.05, 0.7), At = CFrame.new() },
+	Battery  = { Model = "Battery", Scale = 0.75, Auto = true },
+	Meat     = { Model = "Meat", Scale = 1, Auto = true },
 	Shovel   = { Model = "Shovel", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Coffee   = { Model = "Coffee", Scale = 0.8, Auto = true },
 	Tea      = { Model = "Thermos", Scale = 0.65, Auto = true },
@@ -561,8 +563,8 @@ RunService.Heartbeat:Connect(function()
 	local b = sled and Plow.target(sled)
 	if not sled or not b then return end
 	Remotes.WolfAlert:FireAllClients("hit", b:GetPivot().Position)
-	SledLook.wear(sled, "Front", Config.Care.PlowHit)
 	breakBarrier(b, "The plow")
+	SledLook.plowHit(sled)
 end)
 
 ---------------------------------------------------------------- места у дороги

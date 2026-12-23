@@ -24,8 +24,20 @@ local RAW: {[string]: {[string]: {any}}} = {
 	Crow = { Head = {{0, -0.7, 0.15}}, WingL = {{-0.5, 0.05, 0.15}}, WingR = {{0.5, 0.05, 0.15}} },
 	Yeti = { Head = {{0, -0.6, 10.2}}, ArmL = {{-3.3, 0.2, 9.7}}, ArmR = {{3.3, 0.2, 9.7}} },
 }
-RAW.WolfLeader = {} -- вожак — тот же волк в 1,35 раза крупнее
-for b, v in RAW.Wolf do RAW.WolfLeader[b] = {{v[1][1] * 1.35, v[1][2] * 1.35, v[1][3] * 1.35}, v[2]} end
+RAW.PolarBear = { Head = {{0, -4.1, 5.1}} }
+RAW.IceGolem = { Head = {{0, -0.4, 9.4}}, ArmL = {{-4.1, 0.1, 8.4}}, ArmR = {{4.1, 0.1, 8.4}} }
+RAW.Seal = { Head = {{0, -1.6, 1.7}} }
+for s, x in { L = 1.35, R = -1.35 } do
+	RAW.PolarBear["Front" .. s .. "Up"] = {{x, -2.5, 4.0}}
+	RAW.PolarBear["Front" .. s .. "Low"] = {{x, -2.55, 1.95}, "Front" .. s .. "Up"}
+	RAW.PolarBear["Back" .. s .. "Up"] = {{x, 2.9, 4.0}}
+	RAW.PolarBear["Back" .. s .. "Low"] = {{x, 3.2, 1.95}, "Back" .. s .. "Up"}
+end
+-- вожак, лиса и хаски — тот же волк другого размера
+for kind, k in { WolfLeader = 1.35, Fox = 0.5, Husky = 0.72 } do
+	RAW[kind] = {}
+	for b, v in RAW.Wolf do RAW[kind][b] = {{v[1][1] * k, v[1][2] * k, v[1][3] * k}, v[2]} end
+end
 
 -- точки в осях модели Roblox (x = −x, y = z, z = y)
 AnimalRig.PIVOTS = {} :: {[string]: {[string]: Pivot}}

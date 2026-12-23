@@ -226,7 +226,7 @@ local function setupSled(sled: Instance)
 		elseif not any and time() - (toldAt[hum] or -99) > 6 then
 			toldAt[hum] = time()
 			local p = Players:GetPlayerFromCharacter(c)
-			if p then Remotes.Notify:FireClient(p, "No seats on the sled. Find one and put it on (hold LMB)", "warn") end
+			if p then Remotes.Notify:FireClient(p, "No seats! Find one and put it on the sled", "warn") end
 		end
 	end
 	-- падает в кузов после прыжка — садится сразу, чтобы не перелететь сани с разбега.

@@ -572,6 +572,41 @@ function SledLook.wear(sled: Model, slot: string, amount: number)
 	if slot == "Hitch" then breakSlot(sled, slot, def) else knock(sled, "Slot", slot, true) end
 end
 
+-- отвал снёс завал: их хватает на Care.PlowUses, последний разбивает и сам отвал (обломки, обратно не поставить).
+-- Остаток считается по износу: снятый и поставленный обратно отвал не становится новым
+function SledLook.plowHit(sled: Model)
+	local slot = PARTS.Plow.Slot
+	if sled:GetAttribute("Slot_" .. slot) ~= "Plow" then return end
+	local step = 100 / Config.Care.PlowUses
+	local w = ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) - step
+	local left = math.ceil(w / step - 0.05)
+	local say = game:GetService("ReplicatedStorage").Remotes.Notify
+	if left > 0 then
+		sled:SetAttribute("Wear_" .. slot, w)
+		SledLook.bendAll(sled)
+		say:FireAllClients(("🚜 Plow: %d %s left"):format(left, if left == 1 then "hit" else "hits"), if left == 1 then "warn" else "info")
+		return
+	end
+	local base = sled.PrimaryPart :: BasePart
+	local m = sled:FindFirstChild("Part_" .. slot)
+	local bits = if m then m:Clone() else nil
+	SledLook.remove(sled, slot)
+	if bits then
+		bits.Name = "PlowBits"
+		bits.Parent = workspace
+		for _, d in bits:GetDescendants() do
+			if d:IsA("WeldConstraint") or d:IsA("Weld") then d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = false; d.CanCollide = false; d.Massless = false
+				d.AssemblyLinearVelocity = base.AssemblyLinearVelocity * 0.8 + Vector3.new(math.random(-22, 22), math.random(24, 44), math.random(-22, 22))
+				d.AssemblyAngularVelocity = Vector3.new(math.random(-9, 9), math.random(-9, 9), math.random(-9, 9))
+			end
+		end
+		game:GetService("Debris"):AddItem(bits, 3)
+	end
+	say:FireAllClients("💥 The plow is smashed to pieces! Find a new one", "bad")
+end
+
 -- удар по саням: достаётся ближней к точке удара детали (без точки — случайной).
 -- Деталь гнётся; сильный удар может её сорвать, на нуле срывает всегда
 local function targets(sled: Model, base: BasePart): {{kind: string, name: string, pos: Vector3, attr: string, q: number, weld: boolean}}

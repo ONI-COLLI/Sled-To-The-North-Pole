@@ -228,7 +228,7 @@ local function clearOf(root: BasePart, char: Model, item: Model, target: CFrame,
 end
 
 local USE_TEXT: {[string]: string} = {
-	Food = "eat", Fish = "eat", Beans = "eat", Cocoa = "drink", Chocolate = "eat", Firewood = "make a fire", Shovel = "knock ice off the runners", FuelCan = "refuel the motor", Dynamite = "light and throw",
+	Food = "eat", Fish = "eat", Beans = "eat", Cocoa = "drink", Chocolate = "eat", Firewood = "make a fire", Shovel = "knock ice off the runners", FuelCan = "refuel the motor", Battery = "charge the motor", Meat = "eat", Dynamite = "light and throw",
 }
 
 ---------------------------------------------------------------- стрельба
