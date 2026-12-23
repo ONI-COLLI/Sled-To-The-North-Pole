@@ -16,6 +16,7 @@ local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
 local Settle = require(game:GetService("ServerStorage").Settle)
 local Heft = require(ReplicatedStorage.Shared.Heft)
+local Grip = require(ReplicatedStorage.Shared.Grip)
 
 local PARTS = Config.Parts :: {[string]: any}
 local L = Config.PartsLoot
@@ -478,7 +479,7 @@ local function strap(p: Player, m: Model, sled: Model, base: BasePart)
 	carried[p] = nil
 	helperOf[m] = nil
 	for _, d in allParts(m) do
-		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn", "CarryWeld"} do local o = d:FindFirstChild(n); if o then o:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "HoldWeld", "CarryWeld"} do local o = d:FindFirstChild(n); if o then o:Destroy() end end
 	end
 	centerAt(m, from * CFrame.new(0, -hit.Distance, 0) * lay)
 	for _, d in allParts(m) do
@@ -529,11 +530,15 @@ local function throwFlight(m: Model, vel: Vector3, root: BasePart?): boolean
 	local primary = primaryOf(m)
 	if not primary then return false end
 	for _, d in allParts(m) do
-		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "HoldWeld"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
 		-- брошенная сразу после взятия ещё не твёрдая (Lifting): без этого пролетела бы сквозь снег под карту
 		if d.CollisionGroup == "Lifting" then d.CollisionGroup = "Held" end
+		d.CanCollide = true; d.Massless = false -- в руках короткая деталь без коллизии и веса
 	end
 	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
+	-- отцепленная от тела остаётся у бросившего: полёт он уже начал у себя
+	local by = root and Players:GetPlayerFromCharacter(root.Parent)
+	if by then pcall(function() primary:SetNetworkOwner(by) end) end
 	-- в полёте деталь остаётся у бросившего: перенос в мир отдал бы физику серверу и сбросил скорость броска
 	m:SetAttribute("Flying", true)
 	-- физикой в полёте по-прежнему владеет бросивший: скорость он задал у себя (Interact), так полёт плавный.
@@ -569,7 +574,7 @@ dropCarried = function(p: Player, throwVel: Vector3?)
 	if root and ((pos - root.Position).Magnitude > 16 or pos.Y < root.Position.Y - 12) then pos = root.Position end
 	for _, d in allParts(m) do
 		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
-		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "HoldWeld"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
 		d.CollisionGroup = "Default"; d.CustomPhysicalProperties = nil
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
@@ -681,8 +686,8 @@ local function takePart(p: Player, m: Model)
 			m:SetAttribute("SlotCF", if side and not def.Pack and first and first:IsA("BasePart") then first.CFrame else nil)
 		end
 	end
-	-- несут по физике, как в жизни: деталь висит на точке хвата у руки, остальное качается и волочится по снегу.
-	-- Хват — ближний к игроку край длинной детали или верх короткой. Деталь твёрдая для всего мира (группа Carried:
+	-- короткую (сиденье, фонарь, печка) несут перед собой в двух руках: приварена к телу и не сталкивается.
+	-- Длинную волочат: висит по физике на точке хвата у рук, остальное качается и тащится по снегу. Она твёрдая для всего мира (группа Carried:
 	-- деревья, камни, постройки, сани), но не для людей. Точку у руки двигает клиент несущего (PartsCarry), он владеет физикой
 	local parts = allParts(m)
 	local bb, size = m:GetBoundingBox()
@@ -737,7 +742,7 @@ local function takePart(p: Player, m: Model)
 		return #workspace:GetPartBoundsInBox(bb, size, op) > 0
 	end)()
 	for _, d in parts do
-		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = if lifting then "Lifting" else "Held"
+		d.Anchored = false; d.CanCollide = long; d.CollisionGroup = if lifting then "Lifting" else "Held"
 		d.CanTouch = false; d.CanQuery = false; d.Massless = false
 		if d ~= primary then
 			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = primary; w.Part1 = d; w.Parent = d
@@ -752,26 +757,36 @@ local function takePart(p: Player, m: Model)
 	local kg = kgOf(m)
 	Heft.apply(parts, kg)
 	m:SetAttribute("Kg", kg)
-	local att = Instance.new("Attachment"); att.Name = "KitGrab"; att.Parent = primary
-	att.WorldPosition = bb * grabLocal
-	local mass = primary.AssemblyMass
-	local ap = Instance.new("AlignPosition"); ap.Name = "KitHold"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = Heft.resp(kg); ap.MaxVelocity = Heft.MAX_SPEED
-	ap.MaxForce = Heft.force(kg); ap.Position = root.Position + root.CFrame.LookVector * 3; ap.Parent = primary
 	if long then
+		local att = Instance.new("Attachment"); att.Name = "KitGrab"; att.Parent = primary
+		att.WorldPosition = bb * grabLocal
+		-- точка у рук закреплена на теле: пока тело бежит, деталь за ним не отстаёт на кадр
+		local aim = root:FindFirstChild("KitAim") :: Attachment?
+		if not aim then
+			local a = Instance.new("Attachment"); a.Name = "KitAim"; a.Parent = root
+			aim = a
+		end
+		(aim :: Attachment).Position = Vector3.new(0.1, -0.25, -1.35)
+		local ap = Instance.new("AlignPosition"); ap.Name = "KitHold"; ap.Mode = Enum.PositionAlignmentMode.TwoAttachment
+		ap.Attachment0 = att; ap.Attachment1 = aim; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = math.max(35, Heft.resp(kg)); ap.MaxVelocity = Heft.MAX_SPEED
+		ap.MaxForce = Heft.force(kg); ap.Parent = primary
 		-- лёгкое трение в воздухе: качается, но не крутится юлой
 		local av = Instance.new("AngularVelocity"); av.Name = "KitDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
-		av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 25; av.Parent = primary
+		av.AngularVelocity = Vector3.zero; av.MaxTorque = primary.AssemblyMass * 25; av.Parent = primary
 	else
-		-- в двух руках держат ровно; поворот за взглядом задаёт клиент (PartsCarry). Сила ограничена: о стену провернётся
-		local turn = Instance.new("AlignOrientation"); turn.Name = "KitTurn"; turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
-		turn.Attachment0 = att; turn.Responsiveness = 25; turn.MaxTorque = mass * 600; turn.CFrame = primary.CFrame; turn.Parent = primary
-		-- оси детали (как на санях) относительно несущей части: клиент по ним держит её лицом вперёд
-		turn:SetAttribute("Local", bb:ToObjectSpace(primary.CFrame).Rotation)
+		-- коробка детали (оси — как на санях) относительно несущей части: по ней клиенты ставят деталь и ладони
+		m:SetAttribute("HoldBox", primary.CFrame:ToObjectSpace(bb)); m:SetAttribute("HoldSize", size)
+		for _, d in parts do d.Massless = true end
+		local w = Instance.new("Weld"); w.Name = "HoldWeld"
+		w.Part0 = root; w.Part1 = primary
+		w.C0 = root.CFrame:ToObjectSpace(primary.CFrame) -- сначала там, где лежала; к рукам подводят клиенты (Hands)
+		w.Parent = primary
+		local rest = CFrame.new(Grip.front(size)) * primary.CFrame:ToObjectSpace(bb):Inverse()
+		task.delay(0.35, function() if w.Parent then w.C0 = rest end end)
 	end
 	m:SetAttribute("SolidFor", p.UserId) -- твёрдая для саней только у несущего (PartsCarry): толкнуть сани ею нельзя
 	m.Parent = char
-	pcall(function() primary:SetNetworkOwner(p) end)
+	if long then pcall(function() primary:SetNetworkOwner(p) end) end
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
 	notify(p, ("%s: bring it to the sled"):format(titleOf(m)), "info")
 	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end

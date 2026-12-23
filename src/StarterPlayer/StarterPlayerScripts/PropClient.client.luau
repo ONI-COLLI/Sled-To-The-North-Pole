@@ -11,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local WeaponFx = require(ReplicatedStorage.Shared:WaitForChild("WeaponFx"))
 local Grip = require(ReplicatedStorage.Shared:WaitForChild("Grip"))
+local ViewArms = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViewArms"))
 local Trees = require(ReplicatedStorage.Shared:WaitForChild("Trees"))
 local C = Config.Cargo
 local ITEMS = C.Items :: {[string]: any}
@@ -46,11 +47,7 @@ local hoverAt: Vector3? = nil -- куда попал прицел на пред�
 local holding: Model? = nil
 local swing = 0 -- 0..1, анимация взмаха
 local grabbedAt = 0
--- взятый предмет плавно летит от того места, где лежал, к руке
-local FLY_TIME = 0.3
-local flyOf: Model? = nil
-local flyFrom = Vector3.zero
-local flyAt = 0
+local wasHolding = false
 local kick = 0 -- 0..1, отдача
 local nextShot = 0
 local hitFlash = 0 -- точка прицела краснеет при попадании
@@ -197,36 +194,6 @@ local GRIP: {[string]: CFrame} = {
 	Torch = CFrame.Angles(math.rad(-15), 0, math.rad(-8)),
 	Dynamite = CFrame.Angles(math.rad(25), math.rad(-20), 0),
 }
--- лёгкие вещи (факел, еда) в руке без столкновений, чтобы не дрожали и не подбрасывали игрока. Чтобы они при этом
--- не проходили сквозь стены, деревья и сани, руку подтягиваем: коробку вещи ведём от тела вперёд, потом по высоте
-local clearParams = RaycastParams.new()
-clearParams.FilterType = Enum.RaycastFilterType.Exclude
-clearParams.RespectCanCollide = true
-clearParams.CollisionGroup = "Carried" -- те же преграды, что у тяжёлых вещей в руках
-local pulled = 0 -- на сколько studs рука сейчас подтянута
-local function clearOf(root: BasePart, char: Model, item: Model, target: CFrame, size: Vector3, dt: number): CFrame
-	clearParams.FilterDescendantsInstances = { char, item }
-	local box = size
-	local tp, rp = target.Position, root.Position
-	local from = Vector3.new(rp.X, math.max(tp.Y, rp.Y - 2.8 + size.Y / 2), rp.Z)
-	local out = Vector3.new(tp.X - rp.X, 0, tp.Z - rp.Z)
-	local far = out.Magnitude
-	if far < 0.05 then return target end
-	-- начинаем чуть позади тела: наклонённая вещь у самой стены иначе стартует уже внутри неё, и луч стену не видит
-	local BACK = 0.6
-	local hit = workspace:Blockcast(target.Rotation + (from - out.Unit * BACK), box, out.Unit * (far + BACK + 0.1), clearParams)
-	local need = if hit then math.max(0, far - math.max(0.35, hit.Distance - BACK - 0.1)) else 0
-	-- к телу — сразу, обратно — плавно
-	pulled = if need > pulled then need else math.max(need, pulled - dt * 8)
-	local at = from + out.Unit * math.max(0.35, far - pulled)
-	local dy = tp.Y - at.Y
-	if math.abs(dy) > 0.01 then
-		local v = workspace:Blockcast(target.Rotation + at, box, Vector3.yAxis * dy, clearParams)
-		at += Vector3.yAxis * (if v then math.sign(dy) * math.max(0, v.Distance - 0.05) else dy)
-	end
-	return target.Rotation + at
-end
-
 local USE_TEXT: {[string]: string} = {
 	Food = "eat", Fish = "eat", Beans = "eat", Cocoa = "drink", Chocolate = "eat", Firewood = "make a fire", Shovel = "knock ice off the runners", FuelCan = "refuel the motor", Dynamite = "light and throw",
 }
@@ -360,7 +327,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 	for _, m in CollectionService:GetTagged("Prop") do
 		if m:GetAttribute("Holder") == player.UserId then holding = m break end
 	end
-	if not holding then flyOf = nil end
+	if not holding and wasHolding then Grip.mine = nil; ViewArms.aim = 0; ViewArms.scoped = false end
+	wasHolding = holding ~= nil
 	if root and holding and holding:GetAttribute("ItemId") == "Axe" then chop = findTree(root, "ChopTree")
 	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
 	setSeeThrough(chop)
@@ -381,8 +349,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			-- ствол смотрит туда, куда полетит пуля; отдача подбрасывает, при перезарядке опущен
 			local ray = aimRay()
 			-- рукоять у правого бока, в пределах обеих рук; длинное ружьё ближе, чтобы левая достала до цевья
-			local back = if h.Size.Z < 2.6 then 1.55 else 1.2
-			local at = if firstPerson() then (camera.CFrame * CFrame.new(0.3, -0.95, -back - h.Size.Z * 0.22)).Position
+			local back = if firstPerson() then 1.9 elseif h.Size.Z < 2.6 then 1.55 else 1.2
+			local at = if firstPerson() then (camera.CFrame * CFrame.new(0.62, -0.72, -back - h.Size.Z * 0.22)).Position
 				else (root.CFrame * CFrame.new(0.35, 0.4, -0.75 - h.Size.Z * 0.22)).Position
 			local pose = if holding:GetAttribute("Reloading") then CFrame.new(0, -0.35, 0.2) * CFrame.Angles(math.rad(-35), math.rad(25), math.rad(20))
 				else CFrame.new(0, 0.1 * kick, 0.4 * kick) * CFrame.Angles(math.rad(16) * kick, 0, 0)
@@ -398,9 +366,11 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 			local flat = Vector3.new(look.X, 0, look.Z)
 			flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
 			local body = CFrame.lookAlong(root.Position, flat)
-			target = body * CFrame.new(Grip.front(h.Size) + Vector3.new(0, math.clamp(look.Y, -0.5, 0.6) * 0.5, 0))
+			target = if firstPerson() then Grip.view(camera.CFrame, h.Size)
+				else body * CFrame.new(Grip.front(h.Size) + Vector3.new(0, math.clamp(look.Y, -0.5, 0.6) * 0.5, 0))
 		elseif firstPerson() then
-			target = camera.CFrame * CFrame.new(1.3, -1.05, -2.2) * swingRot * (GRIP[id] or CFrame.new())
+			-- у вещи с ручкой рука наверху: опускаем, чтобы кисть была ниже прицела
+			target = camera.CFrame * CFrame.new(0.85, if def.Handle then -0.55 - h.Size.Y / 2 else -0.6, -3) * swingRot * (GRIP[id] or CFrame.new())
 		else
 			target = root.CFrame * CFrame.new(1.2, 0.5, -1.7) * swingRot * (GRIP[id] or CFrame.new())
 		end
@@ -415,31 +385,26 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 				tp = Vector3.new(root.Position.X, tp.Y, root.Position.Z) + dir * MIN_R
 			end
 			-- и не дальше бока: за спину рука не заводится
-			local lp = root.CFrame:PointToObjectSpace(tp)
-			if lp.Z > -1 then tp = root.CFrame * Vector3.new(lp.X, lp.Y, -1) end
+			-- (от первого лица «перёд» — это взгляд: тело за ним доворачивается с опозданием)
+			local _, yaw = camera.CFrame:ToOrientation()
+			local front = if firstPerson() then CFrame.new(root.Position) * CFrame.fromOrientation(0, yaw, 0) else root.CFrame
+			local lp = front:PointToObjectSpace(tp)
+			if lp.Z > -1 then tp = front * Vector3.new(lp.X, lp.Y, -1) end
 			target = target.Rotation + Vector3.new(tp.X, math.max(tp.Y, root.Position.Y - 1.2), tp.Z)
-			if def.Handle then
+			if def.Handle and not firstPerson() then
 				-- канистра висит на ручке: рука чуть ниже пояса
-				target = target.Rotation + (root.CFrame * Vector3.new(0.85, -0.05, -1.35))
-			elseif not (def.Gun and aimT > 0) then
+				target = target.Rotation + (root.CFrame * Vector3.new(0.85, -0.05 - (h.Size.Y / 2 - 0.12), -1.35))
+			elseif not firstPerson() then
 				target = Grip.within(char, root.CFrame, target, h.Size)
 			end
 		end
-		-- лёгкая вещь держится жёстко и сама ни во что не упирается: ищем, докуда её можно вытянуть
-		if holding:GetAttribute("HeldLight") then target = clearOf(root, char, holding, target, h.Size, dt) end
-		local ap = h:FindFirstChild("HoldPos") :: AlignPosition?
-		local ao = h:FindFirstChild("HoldRot") :: AlignOrientation?
-		local hatt = h:FindFirstChild("HoldAtt") :: Attachment?
-		if flyOf ~= holding then
-			flyOf, flyAt = holding, os.clock()
-			flyFrom = if hatt then hatt.WorldPosition else h.Position
-		end
-		local k = math.clamp((os.clock() - flyAt) / FLY_TIME, 0, 1)
-		k = 1 - (1 - k) ^ 3 -- быстро в начале, мягко у руки
-		if ap then ap.Position = flyFrom:Lerp(target.Position, k) end
-		if ao then ao.CFrame = target end
+		-- вещь ни во что не упирается сама: ищем, докуда её можно вытянуть. Место отдаём рукам (Hands)
+		target = Grip.clear(root, char, holding, target, h.Size, dt)
+		Grip.mine = root.CFrame:ToObjectSpace(target)
+		ViewArms.aim = aimT
 		-- в оптику своё оружие не видно
 		local hide = if def.Sight == "Scope" and aimT > 0.8 and firstPerson() then 1 else 0
+		ViewArms.scoped = hide == 1
 		for _, d in holding:GetChildren() do if d:IsA("BasePart") and d.LocalTransparencyModifier ~= hide then d.LocalTransparencyModifier = hide end end
 		local title = def.Title
 		local useText = if def.Breaks then "hit" else USE_TEXT[id]
@@ -485,11 +450,9 @@ local function throwHeld(action: string, speed: number, spin: number)
 	local h = m and m.PrimaryPart
 	local root = rootOf()
 	if not m or not h or not root then return end
-	local ap = h:FindFirstChild("HoldPos") :: AlignPosition?
-	local ao = h:FindFirstChild("HoldRot") :: AlignOrientation?
-	if ap then ap.Enabled = false end
-	if ao then ao.Enabled = false end
-	-- лёгкая вещь в руке была без коллизии: летит уже твёрдой, не дожидаясь сервера (иначе провалится в снег)
+	local weld = h:FindFirstChild("HoldWeld") :: Weld?
+	if weld then weld.Enabled = false end
+	-- вещь в руке была без коллизии: летит уже твёрдой, не дожидаясь сервера (иначе провалится в снег)
 	h.CanCollide = true
 	local vel = camera.CFrame.LookVector * speed + Vector3.new(0, 8, 0) + root.AssemblyLinearVelocity
 	h.AssemblyLinearVelocity = vel
@@ -559,7 +522,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if attachHold then attachFill.Size = UDim2.fromScale(math.clamp((os.clock() - attachHold) / ATTACH_HOLD, 0, 1), 1) end
 	if attachHold and os.clock() - attachHold >= ATTACH_HOLD then
 		attachHold = nil
-		if holding then PropAction:FireServer("attach") end
+		if holding then PropAction:FireServer("attach", Grip.shown or Grip.mine) end
 	end
 end)
 aimAction.Pressed:Connect(function() aimDown = true end)
@@ -592,5 +555,5 @@ reloadAction.Pressed:Connect(function()
 end)
 
 attachAction.Pressed:Connect(function()
-	if holding then PropAction:FireServer("attach") end
+	if holding then PropAction:FireServer("attach", Grip.shown or Grip.mine) end
 end)

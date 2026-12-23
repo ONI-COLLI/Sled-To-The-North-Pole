@@ -19,6 +19,14 @@ remote.OnServerEvent:Connect(function(p: Player, at: any)
 	end
 end)
 
+-- где вещь относительно тела держащего (целится, замахивается, подтянул от стены): другие игроки ставят её так же
+local pose = Instance.new("UnreliableRemoteEvent"); pose.Name = "HoldPose"; pose.Parent = ReplicatedStorage.Remotes
+pose.OnServerEvent:Connect(function(p: Player, at: any)
+	local c = p.Character
+	if not c then return end
+	if typeof(at) == "CFrame" and at == at and at.Position.Magnitude < 12 then c:SetAttribute("HoldPose", at) end
+end)
+
 Players.PlayerAdded:Connect(function(p)
-	p.CharacterAdded:Connect(function(c) c:SetAttribute("HandsAt", nil) end)
+	p.CharacterAdded:Connect(function(c) c:SetAttribute("HandsAt", nil); c:SetAttribute("HoldPose", nil) end)
 end)

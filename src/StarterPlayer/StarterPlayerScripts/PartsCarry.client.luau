@@ -1,8 +1,7 @@
 --!strict
--- Деталь саней в руках висит по физике (PartsService: точка хвата KitGrab и AlignPosition KitHold).
--- Физикой владеет несущий, поэтому точку у руки двигаем здесь каждый кадр: перед камерой от первого лица,
--- перед грудью от третьего. Длинная деталь качается, бьётся о деревья, камни и сани и волочится по снегу;
--- сиденье или фонарь (KitTurn) держат перед собой ровно, в двух руках (место — Shared/Grip).
+-- Деталь саней в руках. Короткую (сиденье, фонарь, печка) несут перед собой: она приварена к телу (HoldWeld),
+-- здесь решаем, где она относительно тела. Длинная висит по физике на точке KitGrab: её тянет к точке KitAim на теле,
+-- она качается, бьётся о деревья, камни и сани и волочится по снегу.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -11,15 +10,6 @@ local Grip = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
-
-local function firstPerson(): boolean
-	local head = player.Character and player.Character:FindFirstChild("Head") :: BasePart?
-	return head ~= nil and (camera.CFrame.Position - head.Position).Magnitude < 1.5
-end
-
--- только что взятая деталь плавно летит от того места, где лежала, к руке
-local FLY_TIME = 0.35
-local fly: {[Model]: {from: Vector3, at: number}} = {}
 
 -- вещь в руках и в полёте упирается в сани только у того, кто её держит (атрибут SolidFor): для остальных и для сервера
 -- она в группе Held и саней не касается, поэтому столкнуть их ею нельзя (группы — PropService)
@@ -57,47 +47,34 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-RunService.RenderStepped:Connect(function()
+local had = false
+RunService.RenderStepped:Connect(function(dt)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not char or not root then return end
-	for _, m in char:GetChildren() do
-		if not m:IsA("Model") or not (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then continue end
-		local prim = m.PrimaryPart
-		local hold = prim and prim:FindFirstChild("KitHold") :: AlignPosition?
-		if not hold then continue end
-		-- вперёд считаем по горизонтали взгляда: глядя под ноги, точка не должна уходить в плечо
+	local short = false
+	if char and root then
 		local look = camera.CFrame.LookVector
-		local flat = Vector3.new(look.X, 0, look.Z)
-		flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
-		local right = Vector3.new(-flat.Z, 0, flat.X)
-		if not firstPerson() then
-			flat = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-			flat = if flat.Magnitude > 0.05 then flat.Unit else Vector3.zAxis
-			right = Vector3.new(-flat.Z, 0, flat.X)
+		for _, m in char:GetChildren() do
+			if not m:IsA("Model") or not (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then continue end
+			local prim = m.PrimaryPart
+			local weld = prim and prim:FindFirstChild("HoldWeld") :: Weld?
+			local box, size = m:GetAttribute("HoldBox") :: CFrame?, m:GetAttribute("HoldSize") :: Vector3?
+			-- длинную от первого лица держим дальше от камеры и чуть ведём за взглядом
+			local aim = prim and prim:FindFirstChild("KitGrab") and root:FindFirstChild("KitAim") :: Attachment?
+			if aim then
+				local first = player:GetAttribute("FirstPerson") ~= false
+				local to = if first then Vector3.new(0.35, 0.1 + math.clamp(look.Y, -0.6, 0.5) * 1.6, -2.7) else Vector3.new(0.1, -0.25, -1.35)
+				aim.Position = aim.Position:Lerp(to, 1 - math.exp(-dt * 10))
+			end
+			if weld and weld.Enabled and box and size then
+				local at = Grip.front(size) + Vector3.yAxis * math.clamp(look.Y, -0.5, 0.6) * 0.5
+				local first = player:GetAttribute("FirstPerson") ~= false
+				local target = Grip.clear(root, char, m, if first then Grip.view(camera.CFrame, size) else root.CFrame * CFrame.new(at), size, dt)
+				Grip.mine = root.CFrame:ToObjectSpace(target)
+				short = true
+			end
 		end
-		local goal: Vector3
-		local turn = prim:FindFirstChild("KitTurn") :: AlignOrientation?
-		if turn then
-			local _, size = m:GetBoundingBox()
-			local at = Grip.front(size)
-			goal = root.Position + flat * -at.Z + right * at.X + Vector3.yAxis * (at.Y + math.clamp(look.Y, -0.5, 0.6) * 0.5)
-			turn.CFrame = CFrame.lookAlong(Vector3.zero, flat) * ((turn:GetAttribute("Local") :: CFrame?) or CFrame.identity)
-		else
-			-- за край у пояса, на расстоянии согнутых рук; второй конец волочится по снегу
-			goal = root.Position + flat * 1.35 + right * 0.1 - Vector3.yAxis * 0.25
-		end
-		local f = fly[m]
-		if not f then
-			local grab = prim:FindFirstChild("KitGrab") :: Attachment?
-			f = { from = if grab then grab.WorldPosition else prim.Position, at = os.clock() }
-			fly[m] = f
-		end
-		local k = math.clamp((os.clock() - f.at) / FLY_TIME, 0, 1)
-		k = 1 - (1 - k) ^ 3
-		hold.Position = f.from:Lerp(goal, k)
 	end
-	for m in fly do
-		if m.Parent ~= char then fly[m] = nil end
-	end
+	if had and not short then Grip.mine = nil end
+	had = short
 end)
