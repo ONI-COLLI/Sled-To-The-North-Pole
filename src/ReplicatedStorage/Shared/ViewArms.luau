@@ -12,13 +12,12 @@ ViewArms.aim = 0
 -- смотрит в оптику: ни оружия, ни рук не видно
 ViewArms.scoped = false
 
-local THICK = 0.72 -- одна на всю руку: кисть продолжает рукав без ступеньки
-local FIST = 0.36 -- длина кисти: рукав до неё не доходит
+local THICK = 0.72 -- рука цельная, одной ширины до самого конца: отдельной кисти нет
 local LENGTH = 3.6 -- дальний конец всегда за краем экрана, даже когда рука вытянута
 local SHOULDER = Vector3.new(1.45, -1.75, 0.35) -- откуда выходит рука, в осях камеры
 local REACH = LENGTH - 0.15
 
-type Arm = { part: BasePart, fist: BasePart, w: number, at: Vector3? }
+type Arm = { part: BasePart, w: number, at: Vector3? }
 local model: Model? = nil
 local arms: {[string]: Arm} = {}
 local owner: Model? = nil
@@ -41,10 +40,10 @@ local function build(char: Model)
 		return p
 	end
 	for _, side in {"Left", "Right"} do
-		-- рубашка ложится на детали с именами рук R6; кисть отдельно, чтобы на ней была кожа
+		-- рубашка ложится на детали с именами рук R6
 		arms[side] = {
 			part = limb(side .. " Arm", Vector3.new(THICK, LENGTH, THICK)),
-			fist = limb(side .. "Fist", Vector3.new(THICK, FIST, THICK)), w = 0,
+			w = 0,
 		}
 	end
 	hum.Parent = m
@@ -63,13 +62,13 @@ local function dress(char: Model)
 	end
 	for side, a in arms do
 		local real = (char:FindFirstChild(side .. "Hand") or char:FindFirstChild(side .. " Arm")) :: BasePart?
-		if real and a.part.Color ~= real.Color then a.part.Color = real.Color; a.fist.Color = real.Color end
+		if real and a.part.Color ~= real.Color then a.part.Color = real.Color end
 	end
 end
 
 local function show(a: Arm, on: boolean)
 	local t = if on then 0 else 1
-	if a.part.Transparency ~= t then a.part.Transparency = t; a.fist.Transparency = t end
+	if a.part.Transparency ~= t then a.part.Transparency = t end
 end
 
 -- left, right — точки хвата в мире; nil — рука не нужна и уходит вниз за экран
@@ -99,9 +98,7 @@ function ViewArms.update(char: Model, cam: CFrame, left: Vector3?, right: Vector
 		local back = Vector3.xAxis:Cross(up)
 		back = if back.Magnitude > 0.05 then back.Unit else Vector3.zAxis
 		local cf = cam * CFrame.fromMatrix(tip, up:Cross(back), up, back)
-		-- кисть начинается там, где кончается рукав: детали не пересекаются и не мерцают
-		a.fist.CFrame = cf * CFrame.new(0, FIST / 2 - 0.14, 0)
-		a.part.CFrame = cf * CFrame.new(0, FIST - 0.14 + LENGTH / 2, 0)
+		a.part.CFrame = cf * CFrame.new(0, LENGTH / 2 - 0.14, 0)
 		show(a, not ViewArms.scoped)
 	end
 end
