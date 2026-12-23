@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local firstPerson = true -- колесо мыши: приблизил до упора — первое лицо, отъехал — третье
@@ -103,13 +104,30 @@ local function menuOpen(): boolean
 	end
 	return false
 end
+-- левый Alt: показать курсор, ещё раз — убрать. Нужен для кнопок самого Roblox (микрофон, окно с аватаром):
+-- меню по Esc их закрывает. Пока курсор на экране, игра считает, что открыто окно, и клики в мир не проходят
+local cursorFree = false
+local cursorGui = Instance.new("ScreenGui")
+cursorGui.Name = "CursorHint"; cursorGui.ResetOnSpawn = false; cursorGui.DisplayOrder = 5; cursorGui.Enabled = false
+local cursorPill = Ui.pill(cursorGui, UDim2.fromOffset(250, 40), UDim2.new(0.5, 0, 1, -24), Vector2.new(0.5, 1))
+Ui.label(cursorPill, "Alt: back to the game", 20, {})
+cursorGui.Parent = playerGui
+local cursorAction = Instance.new("InputAction")
+cursorAction.Name = "FreeCursor"; cursorAction.Type = Enum.InputActionType.Bool
+local cursorKey = Instance.new("InputBinding")
+cursorKey.Name = "KeyboardBinding"; cursorKey.KeyCode = Enum.KeyCode.LeftAlt; cursorKey.Parent = cursorAction
+cursorAction.Parent = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext")
+cursorAction.Pressed:Connect(function() cursorFree = not cursorFree end)
+UserInputService.WindowFocusReleased:Connect(function() cursorFree = false end) -- Alt+Tab
 local menuAcc = 0
 local isMenu = false
 RunService:BindToRenderStep("MenuCursor", Enum.RenderPriority.Last.Value, function(dt)
 	menuAcc += dt
 	if menuAcc > 0.15 then
 		menuAcc = 0
-		isMenu = menuOpen()
+		local window = menuOpen()
+		isMenu = window or cursorFree
+		cursorGui.Enabled = cursorFree and not window
 		player:SetAttribute("MenuOpen", isMenu)
 	end
 	if isMenu then
