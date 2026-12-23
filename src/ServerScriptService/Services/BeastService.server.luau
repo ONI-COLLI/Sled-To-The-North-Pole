@@ -217,7 +217,9 @@ function THINK.PolarBear(b, dt, now, list, base, speed)
 	local D = B.PolarBear
 	if b.state == "sleep" then
 		local _, wd = nearest(list, b.pos, true)
-		local loud = base and base.Parent and ((base.Parent :: Instance):GetAttribute("EngineOn") == true or speed > 45)
+		local s = base and base.Parent
+		local motor = s and Config.Motors[s:GetAttribute("Engine") or ""]
+		local loud = s and ((s:GetAttribute("EngineOn") == true and motor and motor.Loud) or speed > 45)
 		if wd < D.Wake or (loud and base and (base.Position - b.pos).Magnitude < D.Hear) then wakeBear(b, now) end
 		return
 	end
@@ -544,10 +546,16 @@ local function place(kind: string, sec: any, at: number): boolean
 	end
 	return false
 end
--- проверка из Studio: workspace.DebugBeast = "PolarBear" — встреча в 130 метрах впереди
+RunState.field = { people = people, hurt = hurt, hitSled = hitSled, ground = ground, roadPoint = roadPoint }
+-- проверка из Studio: workspace.DebugBeast = "kill" — застрелить всех; workspace.DebugBeast = "PolarBear" — встреча в 130 метрах впереди
 workspace:GetAttributeChangedSignal("DebugBeast"):Connect(function()
 	local kind = workspace:GetAttribute("DebugBeast")
-	if not RunService:IsStudio() or type(kind) ~= "string" or not SPAWN[kind] then return end
+	if not RunService:IsStudio() or type(kind) ~= "string" then return end
+	if kind == "kill" then
+		for _, b in table.clone(beasts) do wound(b, Players:GetPlayers()[1], 99, Vector3.xAxis) end
+		workspace:SetAttribute("DebugBeast", nil)
+	end
+	if not SPAWN[kind] then return end
 	local dist = (RunState.get("Distance") :: number?) or 0
 	if RunState.section then place(kind, RunState.section, dist + 130) end
 	workspace:SetAttribute("DebugBeast", nil)

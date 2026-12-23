@@ -8,7 +8,7 @@ local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local A = AnimalRig.angles
 type Joint = { weld: Weld, c0: CFrame }
 type Beast = { model: Model, stride: number, run: number, root: BasePart, kind: string, last: Vector3, speed: number, t: number, joints: {[string]: Joint},
-	scale: number, look: number, look2: number?, lookTo: number, lookAt: number, seed: number }
+	scale: number, look: number, look2: number?, team: boolean?, lookTo: number, lookAt: number, seed: number }
 local beasts: {[Model]: Beast} = {}
 
 ---------------------------------------------------------------- волк: галоп
@@ -36,7 +36,7 @@ local function add(m: Instance)
 	if not m.Parent or next(joints) == nil then return end
 	local kind = if m.Name == "Deer" or m.Name == "IceGolem" or m.Name == "Seal" then m.Name else "Wolf"
 	local gait = GAIT[m.Name] or { STRIDE, 14 }
-	beasts[m] = { model = m, stride = gait[1], run = gait[2], root = root, kind = kind, last = root.Position, speed = 0, t = math.random(), joints = joints,
+	beasts[m] = { model = m, stride = gait[1], run = gait[2], root = root, kind = kind, team = m:HasTag("TeamAnimal"), last = root.Position, speed = 0, t = math.random(), joints = joints,
 		scale = if m.Name == "AlphaWolf" then 1.35 else 1, look = 0, lookTo = 0, lookAt = 0, seed = math.random() * 10 }
 end
 
@@ -44,6 +44,12 @@ local folder = workspace:WaitForChild("Wolves")
 folder.ChildAdded:Connect(add)
 folder.ChildRemoved:Connect(function(m) beasts[m :: any] = nil end)
 for _, m in folder:GetChildren() do task.spawn(add, m) end
+
+-- упряжка саней (SledLook.addTeam)
+local CollectionService = game:GetService("CollectionService")
+CollectionService:GetInstanceAddedSignal("TeamAnimal"):Connect(function(m) add(m) end)
+CollectionService:GetInstanceRemovedSignal("TeamAnimal"):Connect(function(m) beasts[m :: any] = nil end)
+for _, m in CollectionService:GetTagged("TeamAnimal") do task.spawn(add, m) end
 
 local function wolf(b: Beast, dt: number, now: number)
 	if b.model:GetAttribute("Sleep") then
@@ -135,7 +141,7 @@ RunService.PreRender:Connect(function(dt)
 			b.lookTo = (math.random() * 2 - 1) * (if b.kind == "Deer" then 45 else 30)
 		end
 		b.look += (b.lookTo - b.look) * math.min(1, dt * 3)
-		if b.root.Anchored == false then continue end -- убитый волк падает телом, суставы не трогаем
+		if b.root.Anchored == false and not b.team then continue end -- убитый волк падает телом, суставы не трогаем
 		if b.kind == "Deer" then deer(b, dt, now) elseif b.kind == "IceGolem" then golem(b, dt, now) elseif b.kind == "Seal" then seal(b, dt, now) else wolf(b, dt, now) end
 	end
 end)

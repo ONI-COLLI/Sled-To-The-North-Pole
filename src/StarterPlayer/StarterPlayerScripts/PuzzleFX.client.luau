@@ -11,6 +11,7 @@ local Fx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PuzzleFx") ::
 local SFX: {[string]: {any}} = {
 	click = {"rbxassetid://9113004501", 0.7, 1}, wrong = {"rbxassetid://9120270688", 0.6, 0.6}, solved = {"rbxassetid://1840076509", 0.5, 1},
 	door = {"rbxassetid://9118047781", 0.7, 0.7}, ice = {"rbxassetid://9120801590", 0.8, 0.6}, fire = {"rbxassetid://9112912106", 0.4, 0.8}, page = {"rbxassetid://9113004501", 0.4, 1.6},
+	rock = {"rbxassetid://9118047781", 0.9, 0.5}, crack = {"rbxassetid://9120801590", 0.9, 1.1},
 	rune1 = {"rbxassetid://93529351909119", 0.5, 0.7}, rune2 = {"rbxassetid://93529351909119", 0.5, 0.85}, rune3 = {"rbxassetid://93529351909119", 0.5, 1}, rune4 = {"rbxassetid://93529351909119", 0.5, 1.2},
 }
 local out = Instance.new("AudioDeviceOutput"); out.Name = "PuzzleOutput"; out.Parent = SoundService

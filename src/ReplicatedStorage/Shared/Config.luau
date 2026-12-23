@@ -290,7 +290,24 @@ DayNight = {
 Events = {
 	FirstSection = 2,
 	Chance = 0.7,
-	Weights = { Blizzard = 4, Avalanche = 3, Aurora = 3 },
+	Weights = { Blizzard = 4, Avalanche = 3, Aurora = 3, Meteors = 2, Gale = 3, GiftDrop = 1 },
+	-- веса по местности: эти числа вместо общих
+	Where = {
+		Forest = { TreeFall = 5 }, Taiga = { TreeFall = 5 }, Frozen = { ThinIce = 7, Avalanche = 1 }, Canyon = { Rockfall = 7 }, Rocky = { Rockfall = 7 },
+		Glacier = { ThinIce = 4, Rockfall = 4 }, Volcano = { Eruption = 12, Blizzard = 0, Avalanche = 0, Gale = 1, Aurora = 1 },
+		Burnt = { Eruption = 2, TreeFall = 5, Meteors = 5 }, Bones = { Meteors = 6, Gale = 5 }, Candy = { GiftDrop = 9, Blizzard = 1, Avalanche = 1, Meteors = 0 },
+	} :: {[string]: {[string]: number}},
+	Second = 0.65, SecondAt = {0.55, 0.78}, -- шанс второго события на участке и где оно начнётся
+	Reward = 8, -- снежинки всем, кто пережил камнепад, метеоры, извержение, тонкий лёд
+	-- падающее с неба (SkyService): Every — раз во сколько секунд, Fall — сколько летит (тень на земле видна всё это время),
+	-- Aim — доля упавших точно по ходу саней, Radius — кого задело, Impact — удар по саням
+	Rockfall = { Duration = 26, Every = 1.1, Fall = 1.9, Aim = 0.35, Radius = 7, Impact = 38, Damage = 25 },
+	Meteors = { Duration = 30, Every = 1.0, Fall = 2.1, Aim = 0.3, Radius = 8, Impact = 46, Damage = 35, OreEvery = 4, OreHits = 3 },
+	Eruption = { Duration = 32, Every = 0.9, Fall = 2.2, Aim = 0.3, Radius = 7, Impact = 42, Damage = 30, Pool = 14 },
+	TreeFall = { Duration = 28, Every = 3.2, Impact = 40, Damage = 30, Stay = 45 },
+	ThinIce = { Duration = 28, Grace = 5, MinSpeed = 13, Break = 3.4, Impact = 45, Cold = 25 },
+	Gale = { Duration = 38, ColdMul = 1.4, Accel = 17 },
+	GiftDrop = { Duration = 32, Every = 4.5, Fall = 6, Scrap = {8, 16}, Flakes = 3 },
 	StartAt = {0.12, 0.35}, -- доля длины участка
 	Blizzard = { Duration = 60, ColdMul = 2.2 },
 	-- буран: на полозья липнут снег и лёд (атрибут саней Ice, 0–100). Чем больше, тем медленнее сани;
@@ -623,14 +640,22 @@ Enemies = {
 			Icon = "🦔", Text = "No sliding on ice. -5% speed" },
 		Tracks       = { Slot = "Runners", Title = "Tracks", Pair = "Track", Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { DeepSnowProof = true, DriftProof = true },
 			Icon = "🚜", Text = "Drive through snow-blocked passes and deep snow. -15% speed" },
-		Hover        = { Slot = "Runners", Title = "Hover cushion", Model = "PartHover",        Mul = { SteerMul = 0.7 }, Set = { Hover = true } },
-		Sail         = { Slot = "Engine", Title = "Sail",            Model = "PartSail",     Set = { Engine = "Sail" } },
+		Hover        = { Slot = "Runners", Title = "Hover cushion", Model = "PartHover",        Mul = { SpeedMul = 1.1, SteerMul = 0.75 }, Set = { Hover = true, DeepSnowProof = true, DriftProof = true },
+			Icon = "🛷", Text = "Floats over drifts and thin ice. Turns wide" },
+		Sail         = { Slot = "Engine", Title = "Sail",            Model = "PartSail",     Set = { Engine = "Sail" },
+			Icon = "⛺", Text = "Free wind while you hold W. Twice as strong in storms" },
 		Reindeer     = { Slot = "Engine", Title = "Reindeer team",   Model = "PartReindeer", Lay = CFrame.new(0, -1.35, 0) * CFrame.Angles(math.rad(6.6), 0, 0), Set = { Engine = "Reindeer" },
 			Icon = "🦌", Text = "Pulls without fuel while you hold W. Weaker at night and in blizzards" },
-		Boiler       = { Slot = "Engine", Title = "Steam boiler",    Model = "PartBoiler",   Set = { Engine = "Boiler", HasStove = true } },
+		Boiler       = { Slot = "Engine", Title = "Steam boiler",    Model = "PartBoiler",   Set = { Engine = "Boiler" },
+			Icon = "🔥", Text = "Shift: steam power. Eats firewood, warms the crew, loves hills" },
+		Jet          = { Slot = "Engine", Title = "Jet turbine",     Model = "PartJet",      Set = { Engine = "Jet" },
+			Icon = "🚀", Text = "Shift: insane speed. Drinks fuel twice as fast" },
+		Huskies      = { Slot = "Engine", Title = "Husky team",      Model = "PartHuskies",  Set = { Engine = "Huskies" },
+			Icon = "🐺", Text = "Six dogs pull while you hold W, day and night" },
 		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" },
 			Icon = "🚁", Text = "Driver: hold Shift to boost. Burns fuel" },
-		EMotor       = { Slot = "Engine", Title = "Electric motor",  Model = "PartEMotor",   Set = { Engine = "EMotor" } },
+		EMotor       = { Slot = "Engine", Title = "Electric motor",  Model = "PartEMotor",   Set = { Engine = "EMotor" },
+			Icon = "🔧", Text = "Shift: silent, wolves don't hear it. Charges when you coast" },
 		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets" },
 			Icon = "🚀", Text = "Driver: Shift for a rocket dash. 3 per camp" },
 		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
@@ -692,6 +717,17 @@ Enemies = {
 		Burn = 2,                  -- топлива в секунду
 		NoiseTime = 40,            -- через столько секунд работы на шум приходит стая волков
 	},
+	-- моторы на Shift: тяга и на каких скоростях она сходит на нет, расход из бака в секунду, чем заправлять.
+	-- Loud — слышат волки и медведи; Coast — заряжается накатом; Warm — греет едущих; Climb — груз не мешает; Refill — сколько даёт одно полено
+	Motors = {
+		Propeller = { Thrust = 30, FadeFrom = 75, FadeTo = 100, Burn = 2, Item = "FuelCan", Loud = true },
+		Jet = { Thrust = 46, FadeFrom = 95, FadeTo = 128, Burn = 4, Item = "FuelCan", Loud = true },
+		EMotor = { Thrust = 23, FadeFrom = 58, FadeTo = 76, Burn = 1.4, Item = "Battery", Coast = 0.9 },
+		Boiler = { Thrust = 25, FadeFrom = 48, FadeTo = 66, Burn = 1.1, Item = "Firewood", Refill = 40, Warm = 1.5, Climb = true, Loud = true },
+	} :: {[string]: any},
+	-- парус: тянет, пока держат W; в метель и шквал сильнее
+	Sail = { Thrust = 9, MaxSpeed = 48, StormMul = 2.2, StormSpeed = 78 },
+	Huskies = { Thrust = 17, MaxSpeed = 54, NightMul = 1 },
 	-- прицеп на шарнире (TrailerService): масса — доля от саней, поворот до Yaw°, отцепка при ударе сильнее DetachAt
 	Trailer = {
 		Enabled = true,
@@ -747,11 +783,11 @@ Enemies = {
 	-- M9: где и как искать запчасти. Слоты и эффекты — в Config.Parts (Opus).
 	PartsLoot = {
 		Enabled = true,
-		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Tracks", "Rockets" },
+		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Tracks", "Rockets", "Hover", "Sail", "Boiler", "EMotor", "Jet" },
 		SpawnPerSection = 2, -- в лесу за участок; ещё 2–3 лежат у изб, заправок и самолётов
 		-- как часто попадается деталь (вес). Полозья — в четырёх находках из десяти: купить их нельзя
 		Find = { Skis = 3, RunnersSteel = 3, Spikes = 2, Tracks = 1, Lanterns = 2, WolfGuard = 2,
-			Plow = 2, Canopy = 2, Stove = 2, Propeller = 2, Rockets = 1.5 },
+			Plow = 2, Canopy = 2, Stove = 2, Propeller = 1.6, Rockets = 1.3, Hover = 0.7, Sail = 1.4, Boiler = 1.3, EMotor = 1.3, Jet = 0.7 },
 		-- вторая половина пары (и полоз, если на санях меньше двух) всегда есть впереди: в стольких studs от саней
 		-- и в стольких от края дороги, чтобы её было видно
 		Second = { Ahead = {350, 700}, Side = {6, 20}, Every = 2 },
@@ -764,12 +800,12 @@ Enemies = {
 		OffTime = 1.1, OffRange = 9, -- держать E, чтобы снять деталь со стоящих саней
 		CrashMinImpact = 45,
 		-- тяжёлую деталь один несёт медленно, с помощником рядом — обычным шагом
-		Heavy = { Plow = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true },
+		Heavy = { Plow = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true, Boiler = true, Jet = true },
 		CarrySpeedMul = 0.65, HeavySpeedMul = 0.45, HelpRange = 14, HelpKeep = 22,
 		-- вес деталей в руках, кг (Shared/Heft); шаг с деталью — Heft.walk(кг), тяжёлая без помощника — не быстрее HeavySpeedMul
 		Kg = { RunnerL = 9, RunnerR = 9, Seat1 = 8, Seat2 = 7, Seat3 = 7, Seat4 = 3,
 			RunnersSteel = 11, Skis = 8, Spikes = 13, Tracks = 20, Hover = 18,
-			Sail = 10, Reindeer = 60, Boiler = 45, Propeller = 34, EMotor = 26, Rockets = 22,
+			Sail = 10, Reindeer = 60, Boiler = 45, Propeller = 34, EMotor = 26, Rockets = 22, Jet = 32, Huskies = 16,
 			Plow = 40, WolfGuard = 14, Canopy = 24, Stove = 42, Trailer = 50, Lanterns = 3 },
 		DefaultKg = 12,
 		-- цены в лагере, ⚙ за штуку: фонарь и решётка — по одной. Полозьев и моторов в продаже нет, их находят

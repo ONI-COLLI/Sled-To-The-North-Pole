@@ -399,7 +399,8 @@ RunService.Heartbeat:Connect(function(dt)
 			return
 		end
 		if time() < restUntil then return end
-		if (base.Parent :: Instance):GetAttribute("EngineOn") then
+		local motor = Config.Motors[(base.Parent :: Instance):GetAttribute("Engine") or ""]
+		if (base.Parent :: Instance):GetAttribute("EngineOn") and motor and motor.Loud then
 			noise += dt
 			if noise > Config.Engine.NoiseTime then
 				noise = 0

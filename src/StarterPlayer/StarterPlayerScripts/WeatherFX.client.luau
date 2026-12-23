@@ -54,6 +54,21 @@ local LOOKS: {[string]: any} = {
 		atmo = { Density = 0.28, Haze = 0.6, Color = Color3.fromRGB(110, 100, 190), Decay = Color3.fromRGB(70, 200, 160), Glare = 0.4 },
 		cc = { Saturation = 0.15, TintColor = Color3.fromRGB(225, 235, 255) },
 	},
+	Eruption = {
+		lighting = { Brightness = 1.5, OutdoorAmbient = Color3.fromRGB(190, 130, 110) },
+		atmo = { Density = 0.42, Haze = 1.8, Color = Color3.fromRGB(196, 130, 110), Decay = Color3.fromRGB(220, 130, 90), Glare = 0 },
+		cc = { Saturation = 0.05, TintColor = Color3.fromRGB(255, 222, 206) },
+	},
+	Meteors = {
+		lighting = { Brightness = 1.5, OutdoorAmbient = Color3.fromRGB(150, 140, 190) },
+		atmo = { Density = 0.32, Haze = 0.9, Color = Color3.fromRGB(170, 150, 214), Decay = Color3.fromRGB(150, 120, 200), Glare = 0 },
+		cc = { Saturation = 0.05, TintColor = Color3.fromRGB(238, 226, 255) },
+	},
+	Gale = {
+		lighting = { Brightness = 1.8, OutdoorAmbient = Color3.fromRGB(180, 194, 214) },
+		atmo = { Density = 0.44, Haze = 1.6, Color = Color3.fromRGB(222, 230, 240), Decay = Color3.fromRGB(196, 208, 226), Glare = 0 },
+		cc = { Saturation = -0.12, TintColor = Color3.fromRGB(230, 238, 252) },
+	},
 	-- гул перед лавиной: в воздухе уже висит снежная пыль (сама лавина — в refresh, густота от отрыва)
 	AvalancheWarn = {
 		lighting = { Brightness = 1.6, OutdoorAmbient = Color3.fromRGB(195, 205, 220) },
@@ -285,6 +300,13 @@ local stroke = Instance.new("UIStroke"); stroke.Thickness = 2; stroke.ApplyStrok
 local STYLE = {
 	Blizzard = { color = Color3.fromRGB(170, 215, 255), text = "❄ BLIZZARD  ·  cold x2  ·  %ds" },
 	Aurora = { color = Color3.fromRGB(120, 255, 190), text = "✨ NORTHERN LIGHTS  ·  crates x2  ·  %ds" },
+	Rockfall = { color = Color3.fromRGB(255, 170, 90), text = "⚠ ROCKFALL  ·  watch the shadows  ·  %ds" },
+	Meteors = { color = Color3.fromRGB(206, 150, 255), text = "⚠ METEORS  ·  watch the shadows  ·  %ds" },
+	Eruption = { color = Color3.fromRGB(255, 120, 60), text = "⚠ ERUPTION  ·  watch the shadows  ·  %ds" },
+	TreeFall = { color = Color3.fromRGB(255, 196, 0), text = "⚠ FALLING TREES  ·  %ds" },
+	ThinIce = { color = Color3.fromRGB(130, 220, 255), text = "⚠ THIN ICE  ·  don't stop  ·  %ds" },
+	Gale = { color = Color3.fromRGB(190, 220, 240), text = "⚠ SIDE WIND  ·  steer against it  ·  %ds" },
+	GiftDrop = { color = Color3.fromRGB(255, 130, 150), text = "SANTA'S MAIL  ·  catch the gifts  ·  %ds" },
 	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling..." },
 	Avalanche = { color = Color3.fromRGB(255, 80, 80), text = "⚠ AVALANCHE  ·  %s  ·  %ds" },
 }
@@ -358,7 +380,7 @@ local function refresh(time: number)
 		applyLook(LOOKS[if lit then "BlizzardLit" else current], time)
 	end
 	local avaWhite = if current == "Avalanche" then 0.08 + 0.2 * avaK elseif current == "AvalancheWarn" then 0.04 else 0
-	snow.Rate = math.max(if current == "Blizzard" then 1100 else 0, 4000 * wild)
+	snow.Rate = math.max(if current == "Blizzard" then 1100 elseif current == "Gale" then 700 else 0, 4000 * wild)
 	snow.Size = NumberSequence.new(0.4 + 0.5 * wild)
 	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - math.max(0.65 * wild ^ 1.5, avaWhite),
 		BackgroundColor3 = if lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
@@ -407,7 +429,8 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 	-- снег вокруг камеры, с ветром навстречу
 	if snow.Rate > 0 then
 		snowPart.CFrame = CFrame.new(cpos + Vector3.new(0, 18, 0) + look * 20)
-		snow.Acceleration = -look * 55 + cam.CFrame.RightVector * 20
+		local wind = info:GetAttribute("Wind") :: Vector3?
+		snow.Acceleration = if wind then wind * 7 else -look * 55 + cam.CFrame.RightVector * 20
 	end
 	-- ленты сияния в небе
 	local target = if current == "Aurora" then 1 else 0

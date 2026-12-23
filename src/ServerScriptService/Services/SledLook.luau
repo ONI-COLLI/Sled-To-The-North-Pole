@@ -8,8 +8,10 @@
 -- HalfSide_ (1 справа, -1 слева), HalfWeld_. Weld_<слот> — сколько штук в слоте приварено, KitWeld_<деталь набора> — приварена.
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 
 local SledLook = {}
 
@@ -342,6 +344,44 @@ local function addEngine(m: Model, base: BasePart)
 	local a = Instance.new("Attachment"); a.Name = "Exhaust"; a.Parent = frame
 	a.WorldCFrame = base.CFrame * CFrame.new(1.2, 5, 11)
 	local s = Instance.new("Smoke"); s.Color = Color3.fromRGB(150, 152, 158); s.Size = 1; s.RiseVelocity = 4; s.Opacity = 0.2; s.Enabled = false; s.Parent = a
+end
+
+-- котёл: пар и дым над трубой
+local function addBoiler(m: Model, base: BasePart)
+	local cf, size = m:GetBoundingBox()
+	local a = Instance.new("Attachment"); a.Name = "Exhaust"; a.Parent = m:FindFirstChildWhichIsA("BasePart")
+	a.WorldCFrame = CFrame.new(cf.Position + base.CFrame.UpVector * (size.Y / 2))
+	local s = Instance.new("Smoke"); s.Color = Color3.fromRGB(222, 224, 228); s.Size = 2; s.RiseVelocity = 9; s.Opacity = 0.35; s.Enabled = false; s.Parent = a
+end
+
+-- живая упряжка: звери стоят в сбруе (точки — из Blender: ошейники PartReindeer и PartHuskies), лапами шевелит WolfFX по метке TeamAnimal
+local TEAM: {[string]: any} = {
+	Reindeer = { Animal = "Deer", Scale = 0.62, High = 2.3, At = {{1.7, -19.9}, {-1.7, -19.9}, {1.7, -14.5}, {-1.7, -14.5}} },
+	Huskies = { Animal = "Husky", Scale = 1, High = 1.7, At = {{1.35, -14.2}, {-1.35, -14.2}, {1.35, -18.2}, {-1.35, -18.2}, {1.35, -22.2}, {-1.35, -22.2}} },
+}
+local GROUND = -1.6 -- земля под санями в осях Base
+local function addTeam(m: Model, base: BasePart, t: any)
+	local src: Instance? = nil
+	for _, f in ServerStorage.Models:GetChildren() do src = src or f:FindFirstChild(t.Animal) end
+	if not src or not src:IsA("Model") then return end
+	for _, at in t.At do
+		local a = Instance.new("Model"); a.Name = t.Animal
+		local body = Instance.new("Part"); body.Name = "Body"; body.Size = Vector3.new(1, 1, 2); body.Transparency = 1; body.Massless = true
+		body.CanCollide = false; body.CanQuery = false; body.CanTouch = false; body.Parent = a
+		local look = src:Clone()
+		if t.Scale ~= 1 then look:ScaleTo(t.Scale) end
+		look:PivotTo(CFrame.new(0, -t.High, 0))
+		for _, d in look:GetDescendants() do
+			if d:IsA("BasePart") then d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.Massless = true; d.Anchored = false; d.Parent = a end
+		end
+		look:Destroy()
+		AnimalRig.rig(a, body, t.Animal, CFrame.new(0, -t.High, 0), t.Scale)
+		a.PrimaryPart = body
+		a:PivotTo(base.CFrame * CFrame.new(-at[1], GROUND + t.High, at[2]))
+		local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = body; w.Parent = body
+		a.Parent = m
+		CollectionService:AddTag(a, "TeamAnimal")
+	end
 end
 
 function SledLook.setEngine(sled: Model, on: boolean)
@@ -753,13 +793,14 @@ function SledLook.install(sled: Model, id: string, state: State?): (boolean, str
 	if not m then return false, "No sled base" end
 	tint(m, skinOf(sled))
 	local base = sled.PrimaryPart :: BasePart
-	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) elseif id == "Propeller" then addEngine(m, base) end
+	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) elseif id == "Propeller" then addEngine(m, base)
+	elseif id == "Boiler" then addBoiler(m, base) elseif TEAM[id] then addTeam(m, base, TEAM[id]) end
 	sled:SetAttribute("Slot_" .. def.Slot, id)
 	sled:SetAttribute("Q_" .. def.Slot, if q < 1 then q else nil)
 	sled:SetAttribute("Weld_" .. def.Slot, state and state.Weld)
 	applyEffects(sled, def, 1, q)
 	if def.Icon then sled:SetAttribute("Wear_" .. def.Slot, wear) end
-	if id == "Propeller" then sled:SetAttribute("Fuel", (state and state.Fuel) or Config.Engine.StartFuel) end
+	if Config.Motors[id] then sled:SetAttribute("Fuel", (state and state.Fuel) or Config.Engine.StartFuel) end
 	if def.Slot == "Runners" then syncRunners(sled) end
 	SledLook.bendAll(sled)
 	return true, def.Title

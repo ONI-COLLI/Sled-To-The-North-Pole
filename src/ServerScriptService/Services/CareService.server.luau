@@ -35,14 +35,15 @@ local FLAME_TEX = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE_TEX = "rbxasset://textures/particles/smoke_main.dds"
 local function nozzles(sled: Model): {Attachment}
 	local m = sled:FindFirstChild("Part_Engine")
-	local ember = m and m:FindFirstChild("Ember", true)
+	local jet = m and m:FindFirstChild("JetCore", true)
+	local ember = jet or (m and m:FindFirstChild("Ember", true))
 	local base = sled.PrimaryPart
 	if not ember or not ember:IsA("BasePart") or not base then return {} end
 	local list = {}
 	for _, a in ember:GetChildren() do if a:IsA("Attachment") and a.Name == "RocketFlame" then table.insert(list, a) end end
 	if #list > 0 then return list end
 	local back = -base.CFrame.LookVector
-	for _, x in {-1.2, 0, 1.2} do
+	for _, x in if jet then {0} else {-1.2, 0, 1.2} do
 		local a = Instance.new("Attachment"); a.Name = "RocketFlame"; a.Parent = ember
 		local pos = (ember.CFrame * CFrame.new(x, 0, 0)).Position + back * 0.3
 		a.WorldCFrame = CFrame.lookAt(pos, pos + back) -- Front смотрит назад: туда и бьёт огонь
@@ -73,7 +74,7 @@ local function nozzles(sled: Model): {Attachment}
 	end
 	local light = Instance.new("PointLight"); light.Name = "RocketLight"
 	light.Color = Color3.fromRGB(255, 160, 70); light.Range = 10; light.Brightness = 2 -- ярче — красит в оранжевый все сани; light.Enabled = false
-	light.Parent = list[2]
+	light.Parent = list[2] or list[1]
 	return list
 end
 local function rocketFlame(sled: Model, on: boolean)
@@ -111,17 +112,33 @@ Players.PlayerRemoving:Connect(function(p) pressed[p] = nil end)
 local function tickEngine(sled: Model, dt: number)
 	local fuel = sled:GetAttribute("Fuel") :: number?
 	local driver = driverOf(sled)
-	local on = fuel ~= nil and fuel > 0 and sled:GetAttribute("Engine") == "Propeller" and not sled:GetAttribute("Broken")
+	local id = (sled:GetAttribute("Engine") :: string?) or ""
+	local M = Config.Motors[id]
+	local on = fuel ~= nil and fuel > 0 and M ~= nil and not sled:GetAttribute("Broken")
 		and driver ~= nil and pressed[driver] == true and not (sled.PrimaryPart :: BasePart).Anchored
 	if (sled:GetAttribute("EngineOn") == true) ~= on then
 		sled:SetAttribute("EngineOn", on)
 		SledLook.setEngine(sled, on)
+		if id == "Jet" then rocketFlame(sled, on) end
 	end
-	if not on then return end
-	local left = math.max(0, (fuel :: number) - E.Burn * dt)
+	if not on then
+		-- электромотор заряжается, пока сани катятся сами
+		if M and M.Coast and fuel and fuel < E.Tank and (sled.PrimaryPart :: BasePart).AssemblyLinearVelocity.Magnitude > 18 then
+			sled:SetAttribute("Fuel", math.min(E.Tank, fuel + M.Coast * dt))
+		end
+		return
+	end
+	if M.Warm then
+		for _, seat in sled:GetChildren() do
+			local hum = (seat:IsA("Seat") or seat:IsA("VehicleSeat")) and seat.Occupant
+			local p = hum and hum.Parent and Players:GetPlayerFromCharacter(hum.Parent)
+			if p then p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 100) + M.Warm * dt)) end
+		end
+	end
+	local left = math.max(0, (fuel :: number) - M.Burn * dt)
 	sled:SetAttribute("Fuel", left)
 	SledLook.wear(sled, "Engine", C.EngineRun * dt)
-	if left <= 0 then notifyAll("⛽ The motor is out of fuel! Find a fuel can", "warn")
+	if left <= 0 then notifyAll(if M.Item == "Battery" then "⛽ The battery is empty! Coast or find a new one" elseif M.Item == "Firewood" then "⛽ The boiler is cold! Throw in firewood" else "⛽ The motor is out of fuel! Find a fuel can", "warn")
 	elseif left < 20 and (fuel :: number) >= 20 then notifyAll("⛽ Low fuel: 20%", "warn") end
 end
 

@@ -267,6 +267,7 @@ local function landmarkFor(i: number, startDist: number, len: number): any
 	return nil
 end
 
+RunState.biomeId = biomeFor
 local function hasCamp(i: number): boolean return i % T.CampEvery == 0 end
 local function buildSection(i: number)
 	if sections[i] or building[i] then return end

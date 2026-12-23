@@ -627,6 +627,19 @@ local function hitCrystal(p: Player, pos: Vector3): boolean
 	return true
 end
 
+-- полено в руках у саней с паровым котлом идёт в топку, а не на костёр
+local function feedBoiler(p: Player, root: BasePart): boolean
+	local s = RunState.sled()
+	local base = s and s.PrimaryPart
+	if not s or not base or s:GetAttribute("Engine") ~= "Boiler" or (base.Position - root.Position).Magnitude > 14 then return false end
+	local tank, fuel = Config.Engine.Tank, (s:GetAttribute("Fuel") :: number?) or 0
+	if fuel > tank - 10 then return false end
+	fuel = math.min(tank, fuel + Config.Motors.Boiler.Refill)
+	s:SetAttribute("Fuel", fuel)
+	Remotes.Notify:FireAllClients(("%s stoked the boiler 🔥 %d%%"):format(p.DisplayName, fuel / tank * 100), "good")
+	return true
+end
+
 ---------------------------------------------------------------- деревья
 -- дерево падает от того, кто рубит: сбивает с ног людей под ним и бьёт сани, потом остаются пень и дрова
 local function fellTree(p: Player, t: Model, dir: Vector3)
@@ -952,6 +965,20 @@ local function use(p: Player, arg: any)
 			consume(p)
 			Remotes.Notify:FireAllClients(("%s ate %s %s +warmth"):format(p.DisplayName, def.Title, def.Icon), "good")
 		end
+	elseif id == "Firewood" and feedBoiler(p, root) then
+		consume(p)
+	elseif id == "Battery" then
+		local s = RunState.sled()
+		local base = s and s.PrimaryPart
+		if not s or not base or (base.Position - root.Position).Magnitude > 18 then notify(p, "Bring the battery to the sled", "warn") return end
+		local M = Config.Motors[s:GetAttribute("Engine") or ""]
+		if not M or M.Item ~= "Battery" then notify(p, "Only an electric motor takes a battery", "warn") return end
+		local tank, fuel = Config.Engine.Tank, (s:GetAttribute("Fuel") :: number?) or 0
+		if fuel > tank - 5 then notify(p, "The motor is fully charged") return end
+		fuel = math.min(tank, fuel + def.Charge)
+		s:SetAttribute("Fuel", fuel)
+		consume(p)
+		Remotes.Notify:FireAllClients(("%s charged the motor: %d%%"):format(p.DisplayName, fuel / tank * 100), "good")
 	elseif id == "Firewood" then
 		local ahead = root.Position + root.CFrame.LookVector * 5
 		local params = RaycastParams.new(); params.FilterType = Enum.RaycastFilterType.Exclude
@@ -983,6 +1010,8 @@ local function use(p: Player, arg: any)
 		if not s or not base or (base.Position - root.Position).Magnitude > 18 then notify(p, "Bring the fuel to the sled", "warn") return end
 		local fuel = s:GetAttribute("Fuel") :: number?
 		if not fuel then notify(p, "The sled has no motor yet. Look for one at a gas station", "warn") return end
+		local motor = Config.Motors[s:GetAttribute("Engine") or ""]
+		if motor and motor.Item ~= "FuelCan" then notify(p, if motor.Item == "Battery" then "This motor runs on batteries" else "The boiler burns firewood", "warn") return end
 		local tank = Config.Engine.Tank
 		if fuel > tank - 5 then notify(p, "The tank is full") return end
 		fuel = math.min(tank, fuel + def.Fuel)

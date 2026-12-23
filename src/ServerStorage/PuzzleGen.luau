@@ -50,7 +50,7 @@ return function(h: { ghost: (string, CFrame, Instance) -> BasePart, light: (CFra
 		c.item("Ammo", CFrame.new(-4, 3.7, 6.3))
 		c.item("Battery", CFrame.new(1.5, 0.4, 6.5))
 		c.item("CanStew", CFrame.new(3, 0.4, 5.5)); c.item("CanPeach", CFrame.new(3.6, 0.4, 4.2))
-		c.part(CFrame.new(4.5, 0.4, 0.5))
+		c.part(CFrame.new(4.5, 0.4, 0.5), 1, if c.rng:NextNumber() < 0.6 then "Jet" else nil)
 		h.light(c.L * CFrame.new(0, 9, 1), WARM, 26, 1.5, c.m)
 		page(c, CFrame.new(-1, 0.4, 6.5))
 	end
@@ -88,7 +88,7 @@ return function(h: { ghost: (string, CFrame, Instance) -> BasePart, light: (CFra
 		prize(c, CFrame.new(6.5, 2.15, 1) * CFrame.Angles(0, -0.3, 0), "No power. Find the fuse box")
 		c.item("Battery", CFrame.new(-7, 5.2, 5.6)); c.item("Coffee", CFrame.new(5.2, 5.2, 5.8), 0.8)
 		c.item("FuelCan", CFrame.new(-8.5, 2.15, 0))
-		c.part(CFrame.new(18, 0, -16))
+		c.part(CFrame.new(18, 0, -16), 1, "EMotor")
 		page(c, CFrame.new(8.8, 5.25, 5.7))
 	end
 	local out: {[string]: (any) -> ()} = {}

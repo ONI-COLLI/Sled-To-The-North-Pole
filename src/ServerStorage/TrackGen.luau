@@ -848,6 +848,8 @@ function TrackGen.new(seed: number)
 		local forksLeft = if not o.final and not o.landmark and not (o :: any).cursor and rng:NextNumber() < Config.Track.ForkChance then 1 else 0
 		local nextFork = o.startDist + rng:NextInteger(500, 1200)
 		local nextStop = o.startDist + rng:NextInteger(300, 700)
+		-- завал поперёк дороги (пробить плугом, киркой или протиснуться): хотя бы раз в километр, иначе особые куски вытесняют все завалы
+		local nextWall = o.startDist + (if o.index == 1 then rng:NextInteger(1500, 2000) else rng:NextInteger(450, 850))
 		-- стаи волков: одна в середине, на сложных участках больше
 		local wolfAts: {number} = {o.startDist + o.length * rng:NextNumber(0.4, 0.55)}
 		local extraPacks = math.floor(diff * D.ExtraWolfPacks + 0.35)
@@ -1175,6 +1177,11 @@ function TrackGen.new(seed: number)
 			else
 				local r = rng:NextNumber()
 				local slope = rng:NextNumber(biome.slope[1], biome.slope[2])
+				if cur.dist >= nextWall and cur.dist < endAt - 450 then
+					nextWall = cur.dist + rng:NextInteger(850, 1350) * (1 - 0.3 * diff)
+					straight(cur, 150, slope, baseEnv, {barrier = if biome.decor == "rocks" or biome.canyon or rng:NextNumber() < 0.6 then "Boulder" else "LogPile"})
+					continue
+				end
 				local kind = pickSegment()
 				if cur.dist >= nextDanger then kind = if rng:NextNumber() < (if biome.ice then 0.25 else 0.45) then "hairpin" else "cliffside" end
 				if cur.dist >= nextCorner then kind = if rng:NextNumber() < 0.35 then "zigzag" else "corner" end
@@ -1185,6 +1192,7 @@ function TrackGen.new(seed: number)
 					if cur.dist < nextPass - 600 then kind = "gates" else nextPass = cur.dist + rng:NextInteger(1800, 2600) end
 				end -- сразу у старта обрыва нет
 				if kind == "hairpin" or kind == "cliffside" then nextDanger = cur.dist + rng:NextInteger(700, 1150); lastKind = kind end
+				if kind == "logs" then nextWall = math.max(nextWall, cur.dist + 800) end
 				if kind ~= "basic" and cur.dist < endAt - (if kind == "zigzag" then 1100 elseif kind == "hairpin" or kind == "cliffside" or kind == "corner" or kind == "ridge" or kind == "logs" then 750 else 450) then
 					special(kind, slope)
 				elseif biome.bridges and r < biome.bridges * 0.5 then

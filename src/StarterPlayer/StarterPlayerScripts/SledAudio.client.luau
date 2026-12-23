@@ -130,15 +130,17 @@ end)
 
 -- мотор с винтом слышно всем, чем дальше сани, тем тише
 local engine = player2D("Engine", SFX.Engine, 0, true)
+local TONE = { EMotor = {0.4, 2.1}, Jet = {1.5, 1.7}, Boiler = {0.9, 0.5} } -- громкость, высота
 RunService.Heartbeat:Connect(function(dt)
 	local s = workspace:FindFirstChild("Sled")
 	local goal = 0
 	if s and s:IsA("Model") and s:GetAttribute("EngineOn") then
-		goal = 0.45 * math.clamp(1 - (s:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude / 220, 0, 1)
+		goal = 0.45 * (TONE[s:GetAttribute("Engine") or ""] or {1})[1] * math.clamp(1 - (s:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude / 220, 0, 1)
 	end
 	if goal > 0 and not engine.IsPlaying then engine:Play() end
 	engine.Volume += (goal - engine.Volume) * math.clamp(dt * 6, 0, 1)
-	engine.PlaybackSpeed = 0.8 + 0.4 * math.clamp(engine.Volume / 0.45, 0, 1)
+	local tone = TONE[s and s:GetAttribute("Engine") or ""] or {1, 1}
+	if engine.PlaybackSpeed > 0 then engine.PlaybackSpeed = (0.8 + 0.4 * math.clamp(engine.Volume / 0.45, 0, 1)) * tone[2] end
 	if goal == 0 and engine.IsPlaying and engine.Volume < 0.01 then engine:Stop() end
 end)
 

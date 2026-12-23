@@ -26,14 +26,23 @@ local TITLES = {
 	Blizzard = "❄ Blizzard! It's freezing — eat soup or light firewood",
 	Avalanche = "⚠ AVALANCHE! Push forward, don't stop!",
 	Aurora = "✨ Northern Lights! Crates give x2 scrap",
-}
+	Rockfall = "⚠ Rockfall! Watch the shadows on the snow",
+	Meteors = "⚠ Meteor shower! Glowing ones are worth mining",
+	Eruption = "⚠ Eruption! Dodge the lava bombs",
+	TreeFall = "⚠ Rotten trees! They fall across the road",
+	ThinIce = "⚠ Thin ice! Whatever you do, don't stop",
+	Gale = "⚠ Side wind! Steer against it",
+	GiftDrop = "Santa's mail! Catch the gifts from the sky",
+} :: {[string]: string}
+local GOOD = { Aurora = true, GiftDrop = true }
+local BRAVE = { Rockfall = true, Meteors = true, Eruption = true, TreeFall = true, ThinIce = true } -- за них награда
 
 -- план на участки: заранее, чтобы метеостанция могла его показать
-local plans: {[number]: {kind: string?, at: number}} = {}
+type Plan = {{kind: string, at: number}}
+local plans: {[number]: Plan} = {}
 -- план на текущий участок
 local plannedStage = 0
-local plannedKind: string? = nil
-local plannedAt = 0
+local planned: Plan = {}
 local active: string? = nil
 local activeEnd = 0
 -- лавина
@@ -221,6 +230,9 @@ local function stopEvent(success: boolean?)
 		end
 	elseif kind == "Blizzard" and success then
 		Remotes.Notify:FireAllClients("The blizzard is over", "info")
+	elseif kind and BRAVE[kind] and success then
+		for _, p in Players:GetPlayers() do RunState.give(p, E.Reward) end
+		Remotes.Notify:FireAllClients(("You made it through! +%d snowflakes"):format(E.Reward), "good")
 	elseif kind == "Aurora" and success then
 		Remotes.Notify:FireAllClients("The northern lights fade away", "info")
 	end
@@ -249,9 +261,9 @@ local function startEvent(kind: string)
 	activeEnd = os.clock() + def.Duration
 	RunState.set("Event", kind)
 	RunState.set("EventEnd", now + def.Duration)
-	if kind == "Blizzard" then RunState.set("ColdMul", def.ColdMul) end
+	if def.ColdMul then RunState.set("ColdMul", def.ColdMul) end
 	if kind == "Aurora" then RunState.set("LootMul", def.LootMul) end
-	Remotes.Notify:FireAllClients(TITLES[kind], if kind == "Aurora" then "good" else "warn")
+	Remotes.Notify:FireAllClients(TITLES[kind], if GOOD[kind] then "good" else "warn")
 end
 
 -- для проверок из Studio: workspace:SetAttribute("DebugEvent", "Blizzard")
@@ -266,24 +278,36 @@ RunState.StageCompleted.Event:Connect(function()
 end)
 RunState.RunReset.Event:Connect(function()
 	if active then stopEvent(false) end
-	plannedStage, plannedKind = 0, nil
+	plannedStage, planned = 0, {}
 	table.clear(plans)
 end)
 
-local function planFor(stage: number): {kind: string?, at: number}
+local function weightsFor(stage: number): {[string]: number}
+	local w = table.clone(E.Weights) :: {[string]: number}
+	local id = RunState.biomeId and RunState.biomeId(stage)
+	for k, v in E.Where[id or ""] or {} do w[k] = v end
+	return w
+end
+local function planFor(stage: number): Plan
 	local plan = plans[stage]
-	if not plan then
-		local d = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
-		local on = stage >= E.FirstSection and rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * d)
-		plan = {kind = if on then weightedPick(E.Weights) else nil, at = rng:NextNumber(E.StartAt[1], E.StartAt[2])}
-		plans[stage] = plan
+	if plan then return plan end
+	plan = {}
+	plans[stage] = plan
+	if stage < E.FirstSection then return plan end
+	local d = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
+	local w = weightsFor(stage)
+	if rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * d) then
+		local kind = weightedPick(w)
+		w[kind] = nil -- второе событие другое
+		table.insert(plan, { kind = kind, at = rng:NextNumber(E.StartAt[1], E.StartAt[2]) })
 	end
+	if rng:NextNumber() < E.Second then table.insert(plan, { kind = weightedPick(w), at = rng:NextNumber(E.SecondAt[1], E.SecondAt[2]) }) end
 	return plan
 end
 RunState.Forecast.OnInvoke = function(n: number): {string}
 	local stage = (RunState.get("Stage") :: number?) or 1
 	local list = {}
-	for i = 1, n do table.insert(list, planFor(stage + i).kind or "Clear") end
+	for i = 1, n do local first = planFor(stage + i)[1]; table.insert(list, if first then first.kind else "Clear") end
 	return list
 end
 
@@ -300,19 +324,20 @@ while true do
 		if not sec then return end
 		if plannedStage ~= stage then
 			plannedStage = stage
-			local plan = planFor(stage)
-			plannedKind = plan.kind
-			plannedAt = sec.startDist + (sec.endDist - sec.startDist) * plan.at
-			-- у большого места погода спокойная: ивент начнётся после него
-			if sec.landmark then plannedAt = math.max(plannedAt, sec.landmark[2] + 200) end
+			planned = {}
+			for _, e in planFor(stage) do
+				local at = sec.startDist + (sec.endDist - sec.startDist) * e.at
+				-- у большого места погода спокойная: событие начнётся после него
+				if sec.landmark then at = math.max(at, sec.landmark[2] + 200) end
+				table.insert(planned, { kind = e.kind, at = at })
+			end
 		end
 		local dist = (RunState.get("Distance") :: number?) or 0
-		if plannedKind and not active and dist >= plannedAt then
-			local kind = plannedKind
-			plannedKind = nil
+		if planned[1] and not active and dist >= planned[1].at then
+			local kind = (table.remove(planned, 1) :: any).kind
 			-- северное сияние бывает только ночью: днём вместо него другой ивент
 			if kind == "Aurora" and Config.DayNight.Enabled and not RunState.get("Night") then
-				local w = table.clone(E.Weights); w.Aurora = nil
+				local w = weightsFor(stage); w.Aurora = nil
 				kind = weightedPick(w)
 			end
 			startEvent(kind)

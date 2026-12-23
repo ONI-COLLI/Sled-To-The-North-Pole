@@ -403,7 +403,7 @@ local boostHeld, boostSent = false, false
 boostAction.Pressed:Connect(function() boostHeld = true end)
 boostAction.Released:Connect(function() boostHeld = false end)
 local engineInput = Remotes:WaitForChild("EngineInput") :: RemoteEvent
-local function hasEngine(m: Model?): boolean return m ~= nil and m:GetAttribute("Engine") == "Propeller" end
+local function hasEngine(m: Model?): boolean return m ~= nil and Config.Motors[m:GetAttribute("Engine") or ""] ~= nil end
 local function engineOf(m: Model?): string? return if m then m:GetAttribute("Engine") :: string? else nil end
 -- ракеты: Shift — один рывок, заряд тратит сервер (EngineInput "rocket"), тянем, пока не прошло RocketUntil
 boostAction.Pressed:Connect(function()
@@ -697,22 +697,31 @@ RunService.PreSimulation:Connect(function()
 
 	-- предельная скорость ~ 1/sqrt(drag), поэтому делим на квадрат множителя
 	local force = -v * speed * m * S.Drag * R.DragMul / (speedMul * speedMul) * (if RN then RN.Drag else 1)
-	if boost then
-		local E = Config.Engine
-		force += look * m * E.Thrust * (1 - math.clamp((fwd - E.FadeFrom) / (E.FadeTo - E.FadeFrom), 0, 1)) * loadMul
-	end
 	local engine = engineOf(sled)
+	local motor = Config.Motors[engine or ""]
+	if boost and motor then
+		force += look * m * motor.Thrust * (1 - math.clamp((fwd - motor.FadeFrom) / (motor.FadeTo - motor.FadeFrom), 0, 1)) * (if motor.Climb then math.max(loadMul, 0.95) else loadMul)
+	end
 	if engine == "Rockets" and workspace:GetServerTimeNow() < (((sled :: Model):GetAttribute("RocketUntil") :: number?) or 0) then
 		-- заряд горит ровно, к пределу скорости тяга сходит на нет
 		local RK = Config.Rockets
 		force += look * m * RK.Accel * math.clamp((RK.MaxSpeed - fwd) / 15, 0, 1) * loadMul
-	elseif engine == "Reindeer" and grounded and throttle > 0 then
-		local RD = Config.Reindeer
+	elseif engine == "Sail" and throttle > 0 then
+		local SL = Config.Sail
+		local ev = ReplicatedStorage.RunInfo:GetAttribute("Event")
+		local storm = ev == "Blizzard" or ev == "Gale"
+		force += look * m * SL.Thrust * (if storm then SL.StormMul else 1) * math.clamp(((if storm then SL.StormSpeed else SL.MaxSpeed) - fwd) / 15, 0, 1) * throttle * loadMul
+	elseif (engine == "Reindeer" or engine == "Huskies") and grounded and throttle > 0 then
+		local RD = (Config :: any)[engine]
 		local info = ReplicatedStorage.RunInfo
 		local weak = info:GetAttribute("Night") == true or info:GetAttribute("Event") == "Blizzard"
 		local mul = if weak then RD.NightMul else 1
 		if fwd < RD.MaxSpeed * mul then force += look * m * RD.Thrust * mul * throttle * loadMul end
 	end
+
+	-- боковой ветер (событие Gale)
+	local wind = ReplicatedStorage.RunInfo:GetAttribute("Wind") :: Vector3?
+	if wind and speed > 3 then force += wind * m * loadMul end
 
 	-- целина: глубокий снег тормозит, в гору сани толкают; метель вдали от дороги не даёт разогнаться
 	local O = Config.OffRoad
