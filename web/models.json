@@ -2112,6 +2112,895 @@
   "animations": []
  },
  {
+  "key": "Biomes",
+  "title": "Новые биомы",
+  "models": [
+   {
+    "name": "IceSpireA",
+    "tris": 606,
+    "size": [
+     22.1,
+     18.6,
+     34.7
+    ],
+    "note": "Ледяной шпиль",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "IceSpireB",
+    "tris": 604,
+    "size": [
+     17.7,
+     16.1,
+     27.4
+    ],
+    "note": "Двойной шпиль",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "IceSpireC",
+    "tris": 750,
+    "size": [
+     24.6,
+     12.8,
+     18.5
+    ],
+    "note": "Ледяной веер",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "IceCrystal",
+    "tris": 694,
+    "size": [
+     9.9,
+     8.5,
+     9.5
+    ],
+    "note": "Светящийся кристалл",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "IceArch",
+    "tris": 5189,
+    "size": [
+     114.0,
+     22.2,
+     44.3
+    ],
+    "note": "Ледяная арка над дорогой",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "IceGeode",
+    "tris": 3690,
+    "size": [
+     30.2,
+     31.0,
+     17.6
+    ],
+    "note": "Жеода",
+    "anim": false,
+    "parts": 7,
+    "hq": true
+   },
+   {
+    "name": "BasaltA",
+    "tris": 637,
+    "size": [
+     21.4,
+     19.7,
+     27.6
+    ],
+    "note": "Базальтовые столбы",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "BasaltB",
+    "tris": 831,
+    "size": [
+     26.9,
+     24.3,
+     11.8
+    ],
+    "note": "Базальтовая ступень",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "LavaRock",
+    "tris": 1866,
+    "size": [
+     8.0,
+     7.9,
+     6.7
+    ],
+    "note": "Камень с лавой",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "LavaPool",
+    "tris": 3792,
+    "size": [
+     30.6,
+     28.4,
+     3.0
+    ],
+    "note": "Лавовое озеро",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "LavaVent",
+    "tris": 3762,
+    "size": [
+     37.3,
+     34.9,
+     15.2
+    ],
+    "note": "Малый вулкан",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "BasaltGate",
+    "tris": 3816,
+    "size": [
+     110.3,
+     20.7,
+     42.7
+    ],
+    "note": "Базальтовые ворота",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "CharTreeA",
+    "tris": 1414,
+    "size": [
+     11.1,
+     15.0,
+     31.8
+    ],
+    "note": "Обгоревшая сосна",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "CharTreeB",
+    "tris": 1300,
+    "size": [
+     9.7,
+     9.4,
+     25.7
+    ],
+    "note": "Кривое обгоревшее дерево",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "CharTreeC",
+    "tris": 1502,
+    "size": [
+     14.1,
+     12.1,
+     36.0
+    ],
+    "note": "Высокое обгоревшее дерево",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "CharStump",
+    "tris": 261,
+    "size": [
+     9.3,
+     6.8,
+     5.1
+    ],
+    "note": "Тлеющий пень",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "BurntCabin",
+    "tris": 2804,
+    "size": [
+     27.5,
+     22.4,
+     14.0
+    ],
+    "note": "Сгоревшая избушка",
+    "anim": false,
+    "parts": 6,
+    "hq": true
+   },
+   {
+    "name": "RibCage",
+    "tris": 3881,
+    "size": [
+     18.7,
+     25.0,
+     13.2
+    ],
+    "note": "Скелет мамонта",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "RibGate",
+    "tris": 3654,
+    "size": [
+     89.5,
+     40.5,
+     49.0
+    ],
+    "note": "Рёбра исполина над дорогой",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "TuskPair",
+    "tris": 658,
+    "size": [
+     9.2,
+     9.1,
+     11.7
+    ],
+    "note": "Пара бивней",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "BonePile",
+    "tris": 6839,
+    "size": [
+     9.4,
+     10.3,
+     5.2
+    ],
+    "note": "Груда костей",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "MammothSkull",
+    "tris": 2771,
+    "size": [
+     26.4,
+     29.7,
+     15.1
+    ],
+    "note": "Череп мамонта",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "MammothFrozen",
+    "tris": 4338,
+    "size": [
+     34.6,
+     35.6,
+     17.8
+    ],
+    "note": "Мамонт во льду",
+    "anim": false,
+    "parts": 8,
+    "hq": true
+   },
+   {
+    "name": "CandyCane",
+    "tris": 2200,
+    "size": [
+     11.8,
+     5.5,
+     20.9
+    ],
+    "note": "Леденцовая трость",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "Lollipop",
+    "tris": 1650,
+    "size": [
+     9.8,
+     5.7,
+     19.1
+    ],
+    "note": "Леденец",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "Gumdrop",
+    "tris": 978,
+    "size": [
+     5.8,
+     4.9,
+     3.0
+    ],
+    "note": "Мармеладки",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "GumdropTree",
+    "tris": 2770,
+    "size": [
+     10.7,
+     10.6,
+     21.1
+    ],
+    "note": "Мармеладная ёлка",
+    "anim": false,
+    "parts": 8,
+    "hq": true
+   },
+   {
+    "name": "XmasTree",
+    "tris": 9301,
+    "size": [
+     14.5,
+     13.8,
+     25.7
+    ],
+    "note": "Наряженная ёлка",
+    "anim": false,
+    "parts": 9,
+    "hq": true
+   },
+   {
+    "name": "GiftPile",
+    "tris": 4082,
+    "size": [
+     21.0,
+     12.9,
+     8.9
+    ],
+    "note": "Подарки",
+    "anim": false,
+    "parts": 8,
+    "hq": true
+   },
+   {
+    "name": "CandyArch",
+    "tris": 6044,
+    "size": [
+     96.3,
+     15.0,
+     43.3
+    ],
+    "note": "Леденцовая арка",
+    "anim": false,
+    "parts": 7,
+    "hq": true
+   },
+   {
+    "name": "GingerHouse",
+    "tris": 13088,
+    "size": [
+     29.6,
+     23.2,
+     21.6
+    ],
+    "note": "Пряничный домик",
+    "anim": false,
+    "parts": 11,
+    "hq": true
+   }
+  ]
+ },
+ {
+  "key": "Mystery",
+  "title": "Загадки, предметы и двигатели",
+  "models": [
+   {
+    "name": "RuneStoneA",
+    "tris": 723,
+    "size": [
+     9.4,
+     6.1,
+     10.4
+    ],
+    "note": "Рунный камень",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "RuneSignA",
+    "tris": 220,
+    "size": [
+     2.5,
+     0.7,
+     2.6
+    ],
+    "note": "Табличка с руной",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "RuneStoneB",
+    "tris": 702,
+    "size": [
+     8.8,
+     7.0,
+     10.9
+    ],
+    "note": "Рунный камень",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "RuneSignB",
+    "tris": 194,
+    "size": [
+     2.6,
+     0.6,
+     2.6
+    ],
+    "note": "Табличка с руной",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "RuneStoneC",
+    "tris": 602,
+    "size": [
+     7.6,
+     7.6,
+     11.5
+    ],
+    "note": "Рунный камень",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "RuneSignC",
+    "tris": 94,
+    "size": [
+     2.6,
+     0.6,
+     2.6
+    ],
+    "note": "Табличка с руной",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "RuneStoneD",
+    "tris": 710,
+    "size": [
+     7.5,
+     7.8,
+     12.0
+    ],
+    "note": "Рунный камень",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "RuneSignD",
+    "tris": 253,
+    "size": [
+     2.6,
+     0.6,
+     2.6
+    ],
+    "note": "Табличка с руной",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "RuneAltar",
+    "tris": 602,
+    "size": [
+     15.1,
+     17.2,
+     4.5
+    ],
+    "note": "Алтарь рун",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "RuneWall",
+    "tris": 511,
+    "size": [
+     18.4,
+     7.2,
+     8.7
+    ],
+    "note": "Стена с подсказкой",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "Bunker",
+    "tris": 3271,
+    "size": [
+     41.4,
+     38.1,
+     26.0
+    ],
+    "note": "Старый бункер с кодовой дверью",
+    "anim": false,
+    "parts": 9,
+    "hq": true
+   },
+   {
+    "name": "BunkerDoor",
+    "tris": 1000,
+    "size": [
+     10.0,
+     1.9,
+     9.4
+    ],
+    "note": "Дверь бункера: три колеса с цифрами встают на панель x = -1.4, 0, 1.4, z = 2.9",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "Shrine",
+    "tris": 1452,
+    "size": [
+     32.9,
+     28.8,
+     22.1
+    ],
+    "note": "Замёрзшее святилище",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "ShrineIce",
+    "tris": 820,
+    "size": [
+     15.4,
+     5.3,
+     13.2
+    ],
+    "note": "Стена льда: тает, когда горят все жаровни",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "Brazier",
+    "tris": 1254,
+    "size": [
+     5.4,
+     4.0,
+     5.1
+    ],
+    "note": "Жаровня",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "Vault",
+    "tris": 1141,
+    "size": [
+     35.1,
+     27.5,
+     17.0
+    ],
+    "note": "Склеп: ворота держат две нажимные плиты",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "VaultGate",
+    "tris": 376,
+    "size": [
+     9.9,
+     1.9,
+     10.1
+    ],
+    "note": "Каменные ворота",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "PressPlate",
+    "tris": 44,
+    "size": [
+     7.0,
+     7.0,
+     0.7
+    ],
+    "note": "Нажимная плита: рамка",
+    "anim": false,
+    "parts": 1,
+    "hq": true
+   },
+   {
+    "name": "PressPad",
+    "tris": 224,
+    "size": [
+     5.6,
+     5.6,
+     0.8
+    ],
+    "note": "Нажимная плита: середина, уходит вниз",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "PolarLab",
+    "tris": 2599,
+    "size": [
+     46.9,
+     24.0,
+     23.1
+    ],
+    "note": "Полярная станция: щит с рычагами у входа",
+    "anim": false,
+    "parts": 9,
+    "hq": true
+   },
+   {
+    "name": "PowerPanel",
+    "tris": 1196,
+    "size": [
+     12.1,
+     4.8,
+     8.5
+    ],
+    "note": "Щит: 4 лампы и 4 рычага",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "PanelLever",
+    "tris": 464,
+    "size": [
+     0.6,
+     1.8,
+     0.6
+    ],
+    "note": "Рычаг щита",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "JournalPage",
+    "tris": 208,
+    "size": [
+     1.9,
+     2.3,
+     0.2
+    ],
+    "note": "Страница дневника",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "Stash",
+    "tris": 356,
+    "size": [
+     7.7,
+     6.0,
+     2.8
+    ],
+    "note": "Тайник",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "Meteor",
+    "tris": 1124,
+    "size": [
+     5.6,
+     5.7,
+     5.4
+    ],
+    "note": "Метеорит",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "Meat",
+    "tris": 578,
+    "size": [
+     1.4,
+     2.4,
+     1.4
+    ],
+    "note": "Мясо",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "Battery",
+    "tris": 466,
+    "size": [
+     1.7,
+     1.2,
+     2.0
+    ],
+    "note": "Аккумулятор",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "BigShard",
+    "tris": 44,
+    "size": [
+     2.2,
+     1.9,
+     4.8
+    ],
+    "note": "Осколок льда: бросает голем",
+    "anim": false,
+    "parts": 1,
+    "hq": true
+   },
+   {
+    "name": "PartJet",
+    "tris": 2323,
+    "size": [
+     6.6,
+     6.6,
+     7.0
+    ],
+    "note": "Реактивная турбина на корме",
+    "anim": false,
+    "parts": 8,
+    "hq": true
+   },
+   {
+    "name": "PartHuskies",
+    "tris": 4341,
+    "size": [
+     4.7,
+     12.0,
+     2.0
+    ],
+    "note": "Собачья упряжка: потяг и шлейки",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   }
+  ]
+ },
+ {
+  "key": "Wild",
+  "title": "Новые звери",
+  "models": [
+   {
+    "name": "PolarBear",
+    "tris": 4150,
+    "size": [
+     4.6,
+     14.2,
+     7.2
+    ],
+    "note": "Белый медведь: спит у дороги, гонится за пешими, бьёт лапой.",
+    "anim": false,
+    "parts": 17,
+    "hq": true
+   },
+   {
+    "name": "IceGolem",
+    "tris": 3704,
+    "size": [
+     13,
+     7,
+     12.6
+    ],
+    "note": "Ледяной голем: стоит как глыба, просыпается, бросает лёд в сани.",
+    "anim": false,
+    "parts": 10,
+    "hq": true
+   },
+   {
+    "name": "LavaSlime",
+    "tris": 1588,
+    "size": [
+     5,
+     4.8,
+     3.3
+    ],
+    "note": "Лавовый слизень: прыгает у дороги, при ударе взрывается.",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "Fox",
+    "tris": 2986,
+    "size": [
+     1.5,
+     6.2,
+     2.8
+    ],
+    "note": "Лиса: ведёт к тайнику.",
+    "anim": false,
+    "parts": 23,
+    "hq": true
+   },
+   {
+    "name": "Husky",
+    "tris": 3294,
+    "size": [
+     2.2,
+     6.9,
+     4.0
+    ],
+    "note": "Хаски: потерявшийся пёс и собачья упряжка.",
+    "anim": false,
+    "parts": 25,
+    "hq": true
+   },
+   {
+    "name": "Seal",
+    "tris": 1936,
+    "size": [
+     4.4,
+     8.3,
+     3.2
+    ],
+    "note": "Тюлень у воды: даёт рыбу.",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   }
+  ]
+ },
+ {
   "key": "Creatures",
   "title": "Существа и события",
   "models": [

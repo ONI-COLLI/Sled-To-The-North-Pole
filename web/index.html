@@ -63,7 +63,7 @@ footer{max-width:1400px;margin:30px auto 0;padding:16px;color:var(--soft);font-s
 </style>
 </head>
 <body>
-<header><div class="in"><h1>Модели «Sled to the North Pole»</h1><p>167 моделей на одной площадке · ряд = раздел · клик по модели — подлететь к ней</p></div></header>
+<header><div class="in"><h1>Модели «Sled to the North Pole»</h1><p>247 моделей на одной площадке · ряд = раздел · клик по модели — подлететь к ней</p></div></header>
 <main>
   <section class="stage">
     <div class="view" id="view">
@@ -275,7 +275,7 @@ function overview() {
   cur = -1; outline(null); man.visible = false;
   $('mName').textContent = 'Вся площадка'; $('mSec').textContent = 'Кликни модель на сцене или в каталоге';
   $('fTris').textContent = FLAT.reduce((a, f) => a + f.m.tris, 0).toLocaleString('ru-RU'); $('fSize').textContent = Math.round(ws.x) + '×' + Math.round(ws.z); $('fParts').textContent = FLAT.length;
-  $('mNote').textContent = 'Все модели разделов 1–9 на одной площадке: ближние ряды — сани, запчасти (стоят на своих местах относительно саней) и примеры сборки, дальше лобби, дальний — Северный полюс. Волки бегут на месте.';
+  $('mNote').textContent = 'Все модели на одной площадке: ближние ряды — сани, запчасти (стоят на своих местах относительно саней) и примеры сборки, дальше лобби, дальний — Северный полюс. Волки бегут на месте.';
   document.querySelectorAll('.card,.lbl').forEach(c => { c.removeAttribute('aria-current'); c.classList.remove('on'); });
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 }
