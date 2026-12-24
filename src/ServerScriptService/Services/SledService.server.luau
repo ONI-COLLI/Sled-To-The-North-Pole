@@ -416,7 +416,8 @@ local function setupSled(sled: Instance)
 			local speed = v.Magnitude
 			-- в снежном завале сани вязнут и сами не катятся
 			local under = if speed > 1 then workspace:Raycast(base.Position, -up * 5, roadRay) else nil
-			local drift = under ~= nil and under.Instance:GetAttribute("Surface") == "Drift"
+			local sf = if under then under.Instance:GetAttribute("Surface") else nil
+			local drift = sf == "Drift" or sf == "Tar"
 			if drift and speed < S.CoastStart * 1.5 then coast = false
 			elseif not coast and speed > S.CoastStart and time() - activeAt < 1 and time() - pushedAt > 2 then coast = true; coastT = 0 end
 			if coast and speed < S.CoastStop then coast = false end

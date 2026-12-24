@@ -74,6 +74,10 @@ return {
 		RunnerTilt = 0.2, -- крен без одного полоза, рад
 		-- снежный завал в каменном проходе: сам не проедешь — толкают сзади пешком, выручают гусеницы, широкие лыжи, мотор
 		Drift = { Push = 0.2, Drag = 2.2, Resist = 8, Skis = 0.45, SkisPush = 0.7, Tracks = 0.2, TracksPush = 1.3 },
+		-- смола на Кладбище мамонтов: вязко и медленно, но выехать можно самому
+		Tar = { Push = 0.8, Drag = 0.9, Resist = 2, Skis = 0.6, SkisPush = 0.85, Tracks = 0.3, TracksPush = 1 },
+		-- верёвочный мост: до скорости Safe не качается, дальше толкает вбок всё сильнее (Sway — ускорение, Rate — как часто)
+		Planks = { Safe = 20, Sway = 60, Rate = 2.2 },
 		Debug = false,
 	},
 	-- урон по деталям: у саней своего HP нет. Удар достаётся ближней к нему детали (запчасть или
@@ -339,7 +343,11 @@ Beasts = {
 	Seal = { Fish = 2 },
 },
 -- лава: урон игроку, как часто жжёт, удар по саням
-Hazards = { LavaDamage = 25, LavaEvery = 1.5, LavaCrash = 45 },
+Hazards = { LavaDamage = 25, LavaEvery = 1.5, LavaCrash = 45,
+	-- опасности местностей (HazardGen ставит, HazardService бьёт): урон людям, износ детали саней, сила удара (Crash)
+	TrapDamage = 30, TrapWear = 18, TrapCrash = 36, HoleDamage = 15, HoleCold = 30, HoleCrash = 38,
+	CrumbleTime = 0.8, MoverDamage = 30, GeyserCrash = 42, FireDamage = 9, FireWear = 14, FireEvery = 0.9,
+},
 -- груз в санях: физические предметы в багажнике, при сильной аварии вылетают
 Cargo = {
 	Start = {"Axe", "Food", "Firewood"}, -- остальное находят в пути
@@ -442,6 +450,17 @@ Places = {
 		Airdrop = { Title = "Airdrop", Icon = "🪂", Model = "Airdrop", Weight = 12, Side = {130, 220}, Wolves = 0.5 },
 		Plane   = { Title = "Crashed Plane", Icon = "🛩", Model = "CrashedPlane", Weight = 10, Side = {100, 205}, Wolves = 0.4 },
 		Gas     = { Title = "Gas Station", Icon = "⛽", Model = "GasStation", Weight = 14, Side = {75, 135} },
+		-- своя постройка каждой местности (WonderGen строит, WonderService награждает): по одной на участок
+		Sawmill  = { Title = "Sawmill", Icon = "🪚", Model = "Sawmill", Weight = 0, Biome = "Forest", Side = {70, 150}, Pad = {29, 16} },
+		Lodge    = { Title = "Trapper's Lodge", Icon = "🦌", Model = "TrapperLodge", Weight = 0, Biome = "Taiga", Side = {70, 150}, Pad = {24, 16} },
+		Ship     = { Title = "Frozen Ship", Icon = "⚓", Model = "FrozenShip", Weight = 0, Biome = "Frozen", Side = {70, 150}, Pad = {31, 17} },
+		Mine     = { Title = "Old Mine", Icon = "⛏", Model = "MineGate", Weight = 0, Biome = "Canyon", Side = {75, 150}, Pad = {27, 21} },
+		Temple   = { Title = "Mountain Temple", Icon = "🔔", Model = "MountainTemple", Weight = 0, Biome = "Rocky", Side = {70, 150}, Pad = {25, 20} },
+		Palace   = { Title = "Ice Palace", Icon = "👑", Model = "IcePalace", Weight = 0, Biome = "Glacier", Side = {75, 160}, Pad = {27, 21} },
+		Forge    = { Title = "Lava Forge", Icon = "🔨", Model = "LavaForge", Weight = 0, Biome = "Volcano", Side = {70, 150}, Pad = {22, 16} },
+		BurntHall = { Title = "Burnt Hall", Icon = "🕯", Model = "BurntHall", Weight = 0, Biome = "Burnt", Side = {70, 150}, Pad = {24, 17} },
+		DigSite  = { Title = "Mammoth Dig", Icon = "🦣", Model = "DigSite", Weight = 0, Biome = "Bones", Side = {70, 150}, Pad = {24, 16} },
+		Workshop = { Title = "Santa's Workshop", Icon = "🎁", Model = "SantaWorkshop", Weight = 0, Biome = "Candy", Side = {70, 150}, Pad = {25, 18} },
 		-- места с загадками (PuzzleGen строит, PuzzleService ведёт). Pad — площадка больше самой постройки: {полширины, полглубины}
 		Runes   = { Title = "Rune Circle", Icon = "🔮", Model = "RuneAltar", Weight = 24, Side = {75, 160}, Pad = {25, 27} },
 		Bunker  = { Title = "Old Bunker", Icon = "🔒", Model = "Bunker", Weight = 24, Side = {85, 190} },
@@ -454,6 +473,8 @@ Places = {
 	AirdropScrap = {20, 40},
 	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
 },
+-- что даёт постройка местности: один раз на постройку
+Wonders = { Flakes = 10, Hold = 1.5, MineScrap = 35, PalaceFlakes = 30, DigScrap = 45, ForgeScrap = 10 },
 -- загадки: награда всем, время на жаровни, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
 Puzzles = { Flakes = 25, Scrap = {30, 45}, ShrineTime = 60, PlateKg = 2, WrongCold = 10 },
 Journal = { Flakes = 20, Chance = 0.4, Show = 14, Pages = {

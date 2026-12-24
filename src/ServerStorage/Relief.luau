@@ -5,13 +5,14 @@
 -- вид меняется вдоль дороги плавно. Под самой дорогой земли нет: её держат детали.
 -- Соседние участки делят землю по плоскости стыка, поэтому высота на стыке у обоих одинаковая (вид NEUTRAL).
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Movers = require(game:GetService("ReplicatedStorage").Shared.Movers)
 local C = Config.Relief
 
 local Relief = {}
 
 -- a — высота склона (меньше нуля — обрыв), run — на сколько растянут, st — где начинается от края дороги
 export type Side = {a: number, run: number, st: number}
-export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа, 2 — скалы с обеих сторон, 3 — ровное поле; fill: под дорогой тоже земля
+export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?, crack: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа, 2 — скалы с обеих сторон, 3 — ровное поле, 5 — пологий лес у тропинки, ±6 — узкий карниз, 7 — жёлоб; crack: трещина такой глубины; fill: под дорогой тоже земля
 export type Road = {rows: {Row}, side: number?, openStart: boolean?, openEnd: boolean?, startW: number?}
 -- площадка: земля ровная на высоте y, от краёв плавно переходит в склон. y2 — высота дальнего края (+Z), если это съезд
 export type Flat = {cf: CFrame, hx: number, hz: number, y: number, y2: number?, margin: number}
@@ -26,6 +27,10 @@ local NEUTRAL: Side = {a = 60, run = 170, st = 60}
 local ABYSS: Side = {a = -300, run = 62, st = 1}   -- карниз: пропасть сразу за обочиной
 local CRAG: Side = {a = 120, run = 52, st = 16}   -- и скала с другой стороны
 local CALM: Side = {a = 18, run = 180, st = 105}  -- поле у большого места (LandmarkGen)
+local GLADE: Side = {a = 26, run = 170, st = 70}  -- пологий лес вокруг объездной тропинки
+local LEDGE: Side = {a = -300, run = 40, st = 0.5} -- узкий карниз: пропасть у самого полотна
+local WALL: Side = {a = 120, run = 34, st = 2}     -- и отвесная скала с другой стороны
+local TROUGH: Side = {a = Movers.Trough.a, run = Movers.Trough.run, st = Movers.Trough.st} -- жёлоб: по бортам катаются брёвна
 local INNER: Side = {a = 28, run = 140, st = 50} -- между дорогами развилки
 
 -- виды местности: слева, справа
@@ -83,7 +88,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 		if len < 0.5 then continue end
 		if b.bridge then
 			local l = bridges[#bridges]
-			if l and a.dist - l[2] < 1 then l[2] = b.dist else table.insert(bridges, {a.dist, b.dist}) end
+			if l and a.dist - l[2] < 1 then l[2] = b.dist else table.insert(bridges, {a.dist, b.dist, b.crack or 0}) end
 		end
 		local n = math.max(1, math.round(len / STEP))
 		local up = b.up or Vector3.yAxis
@@ -92,7 +97,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 		for k = (if #dists == 0 then 0 else 1), n do
 			local p = a.p:Lerp(b.p, k / n)
 			table.insert(out, {x = p.X, y = p.Y, z = p.Z, ux = up.X / up.Y, uz = up.Z / up.Y, rx = -f.Z, rz = f.X, fx = f.X, fz = f.Z,
-				half = b.w / 2, hw = b.w / 2, depth = 0, la = 0, lr = 1, ls = 0, ra = 0, rr = 1, rs = 0, term = 0, fill = a.fill == true})
+				half = b.w / 2, hw = b.w / 2, depth = 0, la = 0, lr = 1, ls = 0, ra = 0, rr = 1, rs = 0, term = 0, fill = a.fill == true or b.crack ~= nil})
 			table.insert(dists, a.dist + len * k / n)
 			table.insert(cliffs, b.cliff or 0)
 		end
@@ -106,7 +111,8 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 	for _, b in bridges do
 		for i = 1, n do
 			local d = math.min(dists[i] - b[1], b[2] - dists[i])
-			if d > 0 then out[first + i].depth = C.GorgeDepth * smooth((d - 4) / 34) end
+			-- трещина поперёк дороги узкая, стенки у неё отвесные
+			if d > 0 then out[first + i].depth = if b[3] > 0 then b[3] * smooth(d / 9) else C.GorgeDepth * smooth((d - 4) / 34) end
 		end
 	end
 	-- виды местности отрезками
@@ -127,7 +133,8 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 			if road.side < 0 then r = INNER else l = INNER end
 		end
 		if cliffs[i] ~= 0 then
-			if cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] == 4 then l, r = ABYSS, ABYSS elseif cliffs[i] == 3 then l, r = CALM, CALM elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
+			if cliffs[i] == 5 then l, r = GLADE, GLADE elseif cliffs[i] == 7 then l, r = TROUGH, TROUGH elseif cliffs[i] == 6 then l, r = WALL, LEDGE elseif cliffs[i] == -6 then l, r = LEDGE, WALL
+			elseif cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] == 4 then l, r = ABYSS, ABYSS elseif cliffs[i] == 3 then l, r = CALM, CALM elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
 		end
 		left[i], right[i] = l, r
 	end

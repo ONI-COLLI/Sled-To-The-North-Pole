@@ -2917,6 +2917,298 @@
   ]
  },
  {
+  "key": "Wonders",
+  "title": "Свои постройки и опасности биомов",
+  "models": [
+   {
+    "name": "Sawmill",
+    "tris": 7652,
+    "size": [
+     61.3,
+     31.9,
+     19.5
+    ],
+    "note": "Старая лесопилка. Зимний лес",
+    "anim": false,
+    "parts": 16,
+    "hq": true
+   },
+   {
+    "name": "TrapperLodge",
+    "tris": 6898,
+    "size": [
+     44.0,
+     35.8,
+     18.4
+    ],
+    "note": "Дом охотника. Глухой лес",
+    "anim": false,
+    "parts": 21,
+    "hq": true
+   },
+   {
+    "name": "FrozenShip",
+    "tris": 7371,
+    "size": [
+     71.6,
+     32.9,
+     36.6
+    ],
+    "note": "Корабль во льдах. Замёрзшее озеро",
+    "anim": false,
+    "parts": 18,
+    "hq": true
+   },
+   {
+    "name": "MineGate",
+    "tris": 5843,
+    "size": [
+     50.9,
+     46.3,
+     26.6
+    ],
+    "note": "Вход в шахту. Каньон",
+    "anim": false,
+    "parts": 21,
+    "hq": true
+   },
+   {
+    "name": "MountainTemple",
+    "tris": 8401,
+    "size": [
+     54.7,
+     42.6,
+     32.8
+    ],
+    "note": "Горный храм с колоколом. Скалы",
+    "anim": false,
+    "parts": 13,
+    "hq": true
+   },
+   {
+    "name": "IcePalace",
+    "tris": 6540,
+    "size": [
+     55.8,
+     46.5,
+     46.8
+    ],
+    "note": "Ледяной дворец. Ледник",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   },
+   {
+    "name": "LavaForge",
+    "tris": 3217,
+    "size": [
+     43.0,
+     27.2,
+     27.5
+    ],
+    "note": "Лавовая кузница. Вулкан",
+    "anim": false,
+    "parts": 10,
+    "hq": true
+   },
+   {
+    "name": "BurntHall",
+    "tris": 4888,
+    "size": [
+     43.4,
+     39.1,
+     40.3
+    ],
+    "note": "Сгоревший зал. Горелый лес",
+    "anim": false,
+    "parts": 13,
+    "hq": true
+   },
+   {
+    "name": "DigSite",
+    "tris": 3738,
+    "size": [
+     45.4,
+     34.7,
+     14.3
+    ],
+    "note": "Раскопки. Кладбище мамонтов",
+    "anim": false,
+    "parts": 32,
+    "hq": true
+   },
+   {
+    "name": "SantaWorkshop",
+    "tris": 10878,
+    "size": [
+     45.8,
+     40.5,
+     26.7
+    ],
+    "note": "Мастерская Санты. Леденцовая долина",
+    "anim": false,
+    "parts": 17,
+    "hq": true
+   },
+   {
+    "name": "RollLog",
+    "tris": 980,
+    "size": [
+     6.6,
+     16.4,
+     6.6
+    ],
+    "note": "Бревно катается поперёк дороги",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "RollRock",
+    "tris": 631,
+    "size": [
+     8.9,
+     8.5,
+     9.4
+    ],
+    "note": "Валун катается поперёк дороги",
+    "anim": false,
+    "parts": 2,
+    "hq": true
+   },
+   {
+    "name": "BearTrap",
+    "tris": 1879,
+    "size": [
+     9.4,
+     5.5,
+     2.0
+    ],
+    "note": "Капкан открыт",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "BearTrapShut",
+    "tris": 1879,
+    "size": [
+     9.4,
+     5.5,
+     3.0
+    ],
+    "note": "Капкан захлопнут",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "IceHole",
+    "tris": 736,
+    "size": [
+     17.5,
+     17.9,
+     1.6
+    ],
+    "note": "Полынья на озере",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "SpanIce",
+    "tris": 518,
+    "size": [
+     16.9,
+     40.0,
+     8.7
+    ],
+    "note": "Ледяной мост через трещину",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "SpanBasalt",
+    "tris": 1309,
+    "size": [
+     16.6,
+     40.0,
+     8.6
+    ],
+    "note": "Базальтовый мост через лаву",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "RopeSpan",
+    "tris": 1232,
+    "size": [
+     14.9,
+     20.6,
+     6.0
+    ],
+    "note": "Кусок верёвочного моста",
+    "anim": false,
+    "parts": 4,
+    "hq": true
+   },
+   {
+    "name": "GeyserVent",
+    "tris": 645,
+    "size": [
+     9.6,
+     8.7,
+     1.8
+    ],
+    "note": "Гейзер",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "FirePile",
+    "tris": 481,
+    "size": [
+     9.8,
+     4.6,
+     1.6
+    ],
+    "note": "Горящий завал",
+    "anim": false,
+    "parts": 3,
+    "hq": true
+   },
+   {
+    "name": "CandyGate",
+    "tris": 6477,
+    "size": [
+     64.0,
+     8.5,
+     42.8
+    ],
+    "note": "Ворота маятника",
+    "anim": false,
+    "parts": 8,
+    "hq": true
+   },
+   {
+    "name": "CandyHammer",
+    "tris": 3532,
+    "size": [
+     12.1,
+     4.5,
+     35.0
+    ],
+    "note": "Леденец-маятник",
+    "anim": false,
+    "parts": 5,
+    "hq": true
+   }
+  ]
+ },
+ {
   "key": "Wild",
   "title": "Новые звери",
   "models": [

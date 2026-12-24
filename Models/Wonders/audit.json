@@ -1,0 +1,624 @@
+{
+  "Sawmill": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "Sawmill_Wood: открытых (незамкнутых) кусков 4, краевых рёбер 45",
+        "Sawmill_DarkWood: открытых (незамкнутых) кусков 17, краевых рёбер 242",
+        "Sawmill_StoneDark: открытых (незамкнутых) кусков 1, краевых рёбер 3",
+        "Sawmill_DarkWood-Y: открытых (незамкнутых) кусков 6, краевых рёбер 74",
+        "Sawmill_DarkWood-D3: открытых (незамкнутых) кусков 6, краевых рёбер 104",
+        "Sawmill_DarkWood-D4: открытых (незамкнутых) кусков 6, краевых рёбер 112",
+        "Sawmill_DarkWood-X: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "Sawmill_Wood-Y: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "Sawmill_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 42",
+        "Sawmill_Steel: открытых (незамкнутых) кусков 6, краевых рёбер 240",
+        "Sawmill_SteelDark: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "Sawmill_Cut: открытых (незамкнутых) кусков 7, краевых рёбер 84",
+        "Sawmill_LightWood: открытых (незамкнутых) кусков 2, краевых рёбер 11",
+        "Sawmill_Lamp: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "накладка граней (мерцание): Sawmill_Wood и Sawmill_StoneDark, плоскость d≈17.00",
+        "накладка граней (мерцание): Sawmill_Wood-Y и Sawmill_Wood-Y, плоскость d≈18.48",
+        "накладка граней (мерцание): Sawmill_Wood-Y и Sawmill_Wood-Y, плоскость d≈-15.16",
+        "…и ещё накладок: 20"
+      ],
+      "tris": 7652,
+      "size": [
+        61.29,
+        31.93,
+        19.53
+      ],
+      "islands": 152
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "TrapperLodge": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "TrapperLodge_Wood: открытых (незамкнутых) кусков 2, краевых рёбер 8",
+        "TrapperLodge_DarkWood: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "TrapperLodge_DarkWood-X: открытых (незамкнутых) кусков 24, краевых рёбер 240",
+        "TrapperLodge_Wood-Z: открытых (незамкнутых) кусков 3, краевых рёбер 27",
+        "TrapperLodge_Wood-Y: открытых (незамкнутых) кусков 5, краевых рёбер 19",
+        "TrapperLodge_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 44",
+        "TrapperLodge_Antler: открытых (незамкнутых) кусков 9, краевых рёбер 67",
+        "TrapperLodge_Fur: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "TrapperLodge_FurPale: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "TrapperLodge_DarkWood-D7: открытых (незамкнутых) кусков 2, краевых рёбер 8",
+        "TrapperLodge_DarkWood-D8: открытых (незамкнутых) кусков 2, краевых рёбер 8",
+        "TrapperLodge_Ember: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "TrapperLodge_DarkWood-Z: открытых (незамкнутых) кусков 4, краевых рёбер 41",
+        "TrapperLodge_Lamp: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "накладка граней (мерцание): TrapperLodge_DarkWood и TrapperLodge_DarkWood-X, плоскость d≈12.48",
+        "накладка граней (мерцание): TrapperLodge_DarkWood и TrapperLodge_DarkWood-X, плоскость d≈11.84",
+        "накладка граней (мерцание): TrapperLodge_DarkWood и TrapperLodge_DarkWood-X, плоскость d≈12.48",
+        "…и ещё накладок: 142"
+      ],
+      "tris": 6898,
+      "size": [
+        43.98,
+        35.75,
+        18.35
+      ],
+      "islands": 139
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FrozenShip": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "FrozenShip_Wood: открытых (незамкнутых) кусков 7, краевых рёбер 46",
+        "FrozenShip_DarkWood-Z: открытых (незамкнутых) кусков 14, краевых рёбер 120",
+        "FrozenShip_Wood-Y: открытых (незамкнутых) кусков 18, краевых рёбер 151",
+        "FrozenShip_Rope: открытых (незамкнутых) кусков 6, краевых рёбер 57",
+        "FrozenShip_IceBlue: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "FrozenShip_LightWood: открытых (незамкнутых) кусков 1, краевых рёбер 3",
+        "FrozenShip_LightWood-D7: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "FrozenShip_DarkWood-D8: открытых (незамкнутых) кусков 2, краевых рёбер 11",
+        "FrozenShip_Wood-Z: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "FrozenShip_SteelDark: открытых (незамкнутых) кусков 5, краевых рёбер 41",
+        "FrozenShip_Lamp: открытых (незамкнутых) кусков 1, краевых рёбер 16",
+        "FrozenShip_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 28",
+        "накладка граней (мерцание): FrozenShip_DarkWood и FrozenShip_DarkWood, плоскость d≈24.00",
+        "накладка граней (мерцание): FrozenShip_DarkWood и FrozenShip_DarkWood, плоскость d≈24.00",
+        "накладка граней (мерцание): FrozenShip_Wood и FrozenShip_Wood, плоскость d≈24.00",
+        "…и ещё накладок: 36"
+      ],
+      "tris": 7371,
+      "size": [
+        71.64,
+        32.91,
+        36.64
+      ],
+      "islands": 137
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "MineGate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "MineGate_Stone: открытых (незамкнутых) кусков 1, краевых рёбер 56",
+        "MineGate_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 28",
+        "MineGate_DarkWood: открытых (незамкнутых) кусков 7, краевых рёбер 46",
+        "MineGate_DarkWood-X: открытых (незамкнутых) кусков 11, краевых рёбер 119",
+        "MineGate_DarkWood-D2: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "MineGate_DarkWood-D3: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "MineGate_Wood: открытых (незамкнутых) кусков 6, краевых рёбер 33",
+        "MineGate_RedPaint: открытых (незамкнутых) кусков 1, краевых рёбер 5",
+        "MineGate_SteelDark: открытых (незамкнутых) кусков 5, краевых рёбер 56",
+        "MineGate_Rust: открытых (незамкнутых) кусков 3, краевых рёбер 36",
+        "MineGate_Ore: открытых (незамкнутых) кусков 2, краевых рёбер 12",
+        "MineGate_StoneDark: открытых (незамкнутых) кусков 5, краевых рёбер 27",
+        "MineGate_DarkWood-Y: открытых (незамкнутых) кусков 6, краевых рёбер 102",
+        "MineGate_Wood-D8: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "MineGate_Wood-D9: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "MineGate_Rope: открытых (незамкнутых) кусков 1, краевых рёбер 5",
+        "MineGate_Lamp: открытых (незамкнутых) кусков 2, краевых рёбер 32"
+      ],
+      "tris": 5843,
+      "size": [
+        50.86,
+        46.28,
+        26.58
+      ],
+      "islands": 93
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "MountainTemple": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "MountainTemple_Stone: открытых (незамкнутых) кусков 3, краевых рёбер 26",
+        "MountainTemple_StoneDark: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "MountainTemple_Lamp: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "MountainTemple_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 53",
+        "MountainTemple_RedPaint: открытых (незамкнутых) кусков 22, краевых рёбер 346",
+        "MountainTemple_Gold: открытых (незамкнутых) кусков 15, краевых рёбер 192",
+        "MountainTemple_SteelDark: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "MountainTemple_Brass: открытых (незамкнутых) кусков 1, краевых рёбер 24",
+        "MountainTemple_Rope: открытых (незамкнутых) кусков 2, краевых рёбер 20",
+        "накладка граней (мерцание): MountainTemple_RedPaint и MountainTemple_Gold, плоскость d≈-3.00",
+        "накладка граней (мерцание): MountainTemple_RedPaint и MountainTemple_Gold, плоскость d≈-3.00",
+        "накладка граней (мерцание): MountainTemple_RedPaint и MountainTemple_Gold, плоскость d≈-3.00",
+        "…и ещё накладок: 89"
+      ],
+      "tris": 8401,
+      "size": [
+        54.72,
+        42.58,
+        32.8
+      ],
+      "islands": 93
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IcePalace": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IcePalace_IceBlue: открытых (незамкнутых) кусков 5, краевых рёбер 30",
+        "IcePalace_IcePale: открытых (незамкнутых) кусков 38, краевых рёбер 188",
+        "IcePalace_IceDeep: открытых (незамкнутых) кусков 6, краевых рёбер 44",
+        "IcePalace_Gem: открытых (незамкнутых) кусков 7, краевых рёбер 31",
+        "IcePalace_Snow: открытых (незамкнутых) кусков 2, краевых рёбер 47"
+      ],
+      "tris": 6540,
+      "size": [
+        55.75,
+        46.45,
+        46.8
+      ],
+      "islands": 115
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "LavaForge": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "LavaForge_BasaltTop: открытых (незамкнутых) кусков 2, краевых рёбер 20",
+        "LavaForge_Basalt: открытых (незамкнутых) кусков 8, краевых рёбер 39",
+        "LavaForge_SteelDark: открытых (незамкнутых) кусков 6, краевых рёбер 80",
+        "LavaForge_Lava: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "LavaForge_LavaHot: открытых (незамкнутых) кусков 2, краевых рёбер 22",
+        "LavaForge_DarkWood: открытых (незамкнутых) кусков 1, краевых рёбер 8",
+        "LavaForge_DarkWood-Z: открытых (незамкнутых) кусков 4, краевых рёбер 24",
+        "накладка граней (мерцание): LavaForge_BasaltTop и LavaForge_BasaltTop, плоскость d≈1.00",
+        "накладка граней (мерцание): LavaForge_BasaltTop и LavaForge_BasaltTop, плоскость d≈1.00",
+        "накладка граней (мерцание): LavaForge_BasaltTop и LavaForge_BasaltTop, плоскость d≈1.00",
+        "…и ещё накладок: 64"
+      ],
+      "tris": 3217,
+      "size": [
+        43.03,
+        27.23,
+        27.48
+      ],
+      "islands": 68
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BurntChapel": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BurntChapel_Char: открытых (незамкнутых) кусков 56, краевых рёбер 731",
+        "BurntChapel_CharLight: открытых (незамкнутых) кусков 16, краевых рёбер 235",
+        "BurntChapel_Brass: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "BurntChapel_GlassRed: открытых (незамкнутых) кусков 4, краевых рёбер 23",
+        "BurntChapel_GlassGold: открытых (незамкнутых) кусков 4, краевых рёбер 31",
+        "BurntChapel_GlassBlue: открытых (незамкнутых) кусков 4, краевых рёбер 26",
+        "BurntChapel_SteelDark: открытых (незамкнутых) кусков 1, краевых рёбер 44",
+        "BurntChapel_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 54",
+        "накладка граней (мерцание): BurntChapel_Char и BurntChapel_CharLight, плоскость d≈-0.40",
+        "накладка граней (мерцание): BurntChapel_Char и BurntChapel_CharLight, плоскость d≈-0.40",
+        "накладка граней (мерцание): BurntChapel_CharLight и BurntChapel_CharLight, плоскость d≈-0.40",
+        "…и ещё накладок: 49"
+      ],
+      "tris": 4864,
+      "size": [
+        43.38,
+        39.07,
+        41.25
+      ],
+      "islands": 161
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "DigSite": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "DigSite_Dirt: открытых (незамкнутых) кусков 2, краевых рёбер 36",
+        "DigSite_Canvas: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "DigSite_CanvasDark: открытых (незамкнутых) кусков 2, краевых рёбер 10",
+        "DigSite_Rope: открытых (незамкнутых) кусков 5, краевых рёбер 44",
+        "DigSite_DarkWood-Z: открытых (незамкнутых) кусков 4, краевых рёбер 34",
+        "DigSite_Steel: открытых (незамкнутых) кусков 1, краевых рёбер 22",
+        "DigSite_DarkWood-D8: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "DigSite_Wood-X: открытых (незамкнутых) кусков 6, краевых рёбер 88",
+        "DigSite_Wood-D11: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "DigSite_Wood-D12: открытых (незамкнутых) кусков 1, краевых рёбер 12",
+        "DigSite_DarkWood-D14: открытых (незамкнутых) кусков 1, краевых рёбер 10",
+        "DigSite_SteelDark: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "DigSite_RedPaint: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "DigSite_DarkWood-D18: открытых (незамкнутых) кусков 1, краевых рёбер 3",
+        "DigSite_DarkWood-D20: открытых (незамкнутых) кусков 1, краевых рёбер 3",
+        "DigSite_Lamp: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "накладка граней (мерцание): DigSite_Canvas и DigSite_CanvasDark, плоскость d≈4.40",
+        "накладка граней (мерцание): DigSite_Steel и DigSite_Steel, плоскость d≈-9.32",
+        "накладка граней (мерцание): DigSite_Steel и DigSite_Steel, плоскость d≈9.36",
+        "…и ещё накладок: 2"
+      ],
+      "tris": 3738,
+      "size": [
+        45.43,
+        34.71,
+        14.28
+      ],
+      "islands": 82
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SantaWorkshop": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "SantaWorkshop_LightWood: открытых (незамкнутых) кусков 3, краевых рёбер 9",
+        "SantaWorkshop_RedPaint: открытых (незамкнутых) кусков 8, краевых рёбер 113",
+        "SantaWorkshop_Icing: открытых (незамкнутых) кусков 7, краевых рёбер 73",
+        "SantaWorkshop_Lamp: открытых (незамкнутых) кусков 3, краевых рёбер 40",
+        "SantaWorkshop_Snow: открытых (незамкнутых) кусков 6, краевых рёбер 80",
+        "SantaWorkshop_CandyRed: открытых (незамкнутых) кусков 14, краевых рёбер 152",
+        "SantaWorkshop_CandyWhite: открытых (незамкнутых) кусков 7, краевых рёбер 88",
+        "SantaWorkshop_CandyYellow: открытых (незамкнутых) кусков 12, краевых рёбер 197",
+        "SantaWorkshop_GreenPaint: открытых (незамкнутых) кусков 7, краевых рёбер 92",
+        "SantaWorkshop_DarkWood: открытых (незамкнутых) кусков 10, краевых рёбер 40",
+        "SantaWorkshop_SteelDark: открытых (незамкнутых) кусков 4, краевых рёбер 43",
+        "SantaWorkshop_CandyGreen: открытых (незамкнутых) кусков 10, краевых рёбер 66",
+        "SantaWorkshop_CandyBlue: открытых (незамкнутых) кусков 3, краевых рёбер 12",
+        "SantaWorkshop_DarkWood-Z: открытых (незамкнутых) кусков 4, краевых рёбер 58",
+        "накладка граней (мерцание): SantaWorkshop_LightWood и SantaWorkshop_RedPaint, плоскость d≈14.00",
+        "накладка граней (мерцание): SantaWorkshop_LightWood и SantaWorkshop_RedPaint, плоскость d≈14.00",
+        "накладка граней (мерцание): SantaWorkshop_RedPaint и SantaWorkshop_RedPaint, плоскость d≈11.32",
+        "…и ещё накладок: 45"
+      ],
+      "tris": 10878,
+      "size": [
+        45.81,
+        40.52,
+        26.7
+      ],
+      "islands": 179
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RollLog": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RollLog_Bark: открытых (незамкнутых) кусков 4, краевых рёбер 70",
+        "RollLog_Cut: открытых (незамкнутых) кусков 6, краевых рёбер 60"
+      ],
+      "tris": 980,
+      "size": [
+        6.61,
+        16.38,
+        6.64
+      ],
+      "islands": 15
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RollRock": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RollRock_Stone: открытых (незамкнутых) кусков 1, краевых рёбер 17",
+        "RollRock_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 22"
+      ],
+      "tris": 631,
+      "size": [
+        8.94,
+        8.47,
+        9.43
+      ],
+      "islands": 2
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BearTrap": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BearTrap_SteelDark: открытых (незамкнутых) кусков 3, краевых рёбер 20",
+        "BearTrap_Rust: открытых (незамкнутых) кусков 3, краевых рёбер 54",
+        "BearTrap_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 11",
+        "накладка граней (мерцание): BearTrap_SteelDark и BearTrap_SteelDark, плоскость d≈0.24",
+        "накладка граней (мерцание): BearTrap_SteelDark и BearTrap_SteelDark, плоскость d≈-0.04"
+      ],
+      "tris": 1879,
+      "size": [
+        9.38,
+        5.49,
+        2.01
+      ],
+      "islands": 33
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BearTrapShut": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BearTrapShut_SteelDark: открытых (незамкнутых) кусков 3, краевых рёбер 16",
+        "BearTrapShut_Rust: открытых (незамкнутых) кусков 3, краевых рёбер 58",
+        "BearTrapShut_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 11",
+        "накладка граней (мерцание): BearTrapShut_SteelDark и BearTrapShut_SteelDark, плоскость d≈0.24",
+        "накладка граней (мерцание): BearTrapShut_SteelDark и BearTrapShut_SteelDark, плоскость d≈-0.04"
+      ],
+      "tris": 1879,
+      "size": [
+        9.38,
+        5.49,
+        3.02
+      ],
+      "islands": 33
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "IceHole": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "IceHole_Water: открытых (незамкнутых) кусков 1, краевых рёбер 22",
+        "IceHole_IcePale: открытых (незамкнутых) кусков 2, краевых рёбер 14",
+        "IceHole_IceBlue: открытых (незамкнутых) кусков 3, краевых рёбер 9",
+        "IceHole_IceDeep: открытых (незамкнутых) кусков 2, краевых рёбер 9"
+      ],
+      "tris": 736,
+      "size": [
+        17.52,
+        17.88,
+        1.65
+      ],
+      "islands": 17
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SpanIce": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "SpanIce_IceBlue: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "SpanIce_IcePale: открытых (незамкнутых) кусков 1, краевых рёбер 6",
+        "накладка граней (мерцание): SpanIce_IceBlue и SpanIce_Snow, плоскость d≈20.00",
+        "накладка граней (мерцание): SpanIce_IceBlue и SpanIce_Snow, плоскость d≈20.00",
+        "накладка граней (мерцание): SpanIce_IceBlue и SpanIce_Snow, плоскость d≈20.00",
+        "…и ещё накладок: 5"
+      ],
+      "tris": 518,
+      "size": [
+        16.93,
+        40.0,
+        8.72
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "SpanBasalt": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "SpanBasalt_Basalt: открытых (незамкнутых) кусков 13, краевых рёбер 128",
+        "SpanBasalt_BasaltTop: открытых (незамкнутых) кусков 12, краевых рёбер 107",
+        "SpanBasalt_Lava: открытых (незамкнутых) кусков 2, краевых рёбер 6"
+      ],
+      "tris": 1309,
+      "size": [
+        16.59,
+        40.0,
+        8.62
+      ],
+      "islands": 33
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "RopeSpan": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "RopeSpan_Rope: открытых (незамкнутых) кусков 9, краевых рёбер 70"
+      ],
+      "tris": 1232,
+      "size": [
+        14.94,
+        20.57,
+        6.01
+      ],
+      "islands": 29
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "GeyserVent": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "GeyserVent_Lava: открытых (незамкнутых) кусков 6, краевых рёбер 40",
+        "GeyserVent_BasaltTop: открытых (незамкнутых) кусков 1, краевых рёбер 3"
+      ],
+      "tris": 645,
+      "size": [
+        9.61,
+        8.72,
+        1.76
+      ],
+      "islands": 13
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "FirePile": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "FirePile_Ember: открытых (незамкнутых) кусков 8, краевых рёбер 45",
+        "FirePile_CharLight: открытых (незамкнутых) кусков 1, краевых рёбер 14"
+      ],
+      "tris": 481,
+      "size": [
+        9.81,
+        4.6,
+        1.56
+      ],
+      "islands": 14
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CandyGate": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CandyGate_CandyRed: открытых (незамкнутых) кусков 8, краевых рёбер 168",
+        "CandyGate_CandyWhite: открытых (незамкнутых) кусков 15, краевых рёбер 202",
+        "CandyGate_Icing: открытых (незамкнутых) кусков 2, краевых рёбер 32",
+        "CandyGate_CandyYellow: открытых (незамкнутых) кусков 2, краевых рёбер 42",
+        "CandyGate_CandyGreen: открытых (незамкнутых) кусков 8, краевых рёбер 48",
+        "CandyGate_Snow: открытых (незамкнутых) кусков 1, краевых рёбер 13",
+        "CandyGate_Gold: открытых (незамкнутых) кусков 1, краевых рёбер 10"
+      ],
+      "tris": 6477,
+      "size": [
+        63.96,
+        8.49,
+        42.8
+      ],
+      "islands": 58
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "CandyHammer": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "CandyHammer_CandyRed: открытых (незамкнутых) кусков 7, краевых рёбер 68",
+        "CandyHammer_CandyWhite: открытых (незамкнутых) кусков 6, краевых рёбер 86",
+        "CandyHammer_CandyPink: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "CandyHammer_CandyYellow: открытых (незамкнутых) кусков 2, краевых рёбер 16",
+        "CandyHammer_CandyGreen: открытых (незамкнутых) кусков 1, краевых рёбер 4",
+        "накладка граней (мерцание): CandyHammer_CandyRed и CandyHammer_CandyWhite, плоскость d≈1.28",
+        "накладка граней (мерцание): CandyHammer_CandyRed и CandyHammer_CandyWhite, плоскость d≈1.28",
+        "накладка граней (мерцание): CandyHammer_CandyRed и CandyHammer_CandyWhite, плоскость d≈1.28",
+        "…и ещё накладок: 316"
+      ],
+      "tris": 3532,
+      "size": [
+        12.14,
+        4.5,
+        35.04
+      ],
+      "islands": 25
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "BurntHall": {
+    "geometry": {
+      "errors": [],
+      "warnings": [
+        "BurntHall_Char: открытых (незамкнутых) кусков 56, краевых рёбер 731",
+        "BurntHall_CharLight: открытых (незамкнутых) кусков 16, краевых рёбер 235",
+        "BurntHall_SteelDark: открытых (незамкнутых) кусков 2, краевых рёбер 64",
+        "BurntHall_Brass: открытых (незамкнутых) кусков 1, краевых рёбер 18",
+        "BurntHall_GlassRed: открытых (незамкнутых) кусков 4, краевых рёбер 23",
+        "BurntHall_GlassGold: открытых (незамкнутых) кусков 4, краевых рёбер 31",
+        "BurntHall_GlassBlue: открытых (незамкнутых) кусков 4, краевых рёбер 26",
+        "BurntHall_Snow: открытых (незамкнутых) кусков 3, краевых рёбер 54",
+        "накладка граней (мерцание): BurntHall_Char и BurntHall_CharLight, плоскость d≈-0.40",
+        "накладка граней (мерцание): BurntHall_Char и BurntHall_CharLight, плоскость d≈-0.40",
+        "накладка граней (мерцание): BurntHall_CharLight и BurntHall_CharLight, плоскость d≈-0.40",
+        "…и ещё накладок: 49"
+      ],
+      "tris": 4888,
+      "size": [
+        43.38,
+        39.07,
+        40.28
+      ],
+      "islands": 163
+    },
+    "fbx": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

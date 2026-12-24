@@ -1,0 +1,98 @@
+--!strict
+-- Постройки местностей (ставит WonderGen): у каждой одно действие по E, один раз на постройку.
+--  Sawmill — дрова, Lodge — мясо и арбалет, Ship — топливо и консервы, Mine — запчасти и снежинки, Temple — колокол греет и лечит всех,
+--  Palace — снежинки всем, Forge — чинит сани, BurntHall — лечит и греет всех, DigSite — запчасти, Workshop — подарки
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
+local W = Config.Wonders
+local Remotes = ReplicatedStorage.Remotes
+local rng = Random.new()
+
+-- постройка и место, куда падает награда
+type Ctx = { m: Model, L: CFrame, p: Player, drop: CFrame }
+local function make(c: Ctx, list: {string})
+	for i, id in list do
+		local a = i * 2.4
+		task.spawn(function() RunState.MakeProp:Invoke(id, c.L * c.drop * CFrame.new(math.cos(a) * 1.7, 0.4 + i * 0.25, math.sin(a) * 1.7)) end)
+	end
+end
+local function flakes(n: number) for _, q in Players:GetPlayers() do RunState.give(q, n) end end
+local function comfort()
+	for _, q in Players:GetPlayers() do
+		local hum = q.Character and q.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 then
+			hum.Health = hum.MaxHealth
+			if q:GetAttribute("Warmth") then q:SetAttribute("Warmth", Config.Warmth.Max) end
+		end
+	end
+end
+local function repair(): boolean
+	local sled = RunState.sled()
+	if not sled then return false end
+	for slot in SledLook.installed(sled) do SledLook.fix(sled, slot) end
+	for kind in Config.Kit.Items :: {[string]: any} do
+		if sled:GetAttribute("KitIn_" .. kind) then sled:SetAttribute("KitHP_" .. kind, 100) end
+	end
+	SledLook.bendAll(sled)
+	return true
+end
+local GIFTS = {"Cocoa", "Chocolate", "Honey", "Dynamite", "FuelCan", "Battery", "Ammo", "FlareGun", "Revolver", "LeverRifle", "Sausages", "Coffee"}
+
+-- at — где подсказка, drop — куда падает награда; run возвращает текст для всех
+local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> string }} = {
+	Sawmill = { Act = "Start the saw", Name = "Old saw", At = CFrame.new(0, 4.6, -3), Drop = CFrame.new(0, 1.2, -5.6), Sound = "saw",
+		Run = function(c) make(c, {"Firewood", "Firewood", "Firewood", "Firewood"}); return "The saw still works: fresh firewood" end },
+	Lodge = { Act = "Search the table", Name = "Trapper's table", At = CFrame.new(0, 4.2, 4.4), Drop = CFrame.new(0, 1.6, 1), Sound = "door",
+		Run = function(c) make(c, {"Meat", "Meat", "Meat", "Crossbow"}); return "The trapper left meat and a crossbow" end },
+	Ship = { Act = "Open the hold", Name = "Ship's hold", At = CFrame.new(8, 3.6, 0.6), Drop = CFrame.new(1, 2.4, 0), Sound = "door",
+		Run = function(c) make(c, {"FuelCan", "FuelCan", "CanFish", "CanPeach"}); return "The hold is full of fuel and cans" end },
+	Mine = { Act = "Break the vein", Name = "Crystal vein", At = CFrame.new(0, 3.6, 10.6), Drop = CFrame.new(0, 1, 6), Sound = "crack",
+		Run = function() RunState.addScrap(W.MineScrap); flakes(W.Flakes); return ("The vein cracked: +%d scrap, +%d snowflakes"):format(W.MineScrap, W.Flakes) end },
+	Temple = { Act = "Ring the bell", Name = "Temple bell", At = CFrame.new(0, 7, -1.5), Drop = CFrame.new(), Sound = "bell",
+		Run = function() comfort(); flakes(W.Flakes); return ("The bell warms and heals everyone. +%d snowflakes"):format(W.Flakes) end },
+	Palace = { Act = "Take the crown", Name = "Ice throne", At = CFrame.new(0, 4.4, 4.4), Drop = CFrame.new(), Sound = "ice",
+		Run = function() flakes(W.PalaceFlakes); return ("The frozen crown breaks into snow: +%d snowflakes"):format(W.PalaceFlakes) end },
+	Forge = { Act = "Forge new iron", Name = "Anvil", At = CFrame.new(1, 6, -4.4), Drop = CFrame.new(), Sound = "bell",
+		Run = function() RunState.addScrap(W.ForgeScrap); repair(); return ("Hot iron! Every sled part is like new, +%d scrap"):format(W.ForgeScrap) end },
+	BurntHall = { Act = "Rest by the candles", Name = "Candles", At = CFrame.new(0, 4.6, 3.8), Drop = CFrame.new(0, 1.2, 1.4), Sound = "fire",
+		Run = function(c) comfort(); make(c, {"Bread", "Tea"}); return "The candles still burn. Everyone is warm and healed" end },
+	DigSite = { Act = "Dig", Name = "Mammoth bones", At = CFrame.new(-1, 3, -5), Drop = CFrame.new(), Sound = "rock",
+		Run = function() RunState.addScrap(W.DigScrap); flakes(W.Flakes); return ("Old sled iron under the bones: +%d scrap, +%d snowflakes"):format(W.DigScrap, W.Flakes) end },
+	Workshop = { Act = "Pull the lever", Name = "Gift machine", At = CFrame.new(-10.4, 5, 2), Drop = CFrame.new(-4, 1.4, 0.6), Sound = "solved",
+		Run = function(c)
+			local list = {}
+			for i = 1, 3 do table.insert(list, table.remove(GIFTS, rng:NextInteger(1, #GIFTS)) :: string) end
+			for _, id in list do table.insert(GIFTS, id) end
+			make(c, list); return "The machine rattles and drops three gifts"
+		end },
+}
+
+local function setup(m: Instance)
+	if not m:IsA("Model") or not m:IsDescendantOf(workspace) or m:GetAttribute("WonderReady") then return end
+	local kind, L = m:GetAttribute("Wonder") :: string?, m:GetAttribute("Origin") :: CFrame?
+	local def = kind and DO[kind]
+	if not def or not L then return end
+	m:SetAttribute("WonderReady", true)
+	local g = Instance.new("Part"); g.Name = "Spot"; g.Anchored = true; g.Size = Vector3.one; g.CFrame = L * def.At
+	g.Transparency = 1; g.CanCollide = false; g.CanQuery = false; g.CanTouch = false; g.CastShadow = false
+	local pr = Instance.new("ProximityPrompt")
+	pr.ActionText = def.Act; pr.ObjectText = def.Name; pr.HoldDuration = W.Hold
+	pr.MaxActivationDistance = 9; pr.RequiresLineOfSight = false
+	pr.Parent = g
+	g.Parent = m
+	pr.Triggered:Connect(function(p: Player)
+		if m:GetAttribute("Used") then return end
+		m:SetAttribute("Used", true)
+		pr:Destroy()
+		local text = def.Run({ m = m, L = L, p = p, drop = def.Drop })
+		Remotes.PuzzleFx:FireAllClients(def.Sound, g.Position)
+		Remotes.Notify:FireAllClients(text, "good")
+	end)
+end
+CollectionService:GetInstanceAddedSignal("Wonder"):Connect(setup)
+for _, m in CollectionService:GetTagged("Wonder") do setup(m) end

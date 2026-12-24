@@ -111,8 +111,11 @@ function DO.Place(p, item, tab)
 	local m = sec and not p:GetAttribute("InLobby") and findPlace(sec, item.Arg)
 	if not m then
 		local ids = { item.Arg }
-		for _, it in tab.Items do if it.Do == "Place" and it.Arg ~= item.Arg then table.insert(ids, it.Arg) end end
-		sec = build(p, { biome = "Forest", places = table.concat(ids, ","), calm = true, len = 4600 })
+		-- постройка местности стоит только в своей местности, обычные места строятся все сразу в лесу
+		if not item.Biome then
+			for _, it in tab.Items do if it.Do == "Place" and not it.Biome and it.Arg ~= item.Arg then table.insert(ids, it.Arg) end end
+		end
+		sec = build(p, { biome = item.Biome or "Forest", places = table.concat(ids, ","), calm = true, len = if item.Biome then 1400 else 4600 })
 		if not sec then return end
 		m = findPlace(sec, item.Arg)
 	end

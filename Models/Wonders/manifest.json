@@ -1,0 +1,1446 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "Sawmill": {
+      "tris": 7652,
+      "size_studs": [
+        61.3,
+        31.9,
+        19.5
+      ],
+      "note": "Лесопилка: сосновый лес",
+      "parts": {
+        "Sawmill_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Sawmill_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "Sawmill_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "Sawmill_DarkWood-Y": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            -0.0
+          ]
+        },
+        "Sawmill_DarkWood-D3": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.7198,
+            0.6941
+          ]
+        },
+        "Sawmill_DarkWood-D4": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.7198,
+            -0.6941
+          ]
+        },
+        "Sawmill_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "Sawmill_Wood-Y": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "Sawmill_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "Sawmill_Steel": {
+          "color": "#707A88",
+          "material": "Metal"
+        },
+        "Sawmill_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "Sawmill_Bark": {
+          "color": "#68462E",
+          "material": "Slate"
+        },
+        "Sawmill_Cut": {
+          "color": "#DEB884",
+          "material": "SmoothPlastic"
+        },
+        "Sawmill_RedPaint": {
+          "color": "#CE3630",
+          "material": "SmoothPlastic"
+        },
+        "Sawmill_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.02,
+            0.9998,
+            0.0
+          ]
+        },
+        "Sawmill_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "TrapperLodge": {
+      "tris": 6898,
+      "size_studs": [
+        44.0,
+        35.8,
+        18.4
+      ],
+      "note": "Дом зверолова: глухая тайга",
+      "parts": {
+        "TrapperLodge_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "TrapperLodge_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            -0.0
+          ]
+        },
+        "TrapperLodge_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "TrapperLodge_Wood-Z": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "TrapperLodge_Wood-Y": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "TrapperLodge_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "TrapperLodge_Antler": {
+          "color": "#E2D4B4",
+          "material": "SmoothPlastic"
+        },
+        "TrapperLodge_Wood-D5": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.9825,
+            0.1863,
+            -0.0
+          ]
+        },
+        "TrapperLodge_Fur": {
+          "color": "#7A583E",
+          "material": "Fabric"
+        },
+        "TrapperLodge_Wood-D6": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.9825,
+            -0.1863,
+            -0.0
+          ]
+        },
+        "TrapperLodge_FurPale": {
+          "color": "#CEBEA8",
+          "material": "Fabric"
+        },
+        "TrapperLodge_DarkWood-D7": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.2118,
+            0.9773
+          ]
+        },
+        "TrapperLodge_DarkWood-D8": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            -0.2118,
+            0.9773
+          ]
+        },
+        "TrapperLodge_Steel": {
+          "color": "#707A88",
+          "material": "Metal"
+        },
+        "TrapperLodge_RedPaint": {
+          "color": "#CE3630",
+          "material": "SmoothPlastic"
+        },
+        "TrapperLodge_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "TrapperLodge_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "TrapperLodge_Ember": {
+          "color": "#FF6E24",
+          "material": "Neon"
+        },
+        "TrapperLodge_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "TrapperLodge_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "TrapperLodge_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "FrozenShip": {
+      "tris": 7371,
+      "size_studs": [
+        71.6,
+        32.9,
+        36.6
+      ],
+      "note": "Замёрзший корабль: река",
+      "parts": {
+        "FrozenShip_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "FrozenShip_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "FrozenShip_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "FrozenShip_Wood-Y": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.9925,
+            -0.1219
+          ]
+        },
+        "FrozenShip_ClothTorn": {
+          "color": "#BAB4A6",
+          "material": "Fabric"
+        },
+        "FrozenShip_DarkWood-D4": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9135,
+            0.0496,
+            0.4039
+          ]
+        },
+        "FrozenShip_Rope": {
+          "color": "#CEB280",
+          "material": "Fabric"
+        },
+        "FrozenShip_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "FrozenShip_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "FrozenShip_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "FrozenShip_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.9553,
+            0.2955,
+            0.0
+          ]
+        },
+        "FrozenShip_DarkWood-D6": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9553,
+            0.2955,
+            0.0
+          ]
+        },
+        "FrozenShip_LightWood-D7": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.9801,
+            -0.1987,
+            0.0
+          ]
+        },
+        "FrozenShip_DarkWood-D8": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9801,
+            -0.1987,
+            0.0
+          ]
+        },
+        "FrozenShip_Wood-Z": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.1219,
+            0.9925
+          ]
+        },
+        "FrozenShip_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "FrozenShip_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "FrozenShip_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "MineGate": {
+      "tris": 5843,
+      "size_studs": [
+        50.9,
+        46.3,
+        26.6
+      ],
+      "note": "Шахта: каньон",
+      "parts": {
+        "MineGate_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "MineGate_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "MineGate_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0326,
+            0.0,
+            0.9995
+          ]
+        },
+        "MineGate_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "MineGate_DarkWood-D2": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.6919,
+            0.0,
+            0.722
+          ]
+        },
+        "MineGate_DarkWood-D3": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.6919,
+            0.0,
+            0.722
+          ]
+        },
+        "MineGate_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "MineGate_Wood-X": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.9998,
+            0.02,
+            0.0
+          ]
+        },
+        "MineGate_RedPaint": {
+          "color": "#CE3630",
+          "material": "SmoothPlastic"
+        },
+        "MineGate_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "MineGate_Rust": {
+          "color": "#965232",
+          "material": "CorrodedMetal"
+        },
+        "MineGate_Steel": {
+          "color": "#707A88",
+          "material": "Metal"
+        },
+        "MineGate_Ore": {
+          "color": "#FFC446",
+          "material": "Neon"
+        },
+        "MineGate_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "MineGate_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.1082,
+            -0.1082,
+            0.9882
+          ]
+        },
+        "MineGate_DarkWood-Y": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            -0.0
+          ]
+        },
+        "MineGate_Wood-D8": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.6209,
+            0.0852,
+            0.7792
+          ]
+        },
+        "MineGate_Wood-D9": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.6209,
+            0.0852,
+            0.7792
+          ]
+        },
+        "MineGate_Rope": {
+          "color": "#CEB280",
+          "material": "Fabric"
+        },
+        "MineGate_Gem": {
+          "color": "#78E2FF",
+          "material": "Neon"
+        },
+        "MineGate_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "MountainTemple": {
+      "tris": 8401,
+      "size_studs": [
+        54.7,
+        42.6,
+        32.8
+      ],
+      "note": "Горный храм с колоколом: перевал",
+      "parts": {
+        "MountainTemple_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "MountainTemple_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "MountainTemple_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "MountainTemple_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "MountainTemple_RedPaint": {
+          "color": "#CE3630",
+          "material": "SmoothPlastic"
+        },
+        "MountainTemple_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "MountainTemple_GreenPaint": {
+          "color": "#368C5C",
+          "material": "SmoothPlastic"
+        },
+        "MountainTemple_RedRoof": {
+          "color": "#B02C2C",
+          "material": "SmoothPlastic"
+        },
+        "MountainTemple_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "MountainTemple_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "MountainTemple_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "MountainTemple_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.9992,
+            -0.0,
+            0.0392
+          ]
+        },
+        "MountainTemple_Rope": {
+          "color": "#CEB280",
+          "material": "Fabric"
+        }
+      }
+    },
+    "IcePalace": {
+      "tris": 6540,
+      "size_studs": [
+        55.8,
+        46.5,
+        46.8
+      ],
+      "note": "Ледяной дворец: ледник",
+      "parts": {
+        "IcePalace_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IcePalace_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IcePalace_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        },
+        "IcePalace_Gem": {
+          "color": "#78E2FF",
+          "material": "Neon"
+        },
+        "IcePalace_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "LavaForge": {
+      "tris": 3217,
+      "size_studs": [
+        43.0,
+        27.2,
+        27.5
+      ],
+      "note": "Кузница на лаве: вулкан",
+      "parts": {
+        "LavaForge_BasaltTop": {
+          "color": "#5C565C",
+          "material": "Slate"
+        },
+        "LavaForge_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        },
+        "LavaForge_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "LavaForge_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "LavaForge_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "LavaForge_LavaHot": {
+          "color": "#FFC85A",
+          "material": "Neon"
+        },
+        "LavaForge_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "LavaForge_Steel": {
+          "color": "#707A88",
+          "material": "Metal"
+        },
+        "LavaForge_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.3116,
+            0.17,
+            0.9349
+          ]
+        },
+        "LavaForge_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "BurntHall": {
+      "tris": 4888,
+      "size_studs": [
+        43.4,
+        39.1,
+        40.3
+      ],
+      "note": "Обгоревший дом с башней: горелый лес",
+      "parts": {
+        "BurntHall_Char": {
+          "color": "#282425",
+          "material": "Slate"
+        },
+        "BurntHall_CharLight": {
+          "color": "#5C5452",
+          "material": "Slate"
+        },
+        "BurntHall_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "BurntHall_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "BurntHall_Brass": {
+          "color": "#E6B454",
+          "material": "Metal"
+        },
+        "BurntHall_GlassRed": {
+          "color": "#FF5446",
+          "material": "Neon"
+        },
+        "BurntHall_GlassGold": {
+          "color": "#FFD25A",
+          "material": "Neon"
+        },
+        "BurntHall_GlassBlue": {
+          "color": "#5AAAFF",
+          "material": "Neon"
+        },
+        "BurntHall_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "BurntHall_StoneDark": {
+          "color": "#565E6E",
+          "material": "Slate"
+        },
+        "BurntHall_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "BurntHall_Ember": {
+          "color": "#FF6E24",
+          "material": "Neon"
+        },
+        "BurntHall_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "DigSite": {
+      "tris": 3738,
+      "size_studs": [
+        45.4,
+        34.7,
+        14.3
+      ],
+      "note": "Раскоп мамонта: кладбище",
+      "parts": {
+        "DigSite_Dirt": {
+          "color": "#846A4C",
+          "material": "Ground"
+        },
+        "DigSite_Canvas": {
+          "color": "#CEB278",
+          "material": "Fabric"
+        },
+        "DigSite_CanvasDark": {
+          "color": "#967E54",
+          "material": "Fabric"
+        },
+        "DigSite_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "DigSite_Wood-Y": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            1.0,
+            -0.0
+          ]
+        },
+        "DigSite_Rope": {
+          "color": "#CEB280",
+          "material": "Fabric"
+        },
+        "DigSite_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.2412,
+            -0.1029,
+            0.965
+          ]
+        },
+        "DigSite_DarkWood-D3": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.2412,
+            0.1029,
+            0.965
+          ]
+        },
+        "DigSite_DarkWood-D4": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.2412,
+            -0.1029,
+            0.965
+          ]
+        },
+        "DigSite_DarkWood-D5": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.2412,
+            0.1029,
+            0.965
+          ]
+        },
+        "DigSite_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "DigSite_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "DigSite_Bone": {
+          "color": "#ECE2C8",
+          "material": "Limestone"
+        },
+        "DigSite_Cream": {
+          "color": "#FAECC8",
+          "material": "SmoothPlastic"
+        },
+        "DigSite_Steel": {
+          "color": "#707A88",
+          "material": "Metal"
+        },
+        "DigSite_DarkWood-D8": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.5547,
+            0.8321,
+            0.0
+          ]
+        },
+        "DigSite_Wood-X": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "DigSite_LightWood-Y": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "DigSite_Wood-D11": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.9176,
+            0.3976
+          ]
+        },
+        "DigSite_Wood-D12": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.9176,
+            -0.3976
+          ]
+        },
+        "DigSite_Wood-D13": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0,
+            0.3923,
+            0.9198
+          ]
+        },
+        "DigSite_DarkWood-D14": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9308,
+            -0.0,
+            -0.3657
+          ]
+        },
+        "DigSite_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "DigSite_RedPaint": {
+          "color": "#CE3630",
+          "material": "SmoothPlastic"
+        },
+        "DigSite_Rust": {
+          "color": "#965232",
+          "material": "CorrodedMetal"
+        },
+        "DigSite_Wood-D15": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            -0.0897,
+            0.9683,
+            0.2331
+          ]
+        },
+        "DigSite_Wood-D16": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0897,
+            0.9683,
+            0.2331
+          ]
+        },
+        "DigSite_LightWood-D17": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.9553,
+            0.2955,
+            0.0
+          ]
+        },
+        "DigSite_DarkWood-D18": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9553,
+            0.2955,
+            0.0
+          ]
+        },
+        "DigSite_LightWood-D19": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.9801,
+            -0.1987,
+            0.0
+          ]
+        },
+        "DigSite_DarkWood-D20": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.9801,
+            -0.1987,
+            0.0
+          ]
+        },
+        "DigSite_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "SantaWorkshop": {
+      "tris": 10878,
+      "size_studs": [
+        45.8,
+        40.5,
+        26.7
+      ],
+      "note": "Мастерская подарков: рождественская долина",
+      "parts": {
+        "SantaWorkshop_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "SantaWorkshop_RedPaint": {
+          "color": "#CE3630",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_Icing": {
+          "color": "#FFFCFA",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "SantaWorkshop_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "SantaWorkshop_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_GreenPaint": {
+          "color": "#368C5C",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "SantaWorkshop_DarkWood-X": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "SantaWorkshop_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "SantaWorkshop_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "SantaWorkshop_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_CandyBlue": {
+          "color": "#54B0FF",
+          "material": "SmoothPlastic"
+        },
+        "SantaWorkshop_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "SantaWorkshop_Fur": {
+          "color": "#7A583E",
+          "material": "Fabric"
+        }
+      }
+    },
+    "RollLog": {
+      "tris": 980,
+      "size_studs": [
+        6.6,
+        16.4,
+        6.6
+      ],
+      "note": "Бревно, катится через дорогу",
+      "parts": {
+        "RollLog_Bark": {
+          "color": "#68462E",
+          "material": "Slate"
+        },
+        "RollLog_Cut": {
+          "color": "#DEB884",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "RollRock": {
+      "tris": 631,
+      "size_studs": [
+        8.9,
+        8.5,
+        9.4
+      ],
+      "note": "Валун, катится через дорогу",
+      "parts": {
+        "RollRock_Stone": {
+          "color": "#7A8292",
+          "material": "Slate"
+        },
+        "RollRock_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "BearTrap": {
+      "tris": 1879,
+      "size_studs": [
+        9.4,
+        5.5,
+        2.0
+      ],
+      "note": "Капкан",
+      "parts": {
+        "BearTrap_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "BearTrap_Rust": {
+          "color": "#965232",
+          "material": "CorrodedMetal"
+        },
+        "BearTrap_Steel": {
+          "color": "#707A88",
+          "material": "Metal"
+        },
+        "BearTrap_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "BearTrapShut": {
+      "tris": 1879,
+      "size_studs": [
+        9.4,
+        5.5,
+        3.0
+      ],
+      "note": "Капкан захлопнулся",
+      "parts": {
+        "BearTrapShut_SteelDark": {
+          "color": "#3A424E",
+          "material": "Metal"
+        },
+        "BearTrapShut_Rust": {
+          "color": "#965232",
+          "material": "CorrodedMetal"
+        },
+        "BearTrapShut_Steel": {
+          "color": "#707A88",
+          "material": "Metal"
+        },
+        "BearTrapShut_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "IceHole": {
+      "tris": 736,
+      "size_studs": [
+        17.5,
+        17.9,
+        1.6
+      ],
+      "note": "Полынья",
+      "parts": {
+        "IceHole_Water": {
+          "color": "#122C4A",
+          "material": "SmoothPlastic"
+        },
+        "IceHole_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        },
+        "IceHole_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "IceHole_IceDeep": {
+          "color": "#5CA0D6",
+          "material": "Ice"
+        }
+      }
+    },
+    "SpanIce": {
+      "tris": 518,
+      "size_studs": [
+        16.9,
+        40.0,
+        8.7
+      ],
+      "note": "Снежный мостик через трещину",
+      "parts": {
+        "SpanIce_IceBlue": {
+          "color": "#96CEF0",
+          "material": "Ice"
+        },
+        "SpanIce_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "SpanIce_IcePale": {
+          "color": "#CEEAFA",
+          "material": "Glacier"
+        }
+      }
+    },
+    "SpanBasalt": {
+      "tris": 1309,
+      "size_studs": [
+        16.6,
+        40.0,
+        8.6
+      ],
+      "note": "Базальтовый мостик через лаву",
+      "parts": {
+        "SpanBasalt_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        },
+        "SpanBasalt_BasaltTop": {
+          "color": "#5C565C",
+          "material": "Slate"
+        },
+        "SpanBasalt_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        }
+      }
+    },
+    "RopeSpan": {
+      "tris": 1232,
+      "size_studs": [
+        14.9,
+        20.6,
+        6.0
+      ],
+      "note": "Пролёт верёвочного моста",
+      "parts": {
+        "RopeSpan_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            -0.0078,
+            0.0
+          ]
+        },
+        "RopeSpan_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.9997,
+            -0.0261,
+            0.0
+          ]
+        },
+        "RopeSpan_Rope": {
+          "color": "#CEB280",
+          "material": "Fabric"
+        },
+        "RopeSpan_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.025,
+            -0.0,
+            0.9997
+          ]
+        }
+      }
+    },
+    "GeyserVent": {
+      "tris": 645,
+      "size_studs": [
+        9.6,
+        8.7,
+        1.8
+      ],
+      "note": "Жерло гейзера",
+      "parts": {
+        "GeyserVent_Basalt": {
+          "color": "#423C44",
+          "material": "Basalt"
+        },
+        "GeyserVent_Lava": {
+          "color": "#FF6818",
+          "material": "Neon"
+        },
+        "GeyserVent_BasaltTop": {
+          "color": "#5C565C",
+          "material": "Slate"
+        }
+      }
+    },
+    "FirePile": {
+      "tris": 481,
+      "size_studs": [
+        9.8,
+        4.6,
+        1.6
+      ],
+      "note": "Горящие головни",
+      "parts": {
+        "FirePile_Char": {
+          "color": "#282425",
+          "material": "Slate"
+        },
+        "FirePile_Ember": {
+          "color": "#FF6E24",
+          "material": "Neon"
+        },
+        "FirePile_CharLight": {
+          "color": "#5C5452",
+          "material": "Slate"
+        }
+      }
+    },
+    "CandyGate": {
+      "tris": 6477,
+      "size_studs": [
+        64.0,
+        8.5,
+        42.8
+      ],
+      "note": "Ворота с маятником",
+      "parts": {
+        "CandyGate_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "CandyGate_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "CandyGate_Icing": {
+          "color": "#FFFCFA",
+          "material": "SmoothPlastic"
+        },
+        "CandyGate_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "CandyGate_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        },
+        "CandyGate_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "CandyGate_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "CandyGate_CandyPink": {
+          "color": "#FF86B4",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "CandyHammer": {
+      "tris": 3532,
+      "size_studs": [
+        12.1,
+        4.5,
+        35.0
+      ],
+      "note": "Леденец-маятник",
+      "parts": {
+        "CandyHammer_CandyRed": {
+          "color": "#E2283A",
+          "material": "SmoothPlastic"
+        },
+        "CandyHammer_CandyWhite": {
+          "color": "#FFFAFA",
+          "material": "SmoothPlastic"
+        },
+        "CandyHammer_CandyPink": {
+          "color": "#FF86B4",
+          "material": "SmoothPlastic"
+        },
+        "CandyHammer_CandyYellow": {
+          "color": "#FFD042",
+          "material": "SmoothPlastic"
+        },
+        "CandyHammer_CandyGreen": {
+          "color": "#3EBE68",
+          "material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}

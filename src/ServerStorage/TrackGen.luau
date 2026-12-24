@@ -9,6 +9,7 @@ local PlaceGen = require(script.Parent.PlaceGen)
 local LandmarkGen = require(script.Parent.LandmarkGen)
 local Clutter = require(script.Parent.Clutter)
 local Relief = require(script.Parent.Relief)
+local HazardGen = require(script.Parent.HazardGen)
 
 local TrackGen = {}
 
@@ -353,9 +354,10 @@ function TrackGen.new(seed: number)
 		local mainRoad: PlaceGen.Road = {rows = {}}
 		local roadOf: {[any]: PlaceGen.Road} = {}
 		local placeRoads: {PlaceGen.Road} = {mainRoad}
-		local function addSpine(c: Cursor, bridge: boolean?)
+		local extraRoads: {any} = {} -- старая дорога у обрыва (HazardGen): только для рельефа
+		local function addSpine(c: Cursor, bridge: boolean?, crack: number?)
 			local road = if c.side then roadOf[c.side] else mainRoad
-			if road then table.insert(road.rows, {p = c.P, dist = c.dist, w = c.w or biome.width, up = c.planeUp, bridge = bridge, cliff = c.cliff}) end
+			if road then table.insert(road.rows, {p = c.P, dist = c.dist, w = c.w or biome.width, up = c.planeUp, bridge = bridge, cliff = c.cliff, crack = crack} :: any) end
 			if c.side then table.insert(c.side, {pos = c.P, dist = c.dist})
 			elseif c.spine then table.insert(spine, {pos = c.P, dist = c.dist}) end
 		end
@@ -426,7 +428,7 @@ function TrackGen.new(seed: number)
 		end
 
 		-- один кусок дороги
-		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean? }
+		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: boolean? }
 		local piece: (Cursor, number, number, Env, PieceOpts) -> CFrame
 		function piece(c: Cursor, len: number, slopeDeg: number, env: Env, opts: PieceOpts): CFrame
 			-- дорога становится круче: уклон меняем по 1° на коротких кусках, иначе на перегибе торчит край предыдущего куска
@@ -471,6 +473,14 @@ function TrackGen.new(seed: number)
 			c.planePos = c.P
 			c.planeUp = up
 			local ice = env.ice and not opts.camp
+			-- env.look = "faint": еле заметная тропинка цвета земли; env.thin: карниз без обочин; opts.gap: полотна нет, под ним трещина такой глубины
+			local faint, thin = (env :: any).look == "faint", (env :: any).thin == true
+			local ROADC, ROADM = ROADC, ROADM
+			if faint then
+				ROADM = biome.ground or Enum.Material.Snow
+				ROADC = workspace.Terrain:GetMaterialColor(ROADM):Lerp(Color3.new(0.45, 0.47, 0.52), 0.1)
+			end
+			if not opts.gap then
 			local road = part({Name = "Road", Size = Vector3.new(w, 4, len + OVERLAP), CFrame = cf * CFrame.new(0, -2, 0),
 				Color = if ice then ICE else ROADC, Material = if ice then Enum.Material.Glacier else ROADM}, Road)
 			if ice then road:SetAttribute("Surface", "Ice") end
@@ -482,7 +492,10 @@ function TrackGen.new(seed: number)
 					Dress.put(({"DriftA", "DriftB", "DriftC"})[k], cf * CFrame.new(rng:NextNumber(-6, 6), rng:NextNumber(-1, -0.4), rng:NextNumber(-len / 2, len / 2)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Decor, rng:NextNumber(0.8, 1.15))
 				end
 			end
-			if opts.bridge then
+			if opts.rope then
+				road.Material = Enum.Material.WoodPlanks; road.Color = Color3.fromRGB(150, 104, 66); road:SetAttribute("Surface", "Planks")
+				if Dress.put("RopeSpan", cf, Obst, len / 20) then road.Transparency = 1; road.CastShadow = false end
+			elseif opts.bridge then
 				for _, sx in {-1, 1} do
 					part({Name = "BridgeRail", Size = Vector3.new(1.2, 3, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 - 0.6), 1.5, 0), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CustomPhysicalProperties = BOUNCY}, Road)
 				end
@@ -493,8 +506,10 @@ function TrackGen.new(seed: number)
 				local function shoulder(size: Vector3, offset: CFrame)
 					part({Name = "Shoulder", Size = size, CFrame = cf * offset, Color = ROADC, Material = ROADM}, Road)
 				end
+				local sw = if faint then 5 else SHOULDER
 				for _, sx in {-1, 1} do
-					shoulder(Vector3.new(SHOULDER, 3, full), CFrame.new(sx * w / 2, 0, 0) * CFrame.Angles(0, 0, -sx * SHOULDER_TILT) * CFrame.new(sx * SHOULDER / 2, -1.5, 0))
+					if thin then break end
+					shoulder(Vector3.new(sw, 3, full), CFrame.new(sx * w / 2, 0, 0) * CFrame.Angles(0, 0, -sx * SHOULDER_TILT) * CFrame.new(sx * sw / 2, -1.5, 0))
 				end
 				if opts.camp then
 					-- лагерь шире дороги: пологий заезд и с торцов
@@ -506,8 +521,10 @@ function TrackGen.new(seed: number)
 					tx.Texture = ROAD_TEX; tx.Face = Enum.NormalId.Top; tx.Color3 = if biome.road then ROADC:Lerp(Color3.new(1, 1, 1), 0.15) else Color3.new(1, 1, 1)
 					tx.StudsPerTileU = w; tx.StudsPerTileV = TEX_LEN
 					tx.OffsetStudsV = -(c.dist + len) % TEX_LEN
+					if faint then tx.Transparency = 0.62 end
 					tx.Parent = road
 				end
+			end
 			end
 
 			-- окружение (на развилке — не дальше середины между дорогами)
@@ -568,8 +585,8 @@ function TrackGen.new(seed: number)
 			c.P = c.P + dir * len
 			c.dist += len
 			c.sinceCp += len
-			c.w = w
-			addSpine(c, opts.bridge)
+			c.w = if thin then math.max(4, w - 14) else w -- у карниза пропасть начинается прямо у полотна
+			addSpine(c, opts.bridge or opts.gap ~= nil, opts.gap)
 			if c.sinceCp >= 250 and not opts.camp then
 				c.sinceCp = 0
 				table.insert(c.cps or checkpoints, {cf = flatCF(c.P + Vector3.new(0, 3, 0), c.yaw), dist = c.dist, tol = env.cpTol})
@@ -875,6 +892,22 @@ function TrackGen.new(seed: number)
 		if biome.ice then SEGMENTS.drop = 4; SEGMENTS.jumps = 5; SEGMENTS.hairpin = 5; SEGMENTS.cliffside = 10 end
 		if biome.ice then SEGMENTS.corner = 10; SEGMENTS.zigzag = 5 end
 		if o.index == 1 then SEGMENTS.hairpin *= 0.5; SEGMENTS.cliffside *= 0.6; SEGMENTS.corner *= 0.6; SEGMENTS.zigzag *= 0.4; SEGMENTS.ridge *= 0.4 end -- первый участок спокойнее
+		-- у каждой местности свой набор: одни куски чаще, других нет, и свои опасности
+		for k, mul in HazardGen.MIX[biome.Id] or {} do SEGMENTS[k] = (SEGMENTS[k] or 0) * mul end
+		local own: {[string]: number} = HazardGen.OWN[biome.Id] or {}
+		for k, wgt in own do SEGMENTS[k] = wgt * (if o.index == 1 then 0.5 else 1) end
+		local nextOwn = cur.dist + (if o.index == 1 then rng:NextInteger(650, 900) else rng:NextInteger(200, 450)) -- своя опасность: каждые 450–800 метров
+		local lastOwn = ""
+		local function pickOwn(): string
+			local total = 0
+			for k, wgt in own do if k ~= lastOwn then total += wgt end end
+			local x = rng:NextNumber() * total
+			for k, wgt in own do
+				if k ~= lastOwn then x -= wgt; if x <= 0 then return k end end
+			end
+			return next(own) or "basic"
+		end
+		if show and show.calm then nextOwn = 1e9 end
 		if show and show.calm then for k in SEGMENTS do if k ~= "basic" then SEGMENTS[k] = 0 end end end
 		local lastKind = "basic"
 		-- обрыв будет точно: не выпал сам — ставим его, когда подошло расстояние
@@ -936,8 +969,12 @@ function TrackGen.new(seed: number)
 			end
 			m.Parent = Stops
 		end
+		local tools = { cur = cur, piece = piece, straight = straight, turn = turn, taper = taper, base = baseEnv, rng = rng, Road = Road, Obst = Obst, Decor = Decor,
+			pads = stopPads, decor = decorQueue, roads = extraRoads, main = mainRoad, part = part, tag = tag, copy = copy, flatCF = flatCF, relYaw = relYaw,
+			color = ROADC, mat = ROADM, easy = o.index == 1 and not show }
 		local function special(kind: string, slope: number, sightName: string?)
 			folder:SetAttribute("Seg_" .. kind, ((folder:GetAttribute("Seg_" .. kind) :: number?) or 0) + 1)
+			if HazardGen.has(kind) then HazardGen.build(kind, tools) return end
 			local w = baseEnv.width
 			-- резкий поворот на angle градусов (плюс — влево); снаружи пропасть, камни или лес
 			local function sharp(sign: number, angle: number)
@@ -1228,13 +1265,15 @@ function TrackGen.new(seed: number)
 				if cur.dist >= nextCorner then kind = if rng:NextNumber() < 0.35 then "zigzag" else "corner" end
 				if kind == "corner" or kind == "zigzag" then nextCorner = cur.dist + (if o.index == 1 then rng:NextInteger(950, 1300) else rng:NextInteger(600, 950)) + (if kind == "zigzag" then 500 else 250); lastKind = kind end
 				if cur.dist >= nextPass then kind = "pass" end
+				if cur.dist >= nextOwn and next(own) then kind = pickOwn() end
+				if own[kind] then nextOwn = cur.dist + (if o.index == 1 then rng:NextInteger(900, 1300) else rng:NextInteger(750, 1150)); lastOwn = kind; lastKind = kind end
 				if o.index == 1 and cur.dist < o.startDist + 450 and kind ~= "sbend" and kind ~= "field" and kind ~= "sight" and kind ~= "arch" then kind = "basic" end
 				if kind == "pass" then
 					if cur.dist < nextPass - 600 then kind = "gates" else nextPass = cur.dist + rng:NextInteger(1800, 2600) end
 				end -- сразу у старта обрыва нет
 				if kind == "hairpin" or kind == "cliffside" then nextDanger = cur.dist + rng:NextInteger(700, 1150); lastKind = kind end
 				if kind == "logs" then nextWall = math.max(nextWall, cur.dist + 800) end
-				if kind ~= "basic" and cur.dist < endAt - (if kind == "zigzag" then 1100 elseif kind == "hairpin" or kind == "cliffside" or kind == "corner" or kind == "ridge" or kind == "logs" then 750 else 450) then
+				if kind ~= "basic" and cur.dist < endAt - (if kind == "zigzag" then 1100 elseif own[kind] or kind == "hairpin" or kind == "cliffside" or kind == "corner" or kind == "ridge" or kind == "logs" then 750 else 450) then
 					special(kind, slope)
 				elseif biome.bridges and r < biome.bridges * 0.5 then
 					straight(cur, rng:NextInteger(2, 3) * 100, rng:NextNumber(3, 4), baseEnv, {bridge = true})
@@ -1286,13 +1325,14 @@ function TrackGen.new(seed: number)
 			end
 			table.insert(reliefRoads, rr)
 		end
+		for _, r in extraRoads do table.insert(reliefRoads, r) end
 		local prevB = if (o :: any).prevBiome then TrackGen.BIOMES[(o :: any).prevBiome] else nil
 		local relief = Relief.new({roads = reliefRoads, rng = rng, biome = biome.Id, steep = biome.steep or (if biome.ice then Enum.Material.Glacier else Enum.Material.Rock), cancelled = o.cancelled,
 			ground = biome.ground, patch = biome.patch, from = if prevB and o.continued then {p = o.origin, ground = prevB.ground or Enum.Material.Snow, patch = prevB.patch} else nil,
 			budget = if o.continued then nil else Config.Relief.StartBudget})
 		for _, f in stopPads do table.insert(relief.flats, f) end
 		local places = PlaceGen.build({
-			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards, block = landmarkSpan, show = if show then show.places else nil,
+			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards, block = landmarkSpan, biome = biome.Id, show = if show then show.places else nil,
 			margin = Config.Places.EndMargin + (if o.final then 160 else 0),
 		})
 		local terrainBlocks = relief.build()

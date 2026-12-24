@@ -36,7 +36,7 @@ RunState.biomeId = nil :: ((number) -> string)? -- номер участка -> 
 RunState.admin = {} :: any -- команды админки (ставит RunManager): show, jump, near, restart
 RunState.field = {} :: any -- помощники для зверей и событий (ставит BeastService): people, hurt, hitSled, ground, roadPoint
 RunState.sections = {} :: {[number]: any} -- все построенные участки (таблица RunManager)
-RunState.ReturnSled = Instance.new("BindableEvent") -- (text): вернуть сани на последнюю контрольную точку
+RunState.ReturnSled = Instance.new("BindableEvent") -- (text, fatal, how): вернуть сани на последнюю контрольную точку; fatal — ехавшие погибают, how — от чего
 
 function RunState.get(key: string): any return info:GetAttribute(key) end
 function RunState.set(key: string, value: any) info:SetAttribute(key, value) end

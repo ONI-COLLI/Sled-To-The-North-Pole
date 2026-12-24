@@ -23,6 +23,7 @@ type Args = {
 	block: {number}?, -- кусок дороги с большим местом (LandmarkGen): от и до, метры
 	yards: {Clutter.Yard}, -- дворы: Clutter обставит их, когда готова земля
 	show: string?, -- заказ админки: только эти места по очереди, через запятую
+	biome: string?, -- местность: у каждой есть своя постройка (Types.<вид>.Biome), она встаёт первой
 }
 
 local SNOW = Color3.fromRGB(245, 250, 255)
@@ -167,6 +168,8 @@ function FILL.Gas(c: Ctx)
 	for _, x in {-5, 5} do light(c.L * CFrame.new(x, 12.4, -6.2), WARM, 22, 1.4, c.m) end
 end
 
+-- своя постройка местности
+for kind, fill in require(script.Parent.WonderGen)({ ghost = ghost, light = light, smoke = smoke }) do FILL[kind] = fill end
 -- места с загадками
 for kind, fill in require(script.Parent.PuzzleGen)({ ghost = ghost, light = light }) do FILL[kind] = fill end
 
@@ -177,15 +180,21 @@ function PlaceGen.build(a: Args): {Model}
 	local rng = a.rng
 	local total = 0
 	local kinds: {string} = {}
-	for k, d in P.Types :: {[string]: any} do table.insert(kinds, k); total += d.Weight end
+	local own: string? = nil -- постройка этой местности: нужна на участке обязательно и один раз
+	for k, d in P.Types :: {[string]: any} do
+		if d.Biome then
+			if d.Biome == a.biome then own = k end
+		else table.insert(kinds, k); total += d.Weight end
+	end
 	table.sort(kinds) -- порядок не должен зависеть от хеша: трасса повторяется по зерну
 	local last: {string} = {} -- три последних вида: места не повторяются подряд
 	-- проверка из Studio: workspace.DebugPlaces = "Runes,Bunker" — только эти места по очереди
 	local forced = a.show or if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugPlaces") :: string? else nil
 	local queue = if forced then string.split(forced, ",") else {}
-	local turn = 0
+	local turn, misses = 0, 0
 	local function pickKind(): string
 		if #queue > 0 then return queue[turn % #queue + 1] end
+		if own and misses % 3 ~= 2 then return own end -- не встаёт здесь — иногда уступает обычному месту
 		while true do
 			local x = rng:NextNumber() * total
 			for _, k in kinds do
@@ -342,10 +351,11 @@ function PlaceGen.build(a: Args): {Model}
 				if try(road, at, kind, s, k > 5) then ok = true break end
 			end
 			if ok then
-				count += 1; turn += 1
+				count += 1; turn += 1; misses = 0
+				if kind == own then own = nil end
 				at += rng:NextNumber(gap[1], gap[2])
 			else
-				at += 50
+				at += 50; misses += 1
 			end
 			task.wait()
 		end

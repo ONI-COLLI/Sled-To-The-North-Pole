@@ -599,7 +599,7 @@ local function failRun(reason: string)
 	end)
 end
 
-local function resetToCheckpoint(sled: Model, text: string?, fatal: boolean?)
+local function resetToCheckpoint(sled: Model, text: string?, fatal: boolean?, how: string?)
 	local sec = current()
 	if fatal then
 		-- пропасть: кто сидел в санях или летел рядом с ними, погиб
@@ -612,7 +612,7 @@ local function resetToCheckpoint(sled: Model, text: string?, fatal: boolean?)
 			if root and (seated or ((root.Position - at).Magnitude < 60 and root.Position.Y < at.Y + 40)) then table.insert(riders, p) end
 		end
 		ejectAll(sled)
-		for _, p in riders do die(p, "fell into the abyss") end
+		for _, p in riders do die(p, how or "fell into the abyss") end
 	end
 	local cf = if lastCp then lastCp.cf else (if sec then sec.startCF else sledStart)
 	placeSled(sled, cf + Vector3.new(0, -1.3, 0), false)
@@ -624,10 +624,10 @@ local function resetToCheckpoint(sled: Model, text: string?, fatal: boolean?)
 		notifyAll(text or "The sled fell off the track!", "warn")
 	end
 end
-RunState.ReturnSled.Event:Connect(function(text: string)
+RunState.ReturnSled.Event:Connect(function(text: string, fatal: boolean?, how: string?)
 	local sled = getSled()
 	local state = RunState.get("State")
-	if sled and sled.PrimaryPart and (state == "Riding" or state == "Camp") and not sled:GetAttribute("Placing") then resetToCheckpoint(sled, text) end
+	if sled and sled.PrimaryPart and (state == "Riding" or state == "Camp") and not sled:GetAttribute("Placing") then resetToCheckpoint(sled, text, fatal, how) end
 end)
 
 -- пройденные метры: проекция саней на осевую линию участка

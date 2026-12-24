@@ -618,7 +618,7 @@ RunService.PreSimulation:Connect(function()
 	local turnLoadMul = 1 / (1 + R.PassengerTurnPenalty * heavy + R.RearTurnPenalty * math.max(balance, 0))
 
 	-- 4 точки контакта: покрытие и нормаль под каждым полозом
-	local normalSum, hits, iceHits, deepHits, driftHits = Vector3.zero, 0, 0, 0, 0
+	local normalSum, hits, iceHits, deepHits, driftHits, tarHits, plankHits = Vector3.zero, 0, 0, 0, 0, 0, 0
 	local heights: {[number]: number} = {}
 	local samples = {
 		Vector3.new(-R.SampleX, 0, R.SampleFront), Vector3.new(R.SampleX, 0, R.SampleFront),
@@ -632,7 +632,8 @@ RunService.PreSimulation:Connect(function()
 			normalSum += h.Normal
 			heights[i] = h.Position.Y
 			if h.Instance:GetAttribute("Surface") == "Ice" then iceHits += 1 end
-			if h.Instance:GetAttribute("Surface") == "Drift" then driftHits += 1 end
+			local sf = h.Instance:GetAttribute("Surface")
+			if sf == "Drift" then driftHits += 1 elseif sf == "Tar" then tarHits += 1 elseif sf == "Planks" then plankHits += 1 end
 			if h.Instance:IsA("Terrain") or h.Instance.Name == "Shoulder" then deepHits += 1 end
 		end
 	end
@@ -678,7 +679,7 @@ RunService.PreSimulation:Connect(function()
 	-- наледь: от SlowFrom до 100 предельная скорость падает до MinSpeedMul
 	local iceMul = if ice > I.SlowFrom then 1 - (1 - I.MinSpeedMul) * (ice - I.SlowFrom) / (100 - I.SlowFrom) else 1
 	speedMul *= iceMul
-	local inDrift = hits > 0 and driftHits / hits >= 0.5
+	local inDrift = hits > 0 and (driftHits + tarHits) / hits >= 0.5
 	local pushMax = S.PushMaxSpeed * iceMul * (if RN then RN.MaxSpeed else 1)
 	local steerMul = ((sled and sled:GetAttribute("SteerMul") :: number?) or 1) * (if RN then RN.Steer else 1)
 	if RN then loadMul *= RN.Push end
@@ -735,10 +736,15 @@ RunService.PreSimulation:Connect(function()
 	end
 	-- снежный завал в проходе
 	if inDrift then
-		local DR = R.Drift
+		local DR = if tarHits > driftHits then R.Tar else R.Drift
 		local tracks = sled ~= nil and sled:GetAttribute("DriftProof") == true
 		loadMul *= if tracks then DR.TracksPush elseif skis then DR.SkisPush else DR.Push
 		if speed > 0.5 then force -= (v * DR.Drag + v.Unit * DR.Resist) * m * (if tracks then DR.Tracks elseif skis then DR.Skis else 1) end
+	end
+	-- верёвочный мост: быстрее шага он раскачивается и сбрасывает сани, медленно — стоит спокойно
+	if plankHits >= 2 and speed > R.Planks.Safe then
+		local k = math.min((speed - R.Planks.Safe) / 20, 1.2)
+		force += right * m * R.Planks.Sway * k * math.sin(os.clock() * R.Planks.Rate)
 	end
 	-- в гору сани толкают и на дороге: без этого на спуске задним ходом не отъехать от камня
 	if offRoad or grounded then
