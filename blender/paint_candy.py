@@ -49,7 +49,7 @@ def CandyCane():
     mound(4.4, 1.9, PINK, 2)
 def swirl_disc(cols, turn=1.4, arms=None):
     def f(k):
-        r = np.hypot(k.L[:, 0], k.L[:, 1]); q = r / r.max(); a = np.arctan2(k.L[:, 1], k.L[:, 0]) / (2 * PI) * np.sign(k.L[:, 2] + 1e-4); x = (a * (arms or len(cols)) + turn * q * len(cols) * .5) % len(cols)
+        r = np.hypot(k.L[:, 0], k.L[:, 1]); q = r / np.percentile(r, 99); a = np.arctan2(k.L[:, 1], k.L[:, 0]) / (2 * PI) * np.sign(k.L[:, 2] + 1e-4); x = (a * (arms or len(cols)) + turn * q * len(cols) * .5) % len(cols)
         for i, c in enumerate(cols): k.over(c, sm(i - .06, i + .06, x) * sm(i + 1.06, i + .94, x)); k.shadow(sm(.07, 0, np.abs(x - i)) * .22)
         k.over(cols[0], sm(.13, .10, q))
     return f
