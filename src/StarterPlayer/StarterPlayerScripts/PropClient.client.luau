@@ -142,7 +142,16 @@ local function aimRay(): Ray
 end
 local castParams = RaycastParams.new()
 castParams.FilterType = Enum.RaycastFilterType.Include
+-- в руках деталь саней: ЛКМ её ставит (Interact), предметы рядом не берём и не подсвечиваем
+local function carriesPart(): boolean
+	local c = player.Character
+	for _, m in (if c then c:GetChildren() else {}) do
+		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) and not m:GetAttribute("Flying") then return true end
+	end
+	return false
+end
 local function findHover(root: BasePart): Model?
+	if carriesPart() then return nil end
 	local list = {}
 	for _, m in CollectionService:GetTagged("Prop") do
 		if not m:GetAttribute("Holder") then table.insert(list, m) end

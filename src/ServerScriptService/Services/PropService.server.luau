@@ -326,6 +326,10 @@ local function grab(p: Player, m: Model)
 	local char = p.Character
 	if not h or not root or not char or not m:IsDescendantOf(workspace) then return end
 	if m:GetAttribute("Holder") or m:GetAttribute("CrowCarried") or Ragdoll.isRagdolled(char) or char:GetAttribute("Frozen") then return end
+	-- с деталью саней в руках предмет не взять: ЛКМ в это время ставит деталь
+	for _, c in char:GetChildren() do
+		if c:IsA("Model") and (c:GetAttribute("KitPart") or c:GetAttribute("PartId")) and not c:GetAttribute("Flying") then return end
+	end
 	if (h.Position - root.Position).Magnitude > C.GrabRange + 4 then return end
 	if held[p] then release(p) end
 	local fromSled = m:GetAttribute("Attached") == true
