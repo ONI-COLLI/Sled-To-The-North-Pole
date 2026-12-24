@@ -1106,9 +1106,12 @@ local function pickPart(prefer: string?): string?
 		return not (sled and sled:GetAttribute("HalfId_" .. slot))
 	end
 	if prefer and free(prefer) then return prefer end
+	local sec = RunState.section
+	local candy = sec ~= nil and sec.biome ~= nil and sec.biome.Id == "Candy"
 	local total, list = 0, {} :: {{id: string, w: number}}
 	for _, id in L.LaunchSet do
 		local w = (L.Find :: {[string]: number})[id] or 1
+		if candy and (Config.CandyParts.Set :: {[string]: boolean})[id] then w *= Config.CandyParts.FindMul end
 		if free(id) then total += w; table.insert(list, { id = id, w = w }) end
 	end
 	local r = math.random() * total

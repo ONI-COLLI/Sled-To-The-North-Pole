@@ -169,6 +169,15 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame
 	LeverRifle = { Model = "LeverRifle", Scale = 0.95, Auto = true },
 	Crossbow = { Model = "Crossbow", Scale = 0.85, Auto = true },
 	FlareGun = { Model = "FlareGun", Scale = 0.9, Auto = true },
+	GingerMan = { Model = "GingerMan", Scale = 0.9, Auto = true },
+	Donut    = { Model = "Donut", Scale = 0.9, Auto = true },
+	SweetCupcake = { Model = "SweetCupcake", Scale = 0.85, Auto = true },
+	CottonCandy = { Model = "CottonCandy", Scale = 0.85, Auto = true },
+	HotChoco = { Model = "HotChoco", Scale = 0.8, Auto = true },
+	StickyGum = { Model = "StickyGum", Scale = 1, Auto = true },
+	FizzBottle = { Model = "FizzBottle", Scale = 0.95, Auto = true },
+	GumBomb  = { Model = "GumBomb", Scale = 0.95, Auto = true },
+	GumBlaster = { Model = "GumBlaster", Scale = 0.9, Auto = true },
 }
 local RAG_OFF, RAG_ON = Color3.fromRGB(70, 48, 34), Color3.fromRGB(255, 140, 40)
 
@@ -520,6 +529,21 @@ local function attach(p: Player)
 end
 
 ---------------------------------------------------------------- завалы
+-- магнит на санях (CandySledService): предмет с обочины сам ложится в кузов. В Studio место подбирает CargoFit
+RunState.StowProp.OnInvoke = function(m: Model): boolean
+	local base, h = sledBase(), m.PrimaryPart
+	if not base or not h or m:GetAttribute("Holder") or m:GetAttribute("Attached") then return false end
+	local was = m:GetPivot()
+	m:PivotTo(base.CFrame * CFrame.new(rng:NextNumber(-1.2, 1.2), 3, rng:NextNumber(4, 7)))
+	local cf = restOn(m, base, base.Parent :: Instance, C.AttachZone.Max.Y)
+	if not cf then m:PivotTo(was) return false end
+	for _, d in partsOf(m) do d.Anchored = false end
+	m:PivotTo(cf)
+	weldTo(m, base)
+	m.Parent = base.Parent
+	return true
+end
+
 local function nearestBarrier(pos: Vector3, range: number): Model?
 	local best, bestD = nil, range
 	for _, b in CollectionService:GetTagged("Barrier") do
@@ -873,7 +897,7 @@ local function explode(m: Model, by: Player, def: any)
 	if not m.Parent or not h then return end
 	local pos = h.Position
 	m:Destroy()
-	GunFx:FireAllClients("boom", pos)
+	GunFx:FireAllClients("boom", pos, def.Soft)
 	for _ = 1, 3 do
 		local b = nearestBarrier(pos, def.Radius)
 		if not b then break end
@@ -881,10 +905,10 @@ local function explode(m: Model, by: Player, def: any)
 	end
 	RunState.Blast:Fire(by, pos, def.Radius, def.Damage)
 	local s = RunState.sled()
-	if s and s.PrimaryPart and not s:GetAttribute("Broken") and (s.PrimaryPart.Position - pos).Magnitude < def.Radius then
+	if not def.Soft and s and s.PrimaryPart and not s:GetAttribute("Broken") and (s.PrimaryPart.Position - pos).Magnitude < def.Radius then
 		SledLook.damage(s, def.SledDamage, pos)
 	end
-	for _, q in Players:GetPlayers() do
+	for _, q in if def.Soft then {} else Players:GetPlayers() do
 		local char = q.Character
 		local r = rootOf(q)
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -907,12 +931,32 @@ local function lightDynamite(p: Player, m: Model, def: any, vel: any)
 	drop(p, if goodVector(vel, 1000) then vel else nil)
 	setLoose(m, false)
 	CollectionService:RemoveTag(m, "Prop") -- зажжённый уже не поднять
-	local fuse = m:FindFirstChild("Fuse")
+	local fuse = m:FindFirstChild("Fuse") or m.PrimaryPart
 	if fuse then
 		local s = Instance.new("Sparkles"); s.SparkleColor = Color3.fromRGB(255, 190, 80); s.Parent = fuse
 		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 60); l.Range = 12; l.Parent = fuse
 	end
 	task.delay(def.Fuse, explode, m, p, def)
+end
+
+-- самая разбитая деталь саней становится целой; вернёт её название или nil, если чинить нечего.
+-- Wear_ и KitHP_: 100 — новая, 0 — сломана
+local function patchWorst(s: Model): string?
+	local worst, low, title = nil, 95, ""
+	for slot, id in SledLook.installed(s) do
+		local hp = (s:GetAttribute("Wear_" .. slot) :: number?) or 100
+		if hp < low then worst, low, title = "Wear_" .. slot, hp, ((Config.Parts :: any)[id] or { Title = slot }).Title end
+	end
+	for kind, k in Config.Kit.Items :: {[string]: any} do
+		local hp = if s:GetAttribute("KitIn_" .. kind) then (s:GetAttribute("KitHP_" .. kind) :: number?) or 100 else 100
+		if hp < low then worst, low, title = "KitHP_" .. kind, hp, k.Title or kind end
+	end
+	if not worst then return nil end
+	local slot = string.match(worst, "^Wear_(.+)$")
+	if slot then SledLook.fix(s, slot) end
+	s:SetAttribute(worst, 100)
+	SledLook.bendAll(s)
+	return title
 end
 
 local function use(p: Player, arg: any)
@@ -929,8 +973,29 @@ local function use(p: Player, arg: any)
 	local def = ITEMS[id]
 	if def.Gun then
 		shoot(p, m, def, root, arg)
-	elseif id == "Dynamite" then
+	elseif def.Fuse then
 		lightDynamite(p, m, def, arg)
+	elseif def.Patch then
+		local s = RunState.sled()
+		local base = s and s.PrimaryPart
+		if not s or not base or (base.Position - root.Position).Magnitude > 18 then notify(p, "Bring the gum to the sled", "warn") return end
+		local what = patchWorst(s)
+		if not what then notify(p, "Every part of the sled is fine. Save the gum") return end
+		consume(p)
+		Remotes.WolfAlert:FireAllClients("hit", base.Position)
+		Remotes.Notify:FireAllClients(("%s glued it with gum: %s is like new"):format(p.DisplayName, what), "good")
+	elseif def.AnyMotor then
+		local s = RunState.sled()
+		local base = s and s.PrimaryPart
+		if not s or not base or (base.Position - root.Position).Magnitude > 18 then notify(p, "Bring the bottle to the sled", "warn") return end
+		local fuel = s:GetAttribute("Fuel") :: number?
+		if not fuel then notify(p, "The sled has no motor that needs fuel", "warn") return end
+		local tank = Config.Engine.Tank
+		if fuel > tank - 5 then notify(p, "The tank is full") return end
+		fuel = math.min(tank, fuel + def.Fuel)
+		s:SetAttribute("Fuel", fuel)
+		consume(p)
+		Remotes.Notify:FireAllClients(("%s poured fizz into the motor: %d%%"):format(p.DisplayName, fuel / tank * 100), "good")
 	elseif id == "Ammo" then
 		notify(p, "📦 Keep it on the sled. Guns reload from it when it is near")
 	elseif id == "Torch" then
@@ -1150,10 +1215,11 @@ end
 RunState.CrateOpened.Event:Connect(function(p: Player, crate: BasePart)
 	-- Items — сколько предметов в ящике точно есть (груз с парашютом)
 	local sure = crate:GetAttribute("Items") :: number?
-	if not sure and rng:NextNumber() > C.CrateItemChance then return end
+	local candy = crate:GetAttribute("Look") == "CandyChest"
+	if not sure and rng:NextNumber() > (if candy then C.CandyChance else C.CrateItemChance) then return end
 	local root = rootOf(p)
 	for i = 1, sure or 1 do
-		local id = weightedPick(if RunState.get("Hot") and rng:NextNumber() < 0.4 then C.HotItems else C.CrateItems)
+		local id = weightedPick(if candy and rng:NextNumber() < C.CandyShare then C.CandyItems elseif RunState.get("Hot") and rng:NextNumber() < 0.4 then C.HotItems else C.CrateItems)
 		local at = crate.Position + Vector3.new(0, crate.Size.Y / 2 + 1.5, 0)
 		if sure and root then
 			-- большой ящик выше человека: предметы вылетают сбоку, к тому, кто открыл

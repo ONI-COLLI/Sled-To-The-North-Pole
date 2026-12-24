@@ -346,6 +346,33 @@ local function addEngine(m: Model, base: BasePart)
 	local s = Instance.new("Smoke"); s.Color = Color3.fromRGB(150, 152, 158); s.Size = 1; s.RiseVelocity = 4; s.Opacity = 0.2; s.Enabled = false; s.Parent = a
 end
 
+-- вращающаяся часть: вместо WeldConstraint — Weld с осью в точке at (в осях Base), крутит его клиент (CandySledFX)
+local function spinner(base: BasePart, d: Instance?, name: string, at: Vector3?)
+	if not d or not d:IsA("BasePart") then return end
+	local old = d:FindFirstChildOfClass("WeldConstraint"); if old then old:Destroy() end
+	local hub = CFrame.new(at or base.CFrame:PointToObjectSpace(d.Position))
+	local w = Instance.new("Weld"); w.Name = name; w.Part0 = base; w.Part1 = d
+	w.C0 = hub; w.C1 = d.CFrame:ToObjectSpace(base.CFrame * hub); w.Parent = d
+end
+local function addWheels(m: Model, base: BasePart)
+	for _, d in m:GetChildren() do if string.match(d.Name, "^Wheel%d") then spinner(base, d, "Roll") end end
+end
+-- беличье колесо: внутри место для бегуна. Метка Rail: своей детали сиденья у него нет
+local function addRunWheel(m: Model, base: BasePart)
+	spinner(base, m:FindFirstChild("SpinWheel"), "RunSpin")
+	local s = Instance.new("Seat"); s.Name = "RunSeat"; s:SetAttribute("Rail", true)
+	s.Size = Vector3.new(1.4, 0.3, 1); s.Transparency = 1; s.CastShadow = false
+	s.CanCollide = false; s.CanTouch = false; s.CanQuery = false; s.Massless = true
+	s.CFrame = base.CFrame * CFrame.new(-0.066, 2.35, 12.45)
+	local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = s; w.Parent = s
+	s.Parent = m
+end
+local CANDY: {[string]: (Model, BasePart) -> ()} = {
+	DonutWheels = addWheels,
+	RunWheel = addRunWheel,
+	GumTurret = function(m, base) spinner(base, m:FindFirstChild("TurretGun"), "Aim", Vector3.new(0, 3.4, 16.35)) end,
+}
+
 -- котёл: пар и дым над трубой
 local function addBoiler(m: Model, base: BasePart)
 	local cf, size = m:GetBoundingBox()
@@ -782,7 +809,7 @@ function SledLook.setHalf(sled: Model, slot: string, id: string?, state: State?,
 	local m = mount(sled, src, "Half_" .. slot)
 	if not m then return end
 	tint(m, skinOf(sled))
-	if id == "Lanterns" then addLights(m, sled.PrimaryPart :: BasePart, 1, s) end
+	if id == "Lanterns" then addLights(m, sled.PrimaryPart :: BasePart, 1, s) elseif id == "DonutWheels" then addWheels(m, sled.PrimaryPart :: BasePart) end
 	if SledLook.looksBent(state and state.Wear, state and state.Q) then setBent(m, true) end
 end
 
@@ -811,7 +838,7 @@ function SledLook.install(sled: Model, id: string, state: State?): (boolean, str
 	tint(m, skinOf(sled))
 	local base = sled.PrimaryPart :: BasePart
 	if id == "Lanterns" then addLights(m, base, def.Set.LightRange) elseif id == "Stove" then addFire(m, base) elseif id == "Propeller" then addEngine(m, base)
-	elseif id == "Boiler" then addBoiler(m, base) elseif TEAM[id] then addTeam(m, base, TEAM[id]) end
+	elseif id == "Boiler" then addBoiler(m, base) elseif TEAM[id] then addTeam(m, base, TEAM[id]) elseif CANDY[id] then CANDY[id](m, base) end
 	sled:SetAttribute("Slot_" .. def.Slot, id)
 	sled:SetAttribute("Q_" .. def.Slot, if q < 1 then q else nil)
 	sled:SetAttribute("Weld_" .. def.Slot, state and state.Weld)

@@ -196,6 +196,9 @@ local GRIP: {[string]: CFrame} = {
 	FuelCan = CFrame.Angles(0, math.rad(-25), 0),
 	Torch = CFrame.Angles(math.rad(-15), 0, math.rad(-8)),
 	Dynamite = CFrame.Angles(math.rad(25), math.rad(-20), 0),
+	GingerMan = CFrame.Angles(0, math.rad(180), 0), -- лицом к игроку
+	Donut = CFrame.Angles(math.rad(70), 0, 0),
+	StickyGum = CFrame.Angles(math.rad(20), math.rad(20), 0),
 }
 -- лёгкие вещи (факел, еда) в руке без столкновений, чтобы не дрожали и не подбрасывали игрока. Чтобы они при этом
 -- не проходили сквозь стены, деревья и сани, руку подтягиваем: коробку вещи ведём от тела вперёд, потом по высоте
@@ -311,7 +314,7 @@ end
 
 local function onGunFx(kind: string, a: any, b: any, c: any)
 	if kind == "shot" then WeaponFx.shot(a, b, c, false)
-	elseif kind == "boom" then WeaponFx.boom(a)
+	elseif kind == "boom" then WeaponFx.boom(a, b)
 	elseif kind == "chop" then Trees.chop(a, b)
 	elseif kind == "fall" then Trees.fall(a, b, c)
 	elseif kind == "mine" then
@@ -442,7 +445,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		local hide = if def.Sight == "Scope" and aimT > 0.8 and firstPerson() then 1 else 0
 		for _, d in holding:GetChildren() do if d:IsA("BasePart") and d.LocalTransparencyModifier ~= hide then d.LocalTransparencyModifier = hide end end
 		local title = def.Title
-		local useText = if def.Breaks then "hit" else USE_TEXT[id]
+		local useText = if def.Breaks then "hit" elseif def.Patch then "fix the sled" elseif def.AnyMotor then "refuel the motor"
+			elseif def.Soft then "throw" elseif id == "HotChoco" then "drink" else USE_TEXT[id] or (if def.Warmth and not def.Gun then "eat" else nil)
 		if chop then useText = "chop the tree" elseif mine then useText = "break it" end
 		if def.Gun then
 			title ..= (" %d/%d"):format((holding:GetAttribute("Ammo") :: number?) or 0, def.Mag)
@@ -504,7 +508,7 @@ local function useHeld()
 	local h, root = holding.PrimaryPart, rootOf()
 	if ITEMS[id].Gun then
 		if h and root and not char:GetAttribute("Frozen") then fire(holding, h, ITEMS[id], root) end
-	elseif id == "Dynamite" then
+	elseif ITEMS[id].Fuse then
 		if not char:GetAttribute("Frozen") then throwHeld("use", ITEMS[id].Throw, 1) end
 	else
 		swing = 1

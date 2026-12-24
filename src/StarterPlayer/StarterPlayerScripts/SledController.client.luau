@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(ReplicatedStorage.Shared.Ui)
 local Plow = require(ReplicatedStorage.Shared.Plow)
+local CandySled = require(ReplicatedStorage.Shared:WaitForChild("CandySled"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local S = Config.Sled
 local player = Players.LocalPlayer
@@ -34,6 +35,7 @@ local freedAt = -99 -- последний рывок из клина
 local ride = {
 	sliding = false, pushHeld = false, lastKick = -99, rhythm = 0,
 	lastBump = -99, wasGrounded = true, lastUpVel = 0,
+	rolledAt = -99, softUntil = -99, sodaAt = -99, -- детали конфетной долины
 }
 local passengerLean: {[number]: number} = {}
 local passengerHopAt: {[number]: number} = {}
@@ -409,6 +411,17 @@ local function engineOf(m: Model?): string? return if m then m:GetAttribute("Eng
 boostAction.Pressed:Connect(function()
 	if isDriver and engineOf(sled) == "Rockets" and (((sled :: Model):GetAttribute("RocketCharges") :: number?) or 0) > 0 then
 		(Remotes:WaitForChild("EngineInput") :: RemoteEvent):FireServer("rocket")
+	elseif isDriver and engineOf(sled) == "SodaGeyser" and base and not base.Anchored and grounded then
+		-- содовый гейзер: всё накопленное давление уходит в прыжок вверх и вперёд
+		local G = Config.CandyParts.Geyser
+		local p = ((sled :: Model):GetAttribute("SodaPressure") :: number?) or 0
+		if p < G.Min or os.clock() - ride.sodaAt < G.Cooldown then return end
+		ride.sodaAt = os.clock(); ride.softUntil = os.clock() + 3
+		local k = p / 100
+		local look = (base.CFrame.LookVector * Vector3.new(1, 0, 1))
+		look = if look.Magnitude > 0.05 then look.Unit else Vector3.zero
+		base:ApplyImpulse((Vector3.yAxis * (G.Up[1] + (G.Up[2] - G.Up[1]) * k) + look * (G.Forward[1] + (G.Forward[2] - G.Forward[1]) * k)) * base.AssemblyMass)
+		;(Remotes:WaitForChild("CandySled") :: RemoteEvent):FireServer("soda")
 	end
 end)
 local function boosting(): boolean
@@ -544,9 +557,18 @@ RunService.PreSimulation:Connect(function()
 	uiScale.Scale = hudScale()
 	resetBtn.Visible = isDriver and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	hopBtn.Visible = resetBtn.Visible
-	boostBtn.Visible = resetBtn.Visible and hasEngine(sled)
+	boostBtn.Visible = resetBtn.Visible and (hasEngine(sled) or engineOf(sled) == "SodaGeyser")
 	local fuel = sled and sled:GetAttribute("Fuel") :: number?
-	fuelPill.Visible = fuel ~= nil
+	local soda = if engineOf(sled) == "SodaGeyser" then ((sled :: Model):GetAttribute("SodaPressure") :: number?) or 0 else nil
+	local runner = if engineOf(sled) == "RunWheel" then ((sled :: Model):GetAttribute("RunEnergy") :: number?) or 100 else nil
+	fuelPill.Visible = fuel ~= nil or soda ~= nil or runner ~= nil
+	if soda then
+		Ui.setText(fuelLabel, ("💥 %d%%"):format(soda))
+		fuelLabel.TextColor3 = if soda >= Config.CandyParts.Geyser.Min then Color3.fromRGB(255, 170, 215) else Color3.new(1, 1, 1)
+	elseif runner then
+		Ui.setText(fuelLabel, ("🤸 %d%%"):format(runner))
+		fuelLabel.TextColor3 = if runner < Config.CandyParts.RunWheel.Tired then Color3.fromRGB(255, 120, 90) else Color3.new(1, 1, 1)
+	end
 	if fuel then
 		Ui.setText(fuelLabel, ("⛽ %d%%"):format(math.ceil(fuel / Config.Engine.Tank * 100)))
 		fuelLabel.TextColor3 = if fuel < 20 then Color3.fromRGB(255, 120, 90) else Color3.new(1, 1, 1)
@@ -599,6 +621,16 @@ RunService.PreSimulation:Connect(function()
 	local cf = b.CFrame
 	local look, right, up = cf.LookVector, cf.RightVector, cf.UpVector
 	local m = b.AssemblyMass
+	-- колёса-пончики: невысокий камень или бревно сани переезжают подскоком, а не врезаются
+	if sled and sled:GetAttribute("RollOver") == true then
+		local rise = CandySled.roll(sled)
+		if rise and grounded and os.clock() - ride.rolledAt > 0.6 then
+			ride.rolledAt = os.clock(); ride.softUntil = os.clock() + 2
+			b:ApplyImpulse(Vector3.yAxis * m * math.sqrt(2 * workspace.Gravity * rise))
+		end
+	end
+	-- после прыжка на колёсах или гейзере сани садятся мягко: приземление не считается аварией
+	if os.clock() < ride.softUntil and v.Y < -26 then b:ApplyImpulse(Vector3.yAxis * m * (-26 - v.Y)) end
 	local trailerHitched = sled ~= nil and sled:GetAttribute("TrailerHitched") == true
 	local passengers, coopLean, balance, _ = onboardPassengers()
 	-- Отладка физики из Studio: server ставит workspace:SetAttribute("DebugRide*", число)
@@ -709,6 +741,11 @@ RunService.PreSimulation:Connect(function()
 		-- заряд горит ровно, к пределу скорости тяга сходит на нет
 		local RK = Config.Rockets
 		force += look * m * RK.Accel * math.clamp((RK.MaxSpeed - fwd) / 15, 0, 1) * loadMul
+	elseif engine == "RunWheel" and grounded and throttle >= 0 then
+		-- беличье колесо: силу бегуна (RunPower 0–1) считает сервер
+		local RW = Config.CandyParts.RunWheel
+		local power = ((sled :: Model):GetAttribute("RunPower") :: number?) or 0
+		force += look * m * RW.Thrust * power * math.clamp((RW.MaxSpeed - fwd) / 12, 0, 1) * math.max(loadMul, 0.7)
 	elseif engine == "Sail" and throttle > 0 then
 		local SL = Config.Sail
 		local ev = ReplicatedStorage.RunInfo:GetAttribute("Event")
@@ -794,7 +831,7 @@ RunService.PreSimulation:Connect(function()
 		local grip = if onIce and not spikes then S.Grip * S.IceGrip else S.Grip
 		local roleGrip = (sled and sled:GetAttribute("GripMul") :: number?) or 1 -- роль саней «Trailblazer»
 		grip *= R.GripMul * gripLoadMul * (if RN then RN.Grip else 1) * roleGrip
-		if onIce then grip *= R.IceGripMul end
+		if onIce then grip *= R.IceGripMul * (if sled and sled:GetAttribute("RollOver") == true then Config.CandyParts.Wheels.IceGrip else 1) end
 		if offRoad then grip *= R.DeepSnowGripMul end
 		local wear = (sled and sled:GetAttribute("Wear_Runners") :: number?) or 100
 		if wear < 30 then grip *= 1 - R.WornGripLoss * ((30 - wear) / 30) end

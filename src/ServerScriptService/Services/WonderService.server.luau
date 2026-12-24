@@ -43,7 +43,8 @@ local function repair(): boolean
 	SledLook.bendAll(sled)
 	return true
 end
-local GIFTS = {"Cocoa", "Chocolate", "Honey", "Dynamite", "FuelCan", "Battery", "Ammo", "FlareGun", "Revolver", "LeverRifle", "Sausages", "Coffee"}
+local GIFTS = {"GumBlaster", "GumBomb", "FizzBottle", "StickyGum", "HotChoco", "CottonCandy", "SweetCupcake", "GumBomb", "FlareGun", "LeverRifle", "Ammo", "GingerMan"}
+local GUMBALLS = {"GumBomb", "StickyGum", "FizzBottle", "CottonCandy", "Donut", "GumBlaster"}
 
 -- at — где подсказка, drop — куда падает награда; run возвращает текст для всех
 local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> string }} = {
@@ -79,6 +80,14 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 		end },
 	ClockTower = { Act = "Wind the clock", Name = "Tower lever", At = CFrame.new(0, 5.4, 1.4), Drop = CFrame.new(), Sound = "bell",
 		Run = function() workspace:SetAttribute("DebugClock", W.Morning); RunState.addScrap(W.ClockScrap); return ("The clock strikes and it is morning again! +%d scrap"):format(W.ClockScrap) end },
+	-- большие вещи конфетной долины у дороги (TrackGen, sight)
+	ChocoFountain = { Act = "Drink hot chocolate", Name = "Chocolate fountain", At = CFrame.new(0, 4.6, -14), Drop = CFrame.new(0, 1, -18.5), Sound = "fire",
+		Run = function(c) comfort(); make(c, {"HotChoco"}); return "Hot chocolate for everyone: warm and healed, and a mug to go" end },
+	GumMachine = { Act = "Turn the knob", Name = "Gumball machine", At = CFrame.new(0, 5, -7.4), Drop = CFrame.new(0, 1, -10.5), Sound = "solved",
+		Run = function(c)
+			local id = GUMBALLS[rng:NextInteger(1, #GUMBALLS)]
+			make(c, {id}); return ("The gumball machine drops a prize: %s"):format((Config.Cargo.Items :: any)[id].Title)
+		end },
 	Workshop = { Act = "Pull the lever", Name = "Gift machine", At = CFrame.new(-10.4, 5, 2), Drop = CFrame.new(-4, 1.4, 0.6), Sound = "solved",
 		Run = function(c)
 			local list = {}

@@ -53,6 +53,10 @@ local function seatsOf(sled: Model): {Seat | VehicleSeat}
 	for _, d in sled:GetChildren() do
 		if d:IsA("Seat") or d:IsA("VehicleSeat") then table.insert(list, d) end
 	end
+	-- бегун в беличьем колесе тоже вылетает при аварии
+	local eng = sled:FindFirstChild("Part_Engine")
+	local run = eng and eng:FindFirstChild("RunSeat")
+	if run and run:IsA("Seat") then table.insert(list, run) end
 	return list
 end
 

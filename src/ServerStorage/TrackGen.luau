@@ -45,7 +45,7 @@ TrackGen.BIOMES = {
 	Bones = { Id = "Bones", Title = "Mammoth Graveyard", width = 64, density = 0.42, decor = "bones", turn = {22, 48}, radius = {200, 320}, slope = {5, 8}, barriers = 0.35,
 		ground = M.Sand, patch = M.Snow, steep = M.Sandstone, road = Color3.fromRGB(232, 218, 192), roadMat = M.Sand, arch = "RibGate", sights = {"MammothSkull", "MammothFrozen"} },
 	Candy = { Id = "Candy", Title = "Candy Valley", width = 60, density = 0.45, decor = "candy", turn = {24, 52}, radius = {170, 290}, slope = {6, 9}, barriers = 0.3,
-		ground = M.Salt, patch = M.Asphalt, steep = M.Limestone, road = Color3.fromRGB(226, 160, 108), roadMat = M.Sand, arch = "DonutArch", sights = {"CakeHouse", "SundaePeak"}, -- цвета Salt, Asphalt и Limestone заданы у Terrain: глазурь, крем, шоколад
+		ground = M.Salt, patch = M.Asphalt, steep = M.Limestone, road = Color3.fromRGB(226, 160, 108), roadMat = M.Sand, arch = "DonutArch", sights = {"CakeHouse", "SundaePeak", "ChocoFountain", "GumMachine", "GingerHouse"}, -- цвета Salt, Asphalt и Limestone заданы у Terrain: глазурь, крем, шоколад
 		curb = {Color3.fromRGB(206, 24, 48), Color3.fromRGB(255, 248, 240)}, rocks = "CookieRock",
 		roadTex = "rbxassetid://124362565332091" }, -- assets/road_candy.png
 	Springs = { Id = "Springs", Title = "Hot Springs", width = 58, density = 0.4, decor = "springs", turn = {26, 54}, radius = {170, 280}, slope = {6, 9}, barriers = 0.35, hot = 0.75, noLogs = true,
@@ -190,6 +190,7 @@ function TrackGen.new(seed: number)
 		return m
 	end
 
+	local CHEST = "LootCrate" -- вид ящика (в конфетной долине — пряничный сундук), ставит G.build
 	local RK: string? = nil -- чем заменены камни (biome.rocks), ставит G.build
 	local function rock(base: Vector3, scale: number, parent: Instance): Model
 		local d = if RK then {RK, 16.2, 0.68} else ROCKS[rng:NextInteger(1, #ROCKS)]
@@ -208,7 +209,8 @@ function TrackGen.new(seed: number)
 	local function crate(parent: Instance, cf: CFrame, stage: number, stop: boolean): BasePart
 		local c = part({Name = "Crate", Size = Vector3.new(4.5, 4, 4.5), CFrame = cf * CFrame.new(0, 2, 0), Color = Color3.fromRGB(160, 110, 60), Material = Enum.Material.WoodPlanks}, parent)
 		part({Name = "CrateBand", Size = Vector3.new(4.6, 0.6, 4.6), CFrame = c.CFrame, Color = Color3.fromRGB(55, 71, 79), Material = Enum.Material.Metal, CanQuery = false}, c)
-		if Dress.put("LootCrate", cf, c, 1.15) then Dress.hide(c) end
+		if Dress.put(CHEST, cf, c, 1.15) then Dress.hide(c) end
+		if CHEST ~= "LootCrate" then c:SetAttribute("Look", CHEST) end
 		c:SetAttribute("Stage", stage)
 		if stop then c:SetAttribute("StopCrate", true) end
 		tag(c, "LootCrate")
@@ -321,6 +323,7 @@ function TrackGen.new(seed: number)
 		folder.Parent = o.parent
 		local ROADC, ROADM = biome.road or SNOW, biome.roadMat or Enum.Material.Snow
 		RK = biome.rocks
+		CHEST = if biome.Id == "Candy" then "CandyChest" else "LootCrate"
 
 		type Cursor = { P: Vector3, yaw: number, planePos: Vector3, planeUp: Vector3, dist: number, sinceCp: number, spine: boolean, slope: number?, side: {{pos: Vector3, dist: number}}?, cps: {any}?, w: number?, cliff: number?, stake: number? }
 		local yaw0 = o.yaw or 0
@@ -996,7 +999,7 @@ function TrackGen.new(seed: number)
 			part({Name = "Pad", Size = Vector3.new(30, 1, 30), CFrame = L * CFrame.new(0, -0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false}, m) -- отметка места для PlaceGen
 			Dress.put("OldSled", L * CFrame.new(2, 0, 5) * CFrame.Angles(0, 1.2, 0), m)
 			crate(m, L * CFrame.new(-5, 0, 2) * CFrame.Angles(0, 0.4, 0), stageIdx, true)
-			local foods = if biome.hot then {"ColdWater", "IcePop", "Watermelon"} else {"Food", "Beans", "Cocoa", "Chocolate"}
+			local foods = if biome.hot then {"ColdWater", "IcePop", "Watermelon"} elseif biome.Id == "Candy" then {"GingerMan", "Donut", "SweetCupcake", "HotChoco"} else {"Food", "Beans", "Cocoa", "Chocolate"}
 			for k = 1, rng:NextInteger(2, 3) do
 				local g = marker("PropSpawn", L * CFrame.new(k * 2.6 - 4, 0, -3), m, {ItemId = foods[rng:NextInteger(1, #foods)]})
 				tag(g, "PropSpawn")
@@ -1112,7 +1115,15 @@ function TrackGen.new(seed: number)
 					water:SetAttribute("HeatRate", 5)
 					tag(water, "HeatZone")
 				end
-				if rng:NextNumber() < 0.7 then crate(m, S * CFrame.new(-17, 0, -8) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), stageIdx, true) end
+				if name == "ChocoFountain" or name == "GumMachine" then
+					-- одно действие по E, как у построек местностей (WonderService)
+					m:SetAttribute("Wonder", name); m:SetAttribute("Origin", S)
+					tag(m, "Wonder")
+				end
+				if name == "GingerHouse" then
+					-- сундук у двери пряничного домика: в нём точно есть предметы
+					crate(m, S * CFrame.new(5.2, 0, -9.4) * CFrame.Angles(0, -0.25, 0), stageIdx, true):SetAttribute("Items", 2)
+				elseif rng:NextNumber() < 0.7 then crate(m, S * CFrame.new(-17, 0, -8) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), stageIdx, true) end
 				m.Parent = Stops
 				straight(cur, 60, biome.slope[1], baseEnv, {})
 			elseif kind == "sbend" then

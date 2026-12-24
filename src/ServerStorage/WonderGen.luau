@@ -85,7 +85,7 @@ return function(h: Help): {[string]: (any) -> ()}
 		lamp(c, 14.5, 7, -4.8); lamp(c, -12, 9, -5.8)
 	end
 	function FILL.Workshop(c)
-		c.crate(CFrame.new(9.6, 0.75, 2.6)); c.item("Cocoa", CFrame.new(11.2, 3.8, -0.4)); c.item("Chocolate", CFrame.new(11.4, 3.8, 1.4), 0.7)
+		c.crate(CFrame.new(-9.6, 0.75, 0) * CFrame.Angles(0, -math.pi / 2, 0)); c.item("HotChoco", CFrame.new(11.2, 3.8, -0.4)); c.item("GingerMan", CFrame.new(11.4, 3.8, -2.6), 0.7); c.item("Donut", CFrame.new(11.2, 3.8, -4.2), 0.7)
 		c.part(CFrame.new(11, 0, -19))
 		lamp(c, 0, 9, 0, WARM, 32); lamp(c, 0, 14, -13, WARM, 20)
 		h.smoke(c.L * CFrame.new(-9, 26, 4), GREY, 6, 9, 0.35, c.m)

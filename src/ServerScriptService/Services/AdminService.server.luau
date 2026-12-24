@@ -28,6 +28,16 @@ local function seat(p: Player)
 		s:Sit(hum)
 	end
 end
+-- поставить деталь конфетной долины сразу на сани (парную — обе половины)
+local function candyPart(p: Player, id: string)
+	local sled = RunState.sled()
+	if not sled then tell(p, "No sled yet", "warn") return end
+	local Look = require(script.Parent.SledLook) :: any
+	local def = (Config.Parts :: any)[id]
+	Look.setHalf(sled, def.Slot, nil)
+	local ok, why = Look.install(sled, id, { Wear = 100 })
+	tell(p, if ok then def.Title .. " installed" else why, if ok then "good" else "warn")
+end
 local function lookAt(p: Player, pos: Vector3?)
 	if pos then action:FireClient(p, "look", pos) end
 end
@@ -192,6 +202,11 @@ local TOOL: {[string]: (Player) -> ()} = {
 		tell(p, if on then "God mode is on" else "God mode is off", "good")
 	end,
 	build = function(p) workspace:SetAttribute("DebugSled", "build"); tell(p, "The sled is built", "good") end,
+	DonutWheels = function(p) candyPart(p, "DonutWheels") end,
+	RunWheel = function(p) candyPart(p, "RunWheel") end,
+	SodaGeyser = function(p) candyPart(p, "SodaGeyser") end,
+	GumTurret = function(p) candyPart(p, "GumTurret") end,
+	CandyMagnet = function(p) candyPart(p, "CandyMagnet") end,
 	sled = function(p)
 		if p:GetAttribute("InLobby") then tell(p, "Pick something to show first", "warn") return end
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")

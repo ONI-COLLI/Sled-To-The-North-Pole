@@ -371,9 +371,13 @@ Cargo = {
 		Coffee = 0.4, Tea = 1.4, Bread = 0.7, CanStew = 0.6, CanFish = 0.5, CanPeas = 0.5, CanPeach = 0.6,
 		Sausages = 0.8, Apple = 0.2, Honey = 1.1, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
 		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2,
-		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8 },
+		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8,
+		GingerMan = 0.4, Donut = 0.3, SweetCupcake = 0.3, CottonCandy = 0.1, HotChoco = 0.8, StickyGum = 0.3, FizzBottle = 1.6, GumBomb = 1.4, GumBlaster = 2.8 },
 	AttachHold = 1, -- сколько держать ЛКМ, чтобы прикрепить предмет к саням
 	HotItems = { ColdWater = 14, IcePop = 8, Watermelon = 8 }, -- в ящиках жаркой местности добавляются к обычным
+	-- лут конфетной долины: CandyShare — доля предметов отсюда в пряничном сундуке, CandyChance — шанс, что предмет вообще есть
+	CandyItems = { GingerMan = 4, Donut = 4, SweetCupcake = 3, CottonCandy = 3, HotChoco = 3, StickyGum = 3, FizzBottle = 3, GumBomb = 3, GumBlaster = 1.5 },
+	CandyShare = 0.75, CandyChance = 0.65,
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
 	CrateItems = { FuelCan = 3, Battery = 2.5, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
@@ -427,6 +431,16 @@ Cargo = {
 		FlareGun = { Title = "Flare Gun", Icon = "🔫", Text = "Lights up the dark where it lands", Gun = true, Mag = 1, Damage = 1.5, Pellets = 1, Spread = 0.3, Range = 200, Cooldown = 0.4, Reload = 1.6, RoundCost = 1, Zoom = 60, Sight = "Iron", Flare = 12 },
 		Ammo     = { Title = "Ammo Box", Icon = "📦", Text = "Keep it near to reload", Rounds = 18 },
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
+		-- конфетная долина. Patch — чинит самую разбитую деталь саней; AnyMotor — годится любому мотору; Soft — взрыв жвачки: сани и людей не трогает
+		GingerMan = { Title = "Gingerbread Man", Icon = "🍲", Text = "+25 warmth, run faster for 40 s", Warmth = 25, Speed = {1.2, 40} },
+		Donut    = { Title = "Donut", Icon = "🍲", Text = "2 bites, +25 warmth each", Warmth = 25, Sips = 2 },
+		SweetCupcake = { Title = "Cupcake", Icon = "🍲", Text = "+30 warmth, the cold bites half as hard for 90 s", Warmth = 30, Insulate = {0.5, 90} },
+		CottonCandy = { Title = "Cotton Candy", Icon = "🍲", Text = "+10 warmth, run very fast for 20 s", Warmth = 10, Speed = {1.45, 20} },
+		HotChoco = { Title = "Hot Chocolate", Icon = "🍲", Text = "3 sips, +35 warmth each", Warmth = 35, Sips = 3 },
+		StickyGum = { Title = "Sticky Gum", Icon = "🔧", Text = "Fixes the most broken part of the sled", Patch = true },
+		FizzBottle = { Title = "Fizz Bottle", Icon = "⛽", Text = "Refuels any motor", Fuel = 60, AnyMotor = true },
+		GumBomb  = { Title = "Gum Bomb", Icon = "🧨", Text = "Blows up rocks, logs and wolves. Never hurts your sled", Fuse = 2, Throw = 32, Radius = 18, Damage = 6, SledDamage = 0, Soft = true },
+		GumBlaster = { Title = "Gum Blaster", Icon = "🔫", Text = "Sprays gumballs while you hold the trigger", Gun = true, Auto = true, Mag = 40, Damage = 0.7, Pellets = 1, Spread = 2.4, Range = 150, Cooldown = 0.12, Reload = 2, RoundCost = 0.5, Zoom = 60, Sight = "Iron" },
 		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20 },
 	},
 },
@@ -706,6 +720,16 @@ Enemies = {
 			Icon = "🔧", Text = "Shift: silent, wolves don't hear it. Charges when you coast" },
 		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets" },
 			Icon = "🚀", Text = "Driver: Shift for a rocket dash. 3 per camp" },
+		DonutWheels = { Slot = "Runners", Title = "Donut wheels", Pair = "Donut wheel", Model = "PartDonutWheels", Pack = "PartDonutWheelsPack", Mul = { SpeedMul = 1.05 }, Set = { RollOver = true },
+			Icon = "🛷", Text = "Roll right over small rocks and logs. Slippery on ice" },
+		RunWheel     = { Slot = "Engine", Title = "Run wheel",       Model = "PartRunWheel", Set = { Engine = "RunWheel" },
+			Icon = "🤸", Text = "Jump in and run with W: no fuel. Shift swaps the runner" },
+		SodaGeyser   = { Slot = "Engine", Title = "Soda geyser",     Model = "PartSodaGeyser", Set = { Engine = "SodaGeyser" },
+			Icon = "💥", Text = "Bumps shake the soda. Shift: blast the sled up and forward" },
+		GumTurret    = { Slot = "Rear",   Title = "Gum turret",      Model = "PartGumTurret", Set = { GumTurret = true },
+			Icon = "🔫", Text = "Riders with empty hands: hold right mouse to shoot" },
+		CandyMagnet  = { Slot = "Sides",  Title = "Candy magnets", Pair = "Candy magnet", Half = "One magnet reaches half as far", Model = "PartCandyMagnet",
+			Icon = "🎁", Text = "Pull small roadside finds onto the sled while you ride" },
 		Plow      = { Slot = "Front",  Title = "Snow plow",  Model = "PartPlow",      Mul = { SpeedMul = 0.95 }, Set = { PlowDamageMul = 0.5 },
 			Icon = "🚜", Text = "Smashes 3 rock or log piles at speed, then breaks" },
 		WolfGuard = { Slot = "Sides",  Title = "Wolf guards", Pair = "Wolf guard", Half = "One guard stops every second bite", Model = "PartWolfGuard", Set = { WolfProof = true },
@@ -787,6 +811,19 @@ Enemies = {
 		Grip = 7,
 		AttachZone = { Min = Vector3.new(-3.2, -1, -6.5), Max = Vector3.new(3.2, 6, 6.5) }, -- в координатах TrailerBody
 	},
+	-- детали конфетной долины (CandySledService, SledController): Set — какие это, FindMul — во сколько раз чаще они в долине
+	CandyParts = {
+		Set = { DonutWheels = true, CandyMagnet = true, RunWheel = true, SodaGeyser = true, GumTurret = true },
+		FindMul = 6,
+		-- пончики переезжают камни и брёвна не выше MaxTop на скорости от MinSpeed; на льду сцепление слабее
+		Wheels = { MaxTop = 7, MinSpeed = 12, IceGrip = 0.45, Radius = 2.23 },
+		-- беличье колесо: бегун тратит силы (0–100), уставший тянет слабо; без бегуна водитель крутит сам, на Crank от силы
+		RunWheel = { Thrust = 24, MaxSpeed = 60, Drain = 5, Regen = 7, Tired = 40, MinPower = 0.3, Crank = 0.45, CrankDrain = 7, Warm = 0.8 },
+		-- гейзер: давление растёт от кочек (Bump за stud/с рывка) и понемногу на ходу (Roll в секунду); прыжок с Min
+		Geyser = { Min = 30, Bump = 0.45, Roll = 1.5, Up = {24, 56}, Forward = {8, 26}, Cooldown = 1, Wear = 4 },
+		Turret = { Mag = 40, Refill = 6, RefillDelay = 1.2, Cooldown = 0.16, Damage = 0.8, Range = 170, Spread = 1.2, Wear = 0.04 },
+		Magnet = { Range = 26, Half = 15, MaxKg = 3, MinSpeed = 6 },
+	},
 	-- ракеты: Shift — заряд горит Time секунд и разгоняет сани на Accel в секунду, пока они медленнее MaxSpeed;
 	-- заряды восстанавливаются в лагере
 	Rockets = { Charges = 3, Time = 3, Accel = 24, MaxSpeed = 95 },
@@ -831,11 +868,13 @@ Enemies = {
 	-- M9: где и как искать запчасти. Слоты и эффекты — в Config.Parts (Opus).
 	PartsLoot = {
 		Enabled = true,
-		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Tracks", "Rockets", "Hover", "Sail", "Boiler", "EMotor", "Jet" },
+		LaunchSet = { "Plow", "WolfGuard", "Canopy", "Lanterns", "Stove", "Propeller", "RunnersSteel", "Spikes", "Skis", "Tracks", "Rockets", "Hover", "Sail", "Boiler", "EMotor", "Jet",
+			"DonutWheels", "CandyMagnet", "RunWheel", "SodaGeyser", "GumTurret" },
 		SpawnPerSection = 2, -- в лесу за участок; ещё 2–3 лежат у изб, заправок и самолётов
 		-- как часто попадается деталь (вес). Полозья — в четырёх находках из десяти: купить их нельзя
 		Find = { Skis = 3, RunnersSteel = 3, Spikes = 2, Tracks = 1, Lanterns = 2, WolfGuard = 2,
-			Plow = 2, Canopy = 2, Stove = 2, Propeller = 1.6, Rockets = 1.3, Hover = 0.7, Sail = 1.4, Boiler = 1.3, EMotor = 1.3, Jet = 0.7 },
+			Plow = 2, Canopy = 2, Stove = 2, Propeller = 1.6, Rockets = 1.3, Hover = 0.7, Sail = 1.4, Boiler = 1.3, EMotor = 1.3, Jet = 0.7,
+			DonutWheels = 0.5, CandyMagnet = 0.4, RunWheel = 0.4, SodaGeyser = 0.4, GumTurret = 0.4 }, -- в долине чаще: CandyParts.FindMul
 		-- вторая половина пары (и полоз, если на санях меньше двух) всегда есть впереди: в стольких studs от саней
 		-- и в стольких от края дороги, чтобы её было видно
 		Second = { Ahead = {350, 700}, Side = {6, 20}, Every = 2 },
@@ -848,13 +887,14 @@ Enemies = {
 		OffTime = 1.1, OffRange = 9, -- держать E, чтобы снять деталь со стоящих саней
 		CrashMinImpact = 45,
 		-- тяжёлую деталь один несёт медленно, с помощником рядом — обычным шагом
-		Heavy = { Plow = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true, Boiler = true, Jet = true },
+		Heavy = { Plow = true, Canopy = true, Stove = true, Propeller = true, Trailer = true, Reindeer = true, Boiler = true, Jet = true, RunWheel = true, SodaGeyser = true },
 		CarrySpeedMul = 0.65, HeavySpeedMul = 0.45, HelpRange = 14, HelpKeep = 22,
 		-- вес деталей в руках, кг (Shared/Heft); шаг с деталью — Heft.walk(кг), тяжёлая без помощника — не быстрее HeavySpeedMul
 		Kg = { RunnerL = 9, RunnerR = 9, Seat1 = 8, Seat2 = 7, Seat3 = 7, Seat4 = 3,
 			RunnersSteel = 11, Skis = 8, Spikes = 13, Tracks = 20, Hover = 18,
 			Sail = 10, Reindeer = 60, Boiler = 45, Propeller = 34, EMotor = 26, Rockets = 22, Jet = 32, Huskies = 16,
-			Plow = 40, WolfGuard = 14, Canopy = 24, Stove = 42, Trailer = 50, Lanterns = 3 },
+			Plow = 40, WolfGuard = 14, Canopy = 24, Stove = 42, Trailer = 50, Lanterns = 3,
+			DonutWheels = 12, CandyMagnet = 7, RunWheel = 34, SodaGeyser = 32, GumTurret = 24 },
 		DefaultKg = 12,
 		-- цены в лагере, ⚙ за штуку: фонарь и решётка — по одной. Полозьев и моторов в продаже нет, их находят
 		ShopOrder = { "Lanterns", "WolfGuard", "Canopy", "Plow", "Stove", "Trailer" },

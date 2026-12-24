@@ -14,8 +14,9 @@ local rng = Random.new()
 -- вид ящика: модель закрытого или открытого ящика внутри детали-ящика (без модели ящик просто бледнеет)
 local function setLook(crate: BasePart, opened: boolean)
 	if crate:GetAttribute("NoLook") then return end -- ящик нарисован моделью места (груз с парашютом)
-	local want = if opened then "LootCrateOpen" else "LootCrate"
-	local look = crate:FindFirstChild("LootCrate") or crate:FindFirstChild("LootCrateOpen")
+	local kind = (crate:GetAttribute("Look") :: string?) or "LootCrate" -- CandyChest — пряничный сундук
+	local want = if opened then kind .. "Open" else kind
+	local look = crate:FindFirstChild(kind) or crate:FindFirstChild(kind .. "Open")
 	if not look or not look:IsA("Model") then crate.Transparency = if opened then 0.55 else 0 return end
 	if look.Name == want then return end
 	local cf, scale = look:GetPivot(), look:GetScale()
@@ -28,7 +29,7 @@ local function setupCrate(crate: Instance)
 	local prompt = crate:FindFirstChild("OpenPrompt") :: ProximityPrompt?
 	if not prompt then
 		local np = Instance.new("ProximityPrompt")
-		np.Name = "OpenPrompt"; np.ActionText = "Open"; np.ObjectText = "Crate"
+		np.Name = "OpenPrompt"; np.ActionText = "Open"; np.ObjectText = if crate:GetAttribute("Look") == "CandyChest" then "Gingerbread Chest" else "Crate"
 		np.HoldDuration = 1; np.MaxActivationDistance = math.max(10, crate.Size.X / 2 + 7); np.RequiresLineOfSight = false
 		np.Parent = crate
 		prompt = np

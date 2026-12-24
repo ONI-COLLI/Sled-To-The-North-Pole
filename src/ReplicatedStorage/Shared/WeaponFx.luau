@@ -15,11 +15,13 @@ local SFX = {
 	LeverRifle = "rbxassetid://9117399569",
 	Crossbow = "rbxassetid://9120093264",
 	FlareGun = "rbxassetid://9112912106",
+	GumBlaster = "rbxassetid://9120093264",
+	GumTurret = "rbxassetid://9120093264",
 	Reload = "rbxassetid://9114704367",
 	Click = "rbxassetid://9120093264",
 	Debris = "rbxassetid://9120828793",
 }
-local VOLUME: {[string]: number} = { Pistol = 0.6, Shotgun = 0.8, Revolver = 0.75, Rifle = 0.9, SMG = 0.45, Marksman = 1, LeverRifle = 0.7, Crossbow = 0.5, FlareGun = 0.6, Reload = 0.8, Click = 0.8, Debris = 0.8 }
+local VOLUME: {[string]: number} = { Pistol = 0.6, Shotgun = 0.8, Revolver = 0.75, Rifle = 0.9, SMG = 0.45, Marksman = 1, LeverRifle = 0.7, Crossbow = 0.5, FlareGun = 0.6, GumBlaster = 0.5, GumTurret = 0.6, Reload = 0.8, Click = 0.8, Debris = 0.8 }
 
 local WeaponFx = {}
 
@@ -84,7 +86,22 @@ local function flare(pos: Vector3)
 	TweenService:Create(l, TweenInfo.new(FLARE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 0 }):Play()
 end
 
+local GUMS = { Color3.fromRGB(255, 92, 168), Color3.fromRGB(84, 214, 255), Color3.fromRGB(255, 214, 64), Color3.fromRGB(150, 232, 96), Color3.fromRGB(190, 110, 255) }
 function WeaponFx.shot(id: string, from: Vector3, ends: {Vector3}, own: boolean)
+	if id == "GumBlaster" or id == "GumTurret" then
+		-- шарик жвачки летит на виду и лопается цветным облачком
+		for _, to in ends do
+			local color = GUMS[math.random(#GUMS)]
+			local len = (to - from).Magnitude
+			local t = math.clamp(len / 420, 0.04, 0.45)
+			local b = marker(from, t + 0.1)
+			b.Shape = Enum.PartType.Ball; b.Size = Vector3.one * (if id == "GumTurret" then 0.8 else 0.5); b.Color = color; b.Transparency = 0; b.CastShadow = false
+			TweenService:Create(b, TweenInfo.new(t, Enum.EasingStyle.Linear), { Position = to }):Play()
+			task.delay(t, function() b.Transparency = 1; puff(to, 5, 0.5, color) end)
+		end
+		WeaponFx.sound(id, if own then nil else from, if id == "GumTurret" then 1.5 else 1.8)
+		return
+	end
 	if id == "Crossbow" then
 		-- болт: без вспышки, тёмный след и тихий щелчок тетивы
 		for _, to in ends do
@@ -120,7 +137,13 @@ function WeaponFx.shot(id: string, from: Vector3, ends: {Vector3}, own: boolean)
 	WeaponFx.sound(id, if own then nil else from)
 end
 
-function WeaponFx.boom(pos: Vector3)
+function WeaponFx.boom(pos: Vector3, soft: boolean?)
+	if soft then
+		-- жвачка лопается: цветные облака вместо огня
+		for i = 1, 4 do puff(pos + Vector3.new(math.random() * 4 - 2, i * 0.6, math.random() * 4 - 2), 14, 2.4, GUMS[i]) end
+		WeaponFx.sound("Shotgun", pos, 1.3)
+		return
+	end
 	local x = Instance.new("Explosion")
 	x.BlastPressure = 0; x.BlastRadius = 0; x.DestroyJointRadiusPercent = 0; x.ExplosionType = Enum.ExplosionType.NoCraters
 	x.Position = pos; x.Parent = workspace
