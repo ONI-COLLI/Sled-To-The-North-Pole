@@ -26,7 +26,7 @@ export type Biome = {
 	turn: {number}, radius: {number}, slope: {number}, bridges: number?, barriers: number,
 	-- чем покрыта земля (patch — пятнами), крутые склоны, цвет и материал дороги; arch — ворота над дорогой, sights — большие вещи у дороги
 	ground: Enum.Material?, patch: Enum.Material?, steep: Enum.Material?, road: Color3?, roadMat: Enum.Material?, arch: string?, sights: {string}?,
-	curb: {Color3}?, rocks: string?, -- curb — полосатые обочины; rocks — модель вместо камней
+	curb: {Color3}?, rocks: string?, roadTex: string?, -- curb — полосатые обочины; rocks — модель вместо камней; roadTex — своя картинка дороги
 	hot: number?, noLogs: boolean?, -- hot — жара 0..1 (Config.Heat); noLogs — завалы только из камней
 }
 local M = Enum.Material
@@ -46,7 +46,8 @@ TrackGen.BIOMES = {
 		ground = M.Sand, patch = M.Snow, steep = M.Sandstone, road = Color3.fromRGB(232, 218, 192), roadMat = M.Sand, arch = "RibGate", sights = {"MammothSkull", "MammothFrozen"} },
 	Candy = { Id = "Candy", Title = "Candy Valley", width = 60, density = 0.45, decor = "candy", turn = {24, 52}, radius = {170, 290}, slope = {6, 9}, barriers = 0.3,
 		ground = M.Salt, patch = M.Asphalt, steep = M.Limestone, road = Color3.fromRGB(226, 160, 108), roadMat = M.Sand, arch = "DonutArch", sights = {"CakeHouse", "SundaePeak"}, -- цвета Salt, Asphalt и Limestone заданы у Terrain: глазурь, крем, шоколад
-		curb = {Color3.fromRGB(206, 24, 48), Color3.fromRGB(255, 248, 240)}, rocks = "CookieRock" },
+		curb = {Color3.fromRGB(206, 24, 48), Color3.fromRGB(255, 248, 240)}, rocks = "CookieRock",
+		roadTex = "rbxassetid://124362565332091" }, -- assets/road_candy.png
 	Springs = { Id = "Springs", Title = "Hot Springs", width = 58, density = 0.4, decor = "springs", turn = {26, 54}, radius = {170, 280}, slope = {6, 9}, barriers = 0.35, hot = 0.75, noLogs = true,
 		ground = M.Grass, patch = M.Snow, steep = M.Rock, road = Color3.fromRGB(238, 226, 204), roadMat = M.Sand, arch = "SpringGate", sights = {"SpringPool"} },
 	Mushroom = { Id = "Mushroom", Title = "Glowcap Forest", width = 56, density = 0.45, decor = "mushrooms", turn = {26, 56}, radius = {160, 270}, slope = {6, 9}, barriers = 0.35, noLogs = true,
@@ -551,7 +552,8 @@ function TrackGen.new(seed: number)
 					tx.Texture = ROAD_TEX; tx.Face = Enum.NormalId.Top; tx.Color3 = if biome.road then ROADC:Lerp(Color3.new(1, 1, 1), 0.15) else Color3.new(1, 1, 1)
 					tx.StudsPerTileU = w; tx.StudsPerTileV = TEX_LEN
 					tx.OffsetStudsV = -(c.dist + len) % TEX_LEN
-					if faint then tx.Transparency = 0.62 end
+					if faint then tx.Transparency = 0.62
+					elseif biome.roadTex then tx.Texture = biome.roadTex; tx.Color3 = Color3.fromRGB(222, 198, 190) end -- чуть темнее: на солнце картинка бледнеет
 					tx.Parent = road
 				end
 			end
