@@ -22,6 +22,7 @@ type Args = {
 	crate: (Instance, CFrame, number, boolean) -> (),
 	block: {number}?, -- кусок дороги с большим местом (LandmarkGen): от и до, метры
 	yards: {Clutter.Yard}, -- дворы: Clutter обставит их, когда готова земля
+	show: string?, -- заказ админки: только эти места по очереди, через запятую
 }
 
 local SNOW = Color3.fromRGB(245, 250, 255)
@@ -180,7 +181,7 @@ function PlaceGen.build(a: Args): {Model}
 	table.sort(kinds) -- порядок не должен зависеть от хеша: трасса повторяется по зерну
 	local last: {string} = {} -- три последних вида: места не повторяются подряд
 	-- проверка из Studio: workspace.DebugPlaces = "Runes,Bunker" — только эти места по очереди
-	local forced = if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugPlaces") :: string? else nil
+	local forced = a.show or if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugPlaces") :: string? else nil
 	local queue = if forced then string.split(forced, ",") else {}
 	local turn = 0
 	local function pickKind(): string
@@ -328,6 +329,7 @@ function PlaceGen.build(a: Args): {Model}
 	for _, road in a.roads do
 		local rows = road.rows
 		if #rows < 2 then continue end
+		local gap = if a.show then {270, 330} else P.Gap -- для показа места стоят чаще
 		local at = rows[1].dist + rng:NextNumber(P.First[1], P.First[2])
 		local stopAt = rows[#rows].dist - a.margin
 		while at < stopAt do
@@ -341,7 +343,7 @@ function PlaceGen.build(a: Args): {Model}
 			end
 			if ok then
 				count += 1; turn += 1
-				at += rng:NextNumber(P.Gap[1], P.Gap[2])
+				at += rng:NextNumber(gap[1], gap[2])
 			else
 				at += 50
 			end

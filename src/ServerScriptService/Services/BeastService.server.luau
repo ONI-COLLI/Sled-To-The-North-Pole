@@ -695,6 +695,7 @@ local plans: {[number]: {Meet}} = {}
 local function planFor(stage: number, sec: any): {Meet}
 	local list: {Meet} = {}
 	plans[stage] = list
+	if RunState.admin.calm == stage then return list end
 	local weights: {[string]: number} = {}
 	for k, v in B.Any :: {[string]: number} do weights[k] = v end
 	for k, v in ((B.Where :: any)[sec.biome.Id] or {}) :: {[string]: number} do weights[k] = v end
@@ -749,14 +750,29 @@ RunState.field = { people = people, hurt = hurt, hitSled = hitSled, ground = gro
 -- проверка из Studio: workspace.DebugBeast = "kill" — застрелить всех; "hurt" — ранить всех на 2; workspace.DebugBeast = "PolarBear" — встреча в 130 метрах впереди
 workspace:GetAttributeChangedSignal("DebugBeast"):Connect(function()
 	local kind = workspace:GetAttribute("DebugBeast")
-	if not RunService:IsStudio() or type(kind) ~= "string" then return end
+	if type(kind) ~= "string" then return end
+	if kind == "clear" then
+		for _, b in table.clone(beasts) do remove(b) end
+		workspace:SetAttribute("DebugBeast", nil)
+		return
+	end
 	if kind == "kill" or kind == "hurt" then
 		for _, b in table.clone(beasts) do wound(b, Players:GetPlayers()[1], if kind == "kill" then 99 else 2, Vector3.xAxis) end
 		workspace:SetAttribute("DebugBeast", nil)
 	end
 	if not SPAWN[kind] then return end
 	local dist = (RunState.get("Distance") :: number?) or 0
-	if RunState.section then place(kind, RunState.section, dist + 130) end
+	workspace:SetAttribute("DebugSpot", nil)
+	for _, b in table.clone(beasts) do if b.kind == kind and kind == "Yeti" then remove(b) end end
+	-- рядом с обрывом зверя не поставить: ищем место дальше по дороге
+	local had = #beasts
+	for _, d in {130, 100, 160, 200, 240, 300, 360, 130, 160, 200, 240, 300} do
+		-- лиса может не появиться и на ровном месте: ей нужен ещё тайник
+		if RunState.section and place(kind, RunState.section, dist + d) and #beasts > had then
+			workspace:SetAttribute("DebugSpot", beasts[#beasts].pos) -- куда смотреть (AdminService)
+			break
+		end
+	end
 	workspace:SetAttribute("DebugBeast", nil)
 end)
 

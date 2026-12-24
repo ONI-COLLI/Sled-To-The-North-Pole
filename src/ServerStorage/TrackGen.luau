@@ -334,6 +334,11 @@ function TrackGen.new(seed: number)
 		local spine: {{pos: Vector3, dist: number}} = {}
 		-- оси двух дорог после развилки; основная ось (spine) на развилке кончается, выбранную дорогу к ней добавит RunManager
 		local sideRoads: {{{pos: Vector3, dist: number}}} = {}
+		-- заказ админки (AdminService): какие куски дороги построить подряд и где они начинаются
+		local show = (o :: any).show
+		local queue: {string} = if show and show.segs then table.clone(show.segs) else {}
+		local shows: {[string]: {cf: CFrame, dist: number}} = {}
+		local function noteShow(key: string, c: any) shows[key] = {cf = flatCF(c.P, c.yaw), dist = c.dist} end
 
 		-- o.cursor: достраиваем участок от конца дороги, выбранной на развилке
 		local cur = newCursor(o.origin)
@@ -737,6 +742,7 @@ function TrackGen.new(seed: number)
 			parking = flatCF(cur.P, cur.yaw) * CFrame.new(0, 1.65, 30)
 		end
 		local function camp()
+			noteShow("camp", cur)
 			local entryCF = flatCF(cur.P, cur.yaw)
 			if not o.final then setEnd(entryCF * CFrame.new(0, 6, -20)) end
 			local campM = Instance.new("Model"); campM.Name = "Camp"
@@ -809,6 +815,7 @@ function TrackGen.new(seed: number)
 
 		-- Северный полюс: арка и столб перед лагерем, дорога идёт дальше
 		local function finish()
+			noteShow("finish", cur)
 			local entry = flatCF(cur.P, cur.yaw)
 			local cf = piece(cur, 160, 0, {width = 90, ice = false, canyon = false, density = 0, decor = "pines", cpTol = 120}, {camp = true, noObst = true})
 			local c = flatCF(cf.Position, cur.yaw)
@@ -856,6 +863,7 @@ function TrackGen.new(seed: number)
 		if extraPacks >= 1 then table.insert(wolfAts, o.startDist + o.length * rng:NextNumber(0.72, 0.82)) end
 		if extraPacks >= 2 then table.insert(wolfAts, 1, o.startDist + o.length * rng:NextNumber(0.18, 0.26)) end
 		if (o :: any).wolfAts then wolfAts = (o :: any).wolfAts end
+		if show and show.calm then wolfAts = {}; forksLeft = 0; nextWall = 1e9 end
 		local wolfIdx = 1
 		local MAXYAW = math.rad(40)
 
@@ -867,11 +875,13 @@ function TrackGen.new(seed: number)
 		if biome.ice then SEGMENTS.drop = 4; SEGMENTS.jumps = 5; SEGMENTS.hairpin = 5; SEGMENTS.cliffside = 10 end
 		if biome.ice then SEGMENTS.corner = 10; SEGMENTS.zigzag = 5 end
 		if o.index == 1 then SEGMENTS.hairpin *= 0.5; SEGMENTS.cliffside *= 0.6; SEGMENTS.corner *= 0.6; SEGMENTS.zigzag *= 0.4; SEGMENTS.ridge *= 0.4 end -- первый участок спокойнее
+		if show and show.calm then for k in SEGMENTS do if k ~= "basic" then SEGMENTS[k] = 0 end end end
 		local lastKind = "basic"
 		-- обрыв будет точно: не выпал сам — ставим его, когда подошло расстояние
 		local nextDanger = cur.dist + (if o.index == 1 then rng:NextInteger(800, 1200) else rng:NextInteger(300, 700))
 		local nextPass = cur.dist + (if o.index == 1 then rng:NextInteger(900, 1400) else rng:NextInteger(250, 1100)) -- завал в проходе: примерно раз в 2 км
 		local nextCorner = cur.dist + (if o.index == 1 then rng:NextInteger(850, 1150) else rng:NextInteger(200, 700)) -- резкие повороты: каждые 600–950
+		if show and show.calm then nextDanger = 1e9; nextPass = 1e9; nextCorner = 1e9 end
 		local function pickSegment(): string
 			local total = 0
 			for k, wgt in SEGMENTS do if k == "basic" or k ~= lastKind then total += wgt end end
@@ -926,7 +936,7 @@ function TrackGen.new(seed: number)
 			end
 			m.Parent = Stops
 		end
-		local function special(kind: string, slope: number)
+		local function special(kind: string, slope: number, sightName: string?)
 			folder:SetAttribute("Seg_" .. kind, ((folder:GetAttribute("Seg_" .. kind) :: number?) or 0) + 1)
 			local w = baseEnv.width
 			-- резкий поворот на angle градусов (плюс — влево); снаружи пропасть, камни или лес
@@ -1006,7 +1016,7 @@ function TrackGen.new(seed: number)
 				straight(cur, 60, biome.slope[1], baseEnv, {})
 			elseif kind == "sight" then
 				-- большая вещь у дороги, рядом бывает ящик; у лавы тепло, но трогать её нельзя
-				local list = biome.sights :: {string}
+				local list = (if sightName then {sightName} else biome.sights) :: {string}
 				local name = list[rng:NextInteger(1, #list)]
 				local side = if rng:NextNumber() < 0.5 then -1 else 1
 				local pcf = piece(cur, 60, biome.slope[1], baseEnv, {noObst = true, noDecor = true})
@@ -1129,6 +1139,7 @@ function TrackGen.new(seed: number)
 		local landmarkSpan: {number}? = nil
 		local function landmark(id: string)
 			landmarkAt = nil
+			noteShow(id, cur)
 			local LC = Config.Landmarks
 			local shape = LandmarkGen.SHAPES[id]
 			local slope = biome.slope[1]
@@ -1158,9 +1169,39 @@ function TrackGen.new(seed: number)
 			folder:SetAttribute("Landmark", id)
 		end
 
+		-- кусок по заказу админки: перед ним короткая прямая, туда ставят сани
+		local function showSeg(key: string)
+			local s = biome.slope[1]
+			local mid = rng:NextNumber(biome.slope[1], biome.slope[2])
+			straight(cur, 60, s, baseEnv, {noObst = true})
+			noteShow(key, cur)
+			straight(cur, 50, s, baseEnv, {noObst = true})
+			local sight = string.match(key, "^sight:(%w+)$")
+			if sight then special("sight", s, sight)
+			elseif key == "Boulder" or key == "LogPile" then straight(cur, 150, mid, baseEnv, {barrier = key})
+			elseif key == "Cabin" or key == "Truck" then straight(cur, 200, s, baseEnv, {stop = key})
+			elseif key == "bridge" then straight(cur, 250, 3.5, baseEnv, {bridge = true})
+			elseif key == "straight" then straight(cur, 300, mid, baseEnv)
+			elseif key == "turn" then
+				turn(cur, (if relYaw(cur) > 0 then -1 else 1) * rng:NextNumber(biome.turn[1], biome.turn[2]), rng:NextNumber(biome.radius[1], biome.radius[2]), s, baseEnv)
+			else special(key, mid) end
+		end
+
 		straight(cur, 150, biome.slope[1], baseEnv, {noObst = true})
-		while cur.dist < endAt do
+		while cur.dist < endAt or #queue > 0 do
 			if o.landmark and landmarkAt and cur.dist >= landmarkAt then landmark(o.landmark.Id) end
+			if #queue > 0 then
+				local key = table.remove(queue, 1) :: string
+				local off = relYaw(cur)
+				if math.abs(off) > math.rad(if key == "fork" then 10 else 32) then turn(cur, -math.deg(off), 300, biome.slope[1], baseEnv, true) end
+				if key == "fork" then
+					noteShow(key, cur)
+					fork(cur)
+					break
+				end
+				showSeg(key)
+				continue
+			end
 			-- стая волков на основной дороге (проверяем перед любым куском, чтобы не пропустить из-за развилки)
 			if wolfAts[wolfIdx] and cur.dist >= wolfAts[wolfIdx] and not (landmarkAt and cur.dist > landmarkAt - 450) then
 				wolfIdx += 1
@@ -1251,7 +1292,7 @@ function TrackGen.new(seed: number)
 			budget = if o.continued then nil else Config.Relief.StartBudget})
 		for _, f in stopPads do table.insert(relief.flats, f) end
 		local places = PlaceGen.build({
-			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards, block = landmarkSpan,
+			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards, block = landmarkSpan, show = if show then show.places else nil,
 			margin = Config.Places.EndMargin + (if o.final then 160 else 0),
 		})
 		local terrainBlocks = relief.build()
@@ -1309,10 +1350,13 @@ function TrackGen.new(seed: number)
 		if forkRoads then
 			-- участок не закончен: RunManager ждёт, куда свернут сани, и достраивает его (o.cursor)
 			local left = table.move(wolfAts, wolfIdx, #wolfAts, 1, {})
+			-- участок показа бывает длиннее заказанного: конец — всегда за развилкой
+			local goal = o.startDist + o.length
+			if show then goal = math.max(goal, cur.dist + 1300) end
 			return {
 				folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine, sideRoads = sideRoads,
-				startDist = o.startDist, endDist = o.startDist + o.length, parking = parking, final = false, terrain = terrainBlocks,
-				endPos = cur.P, endYaw = cur.yaw, fork = {roads = forkRoads, wolfAts = left, endAt = o.startDist + o.length},
+				startDist = o.startDist, endDist = goal, parking = parking, final = false, terrain = terrainBlocks,
+				endPos = cur.P, endYaw = cur.yaw, shows = shows, fork = {roads = forkRoads, wolfAts = left, endAt = goal},
 			}
 		end
 
@@ -1321,7 +1365,7 @@ function TrackGen.new(seed: number)
 		return {
 			folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine, sideRoads = sideRoads,
 			startDist = o.startDist, endDist = cur.dist, endTrigger = endTrigger, parking = parking, final = o.final, terrain = terrainBlocks, landmark = landmarkSpan,
-			endPos = cur.P, endYaw = cur.yaw, campCF = campCF,
+			endPos = cur.P, endYaw = cur.yaw, campCF = campCF, shows = shows,
 		}
 	end
 

@@ -269,6 +269,7 @@ end
 -- для проверок из Studio: workspace:SetAttribute("DebugEvent", "Blizzard")
 workspace:GetAttributeChangedSignal("DebugEvent"):Connect(function()
 	local kind = workspace:GetAttribute("DebugEvent")
+	if kind == "stop" and active then stopEvent(false) end
 	if type(kind) == "string" and (E :: any)[kind] and RunState.get("State") == "Riding" then startEvent(kind) end
 	workspace:SetAttribute("DebugEvent", nil)
 end)
@@ -293,7 +294,7 @@ local function planFor(stage: number): Plan
 	if plan then return plan end
 	plan = {}
 	plans[stage] = plan
-	if stage < E.FirstSection then return plan end
+	if stage < E.FirstSection or RunState.admin.calm == stage then return plan end
 	local d = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
 	local w = weightsFor(stage)
 	if rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * d) then

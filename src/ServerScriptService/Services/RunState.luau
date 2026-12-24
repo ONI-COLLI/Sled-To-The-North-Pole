@@ -33,6 +33,7 @@ RunState.BackToLobby = Instance.new("BindableFunction") -- (): boolean — ув�
 RunState.Forecast = Instance.new("BindableFunction") -- (n): {string} — погода на следующих n участках (отвечает EventService)
 RunState.section = nil :: any -- текущий участок трассы (ставит RunManager)
 RunState.biomeId = nil :: ((number) -> string)? -- номер участка -> местность (ставит RunManager)
+RunState.admin = {} :: any -- команды админки (ставит RunManager): show, jump, near, restart
 RunState.field = {} :: any -- помощники для зверей и событий (ставит BeastService): people, hurt, hitSled, ground, roadPoint
 RunState.sections = {} :: {[number]: any} -- все построенные участки (таблица RunManager)
 RunState.ReturnSled = Instance.new("BindableEvent") -- (text): вернуть сани на последнюю контрольную точку

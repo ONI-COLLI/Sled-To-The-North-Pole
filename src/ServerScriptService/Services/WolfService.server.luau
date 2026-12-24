@@ -410,7 +410,7 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		local stage = (RunState.get("Stage") :: number?) or 1
-		if RunState.get("Night") and nightPackStage ~= stage then
+		if RunState.get("Night") and nightPackStage ~= stage and RunState.admin.calm ~= stage then
 			nightRide += dt
 			if nightRide > Config.DayNight.NightPackAfter then
 				nightRide = 0
@@ -577,4 +577,16 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 RunState.RunReset.Event:Connect(clearPack)
+-- админка и проверки из Studio: workspace.DebugWolves = "pack", "alpha" или "clear"
+workspace:GetAttributeChangedSignal("DebugWolves"):Connect(function()
+	local what = workspace:GetAttribute("DebugWolves")
+	if type(what) ~= "string" then return end
+	workspace:SetAttribute("DebugWolves", nil)
+	if what == "clear" then clearPack() return end
+	workspace:SetAttribute("DebugSpot", nil)
+	for _, d in {130, 160, 100, 200, 260, 320} do
+		local at, look = roadAhead(d)
+		if at and spawnPack(at, look, nil, what == "alpha") then workspace:SetAttribute("DebugSpot", den) break end
+	end
+end)
 Players.PlayerRemoving:Connect(function(p) knockCd[p] = nil; biteTold[p] = nil; riderBiteAt[p] = nil end)

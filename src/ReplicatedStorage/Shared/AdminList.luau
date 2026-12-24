@@ -1,0 +1,120 @@
+--!strict
+-- Что показывает админка: вкладки и строки. Окно (AdminUI) рисует список, сервер (AdminService) по нему же проверяет команды.
+-- Do: Biome — новая дорога в этой местности; Seg — кусок дороги (TrackGen.showSeg); Place — место у дороги (PlaceGen);
+-- Mark — большое место; Camp, Pole — лагерь и полюс; Beast, Wolves, Crows, Deer — звери; Event — событие; Tool — инструмент.
+export type Item = { Id: string, Name: string, Text: string, Do: string, Arg: string?, Biome: string?, Biomes: {string}?, Segs: {string}? }
+export type Tab = { Id: string, Name: string, Items: {Item} }
+
+local function row(kind: string, id: string, name: string, text: string, more: {[string]: any}?): Item
+	local it: any = { Id = id, Name = name, Text = text, Do = kind, Arg = id }
+	for k, v in more or {} do it[k] = v end
+	return it
+end
+
+local List: {Tab} = {
+	{ Id = "Biomes", Name = "Биомы", Items = {
+		row("Biome", "Forest", "Pine Forest", "Сосновый лес"),
+		row("Biome", "Taiga", "Deep Taiga", "Глухая тайга"),
+		row("Biome", "Frozen", "Frozen River", "Замёрзшая река, скользко"),
+		row("Biome", "Canyon", "Canyon", "Каньон с мостами"),
+		row("Biome", "Rocky", "Rocky Pass", "Скалистый перевал"),
+		row("Biome", "Glacier", "Crystal Glacier", "Ледник с кристаллами", { Segs = {"arch", "sight:IceGeode"} }),
+		row("Biome", "Volcano", "Ash Volcano", "Вулкан, пепел и лава", { Segs = {"arch", "sight:LavaPool", "sight:LavaVent"} }),
+		row("Biome", "Burnt", "Burnt Forest", "Сгоревший лес", { Segs = {"sight:BurntCabin"} }),
+		row("Biome", "Bones", "Mammoth Graveyard", "Кладбище мамонтов", { Segs = {"arch", "sight:MammothSkull", "sight:MammothFrozen"} }),
+		row("Biome", "Candy", "Christmas Valley", "Рождественская долина", { Segs = {"arch", "sight:GingerHouse", "sight:GiftPile"} }),
+	} },
+	{ Id = "Animals", Name = "Звери", Items = {
+		row("Wolves", "pack", "Wolves", "Стая волков у дороги"),
+		row("Wolves", "alpha", "Alpha Wolf", "Стая с вожаком"),
+		row("Beast", "PolarBear", "Polar Bear", "Белый медведь"),
+		row("Beast", "Yeti", "Yeti", "Кидает снежки, крадёт деталь"),
+		row("Beast", "IceGolem", "Ice Golem", "Ледяной голем, бросает лёд"),
+		row("Beast", "LavaSlime", "Lava Slime", "Лавовый слизень"),
+		row("Beast", "Fox", "Fox", "Лиса"),
+		row("Beast", "Husky", "Husky", "Потерявшаяся хаски"),
+		row("Beast", "Seal", "Seal", "Тюлень"),
+		row("Deer", "herd", "Deer", "Стадо переходит дорогу"),
+		row("Crows", "raid", "Crows", "Вороны воруют вещи"),
+	} },
+	{ Id = "Places", Name = "Места", Items = {
+		row("Place", "Hut", "Hunter's Hut", "Избушка охотника"),
+		row("Place", "Cave", "Ice Cave", "Ледяная пещера"),
+		row("Place", "Fishing", "Fishing Hole", "Лунка для рыбалки"),
+		row("Place", "Tower", "Watchtower", "Вышка с трубой"),
+		row("Place", "Airdrop", "Airdrop", "Груз с парашютом"),
+		row("Place", "Plane", "Crashed Plane", "Упавший самолёт"),
+		row("Place", "Gas", "Gas Station", "Заправка"),
+		row("Place", "Runes", "Rune Circle", "Загадка: рунные камни"),
+		row("Place", "Bunker", "Old Bunker", "Загадка: бункер"),
+		row("Place", "Shrine", "Frozen Shrine", "Загадка: святилище"),
+		row("Place", "Vault", "Ice Vault", "Загадка: хранилище"),
+		row("Place", "Lab", "Polar Lab", "Загадка: лаборатория"),
+		row("Seg", "Cabin", "Cabin", "Хижина с костром у дороги", { Biome = "Forest" }),
+		row("Seg", "Truck", "Abandoned Truck", "Брошенный грузовик", { Biome = "Forest" }),
+		row("Camp", "camp", "Camp", "Лагерь с магазином"),
+		row("Mark", "WeatherStation", "Weather Station", "Большое место, 15 км"),
+		row("Mark", "FrozenFalls", "Frozen Falls", "Большое место, 35 км"),
+		row("Mark", "HerdersVillage", "Herders Village", "Большое место, 55 км"),
+		row("Mark", "Icebreaker", "Icebreaker", "Большое место, 75 км"),
+		row("Pole", "finish", "North Pole", "Финиш, 100 км"),
+		row("Seg", "sight:IceGeode", "Ice Geode", "Ледяная жеода", { Biome = "Glacier" }),
+		row("Seg", "sight:BurntCabin", "Burnt Cabin", "Сгоревший дом", { Biome = "Burnt" }),
+		row("Seg", "sight:MammothSkull", "Mammoth Skull", "Череп мамонта", { Biome = "Bones" }),
+		row("Seg", "sight:MammothFrozen", "Frozen Mammoth", "Мамонт во льду", { Biome = "Bones" }),
+		row("Seg", "sight:GingerHouse", "Ginger House", "Пряничный домик", { Biome = "Candy" }),
+		row("Seg", "sight:GiftPile", "Gift Pile", "Гора подарков", { Biome = "Candy" }),
+	} },
+	{ Id = "Events", Name = "События", Items = {
+		row("Event", "Blizzard", "Blizzard", "Метель, быстро мёрзнешь"),
+		row("Event", "Avalanche", "Avalanche", "Лавина догоняет сзади"),
+		row("Event", "Gale", "Side Wind", "Боковой ветер сносит сани"),
+		row("Event", "Meteors", "Meteor Shower", "Падают метеоры"),
+		row("Event", "Rockfall", "Rockfall", "Камнепад", { Biomes = {"Canyon", "Rocky", "Glacier"} }),
+		row("Event", "Eruption", "Eruption", "Извержение, лавовые бомбы", { Biomes = {"Volcano", "Burnt"} }),
+		row("Event", "TreeFall", "Falling Trees", "Деревья падают на дорогу", { Biomes = {"Forest", "Taiga", "Burnt"} }),
+		row("Event", "ThinIce", "Thin Ice", "Тонкий лёд: не стоять", { Biomes = {"Frozen", "Glacier"} }),
+		row("Event", "Aurora", "Northern Lights", "Сияние, вдвое больше лома"),
+		row("Event", "GiftDrop", "Santa's Mail", "Подарки с неба"),
+	} },
+	{ Id = "Road", Name = "Дорога", Items = {
+		row("Seg", "straight", "Straight", "Обычная прямая", { Biome = "Forest" }),
+		row("Seg", "turn", "Turn", "Обычный поворот", { Biome = "Forest" }),
+		row("Seg", "sbend", "S-bend", "Змейка из двух поворотов", { Biome = "Forest" }),
+		row("Seg", "corner", "Sharp Corner", "Резкий поворот 90–150°", { Biome = "Forest" }),
+		row("Seg", "zigzag", "Zigzag", "2–3 резких поворота подряд", { Biome = "Forest" }),
+		row("Seg", "hairpin", "Hairpin", "Крутой поворот над обрывом", { Biome = "Forest" }),
+		row("Seg", "drop", "Steep Slope", "Крутой спуск", { Biome = "Forest" }),
+		row("Seg", "jumps", "Jumps", "Трамплины", { Biome = "Forest" }),
+		row("Seg", "narrow", "Narrow Road", "Дорога вдвое уже", { Biome = "Forest" }),
+		row("Seg", "field", "Open Field", "Поляна со слаломом", { Biome = "Forest" }),
+		row("Seg", "gates", "Stone Gates", "Каменные ворота", { Biome = "Forest" }),
+		row("Seg", "fork", "Fork", "Развилка", { Biome = "Forest" }),
+		row("Seg", "bridge", "Bridge", "Мост в каньоне", { Biome = "Canyon" }),
+		row("Seg", "arch", "Ice Arch", "Ледяная арка", { Id = "archGlacier", Biome = "Glacier" }),
+		row("Seg", "arch", "Basalt Gate", "Базальтовые ворота", { Id = "archVolcano", Biome = "Volcano" }),
+		row("Seg", "arch", "Rib Gate", "Ворота из рёбер", { Id = "archBones", Biome = "Bones" }),
+		row("Seg", "arch", "Candy Arch", "Карамельная арка", { Id = "archCandy", Biome = "Candy" }),
+	} },
+	{ Id = "Danger", Name = "Опасности", Items = {
+		row("Seg", "cliffside", "Cliffside", "Карниз: стена и пропасть", { Biome = "Rocky" }),
+		row("Seg", "ridge", "Ridge", "Гребень, пропасть с двух сторон", { Biome = "Rocky" }),
+		row("Seg", "pass", "Snowdrift Pass", "Завал между скалами", { Biome = "Rocky" }),
+		row("Seg", "Boulder", "Boulder Block", "Валуны поперёк дороги", { Biome = "Rocky" }),
+		row("Seg", "LogPile", "Log Block", "Брёвна поперёк дороги", { Biome = "Forest" }),
+		row("Seg", "logs", "Fallen Trees", "Змейка между брёвнами", { Biome = "Forest" }),
+		row("Seg", "sight:LavaPool", "Lava Pool", "Озеро лавы, жжёт", { Biome = "Volcano" }),
+		row("Seg", "sight:LavaVent", "Lava Vent", "Лавовый кратер", { Biome = "Volcano" }),
+	} },
+	{ Id = "Tools", Name = "Помощь", Items = {
+		row("Tool", "god", "God Mode", "Вкл/выкл: не умираешь и не мёрзнешь"),
+		row("Tool", "build", "Build Sled", "Собрать сани целиком"),
+		row("Tool", "sled", "To the Sled", "Перенести меня к саням"),
+		row("Tool", "clear", "Clear Animals", "Убрать всех зверей"),
+		row("Tool", "calm", "Stop Event", "Остановить событие"),
+		row("Tool", "day", "Day", "Сделать день"),
+		row("Tool", "night", "Night", "Сделать ночь"),
+		row("Tool", "restart", "New Run", "Обычный забег заново"),
+	} },
+}
+return List

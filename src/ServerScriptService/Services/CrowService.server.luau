@@ -335,14 +335,13 @@ RunState.RunReset.Event:Connect(function()
 	lastRaid = 0
 end)
 
--- для проверок из Studio: workspace:SetAttribute("DebugCrows", os.clock()) запускает налёт сразу
-if RunService:IsStudio() then
-	workspace:GetAttributeChangedSignal("DebugCrows"):Connect(function()
-		local sled = RunState.sled()
-		local base = sled and sled.PrimaryPart
-		if base and #crows == 0 then spawnRaid(base) end
-	end)
-end
+-- админка и проверки из Studio: workspace:SetAttribute("DebugCrows", os.clock()) запускает налёт сразу, "clear" убирает ворон
+workspace:GetAttributeChangedSignal("DebugCrows"):Connect(function()
+	if workspace:GetAttribute("DebugCrows") == "clear" then clearRaid(false) return end
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	if base and #crows == 0 then spawnRaid(base) end
+end)
 
 ---------------------------------------------------------------- обновление
 RunService.Heartbeat:Connect(function(dt)

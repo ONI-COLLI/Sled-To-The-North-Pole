@@ -141,6 +141,16 @@ RunState.Blast.Event:Connect(function(_by: Player, pos: Vector3, radius: number)
 	for _, d in herd do if (d.pos - pos).Magnitude < radius * 2 then scare() return end end
 end)
 RunState.RunReset.Event:Connect(clearHerd)
+-- админка и проверки из Studio: workspace.DebugDeer = "herd" или "clear"
+workspace:GetAttributeChangedSignal("DebugDeer"):Connect(function()
+	local what = workspace:GetAttribute("DebugDeer")
+	if type(what) ~= "string" then return end
+	workspace:SetAttribute("DebugDeer", nil)
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	if what == "clear" then clearHerd()
+	elseif base then spawnHerd(base); workspace:SetAttribute("DebugSpot", herd[1] and herd[1].pos) end
+end)
 
 RunService.Heartbeat:Connect(function(dt)
 	local sled = RunState.sled()
@@ -154,7 +164,7 @@ RunService.Heartbeat:Connect(function(dt)
 			-- новый участок: раз бросаем кубик через случайное время
 			triedStage = stage
 			local b = biomeOf(stage)
-			rollAt = if b and table.find(D.Biomes, b) and math.random() < D.Chance then now + D.After[1] + math.random() * (D.After[2] - D.After[1]) else math.huge
+			rollAt = if b and RunState.admin.calm ~= stage and table.find(D.Biomes, b) and math.random() < D.Chance then now + D.After[1] + math.random() * (D.After[2] - D.After[1]) else math.huge
 		end
 		if now >= rollAt and base.AssemblyLinearVelocity.Magnitude > D.MinSledSpeed then
 			rollAt = math.huge

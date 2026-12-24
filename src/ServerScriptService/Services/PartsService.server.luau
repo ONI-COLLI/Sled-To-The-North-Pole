@@ -1466,8 +1466,8 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 end)
 
 -- для проверок из Studio: workspace:SetAttribute("DebugSled", "build") ставит все детали набора,
--- "hit 30" бьёт сани на 30 (деталь гнётся или отлетает), "take Skis" даёт деталь в руки
-if RunService:IsStudio() then
+-- "hit 30" бьёт сани на 30 (деталь гнётся или отлетает), "take Skis" даёт деталь в руки. "build" зовёт и админка
+do
 	workspace:GetAttributeChangedSignal("DebugSled"):Connect(function()
 		local cmd = workspace:GetAttribute("DebugSled")
 		if type(cmd) ~= "string" then return end
