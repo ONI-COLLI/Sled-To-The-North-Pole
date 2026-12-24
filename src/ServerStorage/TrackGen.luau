@@ -898,6 +898,7 @@ function TrackGen.new(seed: number)
 		for k, wgt in own do SEGMENTS[k] = wgt * (if o.index == 1 then 0.5 else 1) end
 		local nextOwn = cur.dist + (if o.index == 1 then rng:NextInteger(650, 900) else rng:NextInteger(200, 450)) -- своя опасность: каждые 450–800 метров
 		local lastOwn = ""
+		local ownBuilt = false -- на участке уже стоит хотя бы одна своя опасность
 		local function pickOwn(): string
 			local total = 0
 			for k, wgt in own do if k ~= lastOwn then total += wgt end end
@@ -974,7 +975,7 @@ function TrackGen.new(seed: number)
 			color = ROADC, mat = ROADM, easy = o.index == 1 and not show }
 		local function special(kind: string, slope: number, sightName: string?)
 			folder:SetAttribute("Seg_" .. kind, ((folder:GetAttribute("Seg_" .. kind) :: number?) or 0) + 1)
-			if HazardGen.has(kind) then HazardGen.build(kind, tools) return end
+			if HazardGen.has(kind) then ownBuilt = true; HazardGen.build(kind, tools) return end
 			local w = baseEnv.width
 			-- резкий поворот на angle градусов (плюс — влево); снаружи пропасть, камни или лес
 			local function sharp(sign: number, angle: number)
@@ -1245,7 +1246,13 @@ function TrackGen.new(seed: number)
 				local wm = marker("WolfTrigger", flatCF(cur.P + Vector3.new(0, 3, 0), cur.yaw), Markers)
 				tag(wm, "WolfTrigger")
 			end
-			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1200 then
+			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1200 and not ownBuilt and next(own) then
+				-- на развилке участок кончается: своя опасность местности должна встретиться раньше
+				lastOwn = pickOwn(); lastKind = lastOwn
+				nextOwn = cur.dist + rng:NextInteger(750, 1150)
+				special(lastOwn, biome.slope[1])
+				continue
+			elseif forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1200 then
 				forksLeft -= 1
 				-- перед развилкой выравниваем курс, чтобы ветки не ушли в сторону
 				local off = relYaw(cur)

@@ -75,7 +75,7 @@ return {
 		-- снежный завал в каменном проходе: сам не проедешь — толкают сзади пешком, выручают гусеницы, широкие лыжи, мотор
 		Drift = { Push = 0.2, Drag = 2.2, Resist = 8, Skis = 0.45, SkisPush = 0.7, Tracks = 0.2, TracksPush = 1.3 },
 		-- смола на Кладбище мамонтов: вязко и медленно, но выехать можно самому
-		Tar = { Push = 0.8, Drag = 0.9, Resist = 2, Skis = 0.6, SkisPush = 0.85, Tracks = 0.3, TracksPush = 1 },
+		Tar = { Push = 0.75, Drag = 1.2, Resist = 2.5, Skis = 0.6, SkisPush = 0.85, Tracks = 0.3, TracksPush = 1 },
 		-- верёвочный мост: до скорости Safe не качается, дальше толкает вбок всё сильнее (Sway — ускорение, Rate — как часто)
 		Planks = { Safe = 20, Sway = 60, Rate = 2.2 },
 		Debug = false,

@@ -105,6 +105,9 @@ end
 local WORDS = { RollLog = "A log rolled into the sled!", RollRock = "A boulder smashed into the sled!", CandyHammer = "The giant candy hit the sled!", GeyserVent = "A geyser threw the sled up!", FirePile = "The sled is on fire!" }
 local FOOT = { RollLog = "A log knocked you down!", RollRock = "A boulder knocked you down!", CandyHammer = "Whack! Wait for the candy to swing away", GeyserVent = "The geyser scalded you!", FirePile = "Fire! Wait until it goes down" }
 local flameAt = 0
+-- разбитые сани, застрявшие на пути, не бьём снова и снова: пока не отъехали, есть время собрать детали
+local REST, AWAY = 25, 30
+local struckAt, struckPos = -REST, Vector3.zero
 local function moving(m: Model, F: any, list: {any}, sled: Model?, base: BasePart?)
 	local t = workspace:GetServerTimeNow()
 	local cf, power = Movers.at(m, t)
@@ -129,8 +132,9 @@ local function moving(m: Model, F: any, list: {any}, sled: Model?, base: BasePar
 				for _, w in list do if w.riding then (w.char:FindFirstChildOfClass("Humanoid") :: Humanoid):TakeDamage(H.FireDamage) end end
 				Remotes.Notify:FireAllClients(WORDS[name], "bad")
 			end
-		elseif name == "GeyserVent" then F.hitSled(H.GeyserCrash, pos - Vector3.yAxis * 4, WORDS[name])
-		else F.hitSled((m:GetAttribute("Hit") :: number?) or 45, pos, WORDS[name] or "The sled was hit!") end
+		elseif os.clock() - struckAt < REST and os.clock() - struckAt > 1 and (base.Position - struckPos).Magnitude < AWAY then -- передышка
+		elseif name == "GeyserVent" then struckAt, struckPos = os.clock(), base.Position; F.hitSled(H.GeyserCrash, pos - Vector3.yAxis * 4, WORDS[name])
+		else struckAt, struckPos = os.clock(), base.Position; F.hitSled((m:GetAttribute("Hit") :: number?) or 45, pos, WORDS[name] or "The sled was hit!") end
 	end
 	for _, w in list do
 		if not w.riding and (w.root.Position - near(w.root.Position)).Magnitude < r + (if kind == "Vent" then 0 else 1.6) then
