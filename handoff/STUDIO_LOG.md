@@ -4,6 +4,12 @@
 
 Формат записи:
 
+## 24.12.2026 — Добыча конфетной долины: модели готовы, в Studio не перенесены
+**Задача:** своя добыча у биома. Сейчас в ящиках долины общий список (`Config.Cargo.CrateItems`), своего нет.
+**Сделано:** `blender/paint_candy_loot.py`, модели в `Models/CandyLoot` (в игровом размере): GingerMan, Donut, SweetCupcake, CottonCandy, HotChoco, StickyGum, FizzBottle, GumBomb, GumBlaster, CandyChest и CandyChestOpen (вместо LootCrate, 4 x 3 x 2.6).
+**Задумано, код не написан:** еда — через Warmth/Sips/Speed/Insulate; StickyGum чинит самую изношенную деталь; FizzBottle заправляет любой мотор; GumBomb как динамит, но без урона своим саням; GumBlaster — автомат; в долине ящики-сундуки и свой список вещей (образец — `HotItems`), подарки станка Санты оттуда же.
+**Проверено:** снимки в Blender. **Не проверено:** в руке, в багажнике, в игре.
+
 ## 24.12.2026 — Постройки конфетной долины: модели готовы, в Studio не перенесены
 **Задача:** перерисовать постройки биома, которые остались старыми.
 **Сделано:** `blender/paint_candy2.py`, модели в `Models/CandyPainted2`: SantaWorkshop и SantaWorkshopIn (дом и обстановка, места рычага, ящика и прилавка прежние), CandyGate, CandyHammer (построен от низа, подвес на высоте 34.8), новые ChocoFountain, GumMachine, GingerHouse. CakeHouse пересобран: спираль на леденцах была смазана, развёртка другая, поэтому меш и картинку грузить заново.

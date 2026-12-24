@@ -268,6 +268,8 @@ def build(outdir, only=None):
         nt = me.materials[0].node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = im; b.inputs["Roughness"].default_value = .75
         nt.links.new(tx.outputs[0], b.inputs["Base Color"]); nt.links.new(b.outputs[0], o.inputs[0])
         for a in ("L", "W", "PF", "pid", "ch"): me.attributes.remove(me.attributes[a])
-        used = float((ID > 0).mean()); info[name] = dict(tris=len(me.polygons), size=[round(max(a) - min(a), 1) for a in (xs, ys, zs)], tex=size, **it["meta"])
+        fit = it["meta"].pop("fit", 1)                                               # мелочь лепится крупно, в игровой размер переводится здесь
+        if fit != 1: me.transform(Matrix.Scale(fit, 4)); xs, ys, zs = ([q * fit for q in a] for a in (xs, ys, zs))
+        used = float((ID > 0).mean()); info[name] = dict(tris=len(me.polygons), size=[round(max(a) - min(a), 2) for a in (xs, ys, zs)], tex=size, **it["meta"])
         bpy.data.libraries.write(os.path.abspath(os.path.join(outdir, name + ".blend")), {ob}, fake_user=True); json.dump(info[name], open(os.path.join(outdir, name + ".json"), "w", encoding="utf8"), ensure_ascii=False)
         print("PAINTED", name, len(me.polygons), info[name]["size"], f"uv {used:.0%} наложений {over:.2%} {time.time() - t0:.1f}s", flush=True); bpy.data.objects.remove(ob)
