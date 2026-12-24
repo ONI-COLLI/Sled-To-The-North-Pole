@@ -39,8 +39,8 @@ def smooth_path(pts, sub=6):
             t = j / sub; Q.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return Q + [P[-1]]
 
-def tube(pts, r, n=12, sub=6, closed=False):
-    """трубка по точкам; r — число или функция от доли длины 0..1. W = (длина, доля круга)"""
+def tube(pts, r, n=12, sub=6, closed=False, cut=1e9):
+    """трубка по точкам; r — число или функция от доли длины 0..1. W = (длина, доля круга); cut — резать развёртку длинной трубки"""
     Q = smooth_path(pts, sub); s = [0.0]
     for a, b in zip(Q, Q[1:]): s.append(s[-1] + (b - a).length)
     R = r if callable(r) else (lambda t: r)
@@ -48,7 +48,7 @@ def tube(pts, r, n=12, sub=6, closed=False):
     for i, q in enumerate(Q):
         T = (Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]).normalized()
         N = T.orthogonal().normalized() if N is None else (N - T * N.dot(T)).normalized(); B = T.cross(N); rr = R(s[i] / s[-1])
-        turn += T0.angle(T) if T0 else 0; T0 = T; ch.append(int(turn / 2.2))          # витки разворачиваются по частям, иначе лягут друг на друга
+        turn += T0.angle(T) if T0 else 0; T0 = T; ch.append(int(turn / 2.2) * 40 + int(s[i] / cut))          # витки разворачиваются по частям, иначе лягут друг на друга
         rings.append([bm.verts.new(q + (N * math.cos(2 * PI * k / n) + B * math.sin(2 * PI * k / n)) * rr) for k in range(n)])
     for i in range(len(rings) - 1):
         for k in range(n):
