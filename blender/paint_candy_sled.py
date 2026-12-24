@@ -1,4 +1,4 @@
-# Конфетная долина: НОВЫЕ детали саней (в игре таких функций не было): колёса, беговое колесо, гейзер, крюк, шар, пушка, магнит.
+# Конфетная долина: НОВЫЕ детали саней (в игре таких функций не было): колёса, беговое колесо, гейзер, пушка, магнит.
 # Модель лепится в 4 раза крупнее вокруг своей оси, at = [[x, y, z, поворот°], ...] — куда ставить на сани (координаты hq_sled.py, перёд -Y). -- Models/CandySled [Модель,...]
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paint_candy2 import *
@@ -65,37 +65,6 @@ def SodaGeyser():
     for i, c in enumerate((MINT, CREAM, MINT, CREAM, MINT, CREAM, MINT)): add(c, lathe([(0, 0), (1.7, 0), (2.0, .4), (2.0, 1.1), (1.7, 1.5), (0, 1.5)], 18), s_(0, -1.0, 2.35 + i * .37), kind="matte")            # пачка мятных таблеток под рычагом
     rod([(0, -1.0, 4.9), (0, -1.0, 6.2)], .15, .5, 10, 3); rod([(-.95, -1.0, 6.25), (0, -1.0, 6.25), (.95, -1.0, 6.25)], .2, .6, 11, 3); [add(BERRY, ball(1.15, 12, 8), s_(x, -1.0, 6.25)) for x in (-.95, .95)]
     lic([(0, -.6, 2.9), (0, .1, 3.5), (.7, .3, 4.1), (1.2, .1, 4.4)], .09); lic([(0, -.6, 2.9), (0, .1, 3.5), (-.7, .3, 4.1), (-1.2, .1, 4.4)], .09)
-def GumHook():
-    item("GumHook", 1024, fit=F, at=[[0, -8, 4.85, 0]], note="Гарпун с жвачкой: корпус"); D_ = (PI2, 0, 0)
-    add(LEMON, lathe([(5.2, 0), (5.4, .5), (4.4, 1.2), (2.2, 1.9), (1.8, 3.2), (0, 3.3)], 26), fn=lambda k: k.over(HOT, sm(.25, .15, np.abs(np.hypot(k.L[:, 0], k.L[:, 1]) - 4.2)))); [drop((1.12 * math.cos(a), 1.12 * math.sin(a), .16), .17, .16, MINT) for a in np.arange(8) * PI / 4 + .2]
-    for x in (-.62, .62): cookie((x + .09, 0, 1.15), .5, .18, (0, -PI2, 0)); add(LEMON, ball(.7, 10, 6), s_(x * 1.22, 0, 1.15))
-    def body(k): z = k.L[:, 2]; a = np.arctan2(k.L[:, 1], k.L[:, 0]) / (2 * PI); k.over(CREAM, sm(.06, -.06, np.abs((a * 6 + z * .16) % 1 - .5) - .2) * (z > 1.2) * (z < 7.4)); k.over(LEMON, sm(.3, .2, np.abs(z - 1.0)) + sm(.3, .2, np.abs(z - 7.6)))
-    add(HOT, lathe([(0, 0), (1.5, .2), (2.1, .8), (2.1, 5.5), (1.9, 8.4), (0, 8.4)], 22), s_(0, 1.0, 1.15), D_, fn=body); add(BERRY, lathe([(1.9, 0), (2.1, .3), (2.2, 1.0), (3.3, 2.6), (3.1, 2.8), (1.7, 1.4), (0, 1.3)], 22), s_(0, -1.0, 1.15), D_, fn=lambda k: k.over(CREAM, sm(2.2, 2.3, k.L[:, 2])))
-    for x in (-.78, .52): cookie((x, 1.95, .95), .72, .2, (0, PI2, 0), fn=lambda k: (crumbs(k, .5), k.over(PINK, sm(.3, .2, np.abs(np.hypot(k.L[:, 0], k.L[:, 1]) - 1.8)))))
-    for i in range(5): add(LIC, torus(2.1, .32, 22, 7), s_(-.46 + i * .22, 1.95, .95), (0, 0, PI2), fn=stripes([(C(120, 60, 100), .45)], .9))          # катушка лакричного троса
-    lic([(.1, 1.8, 1.5), (.1, .9, 1.74), (.05, -.2, 1.74), (0, -1.0, 1.7), (0, -1.65, 1.25)], .08); [rod([(x, .6, 1.1), (x, 1.3, 1.05), (x, 1.95, .95)], .13, .4, 9, 3) for x in (-.68, .68)]; [drop((x, 1.95, .95), .2, .16, MINT, (x, 0, 0)) for x in (-.8, .8)]
-def GumHookTip():
-    item("GumHookTip", 512, fit=F, at=[[0, -9.75, 6.0, 0]], note="Липкий крюк на тросе, вылетает отдельно")
-    rod([(0, .6, 0), (0, -.9, 0)], .15, .5, 10, 3); add(HOT * .6 + PINK * .4, blobs([((0, -4.6, 0), 2.0), ((1.3, -4.0, .8), 1.1), ((-1.2, -4.2, -.8), 1.2), ((.3, -5.2, -1.2), 1.1), ((-.6, -5.0, 1.3), 1.1)], .3, 520, 4))
-    for i in range(3): a = i * 2 * PI / 3 + PI2; c, s = math.cos(a), math.sin(a); rod([(0, -1.0, 0), (.35 * c, -1.75, .35 * s), (.85 * c, -1.75, .85 * s), (1.05 * c, -1.2, 1.05 * s), (.98 * c, -.85, .98 * s)], .13, .45, 9, 4)
-def GumBalloon():
-    item("GumBalloon", 1024, fit=F, at=[[0, 1.8, 0, 0]], note="Шар из жвачки, надутый"); R_ = (4.6, 6.4, 4.1); cz = 14.4
-    def gumskin(k):
-        a = np.arctan2(k.L[:, 1], k.L[:, 0]) / (2 * PI); z = k.L[:, 2]; k.over(PINK, sm(-.3, .9, z) * .55); k.over(WHITE, sm(.03, -.03, np.hypot((k.L[:, 0] - .52) * 1.0, (k.L[:, 1] + .42) * 1.5) - .2) * (z > 0) * .85); k.over(WHITE, sm(.02, -.02, np.hypot(k.L[:, 0] - .3, k.L[:, 1] + .72) - .06) * (z > 0) * .85); k.over(HOT, sm(.05, .02, np.abs((a * 8) % 1 - .5)) * .35)
-    add(HOT * .55 + PINK * .45, ball(1, 36, 22), s_(0, 0, cz), scale=s_(*R_), fn=gumskin, dens=.8)
-    add(HOT, lathe([(2.6, 0), (1.5, -1.6), (1.7, -2.4), (2.6, -3.2), (0, -2.9)], 18), s_(0, 0, cz - R_[2] + .25)); add(LEMON, torus(1.9, .5, 18, 8), s_(0, 0, cz - R_[2] - .2), D90)
-    E_ = lambda a, p, q=1.012: (R_[0] * q * math.cos(a) * math.cos(p), R_[1] * q * math.sin(a) * math.cos(p), cz + R_[2] * q * math.sin(p))
-    rod([E_(i * 2 * PI / 28, .12) for i in range(29)], .16, 1.0, 9, 2, 20)
-    for i in range(8):
-        a = i * PI / 4 + PI / 8; e = (math.copysign(2.95, math.cos(a)), math.copysign(6.8, math.sin(a)), 5.9); lic([E_(a, p) for p in (.12, -.15, -.42, -.66)] + [tuple(.55 * u + .45 * v for u, v in zip(E_(a, -.8), e)), e], .085, 7, 3); drop(E_(a, .12, 1.03), .34, .3, [LEMON, SKY, MINT, ORANGE][i % 4], (math.cos(a) / R_[0], math.sin(a) / R_[1], 0))
-    for x in (-2.95, 2.95):
-        for y in (-6.8, 6.8): add(BERRY, ball(1.3, 14, 8), s_(x, y, 5.85))
-D90 = (PI2, 0, 0)
-def BubblePack():
-    item("BubblePack", 512, fit=F, at=[[0, 8.75, 5.95, 0]], note="Шар свёрнутый: рулон жвачки с дудкой")
-    add(HOT * .6 + PINK * .4, lathe([(0, -7.2), (2.2, -7.2), (2.6, -6.8), (2.6, 6.8), (2.2, 7.2), (0, 7.2)], 22), s_(0, 0, .66), (0, PI2, 0), kind="cream", fn=lambda k: (k.over(CREAM, (np.abs(k.L[:, 2]) > 7.0) * sm(.1, 0, np.abs((np.hypot(k.L[:, 0], k.L[:, 1]) / .8 + np.arctan2(k.L[:, 1], k.L[:, 0]) / (2 * PI)) % 1 - .5) - .18)), k.shadow(sm(.16, .05, np.abs((k.L[:, 2] / 1.1) % 1 - .5)) * .25)))
-    for x in (-1.15, 1.15): add(LEMON, torus(2.75, .42, 22, 8), s_(x, 0, .66), (0, 0, PI2)); drop((x, 0, 1.36), .26, .24, MINT)
-    add(SKY, lathe([(.8, 0), (.95, .3), (.95, 2.2), (1.4, 3.6), (2.7, 4.9), (2.5, 5.1), (1.0, 3.9), (0, 3.4)], 20), s_(0, 0, 1.2), fn=lambda k: k.over(CREAM, sm(.2, .12, np.abs(k.L[:, 2] - 1.2)) + sm(4.6, 4.7, k.L[:, 2]))); add(PINK, ball(2.0, 18, 11), s_(0, 0, 2.62), fn=lambda k: k.over(WHITE, sm(.1, 0, np.hypot(k.L[:, 0] + .7, k.L[:, 2] - 1.1) - .35) * (k.L[:, 1] < 0)))
 TY, TZ = 16.35, 5.0
 def GumTurretBase():
     item("GumTurretBase", 512, fit=F, at=[[0, TY, 0, 0]], note="Жвачкомёт на турели: стойка"); add(WAFER, rbox(14.4, 11, 1.2, .3), s_(0, 0, 1.95), kind="cookie", fn=wafer)
@@ -118,7 +87,7 @@ def CandyMagnet():
     add(BERRY, tube(pts(P_), .3 * S, 14, 3, cut=16), fn=mag); add(LEMON, torus(1.0, .32, 16, 7), s_(1.5, 0, 6.85), (0, 0, PI2))
     for y, z, r, col in ((.78, 4.38, .24, SKY), (-.78, 4.4, .22, GREEN), (.5, 4.2, .17, ORANGE), (-.52, 4.16, .18, GRAPE)): add(col, ball(r * S, 12, 8), s_(1.5, y, z))
 
-ALL4 = {f.__name__: f for f in (DonutWheel, WheelArm, WheelNose, RunWheel, RunStand, SodaGeyser, GumHook, GumHookTip, GumBalloon, BubblePack, GumTurretBase, GumTurretGun, CandyMagnet)}
+ALL4 = {f.__name__: f for f in (DonutWheel, WheelArm, WheelNose, RunWheel, RunStand, SodaGeyser, GumTurretBase, GumTurretGun, CandyMagnet)}
 if __name__ == "__main__":
     A = sys.argv[sys.argv.index("--") + 1:]; names = A[1].split(",") if len(A) > 1 else list(ALL4)
     bpy.ops.wm.read_factory_settings(use_empty=True)
