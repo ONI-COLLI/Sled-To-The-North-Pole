@@ -22,7 +22,7 @@
 Biomes 31, Mystery 25, Wilds 24, Wonders 22, Wild 6 (лиса, хаски, медведь, тюлень, голем, слизень), SledRoles 5, Landmarks 4, LobbyHub 3, Sled 2, Items 1 (ружьё).
 
 ## Порядок
-1. Конфетная долина (10 моделей готовы в `Models/CandyPainted`, ждут согласия на перенос).
+1. Конфетная долина (10 моделей стоят в игре; остались ворота с молотами и мастерская Санты).
 2. Forest и Nature: их видно почти в каждом биоме.
 3. Постройки: Camp, Base, Places, Stops, North.
 4. Clutter и Obstacles.

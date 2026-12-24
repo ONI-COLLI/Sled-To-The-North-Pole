@@ -23,7 +23,7 @@ HG.OWN = {
 	Volcano = { lava = 16, geysers = 14 },
 	Burnt = { fire = 18, detour = 10 },
 	Bones = { tar = 18, detour = 5 },
-	Candy = { hammers = 20, detour = 4 },
+	Candy = { hammers = 14, gumroll = 14, choco = 12, detour = 3 },
 	Springs = { boil = 16, geysers = 12 },
 	Mushroom = { spores = 18, detour = 8 },
 	Clockwork = { presses = 16, gearroll = 12 },
@@ -245,7 +245,7 @@ function BUILD.crevasse(x: X) gaps(x, false) end
 function BUILD.lava(x: X) gaps(x, true) end
 
 ---------------------------------------------------------------- брёвна и валуны
-local function rolling(x: X, rock: boolean, gear: boolean?)
+local function rolling(x: X, rock: boolean, gear: boolean?, gum: boolean?)
 	local c, rng, base = x.cur, x.rng, x.base
 	local half = base.width / 2
 	x.straight(c, 60, 4, base, SAFE)
@@ -255,7 +255,7 @@ local function rolling(x: X, rock: boolean, gear: boolean?)
 	for k = 1, (if x.easy then 2 else rng:NextInteger(3, 4)) do
 		local cf = x.piece(c, 46, 4, e, BARE)
 		local r = if rock then rng:NextNumber(4.2, 5.2) else 2.6
-		local m = if gear then look(x, "RollGear", cf, x.Obst, Vector3.new(9, 9, 4), Color3.fromRGB(200, 160, 70), r / 5) elseif rock then look(x, "RollRock", cf, x.Obst, Vector3.new(9, 9, 9), Color3.fromRGB(96, 98, 110), r / 5) else look(x, "RollLog", cf, x.Obst, Vector3.new(5, 5, 16), Color3.fromRGB(120, 80, 50))
+		local m = if gum then look(x, "Gumball", cf, x.Obst, Vector3.new(9, 9, 9), Color3.fromRGB(255, 86, 150), r / 6) elseif gear then look(x, "RollGear", cf, x.Obst, Vector3.new(9, 9, 4), Color3.fromRGB(200, 160, 70), r / 5) elseif rock then look(x, "RollRock", cf, x.Obst, Vector3.new(9, 9, 9), Color3.fromRGB(96, 98, 110), r / 5) else look(x, "RollLog", cf, x.Obst, Vector3.new(5, 5, 16), Color3.fromRGB(120, 80, 50))
 		mover(x, m, "Roll", cf, (if x.easy then 8.5 else rng:NextNumber(6.4, 7.6)), rng:NextNumber(), { Half = half, Span = half + 14 + rng:NextNumber(34, 42), R = r, Len = if rock then r * 1.6 else 16, Hit = if rock then 52 else 46 })
 	end
 	x.piece(c, 50, 4, e, BARE)
@@ -265,6 +265,7 @@ end
 function BUILD.logroll(x: X) rolling(x, false) end
 function BUILD.rockroll(x: X) rolling(x, true) end
 function BUILD.gearroll(x: X) rolling(x, true, true) end
+function BUILD.gumroll(x: X) rolling(x, true, false, true) end
 
 ---------------------------------------------------------------- прессы
 function BUILD.presses(x: X)
@@ -416,7 +417,7 @@ function BUILD.fire(x: X)
 end
 
 ---------------------------------------------------------------- смола
-function BUILD.tar(x: X)
+local function sticky(x: X, choco: boolean)
 	local rng = x.rng
 	x.straight(x.cur, 60, 4, x.base, SAFE)
 	rowsWithGap(x, if x.easy then 4 else rng:NextInteger(5, 7), 44, 4, 17, function(cf, free, half)
@@ -432,20 +433,27 @@ function BUILD.tar(x: X)
 				local d = rng:NextNumber(0.55, 0.8) * math.min(span, 30)
 				local lx, lz = rng:NextNumber(-1, 1) * (span - d) / 2, (i - 4) / 3 * math.max(17 - d / 2, 3)
 				x.part({ Name = "TarBlot", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, d, d), CFrame = at * CFrame.new(lx, -0.12 + i * 0.01, lz) * CFrame.Angles(0, 0, math.pi / 2),
-					Color = Color3.fromRGB(26, 18, 14), Material = Enum.Material.Asphalt, CastShadow = false, CanCollide = false, CanQuery = false }, x.Obst)
+					Color = if choco then Color3.fromRGB(100, 44, 18) else Color3.fromRGB(26, 18, 14), Material = if choco then Enum.Material.SmoothPlastic else Enum.Material.Asphalt, Reflectance = if choco then 0.06 else 0, CastShadow = false, CanCollide = false, CanQuery = false }, x.Obst)
 			end
 			for _ = 1, 3 do
 				local d = rng:NextNumber(0.9, 2)
 				x.part({ Name = "TarBubble", Shape = Enum.PartType.Ball, Size = Vector3.one * d, CFrame = at * CFrame.new(rng:NextNumber(-0.3, 0.3) * span, 0, rng:NextNumber(-10, 10)),
-					Color = Color3.fromRGB(38, 28, 22), Material = Enum.Material.SmoothPlastic, CastShadow = false, CanCollide = false, CanQuery = false }, x.Obst)
+					Color = if choco then Color3.fromRGB(124, 70, 44) else Color3.fromRGB(38, 28, 22), Material = Enum.Material.SmoothPlastic, CastShadow = false, CanCollide = false, CanQuery = false }, x.Obst)
 			end
 			-- бивни торчат из смолы у края проезда
+			if choco then
+				if span > 14 then Dress.put("CookieRock", cf * CFrame.new(b - sx * 5, -1.2, rng:NextNumber(-10, 10)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), x.Obst, rng:NextNumber(0.5, 0.7), 0.7) end
+				continue
+			end
 			if span > 12 and rng:NextNumber() < 0.75 then Dress.put("TuskPair", cf * CFrame.new(a + sx * 5, -0.4, rng:NextNumber(-12, 12)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), x.Obst, rng:NextNumber(0.5, 0.75), 0.5) end
 			if span > 18 then Dress.put("BonePile", cf * CFrame.new(b - sx * 6, -0.5, rng:NextNumber(-12, 12)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), x.Obst, 0.8, 0.6) end
 		end
 	end)
 	x.straight(x.cur, 50, 4, x.base, SAFE)
 end
+
+function BUILD.tar(x: X) sticky(x, false) end
+function BUILD.choco(x: X) sticky(x, true) end
 
 ---------------------------------------------------------------- леденцы-маятники
 function BUILD.hammers(x: X)

@@ -37,7 +37,7 @@ local AIR: {[string]: any} = {
 	["Hot Springs"] = { atmo = { Density = 0.4, Haze = 2, Color = rgb(238, 226, 214), Decay = rgb(226, 176, 160), Glare = 0.2 }, cc = { Saturation = 0.12, TintColor = rgb(255, 244, 234) } },
 	["Glowcap Forest"] = { lighting = { OutdoorAmbient = rgb(120, 110, 170), Brightness = 1.3 }, atmo = { Density = 0.42, Haze = 1.8, Color = rgb(140, 120, 200), Decay = rgb(70, 160, 170), Glare = 0 }, cc = { Saturation = 0.2, TintColor = rgb(226, 220, 255) } },
 	["Clockwork Works"] = { atmo = { Density = 0.4, Haze = 1.9, Color = rgb(214, 190, 164), Decay = rgb(160, 120, 96), Glare = 0.1 }, cc = { Saturation = 0.02, TintColor = rgb(255, 240, 222) } },
-	["Christmas Valley"] = { atmo = { Density = 0.27, Haze = 1.1, Color = rgb(255, 212, 234), Decay = rgb(196, 156, 255), Glare = 0.3 }, cc = { Saturation = 0.25, TintColor = rgb(255, 240, 248) } },
+	["Candy Valley"] = { atmo = { Density = 0.27, Haze = 1.1, Color = rgb(255, 212, 234), Decay = rgb(196, 156, 255), Glare = 0.3 }, cc = { Saturation = 0.25, TintColor = rgb(255, 240, 248) } },
 }
 local LOOKS: {[string]: any} = {
 	Blizzard = {

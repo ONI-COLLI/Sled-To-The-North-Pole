@@ -120,9 +120,9 @@ end
 
 ---------------------------------------------------------------- катится, качается, бьёт
 local WORDS = { RollLog = "A log rolled into the sled!", RollRock = "A boulder smashed into the sled!", CandyHammer = "The giant candy hit the sled!", GeyserVent = "A geyser threw the sled up!", FirePile = "The sled is on fire!",
-	RollGear = "A giant gear rolled into the sled!", PressHead = "The press crushed the sled!" }
+	Gumball = "A giant gumball smashed into the sled!", RollGear = "A giant gear rolled into the sled!", PressHead = "The press crushed the sled!" }
 local FOOT = { RollLog = "A log knocked you down!", RollRock = "A boulder knocked you down!", CandyHammer = "Whack! Wait for the candy to swing away", GeyserVent = "The geyser scalded you!", FirePile = "Fire! Wait until it goes down",
-	RollGear = "A giant gear knocked you down!", PressHead = "Squash! Go when the press is up" }
+	Gumball = "A giant gumball knocked you down!", RollGear = "A giant gear knocked you down!", PressHead = "Squash! Go when the press is up" }
 local flameAt = 0
 -- разбитые сани, застрявшие на пути, не бьём снова и снова: пока не отъехали, есть время собрать детали
 local REST, AWAY = 25, 30

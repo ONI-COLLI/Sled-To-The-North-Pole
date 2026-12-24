@@ -21,7 +21,7 @@ local AIR: {[string]: Air} = {
 	["Hot Springs"] = { rate = 26, color = {rgb(255, 255, 255)}, size = 2.6, fall = {-3, -1}, life = 6, wind = 3, spin = 20, clear = 0.93 },
 	["Glowcap Forest"] = { rate = 90, color = {rgb(96, 255, 224), rgb(206, 130, 255)}, size = 0.2, fall = {-1.5, 1.5}, life = 7, glow = 1, spin = 40 },
 	["Clockwork Works"] = { rate = 90, color = {rgb(240, 240, 244), rgb(120, 112, 108)}, size = 0.2, fall = {4, 7}, life = 5.5, spin = 60, embers = 8 },
-	["Christmas Valley"] = { rate = 110, color = {rgb(255, 255, 255), rgb(255, 150, 190), rgb(150, 230, 190), rgb(255, 220, 130)}, size = 0.24, fall = {3, 6}, life = 6.5, glow = 0.4, spin = 40 },
+	["Candy Valley"] = { rate = 110, color = {rgb(255, 255, 255), rgb(255, 150, 190), rgb(150, 230, 190), rgb(255, 220, 130)}, size = 0.24, fall = {3, 6}, life = 6.5, glow = 0.4, spin = 40 },
 }
 
 local host = Instance.new("Part"); host.Name = "BiomeAir"; host.Size = Vector3.new(110, 1, 110); host.Transparency = 1
