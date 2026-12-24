@@ -1,0 +1,1223 @@
+{
+  "units": "1 Blender unit = 1 stud; front faces -Y in Blender",
+  "models": {
+    "TerraceA": {
+      "tris": 2971,
+      "size_studs": [
+        24.6,
+        16.7,
+        7.9
+      ],
+      "note": "Известковые террасы",
+      "parts": {
+        "TerraceA_LimeOrange": {
+          "color": "#EEA658",
+          "material": "Limestone"
+        },
+        "TerraceA_Lime": {
+          "color": "#F6ECD6",
+          "material": "Limestone"
+        },
+        "TerraceA_Turq": {
+          "color": "#4AD2D6",
+          "material": "SmoothPlastic"
+        },
+        "TerraceA_LimeYellow": {
+          "color": "#F8D66E",
+          "material": "Limestone"
+        },
+        "TerraceA_TurqDeep": {
+          "color": "#1C84B0",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "TerraceB": {
+      "tris": 1906,
+      "size_studs": [
+        16.4,
+        17.8,
+        8.1
+      ],
+      "note": "Каменный гриб с водой",
+      "parts": {
+        "TerraceB_LimeOrange": {
+          "color": "#EEA658",
+          "material": "Limestone"
+        },
+        "TerraceB_Lime": {
+          "color": "#F6ECD6",
+          "material": "Limestone"
+        },
+        "TerraceB_Turq": {
+          "color": "#4AD2D6",
+          "material": "SmoothPlastic"
+        },
+        "TerraceB_LimeYellow": {
+          "color": "#F8D66E",
+          "material": "Limestone"
+        }
+      }
+    },
+    "SteamCone": {
+      "tris": 912,
+      "size_studs": [
+        11.7,
+        11.7,
+        6.9
+      ],
+      "note": "Паровой конус",
+      "parts": {
+        "SteamCone_LimeOrange": {
+          "color": "#EEA658",
+          "material": "Limestone"
+        },
+        "SteamCone_LimeYellow": {
+          "color": "#F8D66E",
+          "material": "Limestone"
+        },
+        "SteamCone_Lime": {
+          "color": "#F6ECD6",
+          "material": "Limestone"
+        },
+        "SteamCone_TurqDeep": {
+          "color": "#1C84B0",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SpringGate": {
+      "tris": 2413,
+      "size_studs": [
+        100.0,
+        20.9,
+        46.9
+      ],
+      "note": "Ворота тории",
+      "parts": {
+        "SpringGate_Torii": {
+          "color": "#D63E2C",
+          "material": "SmoothPlastic"
+        },
+        "SpringGate_ToriiDark": {
+          "color": "#342E34",
+          "material": "SmoothPlastic"
+        },
+        "SpringGate_Stone": {
+          "color": "#888C96",
+          "material": "Slate"
+        },
+        "SpringGate_Lime": {
+          "color": "#F6ECD6",
+          "material": "Limestone"
+        },
+        "SpringGate_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "SpringGate_Turq": {
+          "color": "#4AD2D6",
+          "material": "SmoothPlastic"
+        },
+        "SpringGate_Rope": {
+          "color": "#DEC896",
+          "material": "Fabric"
+        },
+        "SpringGate_Paper": {
+          "color": "#FFF0D6",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "SpringPool": {
+      "tris": 3025,
+      "size_studs": [
+        32.3,
+        33.8,
+        3.8
+      ],
+      "note": "Радужный источник",
+      "parts": {
+        "SpringPool_LimeOrange": {
+          "color": "#EEA658",
+          "material": "Limestone"
+        },
+        "SpringPool_LimeYellow": {
+          "color": "#F8D66E",
+          "material": "Limestone"
+        },
+        "SpringPool_Algae": {
+          "color": "#68B060",
+          "material": "SmoothPlastic"
+        },
+        "SpringPool_Turq": {
+          "color": "#4AD2D6",
+          "material": "SmoothPlastic"
+        },
+        "SpringPool_TurqDeep": {
+          "color": "#1C84B0",
+          "material": "SmoothPlastic"
+        },
+        "SpringPool_Stone": {
+          "color": "#888C96",
+          "material": "Slate"
+        },
+        "SpringPool_Lime": {
+          "color": "#F6ECD6",
+          "material": "Limestone"
+        },
+        "SpringPool_StoneDark": {
+          "color": "#626674",
+          "material": "Slate"
+        },
+        "SpringPool_Bubble": {
+          "color": "#D6FAFA",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "BoilPool": {
+      "tris": 1360,
+      "size_studs": [
+        19.5,
+        17.5,
+        1.4
+      ],
+      "note": "Кипящая лужа",
+      "parts": {
+        "BoilPool_LimeOrange": {
+          "color": "#EEA658",
+          "material": "Limestone"
+        },
+        "BoilPool_Turq": {
+          "color": "#4AD2D6",
+          "material": "SmoothPlastic"
+        },
+        "BoilPool_TurqDeep": {
+          "color": "#1C84B0",
+          "material": "SmoothPlastic"
+        },
+        "BoilPool_Bubble": {
+          "color": "#D6FAFA",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "Bathhouse": {
+      "tris": 7707,
+      "size_studs": [
+        43.4,
+        41.4,
+        26.6
+      ],
+      "note": "Купальня: горячие источники",
+      "parts": {
+        "Bathhouse_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Bathhouse_Torii": {
+          "color": "#D63E2C",
+          "material": "SmoothPlastic"
+        },
+        "Bathhouse_ToriiDark": {
+          "color": "#342E34",
+          "material": "SmoothPlastic"
+        },
+        "Bathhouse_Paper": {
+          "color": "#FFF0D6",
+          "material": "SmoothPlastic"
+        },
+        "Bathhouse_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Bathhouse_DarkWood-Z": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "Bathhouse_DarkWood-Y": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "Bathhouse_Tile": {
+          "color": "#3A4E68",
+          "material": "SmoothPlastic"
+        },
+        "Bathhouse_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "Bathhouse_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "Bathhouse_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "Bathhouse_WaterBlue": {
+          "color": "#3E9CE8",
+          "material": "SmoothPlastic"
+        },
+        "Bathhouse_Ice": {
+          "color": "#B2E2FA",
+          "material": "Ice"
+        },
+        "Bathhouse_LightWood-Y": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "Bathhouse_Cloth": {
+          "color": "#2C5496",
+          "material": "Fabric"
+        },
+        "Bathhouse_SandC": {
+          "color": "#F0C88E",
+          "material": "Sandstone"
+        },
+        "Bathhouse_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "Bathhouse_Stone": {
+          "color": "#888C96",
+          "material": "Slate"
+        },
+        "Bathhouse_Lime": {
+          "color": "#F6ECD6",
+          "material": "Limestone"
+        }
+      }
+    },
+    "MushA": {
+      "tris": 2362,
+      "size_studs": [
+        16.2,
+        15.3,
+        25.9
+      ],
+      "note": "Большой светящийся гриб",
+      "parts": {
+        "MushA_Stem": {
+          "color": "#ECDECC",
+          "material": "SmoothPlastic"
+        },
+        "MushA_StemDark": {
+          "color": "#C4B0AA",
+          "material": "SmoothPlastic"
+        },
+        "MushA_CapTeal": {
+          "color": "#1A96A0",
+          "material": "SmoothPlastic"
+        },
+        "MushA_Gill": {
+          "color": "#CEB4E2",
+          "material": "SmoothPlastic"
+        },
+        "MushA_GlowTeal": {
+          "color": "#6EFFE2",
+          "material": "Neon"
+        },
+        "MushA_CapViolet": {
+          "color": "#804EC8",
+          "material": "SmoothPlastic"
+        },
+        "MushA_GlowViolet": {
+          "color": "#CE8CFF",
+          "material": "Neon"
+        },
+        "MushA_Moss": {
+          "color": "#468A68",
+          "material": "Grass"
+        }
+      }
+    },
+    "MushB": {
+      "tris": 3842,
+      "size_studs": [
+        12.4,
+        10.8,
+        16.0
+      ],
+      "note": "Семейка колокольчиков",
+      "parts": {
+        "MushB_Stem": {
+          "color": "#ECDECC",
+          "material": "SmoothPlastic"
+        },
+        "MushB_StemDark": {
+          "color": "#C4B0AA",
+          "material": "SmoothPlastic"
+        },
+        "MushB_CapViolet": {
+          "color": "#804EC8",
+          "material": "SmoothPlastic"
+        },
+        "MushB_Gill": {
+          "color": "#CEB4E2",
+          "material": "SmoothPlastic"
+        },
+        "MushB_GlowViolet": {
+          "color": "#CE8CFF",
+          "material": "Neon"
+        },
+        "MushB_Moss": {
+          "color": "#468A68",
+          "material": "Grass"
+        }
+      }
+    },
+    "MushC": {
+      "tris": 1728,
+      "size_studs": [
+        16.2,
+        14.9,
+        12.4
+      ],
+      "note": "Широкий гриб",
+      "parts": {
+        "MushC_Stem": {
+          "color": "#ECDECC",
+          "material": "SmoothPlastic"
+        },
+        "MushC_StemDark": {
+          "color": "#C4B0AA",
+          "material": "SmoothPlastic"
+        },
+        "MushC_CapPink": {
+          "color": "#E25696",
+          "material": "SmoothPlastic"
+        },
+        "MushC_Gill": {
+          "color": "#CEB4E2",
+          "material": "SmoothPlastic"
+        },
+        "MushC_GlowViolet": {
+          "color": "#CE8CFF",
+          "material": "Neon"
+        },
+        "MushC_Moss": {
+          "color": "#468A68",
+          "material": "Grass"
+        }
+      }
+    },
+    "MushArch": {
+      "tris": 9900,
+      "size_studs": [
+        117.3,
+        22.9,
+        50.8
+      ],
+      "note": "Арка из корней",
+      "parts": {
+        "MushArch_Root": {
+          "color": "#624A46",
+          "material": "Slate"
+        },
+        "MushArch_Stem": {
+          "color": "#ECDECC",
+          "material": "SmoothPlastic"
+        },
+        "MushArch_StemDark": {
+          "color": "#C4B0AA",
+          "material": "SmoothPlastic"
+        },
+        "MushArch_CapTeal": {
+          "color": "#1A96A0",
+          "material": "SmoothPlastic"
+        },
+        "MushArch_Gill": {
+          "color": "#CEB4E2",
+          "material": "SmoothPlastic"
+        },
+        "MushArch_GlowTeal": {
+          "color": "#6EFFE2",
+          "material": "Neon"
+        },
+        "MushArch_CapPink": {
+          "color": "#E25696",
+          "material": "SmoothPlastic"
+        },
+        "MushArch_GlowViolet": {
+          "color": "#CE8CFF",
+          "material": "Neon"
+        },
+        "MushArch_CapViolet": {
+          "color": "#804EC8",
+          "material": "SmoothPlastic"
+        },
+        "MushArch_Moss": {
+          "color": "#468A68",
+          "material": "Grass"
+        }
+      }
+    },
+    "MushRing": {
+      "tris": 6142,
+      "size_studs": [
+        33.0,
+        32.0,
+        10.3
+      ],
+      "note": "Ведьмин круг",
+      "parts": {
+        "MushRing_Stem": {
+          "color": "#ECDECC",
+          "material": "SmoothPlastic"
+        },
+        "MushRing_StemDark": {
+          "color": "#C4B0AA",
+          "material": "SmoothPlastic"
+        },
+        "MushRing_CapPink": {
+          "color": "#E25696",
+          "material": "SmoothPlastic"
+        },
+        "MushRing_Gill": {
+          "color": "#CEB4E2",
+          "material": "SmoothPlastic"
+        },
+        "MushRing_GlowViolet": {
+          "color": "#CE8CFF",
+          "material": "Neon"
+        },
+        "MushRing_CapTeal": {
+          "color": "#1A96A0",
+          "material": "SmoothPlastic"
+        },
+        "MushRing_GlowTeal": {
+          "color": "#6EFFE2",
+          "material": "Neon"
+        },
+        "MushRing_CapViolet": {
+          "color": "#804EC8",
+          "material": "SmoothPlastic"
+        },
+        "MushRing_StoneDark": {
+          "color": "#626674",
+          "material": "Slate"
+        },
+        "MushRing_Stone": {
+          "color": "#888C96",
+          "material": "Slate"
+        },
+        "MushRing_Moss": {
+          "color": "#468A68",
+          "material": "Grass"
+        }
+      }
+    },
+    "SporePod": {
+      "tris": 1478,
+      "size_studs": [
+        12.8,
+        9.2,
+        4.4
+      ],
+      "note": "Споровик",
+      "parts": {
+        "SporePod_Pod": {
+          "color": "#AEC454",
+          "material": "SmoothPlastic"
+        },
+        "SporePod_GlowTeal": {
+          "color": "#6EFFE2",
+          "material": "Neon"
+        },
+        "SporePod_PodDark": {
+          "color": "#708436",
+          "material": "SmoothPlastic"
+        },
+        "SporePod_Moss": {
+          "color": "#468A68",
+          "material": "Grass"
+        }
+      }
+    },
+    "MushHouse": {
+      "tris": 7707,
+      "size_studs": [
+        50.5,
+        44.4,
+        28.4
+      ],
+      "note": "Дом в грибе: грибной лес",
+      "parts": {
+        "MushHouse_Stem": {
+          "color": "#ECDECC",
+          "material": "SmoothPlastic"
+        },
+        "MushHouse_StemDark": {
+          "color": "#C4B0AA",
+          "material": "SmoothPlastic"
+        },
+        "MushHouse_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "MushHouse_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "MushHouse_DarkWood-Y": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "MushHouse_CapPink": {
+          "color": "#E25696",
+          "material": "SmoothPlastic"
+        },
+        "MushHouse_Gill": {
+          "color": "#CEB4E2",
+          "material": "SmoothPlastic"
+        },
+        "MushHouse_GlowViolet": {
+          "color": "#CE8CFF",
+          "material": "Neon"
+        },
+        "MushHouse_Root": {
+          "color": "#624A46",
+          "material": "Slate"
+        },
+        "MushHouse_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "MushHouse_Stone": {
+          "color": "#888C96",
+          "material": "Slate"
+        },
+        "MushHouse_StoneDark": {
+          "color": "#626674",
+          "material": "Slate"
+        },
+        "MushHouse_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "MushHouse_GlowTeal": {
+          "color": "#6EFFE2",
+          "material": "Neon"
+        },
+        "MushHouse_DarkWood-D3": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            -0.315,
+            -0.1721,
+            0.9333
+          ]
+        },
+        "MushHouse_DarkWood-D4": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.3076,
+            -0.1851,
+            0.9333
+          ]
+        },
+        "MushHouse_DarkWood-D5": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0044,
+            0.359,
+            0.9333
+          ]
+        },
+        "MushHouse_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "MushHouse_CapViolet": {
+          "color": "#804EC8",
+          "material": "SmoothPlastic"
+        },
+        "MushHouse_CapTeal": {
+          "color": "#1A96A0",
+          "material": "SmoothPlastic"
+        },
+        "MushHouse_Moss": {
+          "color": "#468A68",
+          "material": "Grass"
+        }
+      }
+    },
+    "GearStack": {
+      "tris": 2789,
+      "size_studs": [
+        26.4,
+        14.8,
+        14.4
+      ],
+      "note": "Груда шестерней",
+      "parts": {
+        "GearStack_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "GearStack_Copper": {
+          "color": "#C47048",
+          "material": "Metal"
+        },
+        "GearStack_Steel": {
+          "color": "#788292",
+          "material": "Metal"
+        },
+        "GearStack_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "GearStack_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "PipeStack": {
+      "tris": 3449,
+      "size_studs": [
+        15.1,
+        13.7,
+        18.6
+      ],
+      "note": "Трубы с паром",
+      "parts": {
+        "PipeStack_Copper": {
+          "color": "#C47048",
+          "material": "Metal"
+        },
+        "PipeStack_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "PipeStack_Steel": {
+          "color": "#788292",
+          "material": "Metal"
+        },
+        "PipeStack_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "PipeStack_ToyRed": {
+          "color": "#D63034",
+          "material": "SmoothPlastic"
+        },
+        "PipeStack_ToyWhite": {
+          "color": "#FAF6EE",
+          "material": "SmoothPlastic"
+        },
+        "PipeStack_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        },
+        "PipeStack_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "Nutcracker": {
+      "tris": 3852,
+      "size_studs": [
+        11.7,
+        9.2,
+        19.5
+      ],
+      "note": "Щелкунчик",
+      "parts": {
+        "Nutcracker_ToyGreen": {
+          "color": "#3AA460",
+          "material": "SmoothPlastic"
+        },
+        "Nutcracker_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        },
+        "Nutcracker_ToyWhite": {
+          "color": "#FAF6EE",
+          "material": "SmoothPlastic"
+        },
+        "Nutcracker_ToyRed": {
+          "color": "#D63034",
+          "material": "SmoothPlastic"
+        },
+        "Nutcracker_Skin": {
+          "color": "#F4C4A0",
+          "material": "SmoothPlastic"
+        },
+        "Nutcracker_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "Nutcracker_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "BlockTower": {
+      "tris": 2337,
+      "size_studs": [
+        15.5,
+        14.1,
+        13.0
+      ],
+      "note": "Кубики великана",
+      "parts": {
+        "BlockTower_ToyRed": {
+          "color": "#D63034",
+          "material": "SmoothPlastic"
+        },
+        "BlockTower_ToyWhite": {
+          "color": "#FAF6EE",
+          "material": "SmoothPlastic"
+        },
+        "BlockTower_ToyBlue": {
+          "color": "#3474D6",
+          "material": "SmoothPlastic"
+        },
+        "BlockTower_ToyYellow": {
+          "color": "#FFCC46",
+          "material": "SmoothPlastic"
+        },
+        "BlockTower_ToyGreen": {
+          "color": "#3AA460",
+          "material": "SmoothPlastic"
+        },
+        "BlockTower_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "GearArch": {
+      "tris": 10377,
+      "size_studs": [
+        108.8,
+        20.6,
+        47.2
+      ],
+      "note": "Ворота-шестерни",
+      "parts": {
+        "GearArch_BrickRed": {
+          "color": "#9C4A3C",
+          "material": "Slate"
+        },
+        "GearArch_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "GearArch_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "GearArch_Copper": {
+          "color": "#C47048",
+          "material": "Metal"
+        },
+        "GearArch_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "GearArch_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "GearArch_Steel": {
+          "color": "#788292",
+          "material": "Metal"
+        },
+        "GearArch_ToyWhite": {
+          "color": "#FAF6EE",
+          "material": "SmoothPlastic"
+        },
+        "GearArch_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        },
+        "GearArch_ToyRed": {
+          "color": "#D63034",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "ToyTrain": {
+      "tris": 4664,
+      "size_studs": [
+        45.3,
+        23.1,
+        14.9
+      ],
+      "note": "Игрушечный поезд",
+      "parts": {
+        "ToyTrain_Steel": {
+          "color": "#788292",
+          "material": "Metal"
+        },
+        "ToyTrain_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "ToyTrain_ToyBlue": {
+          "color": "#3474D6",
+          "material": "SmoothPlastic"
+        },
+        "ToyTrain_ToyRed": {
+          "color": "#D63034",
+          "material": "SmoothPlastic"
+        },
+        "ToyTrain_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "ToyTrain_Gold": {
+          "color": "#FFCD50",
+          "material": "Metal"
+        },
+        "ToyTrain_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        },
+        "ToyTrain_ToyGreen": {
+          "color": "#3AA460",
+          "material": "SmoothPlastic"
+        },
+        "ToyTrain_ToyYellow": {
+          "color": "#FFCC46",
+          "material": "SmoothPlastic"
+        },
+        "ToyTrain_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "ToyTrain_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "ToyTrain_ToyWhite": {
+          "color": "#FAF6EE",
+          "material": "SmoothPlastic"
+        },
+        "ToyTrain_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        }
+      }
+    },
+    "ClockTower": {
+      "tris": 12282,
+      "size_studs": [
+        43.2,
+        37.6,
+        57.4
+      ],
+      "note": "Часовая башня: завод игрушек",
+      "parts": {
+        "ClockTower_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "ClockTower_BrickRed": {
+          "color": "#9C4A3C",
+          "material": "Slate"
+        },
+        "ClockTower_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "ClockTower_ToyWhite": {
+          "color": "#FAF6EE",
+          "material": "SmoothPlastic"
+        },
+        "ClockTower_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        },
+        "ClockTower_ToyRed": {
+          "color": "#D63034",
+          "material": "SmoothPlastic"
+        },
+        "ClockTower_Copper": {
+          "color": "#C47048",
+          "material": "Metal"
+        },
+        "ClockTower_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "ClockTower_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        },
+        "ClockTower_Steel": {
+          "color": "#788292",
+          "material": "Metal"
+        },
+        "ClockTower_Wood": {
+          "color": "#96623C",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "ClockTower_DarkWood": {
+          "color": "#5C3C26",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "ClockTower_ToyBlue": {
+          "color": "#3474D6",
+          "material": "SmoothPlastic"
+        }
+      }
+    },
+    "PressFrame": {
+      "tris": 2970,
+      "size_studs": [
+        28.9,
+        8.8,
+        28.6
+      ],
+      "note": "Станина пресса",
+      "parts": {
+        "PressFrame_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "PressFrame_Hazard": {
+          "color": "#FFC400",
+          "material": "SmoothPlastic"
+        },
+        "PressFrame_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        },
+        "PressFrame_Steel": {
+          "color": "#788292",
+          "material": "Metal"
+        },
+        "PressFrame_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "PressFrame_Snow": {
+          "color": "#F6FAFF",
+          "material": "Snow"
+        },
+        "PressFrame_ToyRed": {
+          "color": "#D63034",
+          "material": "SmoothPlastic"
+        },
+        "PressFrame_Copper": {
+          "color": "#C47048",
+          "material": "Metal"
+        },
+        "PressFrame_Lamp": {
+          "color": "#FFCE6E",
+          "material": "Neon"
+        }
+      }
+    },
+    "PressHead": {
+      "tris": 734,
+      "size_studs": [
+        17.8,
+        6.9,
+        20.0
+      ],
+      "note": "Боёк пресса",
+      "parts": {
+        "PressHead_Steel": {
+          "color": "#788292",
+          "material": "Metal"
+        },
+        "PressHead_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        },
+        "PressHead_Hazard": {
+          "color": "#FFC400",
+          "material": "SmoothPlastic"
+        },
+        "PressHead_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        },
+        "PressHead_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        }
+      }
+    },
+    "RollGear": {
+      "tris": 2116,
+      "size_studs": [
+        10.0,
+        3.8,
+        10.0
+      ],
+      "note": "Шестерня, катится через дорогу",
+      "parts": {
+        "RollGear_Brass": {
+          "color": "#E2B052",
+          "material": "Metal"
+        },
+        "RollGear_Copper": {
+          "color": "#C47048",
+          "material": "Metal"
+        },
+        "RollGear_SteelDark": {
+          "color": "#3C4250",
+          "material": "Metal"
+        }
+      }
+    },
+    "ColdWater": {
+      "tris": 690,
+      "size_studs": [
+        1.0,
+        1.1,
+        2.0
+      ],
+      "note": "Холодная вода",
+      "parts": {
+        "ColdWater_WaterBlue": {
+          "color": "#3E9CE8",
+          "material": "SmoothPlastic"
+        },
+        "ColdWater_ToyWhite": {
+          "color": "#FAF6EE",
+          "material": "SmoothPlastic"
+        },
+        "ColdWater_PopBlue": {
+          "color": "#60CEFF",
+          "material": "Ice"
+        }
+      }
+    },
+    "IcePop": {
+      "tris": 196,
+      "size_studs": [
+        0.6,
+        0.3,
+        1.9
+      ],
+      "note": "Фруктовый лёд",
+      "parts": {
+        "IcePop_PopPink": {
+          "color": "#FF82B4",
+          "material": "Ice"
+        },
+        "IcePop_PopBlue": {
+          "color": "#60CEFF",
+          "material": "Ice"
+        },
+        "IcePop_Foam": {
+          "color": "#F0FAFF",
+          "material": "SmoothPlastic"
+        },
+        "IcePop_LightWood": {
+          "color": "#CDA876",
+          "material": "Wood",
+          "grain": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "Watermelon": {
+      "tris": 804,
+      "size_studs": [
+        1.9,
+        0.4,
+        0.9
+      ],
+      "note": "Ломтик арбуза",
+      "parts": {
+        "Watermelon_MelonRind": {
+          "color": "#348E46",
+          "material": "SmoothPlastic"
+        },
+        "Watermelon_MelonPale": {
+          "color": "#E2F0BE",
+          "material": "SmoothPlastic"
+        },
+        "Watermelon_Melon": {
+          "color": "#F04A4E",
+          "material": "SmoothPlastic"
+        },
+        "Watermelon_Black": {
+          "color": "#222228",
+          "material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}

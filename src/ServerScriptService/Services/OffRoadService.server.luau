@@ -50,7 +50,7 @@ local function rescueSled()
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 and hum.SeatPart and hum.SeatPart:IsDescendantOf(sled) then return end
 	end
-	RunState.ReturnSled:Fire("The blizzard took you! The sled is back on the road.")
+	RunState.ReturnSled:Fire(if RunState.get("Hot") then "The scorching wind took you! The sled is back on the road." else "The blizzard took you! The sled is back on the road.")
 end
 
 local DT = 0.25
@@ -75,7 +75,7 @@ while true do
 			if far > O.SledAt - 90 and s >= storm then
 				if not lost[p] then
 					lost[p] = true
-					Notify:FireClient(p, "You are far from the sled: a blizzard is coming. Go back!", "warn")
+					Notify:FireClient(p, if RunState.get("Hot") then "You are far from the sled: scorching wind is coming. Go back!" else "You are far from the sled: a blizzard is coming. Go back!", "warn")
 				end
 				storm = s; d = far; point = base.Position
 			elseif far < O.SledAt - 150 then lost[p] = nil end
@@ -85,6 +85,20 @@ while true do
 		p:SetAttribute("RoadPoint", point)
 		p:SetAttribute("Storm", if storm > 0 then storm else nil)
 		if storm <= 0 then continue end
+		-- в жаркой местности вместо метели раскалённый ветер: растёт жара
+		if RunState.get("Hot") then
+			local heat = math.min(Config.Heat.Max, ((p:GetAttribute("Heat") :: number?) or 0) + Config.Heat.Storm * storm * DT)
+			p:SetAttribute("Heat", heat)
+			if heat >= Config.Heat.Max then
+				hum:TakeDamage(O.Damage * DT)
+				if hum.Health <= 0 then
+					lost[p] = nil
+					Notify:FireAllClients(("☠ %s burned up in the scorching wind"):format(p.DisplayName), "bad")
+					task.delay(1, rescueSled)
+				end
+			end
+			continue
+		end
 		local warmth = math.max(0, ((p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max) - O.Cold * storm * DT)
 		p:SetAttribute("Warmth", warmth)
 		if warmth <= 0 then

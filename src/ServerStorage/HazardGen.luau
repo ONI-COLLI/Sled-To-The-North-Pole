@@ -4,6 +4,7 @@
 -- detour — дорога обрывается в пропасть без забора, объезд — еле заметная тропинка между деревьями;
 -- shelf — узкий карниз без ограждения, край осыпается; rope — верёвочный мост, на скорости раскачивается;
 -- crevasse, lava — трещины и лавовые реки поперёк дороги с узким мостиком; logroll, rockroll — катятся брёвна и валуны;
+-- boil — кипящие лужи; spores — споровые грибы; presses — прессы; gearroll — шестерни;
 -- traps — капканы; holes — полыньи; geysers — гейзеры; fire — огонь то слева, то справа; tar — смола; hammers — леденцы-маятники.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Dress = require(script.Parent.Dress)
@@ -23,6 +24,9 @@ HG.OWN = {
 	Burnt = { fire = 18, detour = 10 },
 	Bones = { tar = 18, detour = 5 },
 	Candy = { hammers = 20, detour = 4 },
+	Springs = { boil = 16, geysers = 12 },
+	Mushroom = { spores = 18, detour = 8 },
+	Clockwork = { presses = 16, gearroll = 12 },
 } :: {[string]: {[string]: number}}
 -- насколько чаще или реже обычные куски: у каждой местности своя дорога
 HG.MIX = {
@@ -35,6 +39,9 @@ HG.MIX = {
 	Volcano = { ridge = 1.8, sight = 2, arch = 1.4, logs = 0.4, field = 0.5 },
 	Burnt = { logs = 2.6, zigzag = 1.4, field = 0.5, jumps = 0.6 },
 	Bones = { field = 2.6, arch = 2.4, sight = 1.8, hairpin = 0.4, logs = 0 },
+	Springs = { sight = 1.8, arch = 1.6, sbend = 1.6, logs = 0, pass = 0 },
+	Mushroom = { narrow = 2, sbend = 1.8, logs = 0, arch = 1.8, sight = 1.6, field = 0.5, pass = 0 },
+	Clockwork = { corner = 1.6, zigzag = 1.6, gates = 1.5, jumps = 1.6, logs = 0, arch = 2, sight = 1.8 },
 	Candy = { jumps = 3, sbend = 2, drop = 2, arch = 1.8, cliffside = 0.4 },
 } :: {[string]: {[string]: number}}
 
@@ -238,7 +245,7 @@ function BUILD.crevasse(x: X) gaps(x, false) end
 function BUILD.lava(x: X) gaps(x, true) end
 
 ---------------------------------------------------------------- брёвна и валуны
-local function rolling(x: X, rock: boolean)
+local function rolling(x: X, rock: boolean, gear: boolean?)
 	local c, rng, base = x.cur, x.rng, x.base
 	local half = base.width / 2
 	x.straight(c, 60, 4, base, SAFE)
@@ -248,7 +255,7 @@ local function rolling(x: X, rock: boolean)
 	for k = 1, (if x.easy then 2 else rng:NextInteger(3, 4)) do
 		local cf = x.piece(c, 46, 4, e, BARE)
 		local r = if rock then rng:NextNumber(4.2, 5.2) else 2.6
-		local m = if rock then look(x, "RollRock", cf, x.Obst, Vector3.new(9, 9, 9), Color3.fromRGB(96, 98, 110), r / 5) else look(x, "RollLog", cf, x.Obst, Vector3.new(5, 5, 16), Color3.fromRGB(120, 80, 50))
+		local m = if gear then look(x, "RollGear", cf, x.Obst, Vector3.new(9, 9, 4), Color3.fromRGB(200, 160, 70), r / 5) elseif rock then look(x, "RollRock", cf, x.Obst, Vector3.new(9, 9, 9), Color3.fromRGB(96, 98, 110), r / 5) else look(x, "RollLog", cf, x.Obst, Vector3.new(5, 5, 16), Color3.fromRGB(120, 80, 50))
 		mover(x, m, "Roll", cf, (if x.easy then 8.5 else rng:NextNumber(6.4, 7.6)), rng:NextNumber(), { Half = half, Span = half + 14 + rng:NextNumber(34, 42), R = r, Len = if rock then r * 1.6 else 16, Hit = if rock then 52 else 46 })
 	end
 	x.piece(c, 50, 4, e, BARE)
@@ -257,6 +264,26 @@ local function rolling(x: X, rock: boolean)
 end
 function BUILD.logroll(x: X) rolling(x, false) end
 function BUILD.rockroll(x: X) rolling(x, true) end
+function BUILD.gearroll(x: X) rolling(x, true, true) end
+
+---------------------------------------------------------------- прессы
+function BUILD.presses(x: X)
+	local c, rng, base = x.cur, x.rng, x.base
+	local w = base.width
+	x.straight(c, 60, 4, base, SAFE)
+	x.taper(c, 70, w, 27, 4, base)
+	local e = env(x, { width = 27, density = 0, cpTol = 45 })
+	local step = rng:NextNumber(0.3, 0.45)
+	for k = 1, (if x.easy then 2 else rng:NextInteger(3, 5)) do
+		local cf = x.piece(c, 46, 4, e, SAFE)
+		local flat = x.flatCF(cf.Position, c.yaw)
+		Dress.place("PressFrame", flat, x.Obst) -- стойки настоящие: между ними полоса 18
+		local m = look(x, "PressHead", flat, x.Obst, Vector3.new(17, 3, 6), RED)
+		mover(x, m, "Press", flat, if x.easy then 6.4 else rng:NextNumber(4.6, 5.2), k * step, { High = 14, R = 4.2, Hit = 48 })
+	end
+	x.piece(c, 40, 4, e, SAFE)
+	x.taper(c, 70, 27, w, 4, base)
+end
 
 ---------------------------------------------------------------- капканы
 -- проезд каждый ряд сдвигается: free — его середина
@@ -308,6 +335,47 @@ function BUILD.holes(x: X)
 		end
 	end)
 	x.straight(x.cur, 50, 3, x.base, SAFE)
+end
+
+---------------------------------------------------------------- кипящие лужи
+function BUILD.boil(x: X)
+	local rng = x.rng
+	x.straight(x.cur, 60, 4, x.base, SAFE)
+	rowsWithGap(x, if x.easy then 4 else rng:NextInteger(6, 8), 44, 4, 17, function(cf, free, half)
+		for _, sx in {-1, 1} do
+			local px = free + sx * (if x.easy then 11 else 9)
+			while math.abs(px + sx * 8) < half + 5 do
+				local r = rng:NextNumber(6, 9)
+				px += sx * r
+				if math.abs(px) < half - 1 then
+					local at = cf * CFrame.new(px, 0.05, rng:NextNumber(-11, 11)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+					local m = look(x, "BoilPool", at, x.Obst, Vector3.new(16, 0.4, 16), Color3.fromRGB(60, 190, 200), r / 8.8)
+					local z = zone(x, "Boil", at * CFrame.new(0, 1.5, 0), Vector3.new(r * 1.7, 6, r * 1.7), m)
+					local s = Instance.new("Smoke"); s.Color = Color3.fromRGB(240, 246, 250); s.Opacity = 0.12; s.Size = 3; s.RiseVelocity = 5; s.Parent = z
+				end
+				px += sx * (r + rng:NextNumber(1, 5))
+			end
+		end
+	end)
+	x.straight(x.cur, 50, 4, x.base, SAFE)
+end
+
+---------------------------------------------------------------- споровые грибы
+function BUILD.spores(x: X)
+	local rng = x.rng
+	local half = x.base.width / 2
+	x.straight(x.cur, 60, 4, x.base, SAFE)
+	for k = 1, (if x.easy then 4 else rng:NextInteger(5, 7)) do
+		local cf = x.piece(x.cur, 44, 4, x.base, SAFE)
+		-- надуваются и выпускают облако по очереди: в облаке руль крутится наоборот
+		local n = if x.easy then 2 else 3
+		for i = 1, n do
+			local at = cf * CFrame.new(-half + (i - 0.5) * 2 * half / n + rng:NextNumber(-3, 3), 0, rng:NextNumber(-8, 8)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+			local m = look(x, "SporePod", at, x.Obst, Vector3.new(8, 4, 8), Color3.fromRGB(180, 220, 80), 0.8)
+			mover(x, m, "Vent", at, if x.easy then 7 else 5.6, i / n + k * 0.21, { Look = "Spore", Duty = 0.36, Warn = 0.22, Radius = 9 })
+		end
+	end
+	x.straight(x.cur, 50, 4, x.base, SAFE)
 end
 
 ---------------------------------------------------------------- гейзеры

@@ -211,7 +211,7 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 		if hum.WalkSpeed ~= want then hum.WalkSpeed = want; touched[p] = true end
 	end
 
-	local cold = RunState.get("State") == "Riding" and not nearFire(root.Position)
+	local cold = RunState.get("State") == "Riding" and not RunState.get("Hot") and not nearFire(root.Position)
 	p:SetAttribute("InWild", if cold and wild then true else nil)
 	if cold then
 		local mul = if wild then S.WildMul else S.OnFootMul

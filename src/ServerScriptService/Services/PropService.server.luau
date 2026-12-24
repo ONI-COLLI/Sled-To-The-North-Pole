@@ -160,6 +160,9 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame
 	Apple    = { Model = "Apple", Scale = 1, Auto = true },
 	Honey    = { Model = "Honey", Scale = 0.8, Auto = true },
 	EnergyBar = { Model = "EnergyBar", Scale = 1, Auto = true },
+	ColdWater = { Model = "ColdWater", Scale = 0.8, Auto = true },
+	IcePop   = { Model = "IcePop", Scale = 0.75, Auto = true },
+	Watermelon = { Model = "Watermelon", Scale = 0.75, Auto = true },
 	Canteen  = { Model = "Canteen", Scale = 0.8, Auto = true },
 	SMG      = { Model = "SMG", Scale = 0.85, Auto = true },
 	Marksman = { Model = "Marksman", Scale = 0.85, Auto = true },
@@ -950,6 +953,20 @@ local function use(p: Player, arg: any)
 		b:SetAttribute("HP", hp)
 		Remotes.WolfAlert:FireAllClients("hit", root.Position)
 		if hp <= 0 then breakBarrier(b, p.DisplayName) else notify(p, ("%s %d more hits"):format(def.Icon, hp)) end
+	elseif def.Cool then
+		-- холодное снимает жару; впустую не тратится
+		local heat = (p:GetAttribute("Heat") :: number?) or 0
+		if heat < 5 then notify(p, "You are not hot. Save it for a hot place", "info") return end
+		p:SetAttribute("Heat", math.max(0, heat - def.Cool))
+		local left = ((m:GetAttribute("Sips") :: number?) or 1) - 1
+		notify(p, ("%s %s -%d heat"):format(def.Icon, def.Title, math.min(def.Cool, math.ceil(heat))), "good")
+		if left > 0 then
+			m:SetAttribute("Sips", left)
+		else
+			-- пустое остаётся в руке, пока не опустит
+			m:SetAttribute("Spent", true)
+			task.delay(0.6, function() if held[p] == m then consume(p) elseif m.Parent then m:Destroy() end end)
+		end
 	elseif def.Warmth then
 		local gain = math.floor(def.Warmth * (if p:GetAttribute("Class") == "Cook" then Config.ClassBonus.CookWarmth else 1) + 0.5)
 		p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + gain))
@@ -1136,7 +1153,7 @@ RunState.CrateOpened.Event:Connect(function(p: Player, crate: BasePart)
 	if not sure and rng:NextNumber() > C.CrateItemChance then return end
 	local root = rootOf(p)
 	for i = 1, sure or 1 do
-		local id = weightedPick(C.CrateItems)
+		local id = weightedPick(if RunState.get("Hot") and rng:NextNumber() < 0.4 then C.HotItems else C.CrateItems)
 		local at = crate.Position + Vector3.new(0, crate.Size.Y / 2 + 1.5, 0)
 		if sure and root then
 			-- большой ящик выше человека: предметы вылетают сбоку, к тому, кто открыл

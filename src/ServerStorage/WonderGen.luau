@@ -90,6 +90,26 @@ return function(h: Help): {[string]: (any) -> ()}
 		lamp(c, 0, 9, 0, WARM, 32); lamp(c, 0, 14, -13, WARM, 20)
 		h.smoke(c.L * CFrame.new(-9, 26, 4), GREY, 6, 9, 0.35, c.m)
 	end
+	function FILL.Bathhouse(c)
+		c.crate(CFrame.new(0, 1.3, 6.4)); c.item("ColdWater", CFrame.new(-6, 1.6, 6)); c.item("IcePop", CFrame.new(-7.6, 1.6, 6.4)); c.item("Tea", CFrame.new(-8, 1.6, 1), 0.6)
+		c.part(CFrame.new(13, 0, -18))
+		-- купель со льдом: в ней сразу остываешь
+		local tub = h.ghost("Tub", c.L * CFrame.new(8.4, 6, 3.4), c.m)
+		tub.Size = Vector3.new(9, 6, 9); tub:SetAttribute("HeatRate", -30)
+		CollectionService:AddTag(tub, "HeatZone")
+		lamp(c, 7, 8, -10.6, RED, 18); lamp(c, -7, 8, -10.6, RED, 18); lamp(c, 0, 9.6, 2, WARM, 30)
+	end
+	function FILL.MushHouse(c)
+		c.crate(CFrame.new(5, 0.5, -4.6) * CFrame.Angles(0, 0.5, 0)); c.item("Honey", CFrame.new(-6.4, 3.7, 3)); c.item("Torch", CFrame.new(-5, 0.7, -4), 0.7)
+		c.part(CFrame.new(-10, 0, -19))
+		lamp(c, 0, 5, 5, CYAN, 26); lamp(c, 0, 10, 0, Color3.fromRGB(210, 150, 255), 26)
+		h.smoke(c.L * CFrame.new(-8.6, 27.4, 7.6), GREY, 5, 7, 0.3, c.m)
+	end
+	function FILL.ClockTower(c)
+		c.crate(CFrame.new(6, 0.6, -3) * CFrame.Angles(0, 0.3, 0)); c.item("Battery", CFrame.new(-8, 4, 2.4)); c.item("FuelCan", CFrame.new(-3, 0.7, 5.4), 0.7)
+		c.part(CFrame.new(-9, 0, -17)); c.part(CFrame.new(9, 0, -17), 0.5)
+		lamp(c, 0, 10, 0, WARM, 32); lamp(c, 7.4, 9.6, -10.6, WARM, 16); lamp(c, -7.4, 9.6, -10.6, WARM, 16)
+	end
 	local out: {[string]: (any) -> ()} = {}
 	for kind, fill in FILL do
 		out[kind] = function(c)

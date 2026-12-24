@@ -47,7 +47,8 @@ RunService.PreRender:Connect(function()
 	local storm = player:GetAttribute("Storm") ~= nil
 	local color = if storm then DANGER else HINT
 	if storm and os.clock() % 0.8 < 0.25 then color = Color3.new(1, 1, 1) end
-	Ui.setText(title, if storm then "❄ DEADLY BLIZZARD! Turn back!" else "⚠ You are far from the road")
-	sub.Text = (if storm then "You are freezing to death  ·  road %d m" else "Follow the arrow back  ·  road %d m"):format(math.floor(to.Magnitude + 0.5))
+	local hot = game:GetService("ReplicatedStorage").RunInfo:GetAttribute("Hot") ~= nil
+	Ui.setText(title, if storm then (if hot then "🔥 SCORCHING WIND! Turn back!" else "❄ DEADLY BLIZZARD! Turn back!") else "⚠ You are far from the road")
+	sub.Text = (if storm then (if hot then "You are burning up  ·  road %d m" else "You are freezing to death  ·  road %d m") else "Follow the arrow back  ·  road %d m"):format(math.floor(to.Magnitude + 0.5))
 	title.TextColor3 = color; arrow.TextColor3 = color; stroke.Color = color
 end)

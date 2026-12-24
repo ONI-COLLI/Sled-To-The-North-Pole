@@ -31,11 +31,12 @@ local TITLES = {
 	Eruption = "⚠ Eruption! Dodge the lava bombs",
 	TreeFall = "⚠ Rotten trees! They fall across the road",
 	ThinIce = "⚠ Thin ice! Whatever you do, don't stop",
+	Heatwave = "⚠ Heatwave! Drink something cold and find shade",
 	Gale = "⚠ Side wind! Steer against it",
 	GiftDrop = "Santa's mail! Catch the gifts from the sky",
 } :: {[string]: string}
 local GOOD = { Aurora = true, GiftDrop = true }
-local BRAVE = { Rockfall = true, Meteors = true, Eruption = true, TreeFall = true, ThinIce = true } -- за них награда
+local BRAVE = { Heatwave = true, Rockfall = true, Meteors = true, Eruption = true, TreeFall = true, ThinIce = true } -- за них награда
 
 -- план на участки: заранее, чтобы метеостанция могла его показать
 type Plan = {{kind: string, at: number}}
@@ -219,7 +220,7 @@ local function stopEvent(success: boolean?)
 	active = nil
 	RunState.set("Event", "")
 	RunState.set("EventEnd", 0)
-	RunState.set("ColdMul", nil)
+	RunState.set("ColdMul", nil); RunState.set("HeatMul", nil)
 	RunState.set("LootMul", nil)
 	if kind == "Avalanche" then
 		local escaped = wave ~= nil and not waveHit
@@ -262,6 +263,7 @@ local function startEvent(kind: string)
 	RunState.set("Event", kind)
 	RunState.set("EventEnd", now + def.Duration)
 	if def.ColdMul then RunState.set("ColdMul", def.ColdMul) end
+	if def.HeatMul then RunState.set("HeatMul", def.HeatMul) end
 	if kind == "Aurora" then RunState.set("LootMul", def.LootMul) end
 	Remotes.Notify:FireAllClients(TITLES[kind], if GOOD[kind] then "good" else "warn")
 end

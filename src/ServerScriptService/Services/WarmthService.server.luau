@@ -1,5 +1,8 @@
 --!strict
 -- Тепло: убывает в пути, растёт у костра. На нуле игрок замерзает, товарищ может отогреть.
+-- Жара (Config.Heat, атрибут Heat 0..100): в жаркой местности тепло не тратится, зато растёт жара; на 100 игрок горит,
+-- пока не остынет — в тени, в воде (детали с меткой HeatZone, атрибут HeatRate), от холодного питья или с помощью товарища.
+-- RunInfo.Hot — насколько жарко сейчас (0..1, nil — не жарко): по нему шкала HEAT и вид погоды.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local W = Config.Warmth
+local HT = Config.Heat
 local CB = Config.ClassBonus
 local DN = Config.DayNight
 local Remotes = ReplicatedStorage.Remotes
@@ -43,11 +47,93 @@ local function setFrozen(char: Model, frozen: boolean)
 	if frozen and p then Remotes.Notify:FireAllClients(p.DisplayName .. " froze! Hold E next to them to warm them up", "warn") end
 end
 
+---------------------------------------------------------------- жара
+local function heatOf(p: Player): number return (p:GetAttribute("Heat") :: number?) or 0 end
+local FLAME = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 226, 120)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 120, 30)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 30, 16)) })
+local function flame(limb: BasePart, big: boolean)
+	local e = Instance.new("ParticleEmitter"); e.Name = "HeatFire"
+	e.Texture = "rbxasset://textures/particles/fire_main.dds"; e.Color = FLAME; e.LightEmission = 0.55; e.LightInfluence = 0
+	local k = if big then 1 else 0.6
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.8 * k), NumberSequenceKeypoint.new(1, 0.7 * k) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	e.Speed = NumberRange.new(2, 4); e.Acceleration = Vector3.new(0, 7, 0); e.Lifetime = NumberRange.new(0.4, 0.8); e.Rate = if big then 50 else 26
+	e.SpreadAngle = Vector2.new(25, 25); e.Rotation = NumberRange.new(0, 360); e.RotSpeed = NumberRange.new(-60, 60); e.Parent = limb
+end
+local function setBurning(char: Model, on: boolean)
+	if (char:GetAttribute("Burning") == true) == on then return end
+	char:SetAttribute("Burning", if on then true else nil)
+	local root = char:FindFirstChild("HumanoidRootPart")
+	local prompt = root and root:FindFirstChild("DousePrompt") :: ProximityPrompt?
+	if prompt then prompt.Enabled = on end
+	for _, name in {"UpperTorso", "Torso", "Head", "LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"} do
+		local limb = char:FindFirstChild(name)
+		if not limb or not limb:IsA("BasePart") then continue end
+		local old = limb:FindFirstChild("HeatFire")
+		if on and not old then
+			flame(limb, name == "UpperTorso" or name == "Torso")
+		elseif not on and old then old:Destroy() end
+	end
+	local p = Players:GetPlayerFromCharacter(char)
+	if on and p then Remotes.Notify:FireAllClients(("🔥 %s is burning! Shade, water or a cold drink!"):format(p.DisplayName), "bad") end
+end
+local function hotNow(state: any): number
+	local sec = RunState.section
+	if not sec or not sec.biome or (state ~= "Riding" and state ~= "Camp") then return 0 end
+	return sec.biome.hot or 0
+end
+-- вода остужает, горячий источник греет: сумма по деталям, внутри которых стоит игрок
+local function zoneRate(pos: Vector3): number
+	local sum = 0
+	for _, z in CollectionService:GetTagged("HeatZone") do
+		if not z:IsA("BasePart") then continue end
+		local lp = z.CFrame:PointToObjectSpace(pos)
+		if math.abs(lp.X) < z.Size.X / 2 and math.abs(lp.Y) < z.Size.Y / 2 + 1 and math.abs(lp.Z) < z.Size.Z / 2 then sum += (z:GetAttribute("HeatRate") :: number?) or 0 end
+	end
+	return sum
+end
+local shadeRay = RaycastParams.new(); shadeRay.FilterType = Enum.RaycastFilterType.Exclude
+local function shaded(root: BasePart, char: Model): boolean
+	local skip: {Instance} = {char}
+	local sled = RunState.sled()
+	if sled then table.insert(skip, sled) end
+	shadeRay.FilterDescendantsInstances = skip
+	return workspace:Raycast(root.Position + Vector3.yAxis * 2, Vector3.yAxis * 42, shadeRay) ~= nil
+end
+-- сколько жары прибавляется в секунду
+local function heatRate(p: Player, char: Model, root: BasePart, hum: Humanoid, hot: number, state: any, fire: boolean): number
+	if hot <= 0 then return -HT.Away end
+	if state == "Camp" then return -HT.Camp end
+	local seat = hum.SeatPart
+	if not seat and not fire and shaded(root, char) then return -HT.Shade end
+	local rate = (if seat then HT.Riding else HT.OnFoot) * hot * ((RunState.get("HeatMul") :: number?) or 1)
+	if RunState.get("Night") then rate *= HT.Night end
+	if isFirekeeper(p) then rate *= CB.FirekeeperDrain end
+	local sled = RunState.sled()
+	if seat and sled and seat:IsDescendantOf(sled) then
+		if root.AssemblyLinearVelocity.Magnitude > HT.BreezeAt then rate *= HT.Breeze end
+		if sled:GetAttribute("BlizzardColdMul") then rate *= HT.Canopy end -- тент даёт тень
+	end
+	return rate + (if fire then HT.Fire else 0)
+end
+local warned: {[Player]: boolean} = {}
+Players.PlayerRemoving:Connect(function(p) warned[p] = nil end)
+
 local function setupChar(p: Player, char: Model)
 	char:SetAttribute("Frozen", false)
 	p:SetAttribute("Warmth", W.Max)
+	p:SetAttribute("Heat", math.min(heatOf(p), HT.Respawn))
 	local root = char:WaitForChild("HumanoidRootPart", 5)
 	if not root then return end
+	local douse = Instance.new("ProximityPrompt")
+	douse.Name = "DousePrompt"; douse.ActionText = "Put out the fire"; douse.ObjectText = p.DisplayName
+	douse.HoldDuration = HT.Douse; douse.MaxActivationDistance = 10; douse.RequiresLineOfSight = false
+	douse.Enabled = false; douse.Parent = root
+	douse.Triggered:Connect(function(helper)
+		if helper == p or not char:GetAttribute("Burning") then return end
+		p:SetAttribute("Heat", HT.DouseTo)
+		setBurning(char, false)
+		Remotes.Notify:FireAllClients(helper.DisplayName .. " put out " .. p.DisplayName, "good")
+	end)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ThawPrompt"; prompt.ActionText = "Warm up"; prompt.ObjectText = p.DisplayName
 	prompt.HoldDuration = W.ThawTime; prompt.MaxActivationDistance = 10; prompt.RequiresLineOfSight = false
@@ -71,8 +157,8 @@ for _, p in Players:GetPlayers() do onPlayer(p) end
 
 RunState.RunReset.Event:Connect(function()
 	for _, p in Players:GetPlayers() do
-		p:SetAttribute("Warmth", W.Max)
-		if p.Character then setFrozen(p.Character, false) end
+		p:SetAttribute("Warmth", W.Max); p:SetAttribute("Heat", 0)
+		if p.Character then setFrozen(p.Character, false); setBurning(p.Character, false) end
 	end
 end)
 
@@ -80,6 +166,9 @@ local DT = 0.25
 while true do
 	task.wait(DT)
 	local state = RunState.get("State")
+	local hot = hotNow(state)
+	local shown = if hot > 0 then hot else nil
+	if RunState.get("Hot") ~= shown then RunState.set("Hot", shown) end
 	for _, p in Players:GetPlayers() do
 		local char = p.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -88,8 +177,23 @@ while true do
 			local warmth = (p:GetAttribute("Warmth") :: number?) or W.Max
 			local delta = 0
 			local fk = isFirekeeper(p)
-			if nearFire(root.Position) then
+			local fire = nearFire(root.Position)
+			local lobby = p:GetAttribute("InLobby") == true
+			local heat = if lobby then 0 else math.clamp(heatOf(p) + (heatRate(p, char, root, hum, hot, state, fire) + zoneRate(root.Position)) * DT, 0, HT.Max)
+			p:SetAttribute("Heat", heat)
+			if heat >= HT.Max then setBurning(char, true) elseif heat <= HT.Calm then setBurning(char, false) end
+			if heat >= HT.Warn and not warned[p] then
+				warned[p] = true
+				Remotes.Notify:FireClient(p, "You are overheating! Find shade, water or a cold drink", "warn")
+			elseif heat < HT.Warn - 25 then warned[p] = nil end
+			if char:GetAttribute("Burning") then
+				hum:TakeDamage(HT.Damage * DT)
+				if hum.Health <= 0 then Remotes.Notify:FireAllClients(("☠ %s burned up in the heat"):format(p.DisplayName), "bad") continue end
+			end
+			if fire then
 				delta = W.GainAtFire * (if fk then CB.FirekeeperGain else 1) * (if RunState.get("Night") then DN.FireGainMul else 1)
+			elseif hot > 0 and not lobby then
+				delta = HT.WarmBack * hot -- в жару не мёрзнут
 			elseif state == "Riding" then
 				local cold = ((RunState.get("ColdMul") :: number?) or 1) * (if RunState.get("Night") then DN.ColdMul else 1) -- метель и ночь
 				if cold > 1 and hum.SeatPart then

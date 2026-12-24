@@ -18,6 +18,9 @@ local AIR: {[string]: Air} = {
 	["Ash Volcano"] = { rate = 170, color = {rgb(74, 68, 70), rgb(120, 112, 112)}, size = 0.27, fall = {4, 8}, life = 6, spin = 60, embers = 46, clear = 0.15 },
 	["Burnt Forest"] = { rate = 90, color = {rgb(66, 62, 62), rgb(168, 164, 162)}, size = 0.22, fall = {3, 6}, life = 6.5, spin = 60, embers = 10, clear = 0.2 },
 	["Mammoth Graveyard"] = { rate = 90, color = {rgb(236, 214, 176)}, size = 0.15, fall = {1, 3}, life = 5, wind = 24 },
+	["Hot Springs"] = { rate = 26, color = {rgb(255, 255, 255)}, size = 2.6, fall = {-3, -1}, life = 6, wind = 3, spin = 20, clear = 0.93 },
+	["Glowcap Forest"] = { rate = 90, color = {rgb(96, 255, 224), rgb(206, 130, 255)}, size = 0.2, fall = {-1.5, 1.5}, life = 7, glow = 1, spin = 40 },
+	["Clockwork Works"] = { rate = 90, color = {rgb(240, 240, 244), rgb(120, 112, 108)}, size = 0.2, fall = {4, 7}, life = 5.5, spin = 60, embers = 8 },
 	["Christmas Valley"] = { rate = 110, color = {rgb(255, 255, 255), rgb(255, 150, 190), rgb(150, 230, 190), rgb(255, 220, 130)}, size = 0.24, fall = {3, 6}, life = 6.5, glow = 0.4, spin = 40 },
 }
 

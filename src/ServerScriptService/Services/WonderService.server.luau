@@ -1,7 +1,8 @@
 --!strict
 -- Постройки местностей (ставит WonderGen): у каждой одно действие по E, один раз на постройку.
 --  Sawmill — дрова, Lodge — мясо и арбалет, Ship — топливо и консервы, Mine — запчасти и снежинки, Temple — колокол греет и лечит всех,
---  Palace — снежинки всем, Forge — чинит сани, BurntHall — лечит и греет всех, DigSite — запчасти, Workshop — подарки
+--  Palace — снежинки всем, Forge — чинит сани, BurntHall — лечит и греет всех, DigSite — запчасти, Workshop — подарки,
+--  Bathhouse — остужает и лечит всех, MushHouse — зелье: быстрый бег и защита от холода, ClockTower — переводит часы на утро
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +29,7 @@ local function comfort()
 		if hum and hum.Health > 0 then
 			hum.Health = hum.MaxHealth
 			if q:GetAttribute("Warmth") then q:SetAttribute("Warmth", Config.Warmth.Max) end
+			if q:GetAttribute("Heat") then q:SetAttribute("Heat", 0) end
 		end
 	end
 end
@@ -63,6 +65,20 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 		Run = function(c) comfort(); make(c, {"Bread", "Tea"}); return "The candles still burn. Everyone is warm and healed" end },
 	DigSite = { Act = "Dig", Name = "Mammoth bones", At = CFrame.new(-1, 3, -5), Drop = CFrame.new(), Sound = "rock",
 		Run = function() RunState.addScrap(W.DigScrap); flakes(W.Flakes); return ("Old sled iron under the bones: +%d scrap, +%d snowflakes"):format(W.DigScrap, W.Flakes) end },
+	Bathhouse = { Act = "Dive into the ice tub", Name = "Ice tub", At = CFrame.new(5.4, 4, 0.4), Drop = CFrame.new(), Sound = "ice",
+		Run = function() comfort(); flakes(W.Flakes); return ("Refreshing! Everyone is cool and healed. +%d snowflakes"):format(W.Flakes) end },
+	MushHouse = { Act = "Drink the brew", Name = "Bubbling cauldron", At = CFrame.new(0, 5, 2.4), Drop = CFrame.new(), Sound = "solved",
+		Run = function()
+			comfort()
+			local now = workspace:GetServerTimeNow()
+			for _, q in Players:GetPlayers() do
+				q:SetAttribute("FoodSpeed", 1.35); q:SetAttribute("FoodSpeedUntil", now + 120)
+				q:SetAttribute("FoodInsulate", 0.35); q:SetAttribute("FoodInsulateUntil", now + 180)
+			end
+			return "Glowing brew! Everyone runs faster, and the cold barely bites"
+		end },
+	ClockTower = { Act = "Wind the clock", Name = "Tower lever", At = CFrame.new(0, 5.4, 1.4), Drop = CFrame.new(), Sound = "bell",
+		Run = function() workspace:SetAttribute("DebugClock", W.Morning); RunState.addScrap(W.ClockScrap); return ("The clock strikes and it is morning again! +%d scrap"):format(W.ClockScrap) end },
 	Workshop = { Act = "Pull the lever", Name = "Gift machine", At = CFrame.new(-10.4, 5, 2), Drop = CFrame.new(-4, 1.4, 0.6), Sound = "solved",
 		Run = function(c)
 			local list = {}

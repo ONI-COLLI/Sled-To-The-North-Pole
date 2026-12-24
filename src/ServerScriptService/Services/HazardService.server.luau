@@ -36,6 +36,10 @@ end
 local function fx(kind: string, pos: Vector3) Remotes.PuzzleFx:FireAllClients(kind, pos) end
 local function on(inst: Instance): boolean return inst:IsDescendantOf(workspace) end
 
+-- горячее прибавляет жары (WarmthService)
+local function scorch(p: Player, n: number) p:SetAttribute("Heat", math.min(Config.Heat.Max, ((p:GetAttribute("Heat") :: number?) or 0) + n)) end
+local boilAt, sporeAt = 0, 0
+
 ---------------------------------------------------------------- капканы и полыньи
 local function trap(z: BasePart, F: any, sled: Model?, base: BasePart?)
 	local kind = z:GetAttribute("Trap")
@@ -56,6 +60,19 @@ local function trap(z: BasePart, F: any, sled: Model?, base: BasePart?)
 		if hitSled then
 			SledLook.damage(sled :: Model, H.TrapWear, z.Position)
 			F.hitSled(H.TrapCrash, z.Position, "The sled ran into a bear trap!")
+		end
+	elseif kind == "Boil" then
+		if hitSled and os.clock() > boilAt then
+			boilAt = os.clock() + 1.3
+			fx("ice", z.Position)
+			for _, w in F.people() do if w.riding then scorch(w.p, Config.Heat.Boil) end end
+			Remotes.Notify:FireAllClients("Boiling water! Everyone on the sled is getting hot", "bad")
+		end
+		for _, w in F.people() do
+			if not w.riding and (w.root.Position - z.Position).Magnitude < r + 1 then
+				scorch(w.p, Config.Heat.Boil * 0.15)
+				F.hurt(w, z.Position, H.BoilDamage, 0, 26, "Boiling water! Walk around the pools")
+			end
 		end
 	elseif kind == "Hole" then
 		if hitSled and os.clock() > sledAt then
@@ -102,8 +119,10 @@ local function crumble(s: BasePart, F: any, base: BasePart?)
 end
 
 ---------------------------------------------------------------- катится, качается, бьёт
-local WORDS = { RollLog = "A log rolled into the sled!", RollRock = "A boulder smashed into the sled!", CandyHammer = "The giant candy hit the sled!", GeyserVent = "A geyser threw the sled up!", FirePile = "The sled is on fire!" }
-local FOOT = { RollLog = "A log knocked you down!", RollRock = "A boulder knocked you down!", CandyHammer = "Whack! Wait for the candy to swing away", GeyserVent = "The geyser scalded you!", FirePile = "Fire! Wait until it goes down" }
+local WORDS = { RollLog = "A log rolled into the sled!", RollRock = "A boulder smashed into the sled!", CandyHammer = "The giant candy hit the sled!", GeyserVent = "A geyser threw the sled up!", FirePile = "The sled is on fire!",
+	RollGear = "A giant gear rolled into the sled!", PressHead = "The press crushed the sled!" }
+local FOOT = { RollLog = "A log knocked you down!", RollRock = "A boulder knocked you down!", CandyHammer = "Whack! Wait for the candy to swing away", GeyserVent = "The geyser scalded you!", FirePile = "Fire! Wait until it goes down",
+	RollGear = "A giant gear knocked you down!", PressHead = "Squash! Go when the press is up" }
 local flameAt = 0
 -- разбитые сани, застрявшие на пути, не бьём снова и снова: пока не отъехали, есть время собрать детали
 local REST, AWAY = 25, 30
@@ -120,6 +139,20 @@ local function moving(m: Model, F: any, list: {any}, sled: Model?, base: BasePar
 		r = m:GetAttribute("R") :: number
 		if kind == "Swing" then pos = (cf * CFrame.new(0, -(m:GetAttribute("Arm") :: number), 0)).Position end
 	end
+	if name == "SporePod" then
+		-- споры не бьют, а кружат голову: руль работает наоборот (SledController), пешком идёшь медленно
+		local onSled = base ~= nil and touchesSled(base, pos, r - 2)
+		local caught = onSled and os.clock() > sporeAt
+		if caught then sporeAt = os.clock() + H.Dizzy + 1; Remotes.Notify:FireAllClients("Dizzy spores! Left is right, right is left", "warn") end
+		for _, w in list do
+			if (if w.riding then caught else (w.root.Position - pos).Magnitude < r and ((w.p:GetAttribute("DizzyUntil") :: number?) or 0) < t) then
+				w.p:SetAttribute("DizzyUntil", t + H.Dizzy)
+				;(w.char:FindFirstChildOfClass("Humanoid") :: Humanoid):TakeDamage(H.SporeDamage)
+				if not w.riding then w.p:SetAttribute("FoodSpeed", 0.55); w.p:SetAttribute("FoodSpeedUntil", t + H.Dizzy); Remotes.Notify:FireClient(w.p, "Dizzy spores! Hold on a moment", "warn") end
+			end
+		end
+		return
+	end
 	-- бревно длинное: ближайшая его точка
 	local half = ((m:GetAttribute("Len") :: number?) or 0) / 2 - r * 0.6
 	local axis = (m:GetAttribute("CF") :: CFrame).LookVector
@@ -129,11 +162,11 @@ local function moving(m: Model, F: any, list: {any}, sled: Model?, base: BasePar
 			if os.clock() > flameAt then
 				flameAt = os.clock() + H.FireEvery
 				SledLook.damage(sled, H.FireWear, pos)
-				for _, w in list do if w.riding then (w.char:FindFirstChildOfClass("Humanoid") :: Humanoid):TakeDamage(H.FireDamage) end end
+				for _, w in list do if w.riding then scorch(w.p, Config.Heat.FireHit); (w.char:FindFirstChildOfClass("Humanoid") :: Humanoid):TakeDamage(H.FireDamage) end end
 				Remotes.Notify:FireAllClients(WORDS[name], "bad")
 			end
 		elseif os.clock() - struckAt < REST and os.clock() - struckAt > 1 and (base.Position - struckPos).Magnitude < AWAY then -- передышка
-		elseif name == "GeyserVent" then struckAt, struckPos = os.clock(), base.Position; F.hitSled(H.GeyserCrash, pos - Vector3.yAxis * 4, WORDS[name])
+		elseif name == "GeyserVent" then struckAt, struckPos = os.clock(), base.Position; for _, w in list do if w.riding then scorch(w.p, Config.Heat.Geyser) end end; F.hitSled(H.GeyserCrash, pos - Vector3.yAxis * 4, WORDS[name])
 		else struckAt, struckPos = os.clock(), base.Position; F.hitSled((m:GetAttribute("Hit") :: number?) or 45, pos, WORDS[name] or "The sled was hit!") end
 	end
 	for _, w in list do
@@ -180,6 +213,7 @@ while true do
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			if char and root and hum and hum.Health > 0 and not hum.SeatPart and (burnAt[p] or 0) < os.clock() and inside(box, root.Position, 3.5) then
 				burnAt[p] = os.clock() + H.LavaEvery
+				scorch(p, Config.Heat.Lava)
 				hum:TakeDamage(if box:GetAttribute("River") then 100 else H.LavaDamage)
 				local away = (root.Position - box.Position) * Vector3.new(1, 0, 1)
 				away = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis

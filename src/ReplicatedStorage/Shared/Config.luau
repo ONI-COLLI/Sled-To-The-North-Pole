@@ -102,6 +102,13 @@ return {
 		RagdollTime = 1.8, RagdollMax = 6, -- встаём, когда тело остановилось: не раньше и не позже
 		EjectForwardMul = 0.95, EjectUp = 55, EjectSide = 14, ImmunityTime = 3,
 	},
+	-- жара (WarmthService): в жаркой местности (TrackGen.BIOMES, поле hot 0..1) не мёрзнут, а перегреваются. Числа — в секунду при hot = 1
+	Heat = { Max = 100, Warn = 70, Calm = 78, -- на Max игрок загорается и горит, пока не остынет до Calm
+		Riding = 0.5, OnFoot = 0.75, BreezeAt = 32, Breeze = 0.7, -- на скорости обдувает
+		Night = 0.35, Canopy = 0.5, Fire = 3, -- ночью и под тентом легче, у костра жарче
+		Shade = 2, Camp = 5, Away = 2.5, WarmBack = 0.7, -- остываем: под крышей, в лагере, в холодной местности; тепло в жару само возвращается
+		Damage = 4, Respawn = 25, Douse = 1.5, DouseTo = 45, -- урон огня; товарищ тушит, держа E
+		Lava = 25, Geyser = 25, FireHit = 12, Boil = 16, Storm = 14 },
 	Warmth = {
 		Max = 100,
 		DrainRiding = 0.35,     -- в секунду, когда едешь: 100 тепла на ~4,8 мин (два участка)
@@ -298,8 +305,10 @@ Events = {
 	-- веса по местности: эти числа вместо общих
 	Where = {
 		Forest = { TreeFall = 5 }, Taiga = { TreeFall = 5 }, Frozen = { ThinIce = 7, Avalanche = 1 }, Canyon = { Rockfall = 7 }, Rocky = { Rockfall = 7 },
-		Glacier = { ThinIce = 4, Rockfall = 4 }, Volcano = { Eruption = 12, Blizzard = 0, Avalanche = 0, Gale = 1, Aurora = 1 },
-		Burnt = { Eruption = 2, TreeFall = 5, Meteors = 5 }, Bones = { Meteors = 6, Gale = 5 }, Candy = { GiftDrop = 9, Blizzard = 1, Avalanche = 1, Meteors = 0 },
+		Glacier = { ThinIce = 4, Rockfall = 4 }, 
+		Springs = { Heatwave = 5, Rockfall = 3, Blizzard = 0, Avalanche = 1 }, Mushroom = { Meteors = 4, Aurora = 5, TreeFall = 3, Avalanche = 0 },
+		Clockwork = { GiftDrop = 6, Blizzard = 4 }, Volcano = { Heatwave = 3, Eruption = 12, Blizzard = 0, Avalanche = 0, Gale = 1, Aurora = 1 },
+		Burnt = { Heatwave = 2, Blizzard = 0, Eruption = 2, TreeFall = 5, Meteors = 5 }, Bones = { Meteors = 6, Gale = 5 }, Candy = { GiftDrop = 9, Blizzard = 1, Avalanche = 1, Meteors = 0 },
 	} :: {[string]: {[string]: number}},
 	Second = 0.65, SecondAt = {0.55, 0.78}, -- шанс второго события на участке и где оно начнётся
 	Reward = 8, -- снежинки всем, кто пережил камнепад, метеоры, извержение, тонкий лёд
@@ -310,6 +319,7 @@ Events = {
 	Eruption = { Duration = 32, Every = 0.9, Fall = 2.2, Aim = 0.3, Radius = 7, Impact = 42, Damage = 30, Pool = 14 },
 	TreeFall = { Duration = 28, Every = 3.2, Impact = 40, Damage = 30, Stay = 45 },
 	ThinIce = { Duration = 28, Grace = 5, MinSpeed = 13, Break = 3.4, Impact = 45, Cold = 25 },
+	Heatwave = { Duration = 40, HeatMul = 2.2 }, -- зной: перегреваешься быстрее
 	Gale = { Duration = 38, ColdMul = 1.4, Accel = 17 },
 	GiftDrop = { Duration = 32, Every = 4.5, Fall = 6, Scrap = {8, 16}, Flakes = 3 },
 	StartAt = {0.12, 0.35}, -- доля длины участка
@@ -329,7 +339,8 @@ Beasts = {
 	Where = {
 		Forest = { Yeti = 1.5 }, Taiga = { Yeti = 3 }, Canyon = { Yeti = 2 },
 		Frozen = { Seal = 6, PolarBear = 4, IceGolem = 1.5, Yeti = 2 }, Glacier = { IceGolem = 7, Seal = 4, Yeti = 3 }, Volcano = { LavaSlime = 10, PolarBear = 0, Fox = 1 },
-		Burnt = { LavaSlime = 4, Fox = 3 }, Bones = { PolarBear = 5, IceGolem = 1 }, Candy = { Fox = 4, Husky = 3, PolarBear = 1 }, Rocky = { PolarBear = 4, Yeti = 4 },
+		Burnt = { LavaSlime = 4, Fox = 3 }, Bones = { PolarBear = 5, IceGolem = 1 }, Springs = { PolarBear = 1, LavaSlime = 4 },
+		Mushroom = { Fox = 5, Yeti = 1, PolarBear = 2 }, Clockwork = { Husky = 3, IceGolem = 3, PolarBear = 1 }, Candy = { Fox = 4, Husky = 3, PolarBear = 1 }, Rocky = { PolarBear = 4, Yeti = 4 },
 	},
 	-- йети: не больше одного на участок, с участка From. Balls — снежков до погони, Ice — сколько льда на полозья от снежка,
 	-- Drop — урон, после которого бросает украденную деталь, Run — сколько секунд уносит, Guard — сколько сидит с ней
@@ -346,7 +357,7 @@ Beasts = {
 Hazards = { LavaDamage = 25, LavaEvery = 1.5, LavaCrash = 45,
 	-- опасности местностей (HazardGen ставит, HazardService бьёт): урон людям, износ детали саней, сила удара (Crash)
 	TrapDamage = 30, TrapWear = 18, TrapCrash = 36, HoleDamage = 15, HoleCold = 30, HoleCrash = 38,
-	CrumbleTime = 0.8, MoverDamage = 30, GeyserCrash = 42, FireDamage = 9, FireWear = 14, FireEvery = 0.9,
+	CrumbleTime = 0.8, MoverDamage = 30, GeyserCrash = 42, BoilDamage = 14, SporeDamage = 5, Dizzy = 3.5, FireDamage = 9, FireWear = 14, FireEvery = 0.9,
 },
 -- груз в санях: физические предметы в багажнике, при сильной аварии вылетают
 Cargo = {
@@ -358,15 +369,16 @@ Cargo = {
 	-- вес в руках, кг (Shared/Heft): лёгкое прилипает к руке, тяжёлое отстаёт, качается и замедляет шаг
 	Kg = { Pickaxe = 4, Axe = 3, Food = 1.2, Fish = 1, Beans = 0.6, Cocoa = 0.9, Chocolate = 0.2,
 		Coffee = 0.4, Tea = 1.4, Bread = 0.7, CanStew = 0.6, CanFish = 0.5, CanPeas = 0.5, CanPeach = 0.6,
-		Sausages = 0.8, Apple = 0.2, Honey = 1.1, EnergyBar = 0.1, Canteen = 1.5,
+		Sausages = 0.8, Apple = 0.2, Honey = 1.1, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
 		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2,
 		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8 },
 	AttachHold = 1, -- сколько держать ЛКМ, чтобы прикрепить предмет к саням
+	HotItems = { ColdWater = 14, IcePop = 8, Watermelon = 8 }, -- в ящиках жаркой местности добавляются к обычным
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
 	CrateItemChance = 0.45,
 	CrateItems = { FuelCan = 3, Battery = 2.5, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
 		Pickaxe = 2, Axe = 1, Pistol = 2, Revolver = 1, Shotgun = 1, Rifle = 1,
-		Coffee = 2, Tea = 2, Bread = 3, CanStew = 1.5, CanFish = 1.5, CanPeas = 1.5, CanPeach = 1.5, Sausages = 2, Apple = 3, Honey = 1, EnergyBar = 2, Canteen = 2,
+		Coffee = 2, Tea = 2, Bread = 3, CanStew = 1.5, CanFish = 1.5, CanPeas = 1.5, CanPeach = 1.5, Sausages = 2, Apple = 3, Honey = 1, EnergyBar = 2, Canteen = 2, ColdWater = 1, IcePop = 0.5, Watermelon = 0.5,
 		SMG = 1, Marksman = 0.5, LeverRifle = 1, Crossbow = 1, FlareGun = 1.5 },
 	AmmoRange = 24, -- коробка патронов не дальше этого от стрелка (хватает от руля до багажника)
 	BoulderScrap = {6, 12},
@@ -392,6 +404,10 @@ Cargo = {
 		Apple    = { Title = "Apple", Icon = "🍲", Text = "+10 warmth, a little faster for 20 s", Warmth = 10, Speed = {1.1, 20} },
 		Honey    = { Title = "Jar of Honey", Icon = "🍲", Text = "+30 warmth, the cold bites half as hard for 60 s", Warmth = 30, Insulate = {0.5, 60} },
 		EnergyBar = { Title = "Energy Bar", Icon = "🍲", Text = "+15 warmth, run faster for 45 s", Warmth = 15, Speed = {1.2, 45} },
+		-- Cool — сколько жары снимает за раз
+		ColdWater = { Title = "Cold Water", Icon = "❄", Text = "3 sips, -35 heat each", Cool = 35, Sips = 3 },
+		IcePop   = { Title = "Ice Pop", Icon = "❄", Text = "-45 heat", Cool = 45 },
+		Watermelon = { Title = "Watermelon", Icon = "❄", Text = "2 bites, -30 heat each", Cool = 30, Sips = 2 },
 		Canteen  = { Title = "Hot Water Flask", Icon = "🍲", Text = "3 sips, +18 warmth each", Warmth = 18, Sips = 3 },
 		Firewood = { Title = "Firewood", Icon = "🔥", Text = "Make a campfire anywhere (45 s)", FireTime = 45 },
 		Shovel   = { Title = "Shovel", Icon = "⛏", Text = "Knocks ice off the runners", Clear = 25 },
@@ -460,6 +476,9 @@ Places = {
 		Forge    = { Title = "Lava Forge", Icon = "🔨", Model = "LavaForge", Weight = 0, Biome = "Volcano", Side = {70, 150}, Pad = {22, 16} },
 		BurntHall = { Title = "Burnt Hall", Icon = "🕯", Model = "BurntHall", Weight = 0, Biome = "Burnt", Side = {70, 150}, Pad = {24, 17} },
 		DigSite  = { Title = "Mammoth Dig", Icon = "🦣", Model = "DigSite", Weight = 0, Biome = "Bones", Side = {70, 150}, Pad = {24, 16} },
+		Bathhouse = { Title = "Bathhouse", Icon = "❄", Model = "Bathhouse", Weight = 0, Biome = "Springs", Side = {70, 150}, Pad = {24, 20} },
+		MushHouse = { Title = "Mushroom House", Icon = "🔮", Model = "MushHouse", Weight = 0, Biome = "Mushroom", Side = {70, 150}, Pad = {22, 22} },
+		ClockTower = { Title = "Clock Tower", Icon = "🔧", Model = "ClockTower", Weight = 0, Biome = "Clockwork", Side = {70, 150}, Pad = {20, 17} },
 		Workshop = { Title = "Santa's Workshop", Icon = "🎁", Model = "SantaWorkshop", Weight = 0, Biome = "Candy", Side = {70, 150}, Pad = {25, 18} },
 		-- места с загадками (PuzzleGen строит, PuzzleService ведёт). Pad — площадка больше самой постройки: {полширины, полглубины}
 		Runes   = { Title = "Rune Circle", Icon = "🔮", Model = "RuneAltar", Weight = 24, Side = {75, 160}, Pad = {25, 27} },
@@ -474,7 +493,7 @@ Places = {
 	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
 },
 -- что даёт постройка местности: один раз на постройку
-Wonders = { Flakes = 10, Hold = 1.5, MineScrap = 35, PalaceFlakes = 30, DigScrap = 45, ForgeScrap = 10 },
+Wonders = { Flakes = 10, Hold = 1.5, MineScrap = 35, PalaceFlakes = 30, DigScrap = 45, ForgeScrap = 10, ClockScrap = 25, Morning = 8 },
 -- загадки: награда всем, время на жаровни, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
 Puzzles = { Flakes = 25, Scrap = {30, 45}, ShrineTime = 60, PlateKg = 2, WrongCold = 10 },
 Journal = { Flakes = 20, Chance = 0.4, Show = 14, Pages = {
@@ -542,6 +561,9 @@ Relief = {
 		Burnt  = { Valley = 60, Ledge = 40 },
 		Bones  = { Open = 65, Valley = 35 },
 		Candy  = { Valley = 60, Open = 40 },
+		Springs = { Valley = 50, Ledge = 35, Open = 15 },
+		Mushroom = { Valley = 70, Ledge = 30 },
+		Clockwork = { Walls = 35, Valley = 40, Ledge = 25 },
 	},
 	FallBelow = 45, -- сани ниже дороги на столько: возврат
 },

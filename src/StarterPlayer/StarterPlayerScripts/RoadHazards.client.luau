@@ -38,17 +38,22 @@ local function add(inst: Instance)
 	local L: Live = { m = inst, kind = inst:GetAttribute("Mover") :: string, look = inst:GetAttribute("Look") :: string?, jets = {}, state = -1, side = 0 }
 	if L.kind == "Vent" then
 		local flame = L.look == "Flame"
+		local spore = L.look == "Spore"
 		local host = Instance.new("Part"); host.Name = "Jet"; host.Anchored = true; host.CanCollide = false; host.CanQuery = false; host.CanTouch = false; host.Transparency = 1
 		host.Size = if flame then Vector3.new(7, 0.4, 3) else Vector3.new(2.4, 0.4, 2.4)
 		host.CFrame = (inst:GetAttribute("CF") :: CFrame) * CFrame.new(0, 0.6, 0); host.Parent = inst
-		if flame then
+		if spore then
+			host.Size = Vector3.new(7, 1, 7)
+			L.jets = { jet(host, SMOKE, ColorSequence.new(rgb(206, 255, 120)), {0.3, 0.7}, {3, 7}, {0.8, 1.5}, 18, 0.7, 30),
+				jet(host, SMOKE, ColorSequence.new(rgb(190, 240, 90), rgb(214, 150, 255)), {4, 9}, {4, 9}, {1.2, 2}, 42, 0.35, 70) }
+		elseif flame then
 			local hot = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 226, 120)), ColorSequenceKeypoint.new(0.5, rgb(255, 120, 30)), ColorSequenceKeypoint.new(1, rgb(120, 30, 16)) })
 			L.jets = { jet(host, SMOKE, ColorSequence.new(rgb(70, 66, 66)), {1.2, 3.4}, {3, 6}, {1, 1.8}, 9, 0, 14), jet(host, FIRE, hot, {5.4, 1.4}, {9, 17}, {0.5, 0.95}, 60, 1, 12) }
 		else
 			L.jets = { jet(host, SMOKE, ColorSequence.new(rgb(236, 240, 244)), {1, 4}, {5, 10}, {0.7, 1.3}, 24, 0.2, 16), jet(host, SMOKE, ColorSequence.new(rgb(255, 236, 214), rgb(200, 206, 214)), {3, 9}, {46, 74}, {0.6, 1.1}, 150, 0.35, 7),
 				jet(host, FIRE, ColorSequence.new(rgb(255, 170, 70)), {1.2, 0.3}, {40, 80}, {0.7, 1.2}, 40, 1, 14) }
 		end
-		local l = Instance.new("PointLight"); l.Color = if flame then rgb(255, 150, 60) else rgb(255, 190, 120); l.Range = 22; l.Brightness = 0; l.Parent = host
+		local l = Instance.new("PointLight"); l.Color = if spore then rgb(190, 255, 110) elseif flame then rgb(255, 150, 60) else rgb(255, 190, 120); l.Range = 22; l.Brightness = 0; l.Parent = host
 		L.light = l
 	end
 	live[inst] = L
@@ -77,6 +82,14 @@ RunService.PreRender:Connect(function()
 			end
 		else
 			m:PivotTo(cf)
+			if L.kind == "Press" then
+				-- грохот удара о дорогу
+				if power ~= L.state then
+					if power == 2 and L.state == 1 then task.delay(0.25, noise, "rbxassetid://9118047781", 0.7, 0.45, at.Position) end
+					L.state = power
+				end
+				continue
+			end
 			-- прокатилось или пронеслось через середину дороги
 			local side = math.sign(at:PointToObjectSpace(cf * (if L.kind == "Swing" then Vector3.new(0, -20, 0) else Vector3.zero)).X)
 			if side ~= L.side then

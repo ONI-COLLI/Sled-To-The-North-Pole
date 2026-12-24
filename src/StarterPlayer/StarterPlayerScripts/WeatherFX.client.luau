@@ -34,6 +34,9 @@ local AIR: {[string]: any} = {
 	["Ash Volcano"] = { lighting = { OutdoorAmbient = rgb(150, 112, 104), Brightness = 1.7 }, atmo = { Density = 0.5, Haze = 2.8, Color = rgb(158, 104, 84), Decay = rgb(200, 166, 154), Glare = 0.2 }, cc = { Saturation = 0.08, TintColor = rgb(255, 224, 204) } },
 	["Burnt Forest"] = { lighting = { OutdoorAmbient = rgb(148, 142, 140), Brightness = 1.8 }, atmo = { Density = 0.5, Haze = 2.4, Color = rgb(172, 160, 152), Decay = rgb(178, 158, 148) }, cc = { Saturation = -0.4, TintColor = rgb(244, 234, 226) } },
 	["Mammoth Graveyard"] = { atmo = { Density = 0.36, Haze = 2.1, Color = rgb(230, 206, 166), Decay = rgb(226, 196, 150), Glare = 0.3 }, cc = { Saturation = -0.04, TintColor = rgb(255, 240, 214) } },
+	["Hot Springs"] = { atmo = { Density = 0.4, Haze = 2, Color = rgb(238, 226, 214), Decay = rgb(226, 176, 160), Glare = 0.2 }, cc = { Saturation = 0.12, TintColor = rgb(255, 244, 234) } },
+	["Glowcap Forest"] = { lighting = { OutdoorAmbient = rgb(120, 110, 170), Brightness = 1.3 }, atmo = { Density = 0.42, Haze = 1.8, Color = rgb(140, 120, 200), Decay = rgb(70, 160, 170), Glare = 0 }, cc = { Saturation = 0.2, TintColor = rgb(226, 220, 255) } },
+	["Clockwork Works"] = { atmo = { Density = 0.4, Haze = 1.9, Color = rgb(214, 190, 164), Decay = rgb(160, 120, 96), Glare = 0.1 }, cc = { Saturation = 0.02, TintColor = rgb(255, 240, 222) } },
 	["Christmas Valley"] = { atmo = { Density = 0.27, Haze = 1.1, Color = rgb(255, 212, 234), Decay = rgb(196, 156, 255), Glare = 0.3 }, cc = { Saturation = 0.25, TintColor = rgb(255, 240, 248) } },
 }
 local LOOKS: {[string]: any} = {
@@ -63,6 +66,11 @@ local LOOKS: {[string]: any} = {
 		lighting = { Brightness = 1.5, OutdoorAmbient = Color3.fromRGB(150, 140, 190) },
 		atmo = { Density = 0.32, Haze = 0.9, Color = Color3.fromRGB(170, 150, 214), Decay = Color3.fromRGB(150, 120, 200), Glare = 0 },
 		cc = { Saturation = 0.05, TintColor = Color3.fromRGB(238, 226, 255) },
+	},
+	Heatwave = {
+		lighting = { Brightness = 3, OutdoorAmbient = Color3.fromRGB(226, 170, 120) },
+		atmo = { Density = 0.36, Haze = 2.8, Color = Color3.fromRGB(255, 190, 120), Decay = Color3.fromRGB(255, 130, 70), Glare = 1.2 },
+		cc = { Saturation = 0.2, TintColor = Color3.fromRGB(255, 216, 176) },
 	},
 	Gale = {
 		lighting = { Brightness = 1.8, OutdoorAmbient = Color3.fromRGB(180, 194, 214) },
@@ -305,6 +313,7 @@ local STYLE = {
 	Eruption = { color = Color3.fromRGB(255, 120, 60), text = "⚠ ERUPTION  ·  watch the shadows  ·  %ds" },
 	TreeFall = { color = Color3.fromRGB(255, 196, 0), text = "⚠ FALLING TREES  ·  %ds" },
 	ThinIce = { color = Color3.fromRGB(130, 220, 255), text = "⚠ THIN ICE  ·  don't stop  ·  %ds" },
+	Heatwave = { color = Color3.fromRGB(255, 150, 60), text = "🔥 HEATWAVE  ·  heat x2  ·  %ds" },
 	Gale = { color = Color3.fromRGB(190, 220, 240), text = "⚠ SIDE WIND  ·  steer against it  ·  %ds" },
 	GiftDrop = { color = Color3.fromRGB(255, 130, 150), text = "SANTA'S MAIL  ·  catch the gifts  ·  %ds" },
 	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling..." },
@@ -360,14 +369,19 @@ local function avaStrength(): number
 	return math.clamp(1 - (gap - 25) / 175, 0, 1)
 end
 local avaK = 0 -- та же близость ступенями по 1/8: туман перестраивается только при смене ступени
+-- в жаркой местности вместо снега летит пепел, у горячих источников — пар
+local ASH, STEAM = Color3.fromRGB(150, 128, 116), Color3.fromRGB(238, 228, 218)
 local function refresh(time: number)
+	local dry = info:GetAttribute("Hot") ~= nil
+	local dust = if info:GetAttribute("Biome") == "Hot Springs" then STEAM else ASH
+	snow.Color = ColorSequence.new(if dry then dust else Color3.new(1, 1, 1))
 	lit = current == "Blizzard" and nearLanterns()
 	if wild > 0 then
 		local function mix(a: number, b: number): number return a + (b - a) * wild end
 		applyLook({
 			lighting = { Brightness = 1.6, OutdoorAmbient = Color3.fromRGB(190, 200, 215) },
-			atmo = { Density = mix(0.45, 0.96), Haze = mix(1.4, 10), Color = Color3.fromRGB(225, 232, 240), Decay = Color3.fromRGB(200, 210, 225), Glare = 0 },
-			cc = { Saturation = mix(-0.1, -0.5), TintColor = Color3.fromRGB(225, 235, 255) },
+			atmo = { Density = mix(0.45, 0.96), Haze = mix(1.4, 10), Color = if dry then dust else Color3.fromRGB(225, 232, 240), Decay = if dry then Color3.fromRGB(190, 120, 84) else Color3.fromRGB(200, 210, 225), Glare = 0 },
+			cc = { Saturation = if dry then 0 else mix(-0.1, -0.5), TintColor = if dry then Color3.fromRGB(255, 224, 186) else Color3.fromRGB(225, 235, 255) },
 		}, time)
 	elseif current == "Avalanche" then
 		-- снежная пыль лавины: далеко — как лёгкая метель, вплотную — гуще метели (видно примерно на 120–180 studs)
@@ -383,7 +397,7 @@ local function refresh(time: number)
 	snow.Rate = math.max(if current == "Blizzard" then 1100 elseif current == "Gale" then 700 else 0, 4000 * wild)
 	snow.Size = NumberSequence.new(0.4 + 0.5 * wild)
 	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - math.max(0.65 * wild ^ 1.5, avaWhite),
-		BackgroundColor3 = if lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
+		BackgroundColor3 = if dry then (if lastNight then Color3.fromRGB(84, 70, 62) else dust) elseif lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
 end
 player:GetAttributeChangedSignal("RoadDist"):Connect(function()
 	local d = (player:GetAttribute("RoadDist") :: number?) or 0

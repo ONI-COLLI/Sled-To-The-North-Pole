@@ -176,7 +176,7 @@ task.spawn(function()
 		for _, p in Players:GetPlayers() do
 			local c = p.Character
 			if not p:GetAttribute("AdminGod") or not c then continue end
-			p:SetAttribute("Warmth", Config.Warmth.Max)
+			p:SetAttribute("Warmth", Config.Warmth.Max); p:SetAttribute("Heat", 0)
 			local hum = c:FindFirstChildOfClass("Humanoid")
 			if hum and hum.Health > 0 then hum.Health = hum.MaxHealth end
 			if not c:FindFirstChild("AdminShield") then

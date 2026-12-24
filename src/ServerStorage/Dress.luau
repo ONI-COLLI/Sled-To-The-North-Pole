@@ -14,7 +14,8 @@ Dress.H = { PineS = 15, PineM = 22, PineL = 30, SpruceA = 40, SpruceB = 46, Spru
 	FirYoungA = 8, FirYoungB = 11, FirMidA = 20, FirMidB = 24, FirMidC = 22, FirTallA = 34, FirTallB = 38, FirTallC = 32, FirGiantA = 52, FirGiantB = 58,
 	FirLean = 27, FirBent = 24, FirTwin = 31, FirDead = 29, FirBroken = 12, PineTallA = 44, PineTallB = 36, PineLow = 22,
 	BirchA = 30, BirchB = 23, OakBare = 26, Larch = 34, BareTree = 18,
-	CharTreeA = 30, CharTreeB = 24, CharTreeC = 34, XmasTree = 24, GumdropTree = 20, CandyCane = 18, Lollipop = 18 } :: {[string]: number}
+	CharTreeA = 30, CharTreeB = 24, CharTreeC = 34, XmasTree = 24, GumdropTree = 20, CandyCane = 18, Lollipop = 18,
+	MushA = 26, MushC = 12, BlockTower = 13, Nutcracker = 19 } :: {[string]: number}
 
 local index: {[string]: Model} = {}
 local function find(name: string): Model?

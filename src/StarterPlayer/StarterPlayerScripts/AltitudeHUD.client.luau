@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ui = require(ReplicatedStorage.Shared.Ui)
 local A = Config.Altitude
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local player = Players.LocalPlayer
@@ -25,6 +26,7 @@ scale.Parent = gui
 
 local panel = Instance.new("Frame")
 panel.Position = UDim2.fromOffset(16, 100)
+RunService.Heartbeat:Connect(function() panel.Position = UDim2.fromOffset(16, if Ui.heatShown() then 138 else 100) end) -- уступает место шкале жары
 panel.Size = UDim2.fromOffset(230, 92)
 panel.BackgroundColor3 = Color3.fromRGB(30, 42, 56)
 panel.BackgroundTransparency = 0.15

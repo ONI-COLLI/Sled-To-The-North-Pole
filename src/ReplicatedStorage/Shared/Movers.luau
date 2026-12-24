@@ -31,6 +31,12 @@ function Movers.at(m: Instance, t: number): (CFrame, number)
 		-- маятник: начало модели — точка подвеса
 		local a = get("Angle") * math.sin(2 * math.pi * (t / T + ph))
 		return cf * CFrame.new(0, get("High"), 0) * CFrame.Angles(0, 0, a), 2
+	elseif kind == "Press" then
+		-- пресс: падает, лежит, медленно поднимается, ждёт наверху, перед ударом дрожит
+		local u, H = (t / T + ph) % 1, get("High")
+		local y = if u < 0.07 then H * (1 - (u / 0.07) ^ 2) elseif u < 0.28 then 0 elseif u < 0.58 then H * (u - 0.28) / 0.3 else H
+		if u > 0.84 then y += 0.14 * math.sin(t * 60) end
+		return cf * CFrame.new(0, y, 0), if u < 0.41 then 2 elseif u > 0.84 then 1 else 0
 	end
 	-- струя: ждёт, шипит, бьёт
 	local u = (t / T + ph) % 1

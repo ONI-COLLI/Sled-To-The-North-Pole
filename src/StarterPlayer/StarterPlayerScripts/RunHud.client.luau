@@ -46,6 +46,15 @@ corner(warmBack)
 local warmFill = frame(warmBack, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 152, 0), BackgroundTransparency = 0})
 corner(warmFill)
 
+-- жара: над теплом, видна в жаркой местности и пока не остыл; тепло тогда сдвигается ниже
+local heatPill = frame(gui, {Name = "Heat", Size = UDim2.fromOffset(230, 34), Position = UDim2.fromOffset(16, 56), Visible = false})
+corner(heatPill)
+label(heatPill, "HEAT", 16, {Size = UDim2.fromOffset(52, 34), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left})
+local heatBack = frame(heatPill, {Position = UDim2.fromOffset(68, 10), Size = UDim2.new(1, -80, 0, 14), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
+corner(heatBack)
+local heatFill = frame(heatBack, {Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BackgroundTransparency = 0})
+corner(heatFill)
+
 -- деньги снизу справа в ряд: число и значок, без плашек
 local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -18, 1, -16), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1})
 res:SetAttribute("NoSkin", true)
@@ -221,6 +230,14 @@ RunService.Heartbeat:Connect(function()
 	local w = (player:GetAttribute("Warmth") :: number?) or 100
 	warmFill.Size = UDim2.fromScale(math.clamp(w / Config.Warmth.Max, 0, 1), 1)
 	warmFill.BackgroundColor3 = if w < 25 then Color3.fromRGB(41, 182, 246) else Color3.fromRGB(255, 152, 0)
+	local heat = ((player:GetAttribute("Heat") :: number?) or 0) / Config.Heat.Max
+	heatPill.Visible = Ui.heatShown()
+	warmPill.Position = UDim2.fromOffset(16, if heatPill.Visible then 94 else 56)
+	if heatPill.Visible then
+		heatFill.Size = UDim2.fromScale(math.clamp(heat, 0, 1), 1)
+		local red = GOLD:Lerp(Color3.fromRGB(235, 40, 30), math.clamp((heat - 0.25) / 0.5, 0, 1))
+		heatFill.BackgroundColor3 = if heat * 100 >= Config.Heat.Warn and os.clock() % 0.6 < 0.2 then WHITE else red
+	end
 	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
 	flakeLabel.Text = if flakes < 100000 then tostring(flakes) else ("%dk"):format(flakes // 1000)
 	local deadline = info:GetAttribute("Deadline") or 0

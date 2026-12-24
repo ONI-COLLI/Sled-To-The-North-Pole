@@ -26,6 +26,7 @@ export type Biome = {
 	turn: {number}, radius: {number}, slope: {number}, bridges: number?, barriers: number,
 	-- чем покрыта земля (patch — пятнами), крутые склоны, цвет и материал дороги; arch — ворота над дорогой, sights — большие вещи у дороги
 	ground: Enum.Material?, patch: Enum.Material?, steep: Enum.Material?, road: Color3?, roadMat: Enum.Material?, arch: string?, sights: {string}?,
+	hot: number?, noLogs: boolean?, -- hot — жара 0..1 (Config.Heat); noLogs — завалы только из камней
 }
 local M = Enum.Material
 TrackGen.BIOMES = {
@@ -36,17 +37,23 @@ TrackGen.BIOMES = {
 	Rocky  = { Id = "Rocky", Title = "Rocky Pass", width = 56, density = 0.45, decor = "rocks", turn = {28, 56}, radius = {160, 270}, slope = {7, 10}, barriers = 0.55 },
 	Glacier = { Id = "Glacier", Title = "Crystal Glacier", width = 60, density = 0.36, decor = "icefield", turn = {24, 50}, radius = {180, 300}, slope = {6, 9}, barriers = 0.3,
 		ground = M.Glacier, patch = M.Snow, steep = M.Glacier, road = Color3.fromRGB(206, 232, 252), arch = "IceArch", sights = {"IceGeode"} },
-	Volcano = { Id = "Volcano", Title = "Ash Volcano", width = 58, density = 0.5, decor = "lava", turn = {26, 54}, radius = {160, 260}, slope = {6, 9}, barriers = 0.45,
+	Volcano = { Id = "Volcano", Title = "Ash Volcano", width = 58, density = 0.5, decor = "lava", turn = {26, 54}, radius = {160, 260}, slope = {6, 9}, barriers = 0.45, hot = 1, noLogs = true,
 		ground = M.Basalt, patch = M.Slate, steep = M.CrackedLava, road = Color3.fromRGB(104, 98, 104), roadMat = M.Sand, arch = "BasaltGate", sights = {"LavaPool", "LavaVent"} },
-	Burnt = { Id = "Burnt", Title = "Burnt Forest", width = 54, density = 0.55, decor = "burnt", turn = {26, 54}, radius = {160, 260}, slope = {7, 10}, barriers = 0.5,
+	Burnt = { Id = "Burnt", Title = "Burnt Forest", width = 54, density = 0.55, decor = "burnt", turn = {26, 54}, radius = {160, 260}, slope = {7, 10}, barriers = 0.5, hot = 0.6,
 		ground = M.Ground, patch = M.Snow, steep = M.Rock, road = Color3.fromRGB(176, 172, 176), sights = {"BurntCabin"} },
 	Bones = { Id = "Bones", Title = "Mammoth Graveyard", width = 64, density = 0.42, decor = "bones", turn = {22, 48}, radius = {200, 320}, slope = {5, 8}, barriers = 0.35,
 		ground = M.Sand, patch = M.Snow, steep = M.Sandstone, road = Color3.fromRGB(232, 218, 192), roadMat = M.Sand, arch = "RibGate", sights = {"MammothSkull", "MammothFrozen"} },
 	Candy = { Id = "Candy", Title = "Christmas Valley", width = 60, density = 0.45, decor = "candy", turn = {24, 52}, radius = {170, 290}, slope = {6, 9}, barriers = 0.3,
 		ground = M.Salt, patch = M.Snow, steep = M.Limestone, road = Color3.fromRGB(255, 222, 234), arch = "CandyArch", sights = {"GingerHouse", "GiftPile"} },
+	Springs = { Id = "Springs", Title = "Hot Springs", width = 58, density = 0.4, decor = "springs", turn = {26, 54}, radius = {170, 280}, slope = {6, 9}, barriers = 0.35, hot = 0.75, noLogs = true,
+		ground = M.Grass, patch = M.Snow, steep = M.Rock, road = Color3.fromRGB(238, 226, 204), roadMat = M.Sand, arch = "SpringGate", sights = {"SpringPool"} },
+	Mushroom = { Id = "Mushroom", Title = "Glowcap Forest", width = 56, density = 0.45, decor = "mushrooms", turn = {26, 56}, radius = {160, 270}, slope = {6, 9}, barriers = 0.35, noLogs = true,
+		ground = M.LeafyGrass, patch = M.Mud, steep = M.Slate, road = Color3.fromRGB(150, 122, 140), roadMat = M.Ground, arch = "MushArch", sights = {"MushRing"} },
+	Clockwork = { Id = "Clockwork", Title = "Clockwork Works", width = 58, density = 0.42, decor = "gears", turn = {28, 56}, radius = {160, 270}, slope = {6, 9}, barriers = 0.35, noLogs = true,
+		ground = M.Snow, patch = M.Pavement, steep = M.Brick, road = Color3.fromRGB(176, 182, 196), roadMat = M.Cobblestone, arch = "GearArch", sights = {"ToyTrain"} },
 } :: {[string]: Biome}
 TrackGen.ORDER = {"Forest", "Taiga", "Frozen", "Canyon", "Rocky"} -- обычные: чередуются с необычными
-TrackGen.STRANGE = {"Glacier", "Volcano", "Burnt", "Bones", "Candy"}
+TrackGen.STRANGE = {"Glacier", "Volcano", "Burnt", "Bones", "Candy", "Springs", "Mushroom", "Clockwork"}
 
 local OVERLAP = 6
 local JOINT_DROP = 0.1 -- меньше нельзя: на перекрытии текстура дороги рисуется дважды и видны полосы
@@ -73,6 +80,11 @@ local WOODS: {[string]: {{any}}} = {
 	burntroad = {{"CharTreeA", 5, 1, 1}, {"CharTreeB", 4, 1, 1}},
 	candy = {{"XmasTree", 10, 0.7, 1.4}, {"GumdropTree", 10, 0.7, 1.4}, {"CandyCane", 10, 0.7, 1.5}, {"Lollipop", 9, 0.7, 1.5}, {"FirMidA", 6, 0.8, 1.2}, {"FirTallA", 5, 0.8, 1.1}},
 	candyroad = {{"GumdropTree", 5, 1, 1}, {"XmasTree", 4, 1, 1}, {"CandyCane", 4, 1, 1}},
+	springs = {{"BirchA", 8, 0.8, 1.1}, {"PineLow", 10, 0.8, 1.2}, {"Larch", 7, 0.8, 1.1}, {"BushBare", 6, 0.8, 1.4}},
+	mushrooms = {{"MushA", 14, 0.7, 1.5}, {"MushC", 10, 0.8, 1.6}},
+	mushroomsroad = {{"MushC", 5, 1, 1}, {"MushA", 4, 1, 1}},
+	gears = {{"BlockTower", 7, 0.7, 1.2}, {"Nutcracker", 6, 0.8, 1.3}, {"XmasTree", 9, 0.8, 1.3}, {"FirMidA", 8, 0.8, 1.2}},
+	gearsroad = {{"Nutcracker", 4, 1, 1}, {"BlockTower", 4, 1, 1}},
 	icefield = {{"BirchB", 5, 0.8, 1.1}, {"BushBare", 8, 0.8, 1.4}, {"FirDead", 4, 0.7, 1}},
 	bones = {{"FirDead", 6, 0.7, 1}, {"BushBare", 10, 0.8, 1.5}, {"BareTree", 6, 0.8, 1.2}},
 }
@@ -82,10 +94,14 @@ local PROPS: {[string]: {{any}}} = {
 	lava = {{"BasaltA", 12, 0.7, 1.8, 0.75}, {"BasaltB", 12, 0.7, 1.7, 0.75}, {"LavaRock", 12, 0.6, 1.7, 0.7}, {"CharStump", 6, 0.8, 1.4, 0.6}, {"rock", 8}},
 	burnt = {{"tree", 40}, {"CharStump", 9, 0.8, 1.5, 0.6}, {"LogFallen", 4, 0.9, 1.5, 0.7}, {"rock", 6}},
 	bones = {{"TuskPair", 7, 0.7, 1.5, 0.5}, {"BonePile", 9, 0.8, 1.6, 0.6}, {"RibCage", 6, 0.6, 1.2, 0.6}, {"GrassDry", 16, 1.2, 2.4}, {"tree", 6}, {"rock", 9}},
+	springs = {{"tree", 16}, {"TerraceA", 6, 0.7, 1.2, 0.7}, {"TerraceB", 8, 0.7, 1.4, 0.6}, {"SteamCone", 9, 0.7, 1.6, 0.6}, {"GrassDry", 5, 1, 2}},
+	mushrooms = {{"tree", 34}, {"MushB", 12, 0.8, 1.6, 0.35}, {"GlowCrystal", 3, 0.5, 1, 0.6}},
+	gears = {{"tree", 24}, {"GearStack", 8, 0.7, 1.3, 0.6}, {"PipeStack", 9, 0.8, 1.4, 0.5}, {"GiftPile", 2, 0.6, 1, 0.75}},
 	candy = {{"tree", 40}, {"GiftPile", 4, 0.6, 1.1, 0.75}, {"Gumdrop", 9, 0.7, 2, 0.75}, {"Snowman", 3, 0.9, 1.4, 0.6}},
 }
 -- толщина ствола для столкновения (радиус у земли при размере 1); остальным хватает высоты x 0.04
-local TRUNK = {FirTwin = 3, FirBroken = 1.2, OakBare = 1.4, PineTallA = 1.4, PineTallB = 1.3, PineLow = 1.1, BirchA = 0.8, BirchB = 0.6, BushBare = 0}
+local TRUNK = {FirTwin = 3, FirBroken = 1.2, OakBare = 1.4, PineTallA = 1.4, PineTallB = 1.3, PineLow = 1.1, BirchA = 0.8, BirchB = 0.6, BushBare = 0,
+	MushA = 1.9, MushC = 2, BlockTower = 4.2, Nutcracker = 2.8}
 -- камни: {модель, ширина, высота к ширине}
 local ROCKS = {{"StoneA", 11, 0.42}, {"StoneB", 14.5, 0.38}, {"StoneC", 8.8, 1.1}, {"StoneD", 11.4, 0.22}, {"StoneE", 16.9, 0.7}, {"StoneF", 10.8, 0.4}, {"BoulderA", 10.5, 0.6}, {"BoulderB", 10.5, 0.6}}
 local BOULDERS = {"BoulderA", "BoulderB", "BoulderC"}
@@ -551,7 +567,7 @@ function TrackGen.new(seed: number)
 						if not (opts.ramp and math.abs(along) < 60) then
 							local lat = rng:NextNumber(-(w / 2 - 8), w / 2 - 8)
 							local base = (cf * CFrame.new(lat, -0.3, -along)).Position
-							local rocky = env.canyon or env.decor == "rocks" or env.decor == "sparse" or env.decor == "lava" or env.decor == "icefield" or env.decor == "bones"
+							local rocky = env.canyon or env.decor == "rocks" or env.decor == "sparse" or env.decor == "lava" or env.decor == "icefield" or env.decor == "bones" or env.decor == "springs"
 							if rng:NextNumber() < 0.6 and not rocky then tree(base, if WOODS[env.decor .. "road"] then env.decor .. "road" else "road", Obst, 15 * rng:NextNumber(1, 1.5)) else rock(base, rng:NextNumber(0.8, 1.3), Obst) end
 						end
 					end
@@ -560,7 +576,7 @@ function TrackGen.new(seed: number)
 
 			if opts.ramp then
 				local rcf = cf * CFrame.new(0, 2.5, 0) * CFrame.Angles(0, math.pi, 0)
-				part({Class = "WedgePart", Name = "Ramp", Size = Vector3.new(24, 5, 26), CFrame = rcf, Color = SNOW, Material = Enum.Material.Snow}, Road)
+				part({Class = "WedgePart", Name = "Ramp", Size = Vector3.new(24, 5, 26), CFrame = rcf, Color = if biome.hot then ROADC else SNOW, Material = if biome.hot then ROADM else Enum.Material.Snow}, Road)
 				for _, sx in {-1, 1} do
 					part({Name = "RampFlag", Size = Vector3.new(0.5, 9, 0.5), CFrame = cf * CFrame.new(sx * 14, 4.5, 0), Color = Color3.fromRGB(229, 57, 53), CanCollide = false, CanQuery = false}, Decor)
 					part({Name = "RampFlagCloth", Size = Vector3.new(3, 2, 0.2), CFrame = cf * CFrame.new(sx * 14 + 1.6, 8, 0), Color = Color3.fromRGB(255, 193, 7), Material = Enum.Material.Fabric, CanCollide = false, CanQuery = false}, Decor)
@@ -915,6 +931,7 @@ function TrackGen.new(seed: number)
 		local nextDanger = cur.dist + (if o.index == 1 then rng:NextInteger(800, 1200) else rng:NextInteger(300, 700))
 		local nextPass = cur.dist + (if o.index == 1 then rng:NextInteger(900, 1400) else rng:NextInteger(250, 1100)) -- завал в проходе: примерно раз в 2 км
 		local nextCorner = cur.dist + (if o.index == 1 then rng:NextInteger(850, 1150) else rng:NextInteger(200, 700)) -- резкие повороты: каждые 600–950
+		if biome.hot then nextPass = 1e9 end -- в жаре снежных завалов нет
 		if show and show.calm then nextDanger = 1e9; nextPass = 1e9; nextCorner = 1e9 end
 		local function pickSegment(): string
 			local total = 0
@@ -963,7 +980,7 @@ function TrackGen.new(seed: number)
 			part({Name = "Pad", Size = Vector3.new(30, 1, 30), CFrame = L * CFrame.new(0, -0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false}, m) -- отметка места для PlaceGen
 			Dress.put("OldSled", L * CFrame.new(2, 0, 5) * CFrame.Angles(0, 1.2, 0), m)
 			crate(m, L * CFrame.new(-5, 0, 2) * CFrame.Angles(0, 0.4, 0), stageIdx, true)
-			local foods = {"Food", "Beans", "Cocoa", "Chocolate"}
+			local foods = if biome.hot then {"ColdWater", "IcePop", "Watermelon"} else {"Food", "Beans", "Cocoa", "Chocolate"}
 			for k = 1, rng:NextInteger(2, 3) do
 				local g = marker("PropSpawn", L * CFrame.new(k * 2.6 - 4, 0, -3), m, {ItemId = foods[rng:NextInteger(1, #foods)]})
 				tag(g, "PropSpawn")
@@ -1072,6 +1089,12 @@ function TrackGen.new(seed: number)
 					local hot = part({Name = "Lava", Size = Vector3.new(20, 2.4, 20), CFrame = S * CFrame.new(0, 0, 0), Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false}, m)
 					tag(hot, "Lava"); tag(hot, "Campfire")
 					local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 120, 40); l.Range = 40; l.Brightness = 2.5; l.Parent = hot
+				end
+				if name == "SpringPool" then
+					-- в горячем источнике греешься (WarmthService)
+					local water = part({Name = "Water", Size = Vector3.new(19, 9, 19), CFrame = S * CFrame.new(0, 2, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false}, m)
+					water:SetAttribute("HeatRate", 5)
+					tag(water, "HeatZone")
 				end
 				if rng:NextNumber() < 0.7 then crate(m, S * CFrame.new(-17, 0, -8) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), stageIdx, true) end
 				m.Parent = Stops
@@ -1264,7 +1287,7 @@ function TrackGen.new(seed: number)
 				local slope = rng:NextNumber(biome.slope[1], biome.slope[2])
 				if cur.dist >= nextWall and cur.dist < endAt - 450 then
 					nextWall = cur.dist + rng:NextInteger(850, 1350) * (1 - 0.3 * diff)
-					straight(cur, 150, slope, baseEnv, {barrier = if biome.decor == "rocks" or biome.canyon or rng:NextNumber() < 0.6 then "Boulder" else "LogPile"})
+					straight(cur, 150, slope, baseEnv, {barrier = if biome.decor == "rocks" or biome.canyon or biome.noLogs or rng:NextNumber() < 0.6 then "Boulder" else "LogPile"})
 					continue
 				end
 				local kind = pickSegment()
@@ -1292,7 +1315,7 @@ function TrackGen.new(seed: number)
 						extra.ramp = false
 						nextStop = cur.dist + rng:NextInteger(650, 900) * (1 + D.StopGapMul * diff)
 					elseif rng:NextNumber() < barrierChance and o.index > 1 or (o.index == 1 and cur.dist > 900 and rng:NextNumber() < 0.2) then
-						extra.barrier = if biome.decor == "rocks" or biome.canyon or rng:NextNumber() < 0.5 then "Boulder" else "LogPile"
+						extra.barrier = if biome.decor == "rocks" or biome.canyon or biome.noLogs or rng:NextNumber() < 0.5 then "Boulder" else "LogPile"
 						extra.ramp = false
 					end
 					straight(cur, len, slope, baseEnv, extra :: any)

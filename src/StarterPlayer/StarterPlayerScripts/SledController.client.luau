@@ -691,6 +691,8 @@ RunService.PreSimulation:Connect(function()
 	local dbgThrottle = tonumber(workspace:GetAttribute("DebugRideThrottle"))
 	local dbgSteer = tonumber(workspace:GetAttribute("DebugRideSteer"))
 	if dbgThrottle then throttle = math.clamp(dbgThrottle, -1, 1) end
+	-- надышался спор (HazardService): руль наоборот
+	if ((player:GetAttribute("DizzyUntil") :: number?) or 0) > workspace:GetServerTimeNow() then steer = -steer end
 	if dbgSteer then steer = math.clamp(dbgSteer, -1, 1) end
 	local fwd = v:Dot(look)
 	local lateral = v:Dot(right)
