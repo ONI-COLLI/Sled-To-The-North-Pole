@@ -360,12 +360,14 @@ end
 -- беличье колесо: внутри место для бегуна. Метка Rail: своей детали сиденья у него нет
 local function addRunWheel(m: Model, base: BasePart)
 	spinner(base, m:FindFirstChild("SpinWheel"), "RunSpin")
-	local s = Instance.new("Seat"); s.Name = "RunSeat"; s:SetAttribute("Rail", true)
+	local sled = m.Parent :: Instance
+	local was = sled:FindFirstChild("RunSeat"); if was then was:Destroy() end
+	local s = Instance.new("Seat"); s.Name = "RunSeat"; s:SetAttribute("Rail", true) -- снимает её CandySledService
 	s.Size = Vector3.new(1.4, 0.3, 1); s.Transparency = 1; s.CastShadow = false
 	s.CanCollide = false; s.CanTouch = false; s.CanQuery = false; s.Massless = true
 	s.CFrame = base.CFrame * CFrame.new(-0.066, 2.35, 12.45)
 	local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = s; w.Parent = s
-	s.Parent = m
+	s.Parent = sled
 end
 local CANDY: {[string]: (Model, BasePart) -> ()} = {
 	DonutWheels = addWheels,

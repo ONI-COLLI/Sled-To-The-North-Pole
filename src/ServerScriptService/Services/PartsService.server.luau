@@ -446,7 +446,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?, we
 	end
 	if left == 0 then
 		sled:SetAttribute("Built", true)
-		notifyAll(("%s put on the %s. The sled is ready! Driver: jump onto the front seat, then W"):format(p.DisplayName, kd.Title), "built")
+		notifyAll(("%s put on the %s. The sled is ready! Driver: press F to sit, then W"):format(p.DisplayName, kd.Title), "built")
 		partSound("ready", base.Position)
 	else
 		notifyAll(("%s put on the %s (%d/%d)"):format(p.DisplayName, kd.Title, total - left, total), "built")

@@ -705,8 +705,8 @@ local function tick()
 		local canGo = built or sled:GetAttribute("KitIn_Seat1") == true
 		local driver = sled:FindFirstChild("DriverSeat") :: VehicleSeat?
 		local msg = if not canGo then "Put the front seat on the sled. Runners make it fast!"
-			elseif not built and not (driver and driver.Occupant) then "Find the other parts, or jump in and go like this"
-			elseif not (driver and driver.Occupant) then "Jump into the sled to sit down!"
+			elseif not built and not (driver and driver.Occupant) then "Find the other parts, or press F to sit and go like this"
+			elseif not (driver and driver.Occupant) then "Press F at the sled to sit down!"
 			else "Driver: press W to go!"
 		if not launchAt and RunState.get("Message") ~= msg then RunState.set("Message", msg) end
 		if canGo and driver and driver.Occupant and wantGo and now - wantGo < 1 and not launchAt then

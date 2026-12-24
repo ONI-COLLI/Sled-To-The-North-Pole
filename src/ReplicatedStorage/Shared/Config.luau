@@ -723,7 +723,7 @@ Enemies = {
 		DonutWheels = { Slot = "Runners", Title = "Donut wheels", Pair = "Donut wheel", Model = "PartDonutWheels", Pack = "PartDonutWheelsPack", Mul = { SpeedMul = 1.05 }, Set = { RollOver = true },
 			Icon = "🛷", Text = "Roll right over small rocks and logs. Slippery on ice" },
 		RunWheel     = { Slot = "Engine", Title = "Run wheel",       Model = "PartRunWheel", Set = { Engine = "RunWheel" },
-			Icon = "🤸", Text = "Jump in and run with W: no fuel. Shift swaps the runner" },
+			Icon = "🤸", Text = "Get in with F, run with W: no fuel. Shift swaps the runner" },
 		SodaGeyser   = { Slot = "Engine", Title = "Soda geyser",     Model = "PartSodaGeyser", Set = { Engine = "SodaGeyser" },
 			Icon = "💥", Text = "Bumps shake the soda. Shift: blast the sled up and forward" },
 		GumTurret    = { Slot = "Rear",   Title = "Gum turret",      Model = "PartGumTurret", Set = { GumTurret = true },

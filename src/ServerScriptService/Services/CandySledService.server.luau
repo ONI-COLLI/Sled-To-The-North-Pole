@@ -32,8 +32,7 @@ local function seatOf(p: Player, sled: Model): (Seat | VehicleSeat)?
 	return if s and s:IsDescendantOf(sled) then s :: any else nil
 end
 local function runSeat(sled: Model): Seat?
-	local m = sled:FindFirstChild("Part_Engine")
-	local s = m and m:FindFirstChild("RunSeat")
+	local s = sled:FindFirstChild("RunSeat")
 	return if s and s:IsA("Seat") then s else nil
 end
 local function playerIn(seat: Seat | VehicleSeat | nil): Player?
@@ -62,37 +61,11 @@ local function swap(p: Player, sled: Model)
 	if other and other.Health > 0 and from.Parent and not from.Occupant then from:Sit(other) end
 end
 
-local leftAt: {[Humanoid]: number} = setmetatable({}, { __mode = "k" }) :: any
-local wasIn: Humanoid? = nil
--- подпрыгнул у колеса — забрался внутрь
-local function hopIn(sled: Model, seat: Seat)
-	local occ = seat.Occupant
-	if wasIn and wasIn ~= occ then leftAt[wasIn] = os.clock() end
-	wasIn = occ
-	local base = sled.PrimaryPart
-	if occ or not base then return end
-	for _, p in Players:GetPlayers() do
-		local c, hum = p.Character, humanoidOf(p)
-		local root = hum and hum.RootPart
-		if not c or not hum or not root or hum.SeatPart or hum.Health <= 0 or c:GetAttribute("Frozen") or c:GetAttribute("Ragdolled") then continue end
-		if hum:GetState() ~= Enum.HumanoidStateType.Jumping and hum:GetState() ~= Enum.HumanoidStateType.Freefall then continue end
-		if os.clock() - (leftAt[hum] or -99) < 1.5 then continue end
-		local lp = base.CFrame:PointToObjectSpace(root.Position)
-		if math.abs(lp.X) > 4.8 or lp.Z < 9.6 or lp.Z > 17.5 or lp.Y > 10 then continue end
-		local busy = false
-		for _, m in c:GetChildren() do
-			if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then busy = true end
-		end
-		if not busy then seat:Sit(hum) return end
-	end
-end
-
 local function tickWheel(sled: Model, dt: number)
 	local W = K.RunWheel
 	local seat = if sled:GetAttribute("Engine") == "RunWheel" then runSeat(sled) else nil
 	local busy: Player? = nil
 	if seat then
-		hopIn(sled, seat)
 		local base = sled.PrimaryPart :: BasePart
 		local driverSeat = sled:FindFirstChild("DriverSeat")
 		local runner = playerIn(seat)
@@ -114,6 +87,8 @@ local function tickWheel(sled: Model, dt: number)
 		sled:SetAttribute("RunPower", math.floor(power * 50 + 0.5) / 50)
 		sled:SetAttribute("RunEnergy", math.floor(e + 0.5))
 	elseif sled:GetAttribute("RunPower") ~= nil then
+		local old = runSeat(sled) -- колесо сняли: места в нём больше нет
+		if old then old:Destroy() end
 		sled:SetAttribute("RunPower", nil); sled:SetAttribute("RunEnergy", nil)
 	end
 	for p, e in energy do
@@ -250,7 +225,7 @@ local function tickMagnet(sled: Model, base: BasePart)
 			remote:FireAllClients("magnet", base.Position)
 		elseif ok and now - fullTold > 30 then
 			fullTold = now
-			Remotes.Notify:FireAllClients("The magnet found something, but the sled is full", "warn")
+			Remotes.Notify:FireAllClients("Magnet: the sled is full", "warn")
 		end
 		return -- по одной находке за раз
 	end
@@ -277,11 +252,11 @@ end)
 
 -- подсказка при установке, по разу на деталь
 local HINTS = {
-	RunWheel = "🤸 Jump into the wheel and hold W to run. Shift swaps the runner. Alone? Hold Shift to crank it",
-	SodaGeyser = "💥 Bumps shake up the soda. Driver: press Shift to blast off",
-	GumTurret = "🔫 Any rider with empty hands: hold right mouse to fire the gum turret",
-	CandyMagnet = "🎁 The magnets pull small finds onto the sled while you ride",
-	DonutWheels = "🛷 Donut wheels roll over small rocks and logs. Careful on ice",
+	RunWheel = "🤸 F at the wheel, then W to run",
+	SodaGeyser = "💥 Bumps charge it. Shift: jump",
+	GumTurret = "🔫 Riders: hold right mouse",
+	CandyMagnet = "🎁 Magnets grab finds as you ride",
+	DonutWheels = "🛷 Rolls over small rocks and logs",
 }
 local told: {[string]: boolean} = {}
 local function hints(sled: Model)

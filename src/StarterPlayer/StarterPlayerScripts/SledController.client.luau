@@ -288,6 +288,28 @@ do
 	local touch = Instance.new("InputBinding"); touch.Name = "TouchBinding"; touch.UIButton = hopBtn; touch.Parent = hopAction
 end
 
+-- F: сесть в сани или встать. На сенсоре — кнопка, видна пешему у саней
+local sitAction = keyAction("SitSled", Enum.KeyCode.F)
+do
+	local pad = Instance.new("InputBinding"); pad.Name = "GamepadBinding"; pad.KeyCode = Enum.KeyCode.ButtonSelect; pad.Parent = sitAction
+	local sitBtn = hopBtn:Clone(); sitBtn.Name = "SitButton"; sitBtn.Visible = false; sitBtn.Parent = hopBtn.Parent
+	if sitBtn:IsA("TextButton") then sitBtn.Text = "SIT" end
+	local touch = Instance.new("InputBinding"); touch.Name = "TouchBinding"; touch.UIButton = sitBtn; touch.Parent = sitAction
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local s = workspace:FindFirstChild("Sled")
+			local b = if s and s:IsA("Model") then s.PrimaryPart else nil
+			local root = humanoid and humanoid.RootPart
+			sitBtn.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch and sled == nil and b ~= nil and root ~= nil and (b.Position - root.Position).Magnitude < 16
+		end
+	end)
+end
+sitAction.Pressed:Connect(function()
+	if UserInputService:GetFocusedTextBox() or player:GetAttribute("MenuOpen") then return end
+	(Remotes:WaitForChild("SitSled") :: RemoteEvent):FireServer(camera.CFrame.Position, camera.CFrame.LookVector)
+end)
+
 local function actionDown(a: InputAction): boolean
 	local ok, res = pcall(function() return a:GetState() end)
 	return ok and res == true

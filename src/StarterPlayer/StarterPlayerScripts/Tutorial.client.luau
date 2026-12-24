@@ -230,7 +230,7 @@ local STEPS: {Step} = {
 		if info:GetAttribute("State") ~= "Waiting" or player:GetAttribute("InLobby") then return nil end
 		local seated = seat()
 		if seated then done.sit = true return nil end
-		return "Jump into the sled to sit down. Friends can jump in the back!", sledBase()
+		return "Press F at the sled to sit down. Friends can sit in the back!", sledBase()
 	end },
 	{ id = "push", newbieOnly = true, check = function()
 		local _, driver = seat()
@@ -248,7 +248,7 @@ local STEPS: {Step} = {
 	{ id = "crash", newbieOnly = true, check = function()
 		if os.clock() - crashedAt > 6 then return nil end
 		if not timedStep("crash", 6) then return nil end
-		return "Crashes break the sled! Run back and jump in, the team waits for you", sledBase()
+		return "Crashes break the sled! Run back and press F to sit, the team waits for you", sledBase()
 	end },
 	-- придорожная стоянка с лутом: показываем до первого открытого там ящика
 	{ id = "stop", newbieOnly = true, check = function()
