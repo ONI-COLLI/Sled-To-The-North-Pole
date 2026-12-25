@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Fx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PuzzleFx") :: RemoteEvent
@@ -60,6 +61,34 @@ local function journal(n: number, total: number, when: string, words: string)
 	end)
 end
 
+-- рычаг: резко вниз, пауза, обратно с лёгким качанием. hinge — ось вращения в мире
+local function pull(lever: BasePart, hinge: CFrame)
+	local rest = hinge:ToObjectSpace(lever.CFrame)
+	local t0 = os.clock()
+	play("click", hinge.Position)
+	local clunk = false
+	local con: RBXScriptConnection
+	con = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		local k = 0
+		if t < 0.36 then k = (t / 0.36) ^ 2
+		elseif t < 0.75 then
+			local s = t - 0.36
+			k = 1 - 0.07 * math.exp(-s * 12) * math.sin(s * 40)
+			if not clunk then clunk = true; play("door", hinge.Position) end
+		elseif t < 2.6 then
+			local s = t - 0.75
+			k = math.exp(-s * 3.2) * math.cos(s * 5)
+		end
+		if t >= 2.6 or not lever.Parent then con:Disconnect(); k = 0 end
+		lever.CFrame = hinge * CFrame.Angles(math.rad(-65) * k, 0, 0) * rest
+	end)
+end
+
 Fx.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: any)
+	if kind == "lever" then
+		if typeof(a) == "Instance" and a:IsA("BasePart") and typeof(b) == "CFrame" then pull(a, b) end
+		return
+	end
 	if kind == "journal" then journal(a, b, c, d) else play(kind, a) end
 end)

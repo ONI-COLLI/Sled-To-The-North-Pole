@@ -44,10 +44,24 @@ local function repair(): boolean
 	return true
 end
 local GIFTS = {"GumBlaster", "GumBomb", "FizzBottle", "StickyGum", "HotChoco", "CottonCandy", "SweetCupcake", "GumBomb", "FlareGun", "LeverRifle", "Ammo", "GingerMan"}
+-- подарки вылетают из автомата по одному, на середину комнаты
+local function spit(c: Ctx, list: {string})
+	for i, id in list do
+		task.delay((i - 1) * 0.28, function()
+			local at = c.L * CFrame.new(-6.7, 3.4, 2.2)
+			local item = RunState.MakeProp:Invoke(id, at) :: Model?
+			local h = item and item.PrimaryPart
+			if not h then return end
+			h.AssemblyLinearVelocity = c.L:VectorToWorldSpace(Vector3.new(rng:NextNumber(7, 12), 34, -4 - i * 2.5))
+			h.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-6, 6), rng:NextNumber(-8, 8))
+			Remotes.PuzzleFx:FireAllClients("click", at.Position)
+		end)
+	end
+end
 local GUMBALLS = {"GumBomb", "StickyGum", "FizzBottle", "CottonCandy", "Donut", "GumBlaster"}
 
 -- at — где подсказка, drop — куда падает награда; run возвращает текст для всех
-local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> string }} = {
+local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> string, Hinge: CFrame? }} = {
 	Sawmill = { Act = "Start the saw", Name = "Old saw", At = CFrame.new(0, 4.6, -3), Drop = CFrame.new(0, 1.2, -5.6), Sound = "saw",
 		Run = function(c) make(c, {"Firewood", "Firewood", "Firewood", "Firewood"}); return "The saw still works: fresh firewood" end },
 	Lodge = { Act = "Search the table", Name = "Trapper's table", At = CFrame.new(0, 4.2, 4.4), Drop = CFrame.new(0, 1.6, 1), Sound = "door",
@@ -89,11 +103,12 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 			make(c, {id}); return ("The gumball machine drops a prize: %s"):format((Config.Cargo.Items :: any)[id].Title)
 		end },
 	Workshop = { Act = "Pull the lever", Name = "Gift machine", At = CFrame.new(-10.4, 5, 2), Drop = CFrame.new(-4, 1.4, 0.6), Sound = "solved",
+		Hinge = CFrame.new(-10.8, 3.2, 4.2), -- ось детали Lever: её опускает PuzzleFX
 		Run = function(c)
 			local list = {}
 			for i = 1, 3 do table.insert(list, table.remove(GIFTS, rng:NextInteger(1, #GIFTS)) :: string) end
 			for _, id in list do table.insert(GIFTS, id) end
-			make(c, list); return "The machine rattles and drops three gifts"
+			spit(c, list); return "The machine rattles and drops three gifts"
 		end },
 }
 
@@ -114,6 +129,11 @@ local function setup(m: Instance)
 		if m:GetAttribute("Used") then return end
 		m:SetAttribute("Used", true)
 		pr:Destroy()
+		local lever = def.Hinge and m:FindFirstChild("Lever", true)
+		if lever then
+			Remotes.PuzzleFx:FireAllClients("lever", lever, L * (def.Hinge :: CFrame))
+			task.wait(0.4) -- рычаг дошёл донизу
+		end
 		local text = def.Run({ m = m, L = L, p = p, drop = def.Drop })
 		Remotes.PuzzleFx:FireAllClients(def.Sound, g.Position)
 		Remotes.Notify:FireAllClients(text, "good")
