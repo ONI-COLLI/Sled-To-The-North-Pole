@@ -11,19 +11,27 @@ local NEAR = 140 -- дальше не шевелим: не видно
 type Critter = { model: Model, kind: string, parts: {{part: BasePart, rel: CFrame}}, neck: CFrame,
 	look: number, lookTo: number, nextAt: number, seed: number }
 local list: {[Model]: Critter} = {}
+local rels: {[BasePart]: CFrame} = setmetatable({}, {__mode = "k"}) :: any -- место детали у шеи: снимаем один раз, пока её не повернули
 
 local function add(m: Instance)
 	if not m:IsA("Model") or list[m] then return end
 	local pv = AnimalRig.PIVOTS[m.Name]
 	if not (pv and pv.Head) then return end
 	local neck = m:GetPivot() * CFrame.new(pv.Head.at * m:GetScale())
-	local parts = {}
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") and string.match(d.Name, "%-Head$") then
-			table.insert(parts, { part = d, rel = neck:ToObjectSpace(d.CFrame) })
-		end
+	local parts: {{part: BasePart, rel: CFrame}} = {}
+	local function head(d: Instance)
+		if not (d:IsA("BasePart") and string.match(d.Name, "%-Head$")) then return end
+		for _, p in parts do if p.part == d then return end end
+		local rel = rels[d] or neck:ToObjectSpace(d.CFrame)
+		rels[d] = rel
+		table.insert(parts, { part = d, rel = rel })
 	end
-	if #parts == 0 then return end -- старая модель без отдельной головы
+	for _, d in m:GetDescendants() do head(d) end
+	-- детали приходят к игроку позже самой модели (стриминг) и вдали уходят снова
+	m.DescendantAdded:Connect(head)
+	m.DescendantRemoving:Connect(function(d)
+		for i, p in parts do if p.part == d then table.remove(parts, i); break end end
+	end)
 	list[m] = { model = m, kind = m.Name, parts = parts, neck = neck, look = 0, lookTo = 0, nextAt = 0, seed = math.random() * 10 }
 end
 CollectionService:GetInstanceAddedSignal("Critter"):Connect(add)

@@ -19,8 +19,11 @@ end
 
 local function copy(src: BasePart, size: Vector3, color: Color3, parent: Instance): BasePart
 	local p = src:Clone()
-	p:ClearAllChildren()
-	p.Size = size; p.Color = color; p.Material = Enum.Material.Snow
+	-- рисованный снег красим через картинку, старый гладкий — цветом детали
+	local paint = p:FindFirstChildOfClass("SurfaceAppearance")
+	for _, d in p:GetChildren() do if d ~= paint then d:Destroy() end end
+	if paint then paint.Color = color:Lerp(Color3.new(1, 1, 1), 0.35) end
+	p.Size = size; p.Color = color; p.Material = if paint then Enum.Material.SmoothPlastic else Enum.Material.Snow
 	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
 	p.Parent = parent
 	return p

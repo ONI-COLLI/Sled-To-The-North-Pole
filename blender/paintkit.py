@@ -243,7 +243,7 @@ def build(outdir, only=None):
             bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4]); me = bpy.data.meshes.new("t"); b.to_mesh(me); acc.from_mesh(me); bpy.data.meshes.remove(me)
         me = bpy.data.meshes.new(name); bmesh.ops.triangulate(acc, faces=acc.faces); acc.to_mesh(me); acc.free(); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
         bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob; me.materials.append(bpy.data.materials.new(name)); me.materials[0].use_nodes = True
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(48))
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(it["meta"].pop("smooth", 48)))
         pid = np.empty(len(me.polygons), np.int32); me.attributes["pid"].data.foreach_get("value", pid)
         # развёртка: каждый кусок отдельно, плотность куска dens
         chk = np.empty(len(pid), np.int32); me.attributes["ch"].data.foreach_get("value", chk); bpy.context.tool_settings.mesh_select_mode = (False, False, True)
