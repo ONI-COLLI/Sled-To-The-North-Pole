@@ -316,7 +316,20 @@ grabAction.Released:Connect(function()
 	end
 end)
 
+-- точка «поставить» всегда под прицелом: за краем экрана Roblox прячет подсказку, и деталь ставилась, только если
+-- смотреть на середину саней, а не на контур
+local function aimSpot()
+	local sled = workspace:FindFirstChild("Sled")
+	local base = sled and sled:IsA("Model") and sled.PrimaryPart
+	local spot = base and base:FindFirstChild("InstallSpot_" .. player.UserId)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not spot or not spot:IsA("Attachment") or not root then return end
+	local cam = workspace.CurrentCamera.CFrame
+	spot.WorldPosition = cam.Position + cam.LookVector * (math.max(0, (root.Position - cam.Position):Dot(cam.LookVector)) + 3)
+end
+
 RunService.RenderStepped:Connect(function()
+	if carriedPart() then aimSpot() end
 	local cam = workspace.CurrentCamera
 	-- предмет под прицелом: из всех подсказок рядом — та, чей предмет ближе всего к центру экрана.
 	-- Пока прицел на предмете груза (PropClient), подсказку показывает он

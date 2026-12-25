@@ -294,14 +294,36 @@ local function mountPart(p: Player, id: string, state: SledLook.State): (boolean
 	return true, "Installed"
 end
 
--- Поставить деталь можно с любой стороны саней, а не только у её места: важно лишь, сколько до борта.
--- Подсказка стоит на средней линии саней напротив игрока, чтобы её было видно отовсюду
+-- Поставить деталь можно с любой стороны саней и у самого контура: важно, сколько до борта или до места детали.
+-- Подсказка стоит рядом с игроком: Roblox прячет ту, что за краем экрана, поэтому у себя клиент держит её под прицелом (Interact)
 local HULL = { X = 2.7, Front = -6.5, Back = 9 } -- корпус саней в осях Base
 local function toSled(base: BasePart, pos: Vector3): number
 	local lp = base.CFrame:PointToObjectSpace(pos)
 	local dx = math.max(math.abs(lp.X) - HULL.X, 0)
 	local dz = math.max(HULL.Front - lp.Z, lp.Z - HULL.Back, 0)
 	return math.sqrt(dx * dx + dz * dz)
+end
+-- сколько до ближайшего места, куда её можно поставить: борт, контур детали (нос лыжи и упряжка далеко впереди корпуса)
+-- или кузов прицепа, если она поедет грузом
+local function toPlace(base: BasePart, m: Model, pos: Vector3): number
+	local best = toSled(base, pos)
+	local function box(of: BasePart, cf: CFrame, size: Vector3) -- cf в осях of
+		local x, y, z = cf.XVector * size.X, cf.YVector * size.Y, cf.ZVector * size.Z
+		local rx = (math.abs(x.X) + math.abs(y.X) + math.abs(z.X)) / 2
+		local rz = (math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z)) / 2
+		local lp = of.CFrame:PointToObjectSpace(pos) - cf.Position
+		best = math.min(best, Vector2.new(math.max(math.abs(lp.X) - rx, 0), math.max(math.abs(lp.Z) - rz, 0)).Magnitude)
+	end
+	local slot, primary = m:GetAttribute("SlotCF") :: CFrame?, m.PrimaryPart
+	if slot and primary then
+		local bb, size = m:GetBoundingBox()
+		box(base, slot * primary.CFrame:ToObjectSpace(bb), size)
+	elseif m:GetAttribute("StrapLay") then
+		local body = (base.Parent :: Instance):FindFirstChild("TrailerBody", true)
+		local bed = body and body.Parent and body.Parent:FindFirstChild("TrailerBed")
+		if bed and bed:IsA("BasePart") then box(bed, CFrame.identity, bed.Size) end
+	end
+	return best
 end
 local function installSpot(p: Player, base: BasePart): Attachment
 	local name = "InstallSpot_" .. p.UserId
@@ -314,9 +336,12 @@ local function installSpot(p: Player, base: BasePart): Attachment
 	if root then
 		local lp = base.CFrame:PointToObjectSpace(root.Position)
 		local at = Vector3.new(0, lp.Y, math.clamp(lp.Z, HULL.Front + 1.5, HULL.Back - 1.5))
+		local to = (at - lp) * Vector3.new(1, 0, 1)
 		-- стоит в самих санях: точка перед ним, а не в нём
-		if ((at - lp) * Vector3.new(1, 0, 1)).Magnitude < 3 then at = lp + base.CFrame:VectorToObjectSpace(root.CFrame.LookVector) * 3 end
-		;(a :: Attachment).Position = at
+		at = lp + (if to.Magnitude < 3 then base.CFrame:VectorToObjectSpace(root.CFrame.LookVector) else to.Unit) * 3
+		-- лишний раз не двигаем: новое место с сервера на кадр сбивало бы точку клиента
+		local spot = a :: Attachment
+		if (spot.Position - at).Magnitude > 4 then spot.Position = at end
 	end
 	return a :: Attachment
 end
@@ -396,7 +421,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?, we
 	local kd = K.Items[kind]
 	local root, slot = rootOf(p), base and slotOf(m, base)
 	if not sled or not base or not kd or not root or not slot then return end
-	if not force and toSled(base, root.Position) > L.InstallReach + 3 then
+	if not force and toPlace(base, m, root.Position) > L.InstallReach + 3 then
 		notify(p, "Bring it closer to the sled", "warn")
 		return
 	end
@@ -506,7 +531,7 @@ local function installPart(p: Player, m: Model, weld: boolean?)
 	if kind then installKit(p, m, kind, false, weld) return end
 	local id = m:GetAttribute("PartId") :: string?
 	if not id then return end
-	if toSled(base, root.Position) > L.InstallReach + 3 then
+	if toPlace(base, m, root.Position) > L.InstallReach + 3 then
 		notify(p, "Bring it closer to the sled", "warn")
 		return
 	end
@@ -1590,7 +1615,7 @@ RunService.Heartbeat:Connect(function(dt)
 				local cp = carrierId and Players:GetPlayerByUserId(carrierId)
 				local r = cp and rootOf(cp)
 				if cp and r then
-					near = toSled(base, r.Position) <= L.InstallReach
+					near = toPlace(base, m, r.Position) <= L.InstallReach
 					if near then installSpot(cp, base) end
 				end
 				setPrompts(m, carrierId == nil, near)
