@@ -71,6 +71,10 @@ local function look(x: X, name: string, cf: CFrame, parent: Instance, size: Vect
 	b.Parent = parent
 	return b
 end
+-- обломок полотна: рваная плита со снегом (у вулкана — базальт), верх в cf
+local function broken(x: X, cf: CFrame, parent: Instance, size: Vector3): Model?
+	return Dress.fit(if x.rocky then "RockChunk" elseif x.rng:NextNumber() < 0.5 then "RoadChunkA" else "RoadChunkB", cf, parent, size / Vector3.new(10.2, 3.7, 9.6), if x.rocky then nil else x.tint)
+end
 -- невидимая зона: её проверяет HazardService. Size — вся ширина, форма — овал
 local function zone(x: X, kind: string, cf: CFrame, size: Vector3, parent: Instance): BasePart
 	local z = x.part({ Name = kind, Size = size, CFrame = cf, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, parent)
@@ -104,6 +108,7 @@ function BUILD.detour(x: X)
 	local function old(P: Vector3, len: number, skipFirst: boolean)
 		local o = x.copy(c)
 		local dir = (fwd - Vector3.yAxis * down).Unit
+		o.open = skipFirst; o.edge = nil -- дальний кусок начинается рваным краем
 		o.P = P; o.yaw = yaw; o.planePos = P; o.planeUp = right:Cross(dir).Unit; o.side = {}; o.cps = {}; o.cliff = nil; o.slope = s
 		local rows = {}
 		local function row() table.insert(rows, { p = o.P, dist = o.dist, w = w, up = o.planeUp, cliff = 5, fill = true }) end
@@ -118,11 +123,11 @@ function BUILD.detour(x: X)
 		return o
 	end
 	local brink = old(A, stub, false)
+	if (brink :: any).edge then x.brink((brink :: any).edge, w, true) end
 	-- обломки полотна на краю
 	for k = 1, 5 do
 		local at = CFrame.new(brink.P + right * ((k - 3) * w / 5 + rng:NextNumber(-3, 3)) + fwd * rng:NextNumber(4, 9) - Vector3.yAxis * rng:NextNumber(3, 6)) * CFrame.Angles(0, yaw, 0)
-		x.part({ Name = "RoadChunk", Size = Vector3.new(rng:NextNumber(7, 12), 3.4, rng:NextNumber(8, 13)), CFrame = at * CFrame.Angles(-rng:NextNumber(0.5, 1), rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.3, 0.3)),
-			Color = x.color, Material = x.mat, CanCollide = false }, x.Decor)
+		broken(x, at * CFrame.new(0, -3, -5) * CFrame.Angles(-rng:NextNumber(0.4, 1), rng:NextNumber(-1.5, 1.5), rng:NextNumber(-0.4, 0.4)), x.Decor, Vector3.new(rng:NextNumber(7, 12), 3.6, rng:NextNumber(8, 13)))
 	end
 
 	-- тропинка: уходит вбок из-за деревьев, огибает пропасть и возвращается
@@ -185,6 +190,18 @@ function BUILD.shelf(x: X)
 			if rng:NextNumber() < 0.7 then
 				local slab = x.part({ Name = "Crumble", Size = Vector3.new(6.5, 3, rng:NextNumber(11, 17)), CFrame = cf * CFrame.new(side * (thin / 2 + 2.2), -1.56, rng:NextNumber(-4, 4)) * CFrame.Angles(0, rng:NextNumber(-0.12, 0.12), side * -0.03),
 					Color = x.color:Lerp(Color3.new(0.5, 0.52, 0.58), 0.1), Material = x.mat }, x.Road)
+				-- видна рваная плита, она приварена к ровной и падает вместе с ней
+				local shown = broken(x, slab.CFrame * CFrame.new(0, 1.52, 0), slab, slab.Size + Vector3.new(1.6, 0.6, 1))
+				if shown then
+					slab.Transparency = 1; slab.CastShadow = false
+					for _, d in shown:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.Massless = true
+							local wd = Instance.new("WeldConstraint"); wd.Part0 = slab; wd.Part1 = d; wd.Parent = d
+							d.Anchored = false
+						end
+					end
+				end
 				x.tag(slab, "Crumble")
 			end
 		end
@@ -202,12 +219,13 @@ function BUILD.rope(x: X)
 	local w = base.width
 	x.straight(c, 90, 4, base, SAFE)
 	x.taper(c, 60, w, 26, 4, base)
-	local n = if x.easy then 6 else rng:NextInteger(7, 10)
+	local n = 2 * (if x.easy then 6 else rng:NextInteger(7, 10))
+	local id = rng:NextInteger(1, 1e6)
 	local e = env(x, { width = 13, density = 0, ice = false, cpTol = 40 })
 	c.sinceCp = 0 -- точки возврата на мосту не бывает
 	for k = 1, n do
 		c.sinceCp = 0
-		x.piece(c, 20, 5 - 5 * (k - 1) / (n - 1), e, { bridge = true, rope = true, noObst = true }) -- провисает
+		x.piece(c, 10, 5 - 5 * (k - 1) / (n - 1), e, { bridge = true, rope = { RopeId = id, RopeU = (k - 0.5) / n, RopeL = n * 10 }, noObst = true }) -- провисает
 	end
 	x.taper(c, 60, 26, w, 3, base)
 end
@@ -226,7 +244,17 @@ local function gaps(x: X, lava: boolean)
 		local at = cf * CFrame.new(side * rng:NextNumber(0.35, 0.85) * (w / 2 - 12), 0, 0)
 		local deck = x.part({ Name = "Road", Size = Vector3.new(bw, 3, len + 14), CFrame = at * CFrame.new(0, -1.44, 0),
 			Color = if lava then Color3.fromRGB(74, 68, 76) else Color3.fromRGB(224, 242, 255), Material = if lava then Enum.Material.Basalt else Enum.Material.Snow }, x.Road)
-		if Dress.put(if lava then "SpanBasalt" else "SpanIce", at * CFrame.new(0, 0.02, 0), x.Obst, bw / 16) then deck.Transparency = 1; deck:SetAttribute("Surface", "Span") end
+		-- мостик: середина тонкая, концы расходятся и уходят под дорогу. Рядом застряли обломки того, что обвалилось
+		local span = if lava then Dress.put("SpanBasalt", at * CFrame.new(0, 0.02, 0), x.Obst, bw / 16) else Dress.fit("SpanSnow", at * CFrame.new(0, -0.08, 0), x.Obst, Vector3.new(bw / 16, 1, (len + 15) / 44), x.tint)
+		if span then deck.Transparency = 1; deck.CastShadow = false; deck:SetAttribute("Surface", "Span") end
+		local ax = (cf:PointToObjectSpace(at.Position)).X
+		for k = 1, 5 do
+			local lx = ((k - 0.5) / 5 - 0.5) * (w + 14) + rng:NextNumber(-4, 4)
+			if math.abs(lx - ax) < bw / 2 + 9 then continue end
+			local s = rng:NextNumber(0.7, 1.25)
+			local wall = if k % 2 == 0 then 1 else -1 -- у какой стены застрял
+			broken(x, cf * CFrame.new(lx, if lava then -7.6 else -rng:NextNumber(5, 10), wall * rng:NextNumber(0.1, 0.28) * len) * CFrame.Angles(if lava then rng:NextNumber(-0.15, 0.15) else wall * rng:NextNumber(0.25, 0.8), rng:NextNumber(0, 6.2), rng:NextNumber(-0.25, 0.25)), x.Obst, Vector3.new(11 * s, 3.6, 10 * s))
+		end
 		if lava then
 			local river = x.part({ Name = "Lava", Size = Vector3.new(190, 3, len + 12), CFrame = cf * CFrame.new(0, -9, 0), Color = Color3.fromRGB(255, 96, 24), Material = Enum.Material.CrackedLava,
 				CanCollide = false, CanQuery = false, CastShadow = false }, x.Obst)

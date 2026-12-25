@@ -534,7 +534,8 @@ RunService.RenderStepped:Connect(function()
 end)
 
 ---------------------------------------------------------------- simulation
-RunService.PreSimulation:Connect(function()
+local deckCarry = 0 -- боковая скорость моста под санями в прошлом кадре
+RunService.PreSimulation:Connect(function(dt)
 	-- HUD
 	-- после сброса забега старые сани удалены: берём новые из workspace
 	if lastSled and not lastSled.Parent then
@@ -749,7 +750,9 @@ RunService.PreSimulation:Connect(function()
 	if ((player:GetAttribute("DizzyUntil") :: number?) or 0) > workspace:GetServerTimeNow() then steer = -steer end
 	if dbgSteer then steer = math.clamp(dbgSteer, -1, 1) end
 	local fwd = v:Dot(look)
-	local lateral = v:Dot(right)
+	-- верёвочный мост качается вбок и везёт сани с собой: боковую скорость меряем от моста, поэтому полозья по доскам не скользят
+	local carry = if plankHits >= 2 then right:Dot((b:GetAttribute("DeckCarry") :: Vector3?) or Vector3.zero) else 0
+	local lateral = v:Dot(right) - carry
 	local speedAbs = math.abs(fwd)
 
 	-- предельная скорость ~ 1/sqrt(drag), поэтому делим на квадрат множителя
@@ -802,10 +805,11 @@ RunService.PreSimulation:Connect(function()
 		loadMul *= if tracks then DR.TracksPush elseif skis then DR.SkisPush else DR.Push
 		if speed > 0.5 then force -= (v * DR.Drag + v.Unit * DR.Resist) * m * (if tracks then DR.Tracks elseif skis then DR.Skis else 1) end
 	end
-	-- верёвочный мост: быстрее шага он раскачивается и сбрасывает сани, медленно — стоит спокойно
-	if plankHits >= 2 and speed > R.Planks.Safe then
-		local k = math.min((speed - R.Planks.Safe) / 20, 1.2)
-		force += right * m * R.Planks.Sway * k * math.sin(os.clock() * R.Planks.Rate)
+	if plankHits >= 2 then
+		force += right * m * math.clamp((carry - deckCarry) / math.max(dt, 1 / 240), -30, 30)
+		deckCarry = carry
+	else
+		deckCarry = 0
 	end
 	-- в гору сани толкают и на дороге: без этого на спуске задним ходом не отъехать от камня
 	if offRoad or grounded then
@@ -929,7 +933,9 @@ RunService.PreSimulation:Connect(function()
 	local targetYaw = -steering * S.SteerRate * steerMul * speedFactor * R.SteerGain * slideSteer * (if fwd >= -1 then 1 else -1)
 	local yawGain = (if grounded then 1 else S.AirSteer) * R.AirSteerMul
 	local torque = up * (targetYaw - ang:Dot(up)) * m * 33 * S.SteerResponse * yawGain * turnLoadMul
-	torque += look * ((right.Y + gap * R.RunnerTilt) * S.AntiRoll - ang:Dot(look) * S.AntiRollDamping) * m * 6
+	-- на качающемся мосту сани держатся вровень с досками, а не с горизонтом
+	local level = if plankHits >= 2 then right:Dot(groundNormal) else right.Y
+	torque += look * ((level + gap * R.RunnerTilt) * S.AntiRoll - ang:Dot(look) * S.AntiRollDamping) * m * 6
 	if wedged and math.abs(throttle) > 0.1 then torque -= right * look.Y * m * 900 end
 	if passengers > 0 then
 		torque += look * (coopLean * R.CoopLeanRoll) * m * 6

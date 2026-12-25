@@ -452,8 +452,25 @@ function TrackGen.new(seed: number)
 		end
 
 		-- один кусок дороги
-		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: boolean? }
+		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: {[string]: any}? }
 		local piece: (Cursor, number, number, Env, PieceOpts) -> CFrame
+		-- дорога прошлой местности: в начале участка плавно сменяется своей (картинки накладываются одна на другую)
+		local prevB: Biome? = if o.continued and (o :: any).prevBiome and (o :: any).prevBiome ~= biome.Id then TrackGen.BIOMES[(o :: any).prevBiome] else nil
+		local FADE = Config.Relief.RoadFade
+		-- рваный край: над пропастью полотно обломано, а не отрезано. edge — середина торца на поверхности, вперёд — в пропасть
+		local function brink(edge: CFrame, w: number, shoulders: boolean)
+			local set = if biome.Id == "Volcano" then "BrinkRock" else "BrinkSnow"
+			local tint = if set == "BrinkRock" then nil else biome.road
+			local n = math.max(1, math.round(w / 20))
+			local k0 = rng:NextInteger(0, 1)
+			for k = 1, n do
+				Dress.fit(set .. (if (k + k0) % 2 == 0 then "A" else "B"), edge * CFrame.new((k - 0.5) * w / n - w / 2, 0.02, 0), Obst, Vector3.new(w / n / 24, 1, 1), tint)
+			end
+			if not shoulders then return end
+			for _, sx in {-1, 1} do
+				Dress.fit(set .. (if sx * (k0 - 0.5) > 0 then "A" else "B"), edge * CFrame.new(sx * w / 2, 0, 0) * CFrame.Angles(0, 0, -sx * SHOULDER_TILT) * CFrame.new(sx * SHOULDER / 2, 0.02, 0), Obst, Vector3.new((SHOULDER + 0.8) / 24, 1, 1), tint)
+			end
+		end
 		function piece(c: Cursor, len: number, slopeDeg: number, env: Env, opts: PieceOpts): CFrame
 			-- дорога становится круче: уклон меняем по 1° на коротких кусках, иначе на перегибе торчит край предыдущего куска
 			if not opts.camp and not opts.tr and c.slope and slopeDeg > c.slope + 1.2 then
@@ -500,13 +517,38 @@ function TrackGen.new(seed: number)
 			-- env.look = "faint": еле заметная тропинка цвета земли; env.thin: карниз без обочин; opts.gap: полотна нет, под ним трещина такой глубины
 			local faint, thin = (env :: any).look == "faint", (env :: any).thin == true
 			local ROADC, ROADM = ROADC, ROADM
+			local iceC, iceM = ICE, Enum.Material.Glacier
+			-- mine: сколько своей дороги, 0 — ещё вся прошлая
+			local mine = 1
+			if prevB and not faint and not opts.camp and not c.side then
+				mine = math.clamp((c.dist + len / 2 - o.startDist) / FADE, 0, 1)
+				mine = mine * mine * (3 - 2 * mine)
+			end
+			if prevB and mine < 1 then
+				local pc, pm = if prevB.ice then ICE else (prevB.road or SNOW), if prevB.ice then Enum.Material.Glacier else (prevB.roadMat or Enum.Material.Snow)
+				ROADC = pc:Lerp(ROADC, mine); iceC = pc:Lerp(iceC, mine)
+				if mine < 0.5 then ROADM = if prevB.ice then Enum.Material.Snow else pm; iceM = pm end
+			end
+			-- начало и конец пропасти
+			local open = opts.gap ~= nil or opts.bridge == true
+			local cc = c :: any
+			if open and not cc.open and cc.edge then
+				brink(cc.edge, cc.edgeW, cc.edgeWide)
+				if opts.rope then Dress.put("RopePost", cc.edge * CFrame.new(0, 0, 2.5), Obst) end
+			elseif not open and cc.open then
+				local far = cf * CFrame.new(0, 0, (len + OVERLAP) / 2) * CFrame.Angles(0, math.pi, 0)
+				brink(far, w, not thin)
+				if cc.roped then Dress.put("RopePost", far * CFrame.new(0, 0, 2.5), Obst) end
+			end
+			cc.open = open; cc.roped = opts.rope ~= nil
+			cc.edge = cf * CFrame.new(0, 0, -(len + OVERLAP) / 2); cc.edgeW = w; cc.edgeWide = not thin and not faint
 			if faint then
 				ROADM = biome.ground or Enum.Material.Snow
 				ROADC = workspace.Terrain:GetMaterialColor(ROADM):Lerp(Color3.new(0.45, 0.47, 0.52), 0.1)
 			end
 			if not opts.gap then
 			local road = part({Name = "Road", Size = Vector3.new(w, 4, len + OVERLAP), CFrame = cf * CFrame.new(0, -2, 0),
-				Color = if ice then ICE else ROADC, Material = if ice then Enum.Material.Glacier else ROADM}, Road)
+				Color = if ice then iceC else ROADC, Material = if ice then iceM else ROADM}, Road)
 			if ice then road:SetAttribute("Surface", "Ice") end
 			if opts.drift then
 				-- снежный завал: полотно без следов, сугробы сани проминают
@@ -518,10 +560,20 @@ function TrackGen.new(seed: number)
 			end
 			if opts.rope then
 				road.Material = Enum.Material.WoodPlanks; road.Color = Color3.fromRGB(150, 104, 66); road:SetAttribute("Surface", "Planks")
-				if Dress.put("RopeSpan", cf, Obst, len / 20) then road.Transparency = 1; road.CastShadow = false end
+				-- пролёт лежит внутри полотна: RopeBridge.client качает их вместе. RopeU — где пролёт на мосту (0..1), RopeL — длина моста
+				local span = Dress.fit("RopeSpan", cf, road, Vector3.new(1, 1, len / 10))
+				if span then road.Transparency = 1; road.CastShadow = false end
+				for k, v in opts.rope do road:SetAttribute(k, v) end
+				tag(road, "RopeDeck")
 			elseif opts.bridge then
+				local seen = false
+				local n = math.max(1, math.round(len / 20))
+				for k = 1, n do
+					if Dress.fit("TimberSpan", cf * CFrame.new(0, 0.02, len / 2 + OVERLAP / 2 - (k - 0.5) * len / n), Obst, Vector3.new(w / 50, 1, len / n / 20)) then seen = true end
+				end
+				if seen then road.Transparency = 1; road.CastShadow = false end
 				for _, sx in {-1, 1} do
-					part({Name = "BridgeRail", Size = Vector3.new(1.2, 3, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 - 0.6), 1.5, 0), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CustomPhysicalProperties = BOUNCY}, Road)
+					part({Transparency = if seen then 1 else 0, CastShadow = not seen, Name = "BridgeRail", Size = Vector3.new(1.2, 3, len + OVERLAP), CFrame = cf * CFrame.new(sx * (w / 2 - 0.6), 1.5, 0), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CustomPhysicalProperties = BOUNCY}, Road)
 				end
 				road.Material = Enum.Material.WoodPlanks; road.Color = Color3.fromRGB(150, 104, 66); road:SetAttribute("Surface", nil)
 			end
@@ -531,9 +583,10 @@ function TrackGen.new(seed: number)
 					part({Name = "Shoulder", Size = size, CFrame = cf * offset, Color = ROADC, Material = ROADM}, Road)
 				end
 				local sw = if faint then 5 else SHOULDER
+				local curbs = if prevB and mine < 0.5 then prevB.curb else biome.curb
 				for _, sx in {-1, 1} do
 					if thin then break end
-					local curb = if faint or ice or opts.camp or opts.drift then nil else biome.curb
+					local curb = if faint or ice or opts.camp or opts.drift then nil else curbs
 					if curb then
 						-- полосатая обочина: куски двух цветов по очереди
 						local n = math.max(1, math.round(full / 20))
@@ -550,15 +603,25 @@ function TrackGen.new(seed: number)
 					for _, sz in {-1, 1} do
 						shoulder(Vector3.new(w, 3, SHOULDER), CFrame.new(0, 0, sz * full / 2) * CFrame.Angles(sz * SHOULDER_TILT, 0, 0) * CFrame.new(0, -1.5, sz * SHOULDER / 2))
 					end
-				elseif not ice and not opts.drift then
+				elseif not opts.drift then
+					if prevB and mine < 0.995 and not prevB.ice then
+						local px = Instance.new("Texture")
+						px.Texture = prevB.roadTex or ROAD_TEX; px.Face = Enum.NormalId.Top; px.ZIndex = 2; px.Transparency = mine
+						px.Color3 = if prevB.roadTex then prevB.roadTint or Color3.fromRGB(222, 198, 190) elseif prevB.road then prevB.road:Lerp(Color3.new(1, 1, 1), 0.15) else Color3.new(1, 1, 1)
+						px.StudsPerTileU = w; px.StudsPerTileV = TEX_LEN; px.OffsetStudsV = c.dist % TEX_LEN
+						px.Parent = road
+					end
+					if ice then else
 					local tx = Instance.new("Texture")
+					if prevB and prevB.ice then tx.Transparency = 1 - mine end
 					tx.Texture = ROAD_TEX; tx.Face = Enum.NormalId.Top; tx.Color3 = if biome.road then ROADC:Lerp(Color3.new(1, 1, 1), 0.15) else Color3.new(1, 1, 1)
 					tx.StudsPerTileU = w; tx.StudsPerTileV = TEX_LEN
 					tx.OffsetStudsV = -(c.dist + len) % TEX_LEN
-					if biome.Id ~= "Candy" then tx.OffsetStudsV = c.dist % TEX_LEN end -- картинка идёт от ближнего края куска: так на стыках нет сдвига
 					if faint then tx.Transparency = 0.62
 					elseif biome.roadTex then tx.Texture = biome.roadTex; tx.Color3 = Color3.fromRGB(222, 198, 190) end -- чуть темнее: на солнце картинка бледнеет
+					tx.OffsetStudsV = c.dist % TEX_LEN -- картинка идёт от ближнего края куска: так на стыках нет сдвига
 					tx.Parent = road
+					end
 				end
 			end
 			end
@@ -632,7 +695,7 @@ function TrackGen.new(seed: number)
 
 		-- дорога плавно меняет ширину
 		local function taper(c: Cursor, len: number, w0: number, w1: number, slope: number, env: Env)
-			local n = math.max(2, math.ceil(math.abs(w1 - w0) / 4))
+			local n = math.max(2, math.ceil(math.abs(w1 - w0) / 2)) -- мелкими шагами: край без ступенек
 			for k = 1, n do piece(c, len / n, slope, env, {width = w0 + (w1 - w0) * k / n, noObst = true}) end
 		end
 
@@ -1009,7 +1072,7 @@ function TrackGen.new(seed: number)
 		end
 		local tools = { cur = cur, piece = piece, straight = straight, turn = turn, taper = taper, base = baseEnv, rng = rng, Road = Road, Obst = Obst, Decor = Decor,
 			pads = stopPads, decor = decorQueue, roads = extraRoads, main = mainRoad, part = part, tag = tag, copy = copy, flatCF = flatCF, relYaw = relYaw,
-			color = ROADC, mat = ROADM, easy = o.index == 1 and not show }
+			brink = brink, tint = biome.road, rocky = biome.Id == "Volcano", color = ROADC, mat = ROADM, easy = o.index == 1 and not show }
 		local function special(kind: string, slope: number, sightName: string?)
 			folder:SetAttribute("Seg_" .. kind, ((folder:GetAttribute("Seg_" .. kind) :: number?) or 0) + 1)
 			if HazardGen.has(kind) then ownBuilt = true; HazardGen.build(kind, tools) return end
@@ -1276,7 +1339,11 @@ function TrackGen.new(seed: number)
 			else special(key, mid) end
 		end
 
-		straight(cur, 150, biome.slope[1], baseEnv, {noObst = true})
+		if prevB and cur.dist < o.startDist + 1 then
+			for _ = 1, math.ceil(FADE / 13) do piece(cur, 13, biome.slope[1], baseEnv, {noObst = true}) end
+		else
+			straight(cur, 150, biome.slope[1], baseEnv, {noObst = true})
+		end
 		while cur.dist < endAt or #queue > 0 do
 			if o.landmark and landmarkAt and cur.dist >= landmarkAt then landmark(o.landmark.Id) end
 			if #queue > 0 then
@@ -1389,9 +1456,8 @@ function TrackGen.new(seed: number)
 			local f = CFrame.Angles(0, c.yaw, 0).LookVector
 			table.insert(reliefRoads, {openStart = true, rows = {{p = c.P, dist = c.dist, w = baseEnv.width, fill = true}, {p = c.P + f * 90, dist = c.dist + 90, w = baseEnv.width, fill = true}}})
 		end
-		local prevB = if (o :: any).prevBiome then TrackGen.BIOMES[(o :: any).prevBiome] else nil
 		local relief = Relief.new({roads = reliefRoads, rng = rng, biome = biome.Id, steep = biome.steep or (if biome.ice then Enum.Material.Glacier else Enum.Material.Slate), cancelled = o.cancelled,
-			ground = biome.ground, patch = biome.patch, from = if prevB and o.continued then {p = o.origin, ground = prevB.ground or Enum.Material.Snow, patch = prevB.patch} else nil,
+			ground = biome.ground, patch = biome.patch, from = if prevB then {p = o.origin, ground = prevB.ground or Enum.Material.Snow, patch = prevB.patch} else nil,
 			budget = if o.continued then nil else Config.Relief.StartBudget})
 		for _, f in stopPads do table.insert(relief.flats, f) end
 		local places = PlaceGen.build({
@@ -1418,8 +1484,16 @@ function TrackGen.new(seed: number)
 		if landmarkModel then landmarkModel.Parent = folder end
 		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
 		local clock, budget = os.clock(), if o.continued then Config.Relief.Budget else Config.Relief.StartBudget
+		-- у границы деревья и камни двух местностей стоят вперемешку: чем дальше от неё, тем меньше чужих
+		local nextB = if o.nextBiome and o.nextBiome ~= biome.Id then TrackGen.BIOMES[o.nextBiome] else nil
+		local mix = Random.new(seed + stageIdx * 131)
+		local prevEnv, nextEnv = table.clone(baseEnv), table.clone(baseEnv)
+		if prevB then prevEnv.decor = prevB.decor end
+		if nextB then nextEnv.decor = nextB.decor end
 		for _, d in decorQueue do
 			if o.cancelled and o.cancelled() then break end
+			if prevB and mix:NextNumber() > (d.p - o.origin).Magnitude / 300 + 0.15 then d.env = prevEnv
+			elseif nextB and not forkRoads and mix:NextNumber() * 0.5 > (d.p - cur.P).Magnitude / 260 + 0.08 then d.env = nextEnv end
 			local y = relief.ground(d.p.X, d.p.Z)
 			local big = d.env.decor == "cliffs"
 			local clear = y ~= nil

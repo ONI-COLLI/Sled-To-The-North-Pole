@@ -414,7 +414,8 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 						return if v and v > LOW then v else h
 					end
 					local g = math.sqrt((at2(2, 0) - at2(-2, 0)) ^ 2 + (at2(0, 2) - at2(0, -2)) ^ 2) / 16
-					thick[n] = 4 * math.min(math.sqrt(1 + g * g), 3)
+					-- толще на крутом, но не выше соседей: иначе у края пропасти скала вылезает над дорогой
+					thick[n] = math.min(4 * math.min(math.sqrt(1 + g * g), 3), 2 * (top - h) + 4)
 					lows[n] = low - 9
 					mats[n] = if g > 1.15 + math.noise((bx + i) / 13, (bz + j) / 13, 2.2) * 0.45 then Rock else surface((bx + i) * 4, (bz + j) * 4)
 					lo = math.min(lo, low - 9); hi = math.max(hi, h + thick[n] / 2)

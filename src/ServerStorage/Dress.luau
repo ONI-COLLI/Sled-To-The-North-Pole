@@ -49,6 +49,27 @@ function Dress.put(name: string, cf: CFrame, parent: Instance, scale: number?, s
 	return m
 end
 
+-- модель, растянутая по осям (края дороги, мостики): size — множители, tint — оттенок рисованной картинки
+function Dress.fit(name: string, cf: CFrame, parent: Instance, size: Vector3, tint: Color3?): Model?
+	local src = find(name)
+	if not src then return nil end
+	local m = src:Clone()
+	local base = src:GetPivot()
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = base:ToObjectSpace(d.CFrame)
+			d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+			d.Size *= size
+			d.CFrame = cf * CFrame.new(rel.Position * size) * rel.Rotation
+		elseif tint and d:IsA("SurfaceAppearance") then
+			d.Color = tint
+		end
+	end
+	m.WorldPivot = cf
+	m.Parent = parent
+	return m
+end
+
 -- исходная модель (не менять, только клонировать)
 function Dress.source(name: string): Model? return find(name) end
 
