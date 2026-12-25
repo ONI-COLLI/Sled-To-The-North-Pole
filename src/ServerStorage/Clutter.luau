@@ -158,14 +158,14 @@ function Clutter.dress(y: Yard, rng: Random, ground: (number, number) -> number?
 			local from = -dir * 34 + across * rng:NextNumber(-12, 12)
 			local function hit(o: number): number
 				for t = 0, 34 do
-					local q = from + across * o + dir * t
+					local q = from + across * o + dir * (t + 0.5) -- середина шага: край клетки одинаков с любой стороны дома
 					if busy(q.X, q.Z) then return t end
 				end
 				return 99
 			end
 			local t = hit(0)
 			if t < 34 and math.abs(hit(-3) - t) <= 2 and math.abs(hit(3) - t) <= 2 then
-				local q = from + dir * (t + 0.6)
+				local q = from + dir * t -- ровно у края стены: ближе сугроб пролез бы внутрь дома
 				local s = rng:NextNumber(0.75, 1.3)
 				local clear = not (q.Z < 0 and math.abs(q.X) < LANE + 5)
 				for _, o in put do if ((o.p - (q - dir * 3)) :: Vector3).Magnitude < o.r + 3.5 * s then clear = false end end

@@ -86,7 +86,7 @@ function FILL.Hut(c: Ctx)
 		CollectionService:AddTag(ember, "Campfire") -- печь греет, как костёр
 	end
 	light(c.L * CFrame.new(-4, 4, 2), WARM, 26, 1.6, c.m)
-	light(c.L * CFrame.new(4.2, 6, -11.5), WARM, 18, 1.4, c.m)
+	light(c.L * CFrame.new(4.2, 6, -11.5), WARM, 18, 0.8, c.m)
 	smoke(c.L * CFrame.new(-6.6, 19.4, 4.6), Color3.fromRGB(200, 205, 212), 5, 8, 0.3, c.m)
 end
 
@@ -165,8 +165,8 @@ function FILL.Gas(c: Ctx)
 	c.item("Shovel", CFrame.new(-4.7, 7.45, 12.3), 0.5)
 	c.item("Ammo", CFrame.new(-2.6, 7.45, 12.3))
 	c.item(pick(c.rng, {"Torch", "Firewood", "Dynamite"}), CFrame.new(-7, 0.4, -2.5))
-	light(c.L * CFrame.new(0, 8, 7), WARM, 22, 1.4, c.m)
-	for _, x in {-5, 5} do light(c.L * CFrame.new(x, 12.4, -6.2), WARM, 22, 1.4, c.m) end
+	light(c.L * CFrame.new(0, 8, 7), WARM, 22, 0.7, c.m)
+	for _, x in {-5, 5} do light(c.L * CFrame.new(x, 12.4, -6.2), WARM, 22, 0.6, c.m) end
 end
 
 -- своя постройка местности
