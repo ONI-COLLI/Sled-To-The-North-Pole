@@ -1205,7 +1205,66 @@ RunState.SledCrashed.Event:Connect(function(impact: number, vel: Vector3)
 	end
 end)
 
--- ящики иногда дают предмет: он выпрыгивает на ящик
+-- добыча вылетает из открытого ящика дугой к тому, кто открыл, и падает рядом. Коробка ящика невидима и выше
+-- самого сундука: пока вещь над ней, они не сталкиваются, иначе вещь ложится сверху и будто висит в воздухе
+local function toss(m: Model, crate: BasePart, p: Player, i: number, n: number)
+	local h = m.PrimaryPart :: BasePart
+	local root = rootOf(p)
+	local flat = (if root then root.Position - crate.Position else crate.CFrame.LookVector) * Vector3.new(1, 0, 1)
+	local to = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
+	local half, r = crate.Size / 2, h.Size.Magnitude / 2
+	local gates: {Instance} = {}
+	local solids: {Instance} = crate:GetDescendants()
+	table.insert(solids, crate)
+	for _, d in solids do
+		if d:IsA("BasePart") and d.CanCollide then
+			local g = Instance.new("NoCollisionConstraint"); g.Part0 = h; g.Part1 = d; g.Parent = h
+			table.insert(gates, g)
+		end
+	end
+	local function jump()
+		-- одна вещь падает сбоку от игрока, несколько — веером
+		local ang = if n > 1 then (i - (n + 1) / 2) * 1.5 / (n - 1) + rng:NextNumber(-0.1, 0.1)
+			else (if rng:NextNumber() < 0.5 then -1 else 1) * rng:NextNumber(0.35, 0.7)
+		local dir = CFrame.Angles(0, ang, 0) * to
+		local l = crate.CFrame:VectorToObjectSpace(dir)
+		local edge = math.min(half.X / math.max(math.abs(l.X), 0.01), half.Z / math.max(math.abs(l.Z), 0.01))
+		local far = edge + r + rng:NextNumber(0.8, 2)
+		local from = crate.Position + Vector3.yAxis * 0.4
+		if crate:GetAttribute("NoLook") then
+			-- груз с парашютом выше человека и сплошной: вещи вылетают из его бока
+			from = crate.Position + dir * (edge + r + 0.3); far = rng:NextNumber(2, 3.5)
+		end
+		h.CFrame = CFrame.new(from) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+		local up = 42
+		local air = (up + math.sqrt(up * up + 2 * workspace.Gravity * half.Y)) / workspace.Gravity
+		h.AssemblyLinearVelocity = dir * (far / air) + Vector3.yAxis * up
+		h.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-9, 9), rng:NextNumber(-6, 6), rng:NextNumber(-9, 9))
+	end
+	pcall(function() h:SetNetworkOwner(nil) end)
+	jump()
+	task.spawn(function()
+		local t0, last = os.clock(), os.clock()
+		while os.clock() - t0 < 5 do
+			task.wait(0.1)
+			if not h.Parent or not crate.Parent or m:GetAttribute("Holder") or m:GetAttribute("Attached") then break end
+			local lp = crate.CFrame:PointToObjectSpace(h.Position)
+			if #gates > 0 and (math.abs(lp.X) > half.X + r or math.abs(lp.Z) > half.Z + r) then
+				for _, g in gates do g:Destroy() end
+				table.clear(gates)
+			end
+			local over = math.abs(lp.X) < half.X and math.abs(lp.Z) < half.Z
+			if os.clock() - last > 1 and h.AssemblyLinearVelocity.Magnitude < 3 then
+				if not over then break end
+				last = os.clock(); jump() -- отскочила назад на ящик
+			end
+		end
+		for _, g in gates do g:Destroy() end
+		if h.Parent and not m:GetAttribute("Holder") and not m:GetAttribute("Attached") then pcall(function() h:SetNetworkOwnershipAuto() end) end
+	end)
+end
+
+-- ящики иногда дают предмет
 local function weightedPick(tbl: {[string]: number}): string
 	local total = 0
 	for _, w in tbl do total += w end
@@ -1221,19 +1280,13 @@ RunState.CrateOpened.Event:Connect(function(p: Player, crate: BasePart)
 	local sure = crate:GetAttribute("Items") :: number?
 	local candy = crate:GetAttribute("Look") == "CandyChest"
 	if not sure and rng:NextNumber() > (if candy then C.CandyChance else C.CrateItemChance) then return end
-	local root = rootOf(p)
 	for i = 1, sure or 1 do
+		if i > 1 then task.wait(0.12) end
 		local id = weightedPick(if candy and rng:NextNumber() < C.CandyShare then C.CandyItems elseif RunState.get("Hot") and rng:NextNumber() < 0.4 then C.HotItems else C.CrateItems)
-		local at = crate.Position + Vector3.new(0, crate.Size.Y / 2 + 1.5, 0)
-		if sure and root then
-			-- большой ящик выше человека: предметы вылетают сбоку, к тому, кто открыл
-			local dir = ((root.Position - crate.Position) * Vector3.new(1, 0, 1)).Unit
-			at = crate.Position + dir * (crate.Size.X / 2 + 2) + dir:Cross(Vector3.yAxis) * (i - (sure + 1) / 2) * 3
-		end
-		local m = makeProp(id, CFrame.new(at))
+		local m = makeProp(id, CFrame.new(crate.Position))
 		m.Parent = sectionFolder()
 		setLoose(m, true)
-		;(m.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, 18, 0)
+		toss(m, crate, p, i, sure or 1)
 		Remotes.Notify:FireAllClients(("%s found %s %s!"):format(p.DisplayName, ITEMS[id].Icon, ITEMS[id].Title), "good")
 	end
 end)
