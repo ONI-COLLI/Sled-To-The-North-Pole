@@ -15,6 +15,7 @@ local SledLook = require(script.Parent.SledLook)
 local T = Config.Trailer
 local Remotes = ReplicatedStorage.Remotes
 local rng = Random.new()
+local FLOOR = 0.62 / 2.4 -- PartTrailer.DarkWood: верх досок пола от низа детали (Models/Sled/Sled.blend: 1.10 / 1.72 / 3.50)
 
 if not T or not T.Enabled then return end
 
@@ -93,6 +94,32 @@ local function build(sled: Model)
 		local w = Instance.new("WeldConstraint"); w.Part0 = body; w.Part1 = p; w.Parent = p
 	end
 	m.PrimaryPart = body
+	-- дно и борта кузова для груза: тело прицепа — глухая коробка выше досок, вещи лежали бы над ними
+	do
+		local lo, hi = Vector3.one * 1e3, Vector3.one * -1e3
+		for _, p in parts do
+			if p.Name ~= "DarkWood" or p.Transparency >= 0.95 then continue end
+			local at = body.CFrame:ToObjectSpace(p.CFrame)
+			local x, y, z = at.XVector * p.Size.X, at.YVector * p.Size.Y, at.ZVector * p.Size.Z
+			local r = Vector3.new(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z)) / 2
+			-- в DarkWood слиты доски пола и стойки бортов: пол не на верху детали, а на FLOOR её высоты
+			local top = if r.Y > 0.5 then at.Position.Y + r.Y * (2 * FLOOR - 1) else at.Position.Y + r.Y
+			lo = lo:Min(at.Position - r); hi = hi:Max(Vector3.new(at.Position.X + r.X, top, at.Position.Z + r.Z))
+		end
+		if lo.X > hi.X then lo = body.Size / -2; hi = body.Size / 2 end
+		local mid, s = (lo + hi) / 2, hi - lo
+		local function plate(name: string, size: Vector3, at: Vector3)
+			local d = Instance.new("Part"); d.Name = name; d.Size = size; d.CFrame = body.CFrame * CFrame.new(at)
+			d.Transparency = 1; d.CastShadow = false; d.CanQuery = false; d.CanTouch = false; d.Massless = true
+			local w = Instance.new("WeldConstraint"); w.Part0 = body; w.Part1 = d; w.Parent = d
+			d.Parent = m
+		end
+		plate("TrailerBed", Vector3.new(s.X, 0.4, s.Z), Vector3.new(mid.X, hi.Y - 0.2, mid.Z))
+		for _, k in {-1, 1} do
+			plate("TrailerRail", Vector3.new(0.3, 1.3, s.Z), Vector3.new(mid.X + k * (s.X / 2 - 0.15), hi.Y + 0.65, mid.Z))
+			plate("TrailerRail", Vector3.new(s.X, 1.3, 0.3), Vector3.new(mid.X, hi.Y + 0.65, mid.Z + k * (s.Z / 2 - 0.15)))
+		end
+	end
 	-- прицеп не толкается о сани
 	for _, d in sled:GetDescendants() do
 		if d:IsA("BasePart") and d.CanCollide and d ~= body and not d:IsDescendantOf(m) then
