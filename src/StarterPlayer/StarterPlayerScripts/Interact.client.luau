@@ -45,7 +45,7 @@ layout.Parent = list
 type Row = { outline: Outline.Outline, target: Instance?, holdAt: number? }
 local rows: {[ProximityPrompt]: Row} = {}
 -- строки подсказки у предмета под прицелом
-type Line = { label: TextButton, bar: Frame, fill: Frame }
+type Line = { label: TextLabel | TextButton, bar: Frame, fill: Frame }
 local lines: {[ProximityPrompt]: Line} = {}
 local focusKey: Instance? = nil
 local focusList = ""
@@ -143,12 +143,14 @@ local function lineText(pr: ProximityPrompt): string
 end
 
 local function makeLine(pr: ProximityPrompt, order: number): Line
-	local b = Instance.new("TextButton")
+	-- кнопка нужна только пальцу: для мыши это просто текст, иначе клик по нему не доходил до «поставить деталь»
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local b: any = Instance.new(if touch then "TextButton" else "TextLabel")
 	b.LayoutOrder = order
 	b.Size = UDim2.fromOffset(0, 28)
 	b.AutomaticSize = Enum.AutomaticSize.X
 	b.BackgroundTransparency = 1
-	b.AutoButtonColor = false
+	if touch then b.AutoButtonColor = false end
 	b.RichText = true
 	b.Font = Enum.Font.FredokaOne
 	b.TextSize = 24
@@ -175,11 +177,12 @@ local function makeLine(pr: ProximityPrompt, order: number): Line
 	fill.BorderSizePixel = 0
 	fill:SetAttribute("NoSkin", true)
 	fill.Parent = bar
+	if not touch then return { label = b, bar = bar, fill = fill } end
 	-- касание: нажать на строку
-	b.InputBegan:Connect(function(io)
+	b.InputBegan:Connect(function(io: InputObject)
 		if io.UserInputType == Enum.UserInputType.Touch then pr:InputHoldBegin() end
 	end)
-	b.InputEnded:Connect(function(io)
+	b.InputEnded:Connect(function(io: InputObject)
 		if io.UserInputType == Enum.UserInputType.Touch then pr:InputHoldEnd() end
 	end)
 	return { label = b, bar = bar, fill = fill }
