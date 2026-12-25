@@ -35,6 +35,10 @@ local function nearestRoad(pos: Vector3): (number, Vector3?)
 end
 
 local function stormAt(d: number): number return math.clamp((d - O.StormAt) / (O.FullAt - O.StormAt), 0, 1) end
+-- на дне обрыва тоже метель: оттуда не выбраться, упавший замерзает
+local function pitAt(pos: Vector3, road: Vector3?): number
+	return if road then math.clamp((road.Y - pos.Y - O.PitAt) / (O.PitFull - O.PitAt), 0, 1) else 0
+end
 
 local function clear(p: Player)
 	p:SetAttribute("RoadDist", nil); p:SetAttribute("RoadPoint", nil); p:SetAttribute("Storm", nil)
@@ -45,7 +49,8 @@ local function rescueSled()
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	if not sled or not base then return end
-	if stormAt((nearestRoad(base.Position))) <= 0 then return end
+	local d, road = nearestRoad(base.Position)
+	if math.max(stormAt(d), pitAt(base.Position, road)) <= 0 then return end
 	for _, p in Players:GetPlayers() do
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 and hum.SeatPart and hum.SeatPart:IsDescendantOf(sled) then return end
@@ -65,7 +70,9 @@ while true do
 		if not active then clear(p) continue end
 		if not root or not hum or hum.Health <= 0 then continue end -- у погибшего метель видна до возрождения
 		local d, point = nearestRoad(root.Position)
-		local storm = stormAt(d)
+		local storm = math.max(stormAt(d), pitAt(root.Position, point))
+		-- край земли закрыт горами, и до него не добежать: чем дальше, тем холоднее
+		local harsh = 1 + O.Harsh * math.clamp((d - O.FullAt) / 90, 0, 1)
 		-- пешком далеко от саней: туда тоже приходит метель, хоть и слабее
 		local sled = RunState.sled()
 		local base = sled and sled.PrimaryPart
@@ -87,7 +94,7 @@ while true do
 		if storm <= 0 then continue end
 		-- в жаркой местности вместо метели раскалённый ветер: растёт жара
 		if RunState.get("Hot") then
-			local heat = math.min(Config.Heat.Max, ((p:GetAttribute("Heat") :: number?) or 0) + Config.Heat.Storm * storm * DT)
+			local heat = math.min(Config.Heat.Max, ((p:GetAttribute("Heat") :: number?) or 0) + Config.Heat.Storm * storm * harsh * DT)
 			p:SetAttribute("Heat", heat)
 			if heat >= Config.Heat.Max then
 				hum:TakeDamage(O.Damage * DT)
@@ -99,7 +106,7 @@ while true do
 			end
 			continue
 		end
-		local warmth = math.max(0, ((p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max) - O.Cold * storm * DT)
+		local warmth = math.max(0, ((p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max) - O.Cold * storm * harsh * DT)
 		p:SetAttribute("Warmth", warmth)
 		if warmth <= 0 then
 			hum:TakeDamage(O.Damage * DT)

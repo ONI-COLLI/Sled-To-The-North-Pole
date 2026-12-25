@@ -470,7 +470,11 @@ Places = {
 	MaxRise = 9,         -- место, врезанное в склон, не выше этого над снегом у дороги
 	MaxSide = 262,       -- дальше от оси дороги мест не ставим (ближе, чем OffRoad.StormAt)
 	-- место на своём рельефе: перепад земли под ним, уклон пути от дороги, насколько ниже и выше дороги
-	Uneven = 15, PathSlope = 0.5, Below = 25, Above = 55,
+	Uneven = 15, PathSlope = 0.55, Below = 25, Above = 55,
+	-- постройки в низинах и на террасах: сколько на участок, расстояние от оси, насколько выше или ниже дороги и что там стоит
+	Far = { Count = {2, 3}, Side = {165, 236}, Off = 24, Below = 80, Above = 80, Uneven = 20, PathSlope = 0.9, Gap = 380,
+		Low = { Fishing = 24, Cave = 20, Plane = 16, Hut = 16, Airdrop = 12, Bunker = 12 },
+		High = { Tower = 26, Lab = 16, Runes = 16, Shrine = 16, Hut = 14, Airdrop = 12 } },
 	-- Weight — как часто, Side — расстояние от оси дороги до центра, Wolves — шанс стаи на дороге рядом
 	Types = {
 		Hut     = { Title = "Hunter's Hut", Icon = "🏚", Model = "HunterHut", Weight = 26, Side = {85, 200} },
@@ -568,29 +572,31 @@ Forest = {
 },
 -- рельеф вокруг дороги (Relief) и дальний план (Horizon на клиенте)
 Relief = {
-	Reach = 380,         -- земля на столько от оси дороги
+	Reach = 380,         -- досюда холмы и низины, дальше поднимаются горы
+	Outer = 560,         -- земля на столько от оси дороги: метель (OffRoad) убивает раньше
 	Segment = {320, 620}, -- длина отрезка одного вида местности
 	Blend = 160,         -- переход между видами
 	GorgeDepth = 130,    -- ущелье под мостом
 	Budget = 0.008,      -- секунд работы за кадр при постройке
 	StartBudget = 0.03,  -- то же для первого участка: никто ещё не едет
-	-- как часто какой вид: долина, обрыв с одной стороны, гребень, поле, стены с двух сторон
+	-- как часто какой вид: долина, обрыв с одной стороны, гребень, поле, стены с двух сторон,
+	-- Terrace — низина и терраса, Basin — низины с обеих сторон (туда можно съехать)
 	Kinds = {
-		Forest = { Valley = 55, Ledge = 30, Ridge = 15 },
-		Taiga  = { Valley = 70, Ledge = 30 },
-		Frozen = { Open = 60, Valley = 25, Ledge = 15 },
-		Canyon = { Walls = 65, Ledge = 35 },
-		Rocky  = { Ledge = 50, Valley = 25, Ridge = 25 },
-		Glacier = { Walls = 30, Ledge = 40, Valley = 30 },
-		Volcano = { Ledge = 45, Ridge = 25, Valley = 30 },
-		Burnt  = { Valley = 60, Ledge = 40 },
-		Bones  = { Open = 65, Valley = 35 },
-		Candy  = { Valley = 60, Open = 40 },
-		Springs = { Valley = 50, Ledge = 35, Open = 15 },
-		Mushroom = { Valley = 70, Ledge = 30 },
-		Clockwork = { Walls = 35, Valley = 40, Ledge = 25 },
+		Forest = { Valley = 35, Ledge = 20, Ridge = 10, Terrace = 35, Basin = 10 },
+		Taiga  = { Valley = 40, Ledge = 20, Terrace = 40 },
+		Frozen = { Open = 45, Valley = 15, Ledge = 10, Basin = 20, Terrace = 20 },
+		Canyon = { Walls = 50, Ledge = 25, Terrace = 25 },
+		Rocky  = { Ledge = 35, Valley = 15, Ridge = 20, Terrace = 30 },
+		Glacier = { Walls = 25, Ledge = 25, Valley = 20, Terrace = 30 },
+		Volcano = { Ledge = 35, Ridge = 20, Valley = 20, Terrace = 25 },
+		Burnt  = { Valley = 35, Ledge = 25, Terrace = 40 },
+		Bones  = { Open = 45, Valley = 20, Basin = 35 },
+		Candy  = { Valley = 35, Open = 25, Terrace = 40 },
+		Springs = { Valley = 30, Ledge = 20, Open = 10, Terrace = 40 },
+		Mushroom = { Valley = 40, Ledge = 20, Terrace = 40 },
+		Clockwork = { Walls = 25, Valley = 25, Ledge = 20, Terrace = 30 },
 	},
-	FallBelow = 45, -- сани ниже дороги на столько: возврат
+	FallBelow = 88, -- сани ниже дороги на столько: возврат (низины до 75 — не падение)
 },
 -- вне дороги ездить можно, но далеко от неё сначала подсказка, потом метель, которая убивает (OffRoadService).
 -- расстояния — от оси ближайшей дороги; придорожные места стоят не дальше Places.MaxSide
@@ -602,6 +608,8 @@ OffRoad = {
 	-- пешком далеко от саней: метель начинается на SledAt studs, полная (но слабее, SledMax) на SledFull
 	SledAt = 480, SledFull = 640, SledMax = 0.6,
 	Damage = 40,    -- здоровья в секунду, когда тепла не осталось
+	Harsh = 2,      -- ещё дальше метель злее: к концу земли холод и урон растут на столько
+	PitAt = 88, PitFull = 125, -- дно обрыва: ниже дороги на столько начинается и набирает силу метель
 	SnowDrag = 0.12, SnowResist = 3, -- глубокий снег тормозит сани: доля скорости и постоянная часть
 	WindDrag = 0.6, -- то же от метели при полной силе
 	Climb = 0.5,    -- по целине сани толкают в гору с таким уклоном (синус угла)

@@ -318,12 +318,14 @@ local function buildTail(sec: any, road: any)
 	local i, myGen, fk = sec.index, generation, sec.fork
 	local from = road.cursor.dist
 	if road.wolves then table.remove(fk.wolfAts, 1) end
+	local deadEnds = {}
+	for _, r in fk.roads do if r ~= road then table.insert(deadEnds, r.cursor) end end
 	for _ = 1, 3 do
 		enter(myGen)
 		local ok, res = pcall(function()
 			return gen.build({ index = i, origin = road.cursor.P, yaw = road.cursor.yaw, center = CENTER, ring = RING, continued = true,
 				startDist = from, length = math.max(700, fk.endAt - from), final = false, biome = biomeFor(i), parent = sec.folder, platform = false,
-				nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cursor = road.cursor, wolfAts = fk.wolfAts, cancelled = function() return myGen ~= generation end,
+				nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cursor = road.cursor, deadEnds = deadEnds, wolfAts = fk.wolfAts, cancelled = function() return myGen ~= generation end,
 				camp = hasCamp(i), campNo = i // T.CampEvery, nextBiome = biomeFor(i + 1),
 				difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
 		end)
@@ -769,7 +771,7 @@ local function tick()
 		local refY = if nextCp then nextCp.cf.Position.Y elseif trig then trig.Position.Y else (sec :: any).endPos.Y
 		-- далеко от дороги не возвращаем: там метель (OffRoadService)
 		local roadY = nearRoad(sec, pos)
-		local fell = pos.Y < refY - 90 or (roadY ~= nil and pos.Y < roadY - Config.Relief.FallBelow)
+		local fell = pos.Y < refY - 130 or (roadY ~= nil and pos.Y < roadY - Config.Relief.FallBelow)
 		if fell and not sled:GetAttribute("Placing") then resetToCheckpoint(sled, nil, true) end
 		-- сломанные сани
 		if sled:GetAttribute("Broken") then
@@ -806,7 +808,7 @@ local function tick()
 	end
 
 	-- на старте ушедшие далеко возвращаются к саням. В пути никого не возвращаем: далеко от дороги и саней убивает метель
-	-- (OffRoadService), в пропасти — падение
+	-- (OffRoadService), на дне обрыва тоже. Ниже дна — запас на случай дыры в земле
 	if state ~= "Finished" and state ~= "Failed" then
 		for i, p in players do
 			local root = rootOf(p)
@@ -817,11 +819,11 @@ local function tick()
 			end
 			if root and hum and hum.Health > 0 and not hum.SeatPart then
 				local refY = if lastCp then lastCp.cf.Position.Y else base.Position.Y
-				local fell = root.Position.Y < math.min(refY, base.Position.Y) - 110
+				local fell = root.Position.Y < math.min(refY, base.Position.Y) - (if state == "Waiting" then 110 else 420)
 				if state == "Waiting" then
 					if fell or (root.Position - base.Position).Magnitude > 250 then teleportNearSled(p, i) end
 				elseif fell and not leaving[p] then
-					die(p, "fell into the abyss")
+					die(p, "froze to death in the blizzard")
 				end
 			end
 		end

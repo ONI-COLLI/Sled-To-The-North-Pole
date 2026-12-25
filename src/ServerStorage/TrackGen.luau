@@ -1383,6 +1383,11 @@ function TrackGen.new(seed: number)
 			table.insert(reliefRoads, rr)
 		end
 		for _, r in extraRoads do table.insert(reliefRoads, r) end
+		-- невыбранная дорога развилки кончается: за ней не пустота, а снежное поле с горами
+		for _, c in (o :: any).deadEnds or {} do
+			local f = CFrame.Angles(0, c.yaw, 0).LookVector
+			table.insert(reliefRoads, {openStart = true, rows = {{p = c.P, dist = c.dist, w = baseEnv.width, fill = true}, {p = c.P + f * 90, dist = c.dist + 90, w = baseEnv.width, fill = true}}})
+		end
 		local prevB = if (o :: any).prevBiome then TrackGen.BIOMES[(o :: any).prevBiome] else nil
 		local relief = Relief.new({roads = reliefRoads, rng = rng, biome = biome.Id, steep = biome.steep or (if biome.ice then Enum.Material.Glacier else Enum.Material.Rock), cancelled = o.cancelled,
 			ground = biome.ground, patch = biome.patch, from = if prevB and o.continued then {p = o.origin, ground = prevB.ground or Enum.Material.Snow, patch = prevB.patch} else nil,

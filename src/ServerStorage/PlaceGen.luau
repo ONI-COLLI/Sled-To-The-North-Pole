@@ -227,7 +227,8 @@ function PlaceGen.build(a: Args): {Model}
 		if pad and pad:IsA("BasePart") then table.insert(taken, pad.Position) end
 	end
 
-	local function try(road: Road, at: number, kind: string, side: number, cut: boolean): boolean
+	-- far — место в низине или на террасе (P.Far)
+	local function try(road: Road, at: number, kind: string, side: number, cut: boolean, far: boolean?): boolean
 		if a.block and at > a.block[1] - 90 and at < a.block[2] + 90 then return false end
 		local def = (P.Types :: any)[kind]
 		local src = Dress.source(def.Model)
@@ -248,7 +249,8 @@ function PlaceGen.build(a: Args): {Model}
 		if def.Pad then hx, hz, off = def.Pad[1], def.Pad[2], Vector3.new(0, off.Y, 0) end
 		local nearest = w / 2 + 8 + 14 + hz - off.Z
 		if cut then nearest += rng:NextNumber(0, 25) end
-		local lateral = if cut then nearest else math.max(nearest, rng:NextNumber(def.Side[1], def.Side[2]))
+		local span = if far then P.Far.Side else def.Side
+		local lateral = if cut then nearest else math.max(nearest, rng:NextNumber(span[1], span[2]))
 		if lateral + off.Z + hz > P.MaxSide then return false end
 		local o = pos + away * lateral
 		local flatL = CFrame.lookAt(o, o - away)
@@ -276,12 +278,14 @@ function PlaceGen.build(a: Args): {Model}
 			y = math.clamp(sum / 5, low - 2, low + P.MaxRise) + Relief.SKIN
 		else
 			-- на своём рельефе: почти ровно, и от дороги можно дойти и доехать
-			if hmax - hmin > P.Uneven or hmin < low - P.Below or hmax > low + P.Above then return false end
+			local lim = if far then P.Far else P
+			if hmax - hmin > lim.Uneven or hmin < low - lim.Below or hmax > low + lim.Above then return false end
+			if far and math.abs((hmin + hmax) / 2 - low) < P.Far.Off then return false end
 			local last: number? = nil
 			for d = w / 2 + 14, lateral + off.Z - hz, 12 do
 				local v = pos + away * d
 				local h = a.relief.rough(v.X, v.Z)
-				if not h or (last and math.abs(h - last) > 12 * P.PathSlope) then return false end
+				if not h or (last and math.abs(h - last) > 12 * lim.PathSlope) then return false end
 				last = h
 			end
 			y = (hmin + hmax) / 2 + Relief.SKIN
@@ -398,6 +402,43 @@ function PlaceGen.build(a: Args): {Model}
 			task.wait()
 		end
 	end
+	-- низины и террасы: их видно с дороги, но до постройки надо съехать вниз или подняться
+	local function weighted(list: {[string]: number}): string
+		local names, sum = {}, 0
+		for k, w in list do table.insert(names, k); sum += w end
+		table.sort(names)
+		local x = rng:NextNumber() * sum
+		for _, k in names do x -= list[k]; if x <= 0 then return k end end
+		return names[1]
+	end
+	local want, farCount = if a.show then 0 else rng:NextInteger(P.Far.Count[1], P.Far.Count[2]), 0
+	for _, road in a.roads do
+		local rows = road.rows
+		if #rows < 2 or farCount >= want then continue end
+		local at, stopAt = rows[1].dist + P.First[1], rows[#rows].dist - a.margin
+		local k = 1
+		while at < stopAt and farCount < want do
+			while k < #rows - 1 and rows[k + 1].dist < at do k += 1 end
+			local r0, r1 = rows[k], rows[k + 1]
+			local pos = r0.p:Lerp(r1.p, math.clamp((at - r0.dist) / math.max(r1.dist - r0.dist, 0.01), 0, 1))
+			local right = ((r1.p - r0.p) * FLAT).Unit:Cross(Vector3.yAxis)
+			local done = false
+			for _, side in if rng:NextNumber() < 0.5 then {1, -1} else {-1, 1} do
+				if road.side and side ~= road.side then continue end
+				local v = pos + right * side * 200
+				local h = a.relief.rough(v.X, v.Z)
+				if not h or math.abs(h - pos.Y) < P.Far.Off then continue end
+				local kind = weighted(if h < pos.Y then P.Far.Low else P.Far.High)
+				for _ = 1, 4 do
+					if try(road, at, kind, side, false, true) then done = true break end
+				end
+				if done then break end
+			end
+			if done then count += 1; farCount += 1; at += P.Far.Gap else at += 45 end
+			task.wait()
+		end
+	end
+	a.folder:SetAttribute("FarPlaces", farCount)
 	a.folder:SetAttribute("PlaceCount", count)
 	return made
 end

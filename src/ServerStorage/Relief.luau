@@ -4,6 +4,8 @@
 -- TrackGen отдаёт оси всех дорог участка. Высота земли в точке зависит от расстояния до дороги и вида местности,
 -- вид меняется вдоль дороги плавно. Под самой дорогой земли нет: её держат детали.
 -- Соседние участки делят землю по плоскости стыка, поэтому высота на стыке у обоих одинаковая (вид NEUTRAL).
+-- Пустоты под ногами нет: у обрывов есть дно, а дальше Reach земля поднимается горами и тянется до Outer.
+-- Кто туда ушёл, замерзает раньше края (OffRoadService). Где земля двух участков встречается, столбик берёт ближняя дорога.
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Movers = require(game:GetService("ReplicatedStorage").Shared.Movers)
 local C = Config.Relief
@@ -16,7 +18,7 @@ export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: bo
 export type Road = {rows: {Row}, side: number?, openStart: boolean?, openEnd: boolean?, startW: number?}
 -- площадка: земля ровная на высоте y, от краёв плавно переходит в склон. y2 — высота дальнего края (+Z), если это съезд
 export type Flat = {cf: CFrame, hx: number, hz: number, y: number, y2: number?, margin: number}
-export type Chunk = {x: number, z: number, y0: number, y1: number, mask: {boolean}?}
+export type Chunk = {x: number, z: number, y0: number, y1: number, id: number}
 
 local STEP = 8          -- шаг точек вдоль дороги
 local SIGMA2 = 2 * 18 ^ 2
@@ -24,11 +26,12 @@ local CELL = 64         -- сторона куска в studs: 16 x 16 стол�
 local FLAT = Vector3.new(1, 0, 1)
 local LIP = 3.1         -- земля у дороги ниже полотна (воксели рисуются на 2 выше заданного, выходит около 1): обочина уходит под снег
 local NEUTRAL: Side = {a = 60, run = 170, st = 60}
-local ABYSS: Side = {a = -300, run = 62, st = 1}   -- карниз: пропасть сразу за обочиной
+local DEEP = -175     -- дно обрыва: выше моря облаков (Horizon.CloudDrop), чтобы его было видно
+local ABYSS: Side = {a = DEEP, run = 44, st = 1}   -- карниз: пропасть сразу за обочиной
 local CRAG: Side = {a = 120, run = 52, st = 16}   -- и скала с другой стороны
 local CALM: Side = {a = 18, run = 180, st = 105}  -- поле у большого места (LandmarkGen)
 local GLADE: Side = {a = 26, run = 170, st = 70}  -- пологий лес вокруг объездной тропинки
-local LEDGE: Side = {a = -300, run = 40, st = 0.5} -- узкий карниз: пропасть у самого полотна
+local LEDGE: Side = {a = DEEP, run = 28, st = 0.5} -- узкий карниз: пропасть у самого полотна
 local WALL: Side = {a = 120, run = 34, st = 2}     -- и отвесная скала с другой стороны
 local TROUGH: Side = {a = Movers.Trough.a, run = Movers.Trough.run, st = Movers.Trough.st} -- жёлоб: по бортам катаются брёвна
 local INNER: Side = {a = 28, run = 140, st = 50} -- между дорогами развилки
@@ -38,15 +41,22 @@ local function side(rng: Random, a0: number, a1: number, r0: number, r1: number,
 	return {a = rng:NextNumber(a0, a1), run = rng:NextNumber(r0, r1), st = rng:NextNumber(s0, s1)}
 end
 local KINDS: {[string]: (Random) -> (Side, Side)} = {
-	Valley = function(rng) return side(rng, 45, 95, 150, 210, 60, 95), side(rng, 45, 95, 150, 210, 60, 95) end,
+	Valley = function(rng) return side(rng, 40, 85, 165, 225, 60, 95), side(rng, 40, 85, 165, 225, 60, 95) end,
 	Ledge = function(rng)
-		local wall, drop = side(rng, 80, 140, 55, 90, 45, 75), side(rng, -300, -300, 110, 150, 45, 70)
+		local wall, drop = side(rng, 75, 125, 75, 110, 45, 75), side(rng, DEEP - 10, DEEP + 20, 115, 155, 45, 70)
 		if rng:NextNumber() < 0.5 then return wall, drop end
 		return drop, wall
 	end,
-	Ridge = function(rng) return side(rng, -300, -300, 130, 180, 50, 80), side(rng, -300, -300, 130, 180, 50, 80) end,
+	Ridge = function(rng) return side(rng, DEEP - 10, DEEP + 20, 130, 180, 50, 80), side(rng, DEEP - 10, DEEP + 20, 130, 180, 50, 80) end,
 	Open = function(rng) return side(rng, 14, 36, 150, 200, 110, 150), side(rng, 14, 36, 150, 200, 110, 150) end,
-	Walls = function(rng) return side(rng, 85, 140, 40, 62, 40, 65), side(rng, 85, 140, 40, 62, 40, 65) end,
+	Walls = function(rng) return side(rng, 80, 130, 55, 80, 40, 65), side(rng, 80, 130, 55, 80, 40, 65) end,
+	-- с одной стороны низина, с другой терраса: туда можно съехать и подняться, там стоят постройки (PlaceGen)
+	Terrace = function(rng)
+		local low, high = side(rng, -58, -44, 135, 165, 40, 58), side(rng, 40, 54, 115, 140, 45, 62)
+		if rng:NextNumber() < 0.5 then return low, high end
+		return high, low
+	end,
+	Basin = function(rng) return side(rng, -56, -40, 135, 170, 40, 60), side(rng, -56, -40, 135, 170, 40, 60) end,
 }
 
 local function pickKind(rng: Random, biome: string, last: string): string
@@ -154,20 +164,21 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 end
 
 local REACH = C.Reach
+local OUTER = C.Outer -- досюда тянется земля
 
 -- высота земли в точке по дорогам рядом. nil — не наша земля (за стыком или далеко), -inf — под дорогой пусто;
--- второе значение — расстояние до края полотна
-local function eval(x: number, z: number, near: {Sample}): (number?, number)
+-- второе значение — расстояние до края полотна, третье — до оси дороги
+local function eval(x: number, z: number, near: {Sample}): (number?, number, number)
 	local best, bd = nil :: Sample?, math.huge
 	for _, s in near do
 		local dx, dz = x - s.x, z - s.z
 		local d = dx * dx + dz * dz
 		if d < bd then bd = d; best = s end
 	end
-	if not best or bd > REACH * REACH then return nil, 0 end
+	if not best or bd > OUTER * OUTER then return nil, 0, 0 end
 	local b = best :: Sample
 	local along = (x - b.x) * b.fx + (z - b.z) * b.fz
-	if b.term ~= 0 and along * b.term > 0 then return nil, 0 end
+	if b.term ~= 0 and along * b.term > 0 then return nil, 0, 0 end
 	local dist = math.sqrt(math.max(0, bd - math.min(along * along, STEP * STEP / 4)))
 	local edge = dist
 	local W, y, hw, a, run, st, depth = 0, 0, 0, 0, 0, 0, 0
@@ -192,28 +203,37 @@ local function eval(x: number, z: number, near: {Sample}): (number?, number)
 		end
 	end
 	y /= W; hw /= W; a /= W; run /= W; st /= W; depth /= W
-	if edge < -5 and depth < 12 and not b.fill then return -math.huge, edge end
+	if edge < -5 and depth < 12 and not b.fill then return -math.huge, edge, dist end
 	local h = y - LIP
 	local t = dist - hw - 8
-	if t > 2 then h += math.noise(x / 23, z / 23, 5.5) * 1.1 * smooth((t - 2) / 14) end
+	if t > 2 then h += math.noise(x / 38, z / 38, 5.5) * 1.2 * smooth((t - 2) / 18) end -- мягкие сугробы, без ряби
 	t -= st
 	if t > 0 then
 		local k = 1 - math.exp(-1.7 * (t / run) ^ 1.5)
-		local n = math.noise(x / 118, z / 118, 1.3) + 0.45 * math.noise(x / 47, z / 47, 7.7) + 0.2 * math.noise(x / 19, z / 19, 3.1)
+		-- крупные округлые холмы: мелкие частоты давали рваные склоны
+		local n = math.noise(x / 135, z / 135, 1.3) + 0.3 * math.noise(x / 62, z / 62, 7.7)
 		-- на пологом месте бугры низкие: там ездят
-		h += a * k + n * (3 + 0.3 * math.min(math.abs(a), 130)) * smooth(t / 110)
-		-- край мира закрыт горами
-		if a > 0 then h += 80 * math.min(1, a / 14) * smooth((dist - REACH + 85) / 85) end
+		h += a * k + n * (3 + 0.24 * math.min(math.abs(a), 130)) * smooth(t / 120)
+	end
+	-- край мира закрыт горами со всех сторон, и за обрывом тоже
+	if dist > REACH - 60 then
+		local top = y + 125 + 50 * math.noise(x / 150, z / 150, 6.1) + 12 * math.noise(x / 55, z / 55, 2.9)
+		h += (math.max(top, h + 40) - h) * smooth((dist - REACH + 60) / 170)
 	end
 	if depth > 0 then
 		-- ущелье под мостом прорезает и склоны по бокам
 		h += (y - LIP - C.GorgeDepth + math.max(0, dist - hw) * 0.12 + 5 * math.noise(x / 31, z / 31, 9.1) - h) * depth / C.GorgeDepth
 	end
-	return h, edge
+	return h, edge, dist
 end
 
 local function key(ix: number, iz: number): number return (ix + 500000) * 1048576 + (iz + 500000) end
 local LOW = -1e6
+
+-- чей столбик: номер участка + расстояние до его дороги / 1000. Ближняя дорога забирает землю у дальней
+local owner: {[number]: number} = {}
+local spans: {[number]: {number}} = {} -- кусок -> от и до какой высоты в нём есть земля
+local lastId = 0
 
 -- o.roads: оси дорог участка; o.steep — чем покрыты крутые склоны
 Relief.SKIN = 2.1 -- ровная земля видна на столько выше заданной высоты: воксели (2) и чуть-чуть запаса
@@ -224,6 +244,9 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 	for _, road in o.roads do buildSamples(road, o.rng, o.biome, samples) end
 	local flats: {Flat} = {}
 	local heights: {[number]: number} = {} -- столбик 4x4 -> высота
+	local dists: {[number]: number} = {} -- он же -> расстояние до дороги
+	lastId += 1
+	local id = lastId
 
 	local self = {flats = flats}
 
@@ -235,7 +258,7 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 			if d < bd then bd = d end
 		end
 		local list = {}
-		if math.sqrt(bd) - reach / 2 > REACH then return list end
+		if math.sqrt(bd) - reach / 2 > OUTER then return list end
 		local lim = (math.sqrt(bd) + reach + 51) ^ 2 -- 51: дальше вес точки уже ничтожен
 		for _, s in samples do
 			local dx, dz = x - s.x, z - s.z
@@ -287,7 +310,7 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 		-- куски земли рядом с дорогами
 		local seen: {[number]: boolean} = {}
 		local order: {{x: number, z: number}} = {}
-		local r = math.ceil(REACH / CELL)
+		local r = math.ceil(OUTER / CELL)
 		for i = 1, #samples, 4 do
 			local s = samples[i]
 			local cx, cz = math.floor(s.x / CELL), math.floor(s.z / CELL)
@@ -309,13 +332,36 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 			for _, f in flats do
 				if (f.cf.Position * FLAT - mid).Magnitude < f.hx + f.hz + f.margin + 46 then table.insert(list, f) end
 			end
+			-- далеко от дороги земля гладкая: считаем её через 8 studs, между точками проводим плавно
+			local coarse = #list == 0
+			local grid, gd = {}, {}
+			if coarse then
+				local dx, dz = math.huge, 0
+				for _, s in near do dx = math.min(dx, (mid.X - s.x) ^ 2 + (mid.Z - s.z) ^ 2) end
+				coarse = math.sqrt(dx) > 250
+				for i = 0, if coarse then 8 else -1 do
+					for j = 0, 8 do
+						local h, _, d = eval(x0 + i * 8, z0 + j * 8, near)
+						if not h or h < LOW then coarse = false break end
+						grid[i * 9 + j], gd[i * 9 + j] = h, d
+					end
+					if not coarse then break end
+				end
+			end
 			for i = 0, 15 do
 				for j = 0, 15 do
+					local k = key(c.x * 16 + i, c.z * 16 + j)
+					if coarse then
+						local g, u, v = (i // 2) * 9 + j // 2, if i % 2 == 0 then 0.25 else 0.75, if j % 2 == 0 then 0.25 else 0.75
+						heights[k] = (grid[g] * (1 - u) + grid[g + 9] * u) * (1 - v) + (grid[g + 1] * (1 - u) + grid[g + 10] * u) * v
+						dists[k] = gd[g]
+						continue
+					end
 					local x, z = x0 + i * 4 + 2, z0 + j * 4 + 2
-					local h, edge = eval(x, z, near)
+					local h, edge, d = eval(x, z, near)
 					if h then
 						if h > LOW and #list > 0 then h = withFlats(x, z, h, edge, list) end
-						heights[key(c.x * 16 + i, c.z * 16 + j)] = h
+						heights[k] = h; dists[k] = d
 					end
 				end
 			end
@@ -337,19 +383,24 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 			return g
 		end
 		local chunks: {Chunk} = {}
-		local hs, lows, mats = table.create(256, 0), table.create(256, 0), table.create(256, Snow)
+		local hs, lows, mats, thick = table.create(256, 0), table.create(256, 0), table.create(256, Snow), table.create(256, 4)
 		for _, c in order do
 			if stop() then return chunks end
 			local bx, bz = c.x * 16, c.z * 16
 			local mine, solid, lo, hi = 0, 0, math.huge, -math.huge
-			local mask: {boolean} = table.create(256, false)
 			for i = 0, 15 do
 				for j = 0, 15 do
 					local n = i * 16 + j + 1
-					local h = heights[key(bx + i, bz + j)]
+					local at = key(bx + i, bz + j)
+					local h: number? = heights[at]
+					local d = math.min(dists[at] or 0, 990)
+					local was = owner[at]
+					if h and was and math.floor(was) ~= id and (was % 1) * 1000 <= d then h = nil end -- чужая дорога ближе
 					hs[n] = h or -math.huge
+					lows[n] = if h then 0 else math.huge -- не наш столбик
 					if not h then continue end
-					mine += 1; mask[n] = true
+					owner[at] = id + d / 1000
+					mine += 1
 					if h < LOW then continue end
 					solid += 1
 					local low, top = h, h
@@ -357,13 +408,31 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 						local q = heights[key(bx + i + (if k == 1 then 1 elseif k == 2 then -1 else 0), bz + j + (if k == 3 then 1 elseif k == 4 then -1 else 0))]
 						if q and q > LOW then low = math.min(low, q); top = math.max(top, q) end
 					end
+					-- уклон по широкой основе: граница скалы и снега ровная, а поверхность крутого склона без ступенек
+					local function at2(p: number, q: number): number
+						local v = heights[key(bx + i + p, bz + j + q)]
+						return if v and v > LOW then v else h
+					end
+					local g = math.sqrt((at2(2, 0) - at2(-2, 0)) ^ 2 + (at2(0, 2) - at2(0, -2)) ^ 2) / 16
+					thick[n] = 4 * math.min(math.sqrt(1 + g * g), 3)
 					lows[n] = low - 9
-					mats[n] = if top - low > 10.5 + math.noise((bx + i) / 7, (bz + j) / 7, 2.2) * 6 then Rock else surface((bx + i) * 4, (bz + j) * 4)
-					lo = math.min(lo, low - 9); hi = math.max(hi, h)
+					mats[n] = if g > 1.15 + math.noise((bx + i) / 13, (bz + j) / 13, 2.2) * 0.45 then Rock else surface((bx + i) * 4, (bz + j) * 4)
+					lo = math.min(lo, low - 9); hi = math.max(hi, h + thick[n] / 2)
 				end
 			end
-			if solid == 0 then continue end
-			local y0, y1 = math.floor(lo / 4), math.ceil(hi / 4) + 2
+			local ck = key(c.x, c.z)
+			local span = spans[ck]
+			if solid == 0 and not (span and mine > 0) then
+				for i = 0, 255 do
+					local k = key(bx + i // 16, bz + i % 16)
+					if owner[k] and math.floor(owner[k]) == id then owner[k] = nil end
+				end
+				continue
+			end
+			local y0, y1 = if solid > 0 then math.floor(lo / 4) else span[1], if solid > 0 then math.ceil(hi / 4) + 2 else span[2]
+			-- здесь уже есть земля соседнего участка: наши столбики чистим на всю её высоту
+			if span then y0 = math.min(y0, span[1]); y1 = math.max(y1, span[2]) end
+			spans[ck] = {y0, y1}
 			local region = Region3.new(Vector3.new(bx * 4, y0 * 4, bz * 4), Vector3.new(bx * 4 + CELL, y1 * 4, bz * 4 + CELL))
 			local H = y1 - y0
 			local M: any, O: any
@@ -383,10 +452,12 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 				for j = 0, 15 do
 					local n = i * 16 + j + 1
 					local h = hs[n]
+					if lows[n] == math.huge then continue end
+					if span and mine < 256 then for y = 1, H do mx[y][j + 1] = Air; ox[y][j + 1] = 0 end end
 					if h < LOW then continue end
-					local mat = mats[n]
+					local mat, th = mats[n], thick[n]
 					for y = math.max(1, math.floor(lows[n] / 4) - y0 + 1), H do
-						local f = (h - (y0 + y - 1) * 4) / 4
+						local f = (h - (y0 + y - 0.5) * 4) / th + 0.5
 						if f <= 0 then break end
 						mx[y][j + 1] = mat
 						ox[y][j + 1] = math.min(f, 1)
@@ -394,9 +465,10 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 				end
 			end
 			workspace.Terrain:WriteVoxels(region, 4, M, O)
-			table.insert(chunks, {x = bx * 4, z = bz * 4, y0 = y0 * 4, y1 = y1 * 4, mask = if mine < 256 then mask else nil})
+			table.insert(chunks, {x = bx * 4, z = bz * 4, y0 = y0 * 4, y1 = y1 * 4, id = id})
 			breathe()
 		end
+		table.clear(dists)
 		return chunks
 	end
 
@@ -408,15 +480,24 @@ function Relief.clear(chunks: {Chunk})
 	local clock = os.clock()
 	for _, c in chunks do
 		local a, b = Vector3.new(c.x, c.y0, c.z), Vector3.new(c.x + CELL, c.y1, c.z + CELL)
-		local mask = c.mask
-		if mask then
+		local bx, bz = c.x // 4, c.z // 4
+		local ours, others = {}, false
+		for i = 0, 15 do
+			for j = 0, 15 do
+				local k = key(bx + i, bz + j)
+				local who = owner[k]
+				if who and math.floor(who) == c.id then ours[i * 16 + j + 1] = true; owner[k] = nil elseif who then others = true end
+			end
+		end
+		if not others then spans[key(c.x // CELL, c.z // CELL)] = nil end
+		if others then
 			local region = Region3.new(a, b)
 			local M, O = workspace.Terrain:ReadVoxels(region, 4)
 			for i = 1, 16 do
 				for y = 1, (c.y1 - c.y0) / 4 do
 					local m, oc = (M :: any)[i][y], (O :: any)[i][y]
 					for j = 1, 16 do
-						if mask[(i - 1) * 16 + j] then m[j] = Enum.Material.Air; oc[j] = 0 end
+						if ours[(i - 1) * 16 + j] then m[j] = Enum.Material.Air; oc[j] = 0 end
 					end
 				end
 			end
