@@ -494,6 +494,8 @@ Places = {
 		MushHouse = { Title = "Mushroom House", Icon = "🔮", Model = "MushHouse", Weight = 0, Biome = "Mushroom", Side = {70, 150}, Pad = {22, 22} },
 		ClockTower = { Title = "Clock Tower", Icon = "🔧", Model = "ClockTower", Weight = 0, Biome = "Clockwork", Side = {70, 150}, Pad = {20, 17} },
 		Workshop = { Title = "Santa's Workshop", Icon = "🎁", Model = "SantaWorkshop", Weight = 0, Biome = "Candy", Side = {70, 150}, Pad = {25, 18} },
+		-- подземелье: лестница вниз и комнаты с добычей на полу и полках (DungeonGen)
+		Dungeon = { Title = "Dungeon", Icon = "🕯", Model = "DgEntrance", Weight = 45, Side = {70, 150}, Pad = {13, 18}, Deep = true },
 		-- места с загадками (PuzzleGen строит, PuzzleService ведёт). Pad — площадка больше самой постройки: {полширины, полглубины}
 		Runes   = { Title = "Rune Circle", Icon = "🔮", Model = "RuneAltar", Weight = 24, Side = {75, 160}, Pad = {25, 27} },
 		Bunker  = { Title = "Old Bunker", Icon = "🔒", Model = "Bunker", Weight = 24, Side = {85, 190} },
@@ -505,6 +507,15 @@ Places = {
 	FishTime = 5, FishCount = 2,             -- держать E у лунки; рыбы в одной лунке
 	AirdropScrap = {20, 40},
 	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
+},
+-- подземелье (DungeonGen): сколько комнат, вещей на полу комнаты, шанс вещи на полке, доля ледяных комнат.
+-- Loot — что валяется, Best — находка на столе в самой дальней комнате; CandyShare — доля сладостей в конфетной долине
+Dungeon = {
+	Rooms = {3, 5}, Floor = {1, 3}, ShelfChance = 0.55, IceRooms = 0.4, Torches = 2, CandyShare = 0.4,
+	Loot = { Firewood = 4, FuelCan = 3, Battery = 2, Ammo = 4, Torch = 3, Dynamite = 2, Pickaxe = 2, Shovel = 2, Axe = 1.5,
+		Beans = 3, CanStew = 2, CanFish = 2, CanPeas = 2, CanPeach = 2, Bread = 2, Tea = 1.5, Coffee = 2, Chocolate = 2, Honey = 1,
+		EnergyBar = 2, Canteen = 1, Pistol = 1.5, Revolver = 1, FlareGun = 1 },
+	Best = { Shotgun = 3, Rifle = 3, LeverRifle = 3, Crossbow = 3, SMG = 2, Marksman = 1.5 },
 },
 -- что даёт постройка местности: один раз на постройку
 Wonders = { Flakes = 10, Hold = 1.5, MineScrap = 35, PalaceFlakes = 30, DigScrap = 45, ForgeScrap = 10, ClockScrap = 25, Morning = 8 },

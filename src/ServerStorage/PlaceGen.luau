@@ -11,6 +11,7 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
 local Clutter = require(script.Parent.Clutter)
 local Relief = require(script.Parent.Relief)
+local DungeonGen = require(script.Parent.DungeonGen)
 local P = Config.Places
 
 local PlaceGen = {}
@@ -59,7 +60,7 @@ end
 
 ---------------------------------------------------------------- добыча и свет по видам мест
 -- L — начало координат модели (вход смотрит в -Z), m — модель места, look — вставленная модель
-type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> BasePart, item: (string, CFrame, number?) -> (), part: (CFrame, number?, string?) -> () }
+type Ctx = { m: Model, look: Model, L: CFrame, rng: Random, crate: (CFrame) -> BasePart, item: (string, CFrame, number?) -> (), part: (CFrame, number?, string?) -> (), rooms: {DungeonGen.Cell}?, biome: string? }
 local WARM = Color3.fromRGB(255, 190, 100)
 local CYAN = Color3.fromRGB(110, 215, 255)
 local SIDEWAYS = CFrame.Angles(0, math.pi / 2, 0)
@@ -173,6 +174,10 @@ for kind, fill in require(script.Parent.WonderGen)({ ghost = ghost, light = ligh
 -- места с загадками
 for kind, fill in require(script.Parent.PuzzleGen)({ ghost = ghost, light = light }) do FILL[kind] = fill end
 
+-- подземелье: комнаты под землёй, проём для них вырезает PlaceGen.dig после постройки рельефа
+function FILL.Dungeon(c: Ctx) DungeonGen.fill(c, c.rooms :: any, c.biome) end
+PlaceGen.dig = DungeonGen.dig
+
 ---------------------------------------------------------------- расстановка
 function PlaceGen.build(a: Args): {Model}
 	local made: {Model} = {}
@@ -281,8 +286,41 @@ function PlaceGen.build(a: Args): {Model}
 			end
 			y = (hmin + hmax) / 2 + Relief.SKIN
 		end
+		if def.Deep then y = math.round((y - DungeonGen.CUT) / 4) * 4 + DungeonGen.CUT end -- над комнатами остаётся ровно один слой вокселей
 		local L = flatL + Vector3.new(0, y - o.Y, 0)
 		padCF += Vector3.new(0, y - o.Y, 0)
+
+		-- комнатам под землёй нужна крыша из земли, без дороги и чужих площадок над ними
+		local rooms: {DungeonGen.Cell}? = nil
+		local bury = {} -- над этими комнатами склон ниже крыши: подсыпаем
+		if def.Deep then
+			rooms = DungeonGen.plan(rng, function(at: Vector3): boolean
+				local half = DungeonGen.Half
+				local o = L * CFrame.new(at)
+				for _, q in {Vector3.zero, Vector3.new(-half, 0, -half), Vector3.new(half, 0, -half), Vector3.new(-half, 0, half), Vector3.new(half, 0, half)} do
+					local v = o * q
+					local h = a.relief.rough(v.X, v.Z)
+					if not h or h < y - DungeonGen.Bury then return false end
+					if h < y - Relief.SKIN - 0.3 then bury[at] = true end
+				end
+				for _, t in taken do
+					if ((t - o.Position) * FLAT).Magnitude < half + 45 then return false end
+				end
+				for _, q in near do
+					local lp = o:PointToObjectSpace(q.p)
+					local dx, dz = math.max(math.abs(lp.X) - half, 0), math.max(math.abs(lp.Z) - half, 0)
+					if dx * dx + dz * dz < (q.half + 14) ^ 2 then return false end
+				end
+				return true
+			end)
+			if not rooms then return false end
+			for _, r in rooms do
+				local at = DungeonGen.center(r)
+				local o = L * CFrame.new(at.X, 0, at.Z)
+				table.insert(taken, o.Position)
+				if bury[at] then table.insert(a.relief.flats, {cf = o, hx = 19, hz = 19, y = y - Relief.SKIN, margin = 26}) end
+			end
+		end
 
 		local m = Instance.new("Model"); m.Name = "Place_" .. kind
 		m:SetAttribute("Stage", a.stage); m:SetAttribute("Kind", kind)
@@ -301,7 +339,7 @@ function PlaceGen.build(a: Args): {Model}
 		local look = Dress.place(def.Model, L, m)
 		if not look then m:Destroy() return false end
 		local ctx: Ctx = {
-			m = m, look = look, L = L, rng = rng,
+			m = m, look = look, L = L, rng = rng, rooms = rooms, biome = a.biome,
 			crate = function(cf: CFrame): BasePart return (a.crate :: any)(m, L * cf, a.stage, true) end,
 			item = function(id: string, cf: CFrame, chance: number?)
 				if rng:NextNumber() > (chance or 1) then return end

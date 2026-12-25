@@ -66,6 +66,7 @@ local List: {Tab} = {
 		row("Place", "Shrine", "Frozen Shrine", "Загадка: святилище"),
 		row("Place", "Vault", "Ice Vault", "Загадка: хранилище"),
 		row("Place", "Lab", "Polar Lab", "Загадка: лаборатория"),
+		row("Place", "Dungeon", "Dungeon", "Подземелье: комнаты с лутом"),
 		row("Seg", "Cabin", "Cabin", "Хижина с костром у дороги", { Biome = "Forest" }),
 		row("Seg", "Truck", "Abandoned Truck", "Брошенный грузовик", { Biome = "Forest" }),
 		row("Camp", "camp", "Camp", "Лагерь с магазином"),

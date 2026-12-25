@@ -1408,7 +1408,7 @@ function TrackGen.new(seed: number)
 			end
 			task.wait()
 		end
-		for _, m in places do m.Parent = folder end
+		for _, m in places do PlaceGen.dig(m); m.Parent = folder end
 		if landmarkModel then landmarkModel.Parent = folder end
 		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
 		local clock, budget = os.clock(), if o.continued then Config.Relief.Budget else Config.Relief.StartBudget

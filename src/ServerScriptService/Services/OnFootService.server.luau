@@ -123,6 +123,12 @@ local function onIce(root: BasePart): boolean
 	return hit ~= nil and hit.Instance:GetAttribute("Surface") == "Ice"
 end
 
+-- в подземелье нет ветра: холод там как у дороги (пол DungeonGen помечен Surface = "Floor")
+local function inDungeon(root: BasePart): boolean
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -8, 0), rayParams)
+	return hit ~= nil and hit.Instance:GetAttribute("Surface") == "Floor"
+end
+
 local function nearFire(pos: Vector3): boolean
 	for _, f in CollectionService:GetTagged("Campfire") do
 		if f:IsA("BasePart") and (f.Position - pos).Magnitude <= Config.Warmth.FireRadius then return true end
@@ -195,7 +201,7 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 	local d = distanceToSpine(root.Position)
 	local half = roadHalfWidth()
 	local onRoad = d <= half
-	local wild = d > S.ShoulderDistance
+	local wild = d > S.ShoulderDistance and not inDungeon(root)
 	local want = if onRoad then S.WalkSpeed else S.WalkSpeed * S.ShoulderMul
 	if RunState.get("State") ~= "Riding" then want = S.WalkSpeed end
 	if onIce(root) then want = if S.IceSlide then S.IceSpeed else S.WalkSpeed
