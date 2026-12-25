@@ -39,9 +39,9 @@ TrackGen.BIOMES = {
 	Glacier = { Id = "Glacier", Title = "Crystal Glacier", width = 60, density = 0.36, decor = "icefield", turn = {24, 50}, radius = {180, 300}, slope = {6, 9}, barriers = 0.3,
 		ground = M.Glacier, patch = M.Snow, steep = M.Glacier, road = Color3.fromRGB(206, 232, 252), arch = "IceArch", sights = {"IceGeode"} },
 	Volcano = { Id = "Volcano", Title = "Ash Volcano", width = 58, density = 0.5, decor = "lava", turn = {26, 54}, radius = {160, 260}, slope = {6, 9}, barriers = 0.45, hot = 1, noLogs = true,
-		ground = M.Basalt, patch = M.Slate, steep = M.CrackedLava, road = Color3.fromRGB(104, 98, 104), roadMat = M.Sand, arch = "BasaltGate", sights = {"LavaPool", "LavaVent"} },
+		ground = M.Basalt, patch = M.Ground, steep = M.CrackedLava, road = Color3.fromRGB(104, 98, 104), roadMat = M.Sand, arch = "BasaltGate", sights = {"LavaPool", "LavaVent"} },
 	Burnt = { Id = "Burnt", Title = "Burnt Forest", width = 54, density = 0.55, decor = "burnt", turn = {26, 54}, radius = {160, 260}, slope = {7, 10}, barriers = 0.5, hot = 0.6,
-		ground = M.Ground, patch = M.Snow, steep = M.Rock, road = Color3.fromRGB(176, 172, 176), sights = {"BurntCabin"} },
+		ground = M.Ground, patch = M.Snow, steep = M.Slate, road = Color3.fromRGB(176, 172, 176), sights = {"BurntCabin"} },
 	Bones = { Id = "Bones", Title = "Mammoth Graveyard", width = 64, density = 0.42, decor = "bones", turn = {22, 48}, radius = {200, 320}, slope = {5, 8}, barriers = 0.35,
 		ground = M.Sand, patch = M.Snow, steep = M.Sandstone, road = Color3.fromRGB(232, 218, 192), roadMat = M.Sand, arch = "RibGate", sights = {"MammothSkull", "MammothFrozen"} },
 	Candy = { Id = "Candy", Title = "Candy Valley", width = 60, density = 0.45, decor = "candy", turn = {24, 52}, radius = {170, 290}, slope = {6, 9}, barriers = 0.3,
@@ -49,7 +49,7 @@ TrackGen.BIOMES = {
 		curb = {Color3.fromRGB(206, 24, 48), Color3.fromRGB(255, 248, 240)}, rocks = "CookieRock",
 		roadTex = "rbxassetid://124362565332091" }, -- assets/road_candy.png
 	Springs = { Id = "Springs", Title = "Hot Springs", width = 58, density = 0.4, decor = "springs", turn = {26, 54}, radius = {170, 280}, slope = {6, 9}, barriers = 0.35, hot = 0.75, noLogs = true,
-		ground = M.Grass, patch = M.Snow, steep = M.Rock, road = Color3.fromRGB(238, 226, 204), roadMat = M.Sand, arch = "SpringGate", sights = {"SpringPool"} },
+		ground = M.Grass, patch = M.Snow, steep = M.Slate, road = Color3.fromRGB(238, 226, 204), roadMat = M.Sand, arch = "SpringGate", sights = {"SpringPool"} },
 	Mushroom = { Id = "Mushroom", Title = "Glowcap Forest", width = 56, density = 0.45, decor = "mushrooms", turn = {26, 56}, radius = {160, 270}, slope = {6, 9}, barriers = 0.35, noLogs = true,
 		ground = M.LeafyGrass, patch = M.Mud, steep = M.Slate, road = Color3.fromRGB(150, 122, 140), roadMat = M.Ground, arch = "MushArch", sights = {"MushRing"} },
 	Clockwork = { Id = "Clockwork", Title = "Clockwork Works", width = 58, density = 0.42, decor = "gears", turn = {28, 56}, radius = {160, 270}, slope = {6, 9}, barriers = 0.35, noLogs = true,
@@ -114,7 +114,7 @@ local EXTRA_ICE = {"BareTree", "BareTree", "PressureRidge", "SnowdriftLong", "Ic
 local UPCYL = CFrame.Angles(0, 0, math.pi / 2)
 local BOUNCY = PhysicalProperties.new(0.9, 0.02, 0.35, 100, 1)
 -- бортов у дороги нет: это накатанный снег, по краям полотно пологой обочиной уходит под сугроб
-local ROAD_TEX = "rbxassetid://81972672887741" -- assets/road_snow.png
+local ROAD_TEX = "rbxassetid://74418933495348" -- assets/road_snow2.png
 local TEX_LEN = 48
 local SHOULDER = 12
 local SHOULDER_TILT = math.rad(13)
@@ -555,6 +555,7 @@ function TrackGen.new(seed: number)
 					tx.Texture = ROAD_TEX; tx.Face = Enum.NormalId.Top; tx.Color3 = if biome.road then ROADC:Lerp(Color3.new(1, 1, 1), 0.15) else Color3.new(1, 1, 1)
 					tx.StudsPerTileU = w; tx.StudsPerTileV = TEX_LEN
 					tx.OffsetStudsV = -(c.dist + len) % TEX_LEN
+					if biome.Id ~= "Candy" then tx.OffsetStudsV = c.dist % TEX_LEN end -- картинка идёт от ближнего края куска: так на стыках нет сдвига
 					if faint then tx.Transparency = 0.62
 					elseif biome.roadTex then tx.Texture = biome.roadTex; tx.Color3 = Color3.fromRGB(222, 198, 190) end -- чуть темнее: на солнце картинка бледнеет
 					tx.Parent = road
@@ -1389,7 +1390,7 @@ function TrackGen.new(seed: number)
 			table.insert(reliefRoads, {openStart = true, rows = {{p = c.P, dist = c.dist, w = baseEnv.width, fill = true}, {p = c.P + f * 90, dist = c.dist + 90, w = baseEnv.width, fill = true}}})
 		end
 		local prevB = if (o :: any).prevBiome then TrackGen.BIOMES[(o :: any).prevBiome] else nil
-		local relief = Relief.new({roads = reliefRoads, rng = rng, biome = biome.Id, steep = biome.steep or (if biome.ice then Enum.Material.Glacier else Enum.Material.Rock), cancelled = o.cancelled,
+		local relief = Relief.new({roads = reliefRoads, rng = rng, biome = biome.Id, steep = biome.steep or (if biome.ice then Enum.Material.Glacier else Enum.Material.Slate), cancelled = o.cancelled,
 			ground = biome.ground, patch = biome.patch, from = if prevB and o.continued then {p = o.origin, ground = prevB.ground or Enum.Material.Snow, patch = prevB.patch} else nil,
 			budget = if o.continued then nil else Config.Relief.StartBudget})
 		for _, f in stopPads do table.insert(relief.flats, f) end

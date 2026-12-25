@@ -368,7 +368,7 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 			breathe()
 		end
 		-- высоты -> воксели: слой снега, на крутом скала
-		local Air, Snow, Rock = Enum.Material.Air, o.ground or Enum.Material.Snow, o.steep or Enum.Material.Rock
+		local Air, Snow, Rock = Enum.Material.Air, o.ground or Enum.Material.Snow, o.steep or Enum.Material.Slate -- Slate в Terrain нарисован как скала; у Rock поверхность рваная
 		local plain = not o.patch and not o.from
 		-- земля в точке: пятна второго материала; у начала участка ещё проступает земля предыдущего
 		local function surface(x: number, z: number): Enum.Material
