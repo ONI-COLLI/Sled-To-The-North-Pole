@@ -389,7 +389,7 @@ Cargo = {
 	Kg = { Pickaxe = 4, Axe = 3, Food = 1.2, Fish = 1, Beans = 0.6, Cocoa = 0.9, Chocolate = 0.2,
 		Coffee = 0.4, Tea = 1.4, Bread = 0.7, CanStew = 0.6, CanFish = 0.5, CanPeas = 0.5, CanPeach = 0.6,
 		Sausages = 0.8, Apple = 0.2, Honey = 1.1, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
-		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2,
+		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2, Stone = 12, Planks = 9,
 		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8,
 		GingerMan = 0.4, Donut = 0.3, SweetCupcake = 0.3, CottonCandy = 0.1, HotChoco = 0.8, StickyGum = 0.3, FizzBottle = 1.6, GumBomb = 1.4, GumBlaster = 2.8 },
 	AttachHold = 1, -- сколько держать ЛКМ, чтобы прикрепить предмет к саням
@@ -436,6 +436,8 @@ Cargo = {
 		Shovel   = { Title = "Shovel", Icon = "⛏", Text = "Knocks ice off the runners", Clear = 25 },
 		FuelCan  = { Title = "Fuel Can", Icon = "⛽", Text = "Fuel for the propeller motor", Fuel = 50, Handle = true },
 		Battery  = { Title = "Battery", Icon = "🔧", Text = "Charges the electric motor and the hover pads", Charge = 60 },
+		Stone    = { Title = "Stone", Icon = "⛏", Text = "Heavy. Put it on a scale" },
+		Planks   = { Title = "Planks", Icon = "🪓", Text = "Lay them on a broken bridge" },
 		Meat     = { Title = "Raw Meat", Icon = "🍲", Text = "+20 warmth. Wolves and dogs love it", Warmth = 20 },
 		-- оружие: Mag патронов в магазине, Damage за дробинку (у волка Wolves.HP), RoundCost патронов из коробки за выстрел
 		Pistol   = { Title = "Pistol", Icon = "🔫", Text = "Shoots wolves", Gun = true, Mag = 6, Damage = 1, Pellets = 1, Spread = 0.4, Range = 260, Cooldown = 0.3, Reload = 1.3, RoundCost = 1, Zoom = 58, Sight = "Iron" },
@@ -554,6 +556,23 @@ Journal = { Flakes = 20, Chance = 0.4, Show = 14, Pages = {
 	{ "Dec 21, 1928", "Only two of us left on the road. The others stayed in the valley of lights. They looked happy. I could not make them leave." },
 	{ "Dec 24, 1928", "I see it. A house with smoke over the roof, where no house can be. Someone opens the door. He knows my name." },
 } },
+-- обязательные задачи: дорога перекрыта, пока её не откроют (TaskGen, TaskService)
+Tasks = {
+	Enabled = true,
+	Every = 2,              -- задача не чаще, чем на каждом втором участке
+	At = {650, 900},        -- метров от начала участка
+	Reward = 12,            -- снежинок каждому
+	RubbleScrap = 12,
+	MeltTime = 80,          -- секунд, за которые лёд растопит один огонь; два — вдвое быстрее
+	Refreeze = 240,         -- за столько намерзает обратно, если оба огня погасли
+	WoodStock = 3,          -- дров, которые всегда можно найти
+	BridgeNeed = 40, PersonKg = 14, BridgeSpeed = 16, -- кг, чтобы мост лёг; вес человека; градусов в секунду
+	CableLen = 104, CableSlow = 0.82,
+	Noise = { Horn = 14, Shot = 13, Blast = 65, Bell = 24, Motor = 2.5, Decay = 2.6 }, -- шум до обвала 100, Decay — в секунду
+	BuryRange = 46,         -- кто ближе к валу, того сметает
+	Planks = 4,
+	Wind = { Cold = 1.25, Shelter = 24, Every = {7, 12}, Time = 1.6, Push = 6 }, -- тропа: холод в секунду, укрытие у костра, порывы
+},
 -- большие места на своих километрах (LandmarkGen, LandmarkService). Без знаков и меток: видно самих.
 -- На участке с таким местом нет развилки, погода начинается после него
 Landmarks = {

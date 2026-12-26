@@ -340,7 +340,7 @@ while true do
 			end
 		end
 		local dist = (RunState.get("Distance") :: number?) or 0
-		if planned[1] and not active and dist >= planned[1].at then
+		if planned[1] and not active and dist >= planned[1].at and not RunState.taskNear() then
 			local kind = (table.remove(planned, 1) :: any).kind
 			-- северное сияние бывает только ночью: днём вместо него другой ивент
 			if kind == "Aurora" and Config.DayNight.Enabled and not RunState.get("Night") then

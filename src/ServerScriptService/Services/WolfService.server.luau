@@ -135,6 +135,7 @@ end
 type Wolf = { model: Model, root: BasePart, pos: Vector3, phase: number, slot: number, nextBite: number, hp: number, stunTo: number, alpha: boolean }
 local pack: {Wolf} = {}
 local packStart = 0
+local lair = false -- стая сторожит место у задачи (TaskGen): ждёт там, сколько надо
 local waiting = false -- стая стоит у дороги и ещё не заметила игроков
 local den = Vector3.zero -- где она стоит
 local fleeing = false
@@ -227,6 +228,7 @@ local function spawnPack(at: Vector3, look: Vector3, denAt: Vector3?, forceAlpha
 			hp = if alpha then A.HP else W.HP, stunTo = 0, alpha = alpha })
 	end
 	den = from
+	lair = false
 	-- стая сидит у добычи: мясо, иногда чьи-то вещи
 	if not denAt then
 		for i = 1, math.random(1, 2) do
@@ -431,7 +433,10 @@ RunService.Heartbeat:Connect(function(dt)
 			-- логово у ледокола срабатывает и ближе: стая там должна быть всегда
 			if to.Magnitude < W.Ahead and to.Magnitude > (if t:GetAttribute("DenAt") then 100 else 160) and to:Dot(t.CFrame.LookVector) > 0 then
 				t:SetAttribute("Fired", true)
-				if spawnPack(t.Position, t.CFrame.LookVector, t:GetAttribute("DenAt") :: Vector3?, t:GetAttribute("Alpha") == true) then break end
+				if spawnPack(t.Position, t.CFrame.LookVector, t:GetAttribute("DenAt") :: Vector3?, t:GetAttribute("Alpha") == true) then
+					if t:GetAttribute("Lair") then lair = true end
+					break
+				end
 			end
 		end
 		return
@@ -448,7 +453,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		if near < W.WakeDist then
 			wake()
-		elseif (base.Position - den).Magnitude > W.Ahead + 120 or (now - packStart > 25 and near > W.PassedDist and base.AssemblyLinearVelocity:Dot(base.Position - den) > 0) then
+		elseif (base.Position - den).Magnitude > (if lair then 900 else W.Ahead + 120) or (not lair and now - packStart > 25 and near > W.PassedDist and base.AssemblyLinearVelocity:Dot(base.Position - den) > 0) then
 			clearPack()
 			return
 		else

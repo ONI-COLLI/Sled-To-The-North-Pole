@@ -130,6 +130,14 @@ local List: {Tab} = {
 		row("Seg", "arch", "Root Arch", "Арка из корней", { Id = "archMushroom", Biome = "Mushroom" }),
 		row("Seg", "arch", "Gear Gate", "Ворота-шестерни", { Id = "archClockwork", Biome = "Clockwork" }),
 	} },
+	{ Id = "Tasks", Name = "Задачи", Items = {
+		row("Seg", "task:Tunnel", "Blocked Tunnel", "Тоннель завален: взорвать", { Biome = "Forest" }),
+		row("Seg", "task:IceWall", "Ice Wall", "Лёд растопить двумя огнями", { Biome = "Forest" }),
+		row("Seg", "task:Drawbridge", "Drawbridge", "Мост опускает вес на весах", { Biome = "Forest" }),
+		row("Seg", "task:PowerGate", "Power Gate", "Дотянуть кабель до ворот", { Biome = "Forest" }),
+		row("Seg", "task:SnowDam", "Snow Dam", "Обрушить снег шумом", { Biome = "Forest" }),
+		row("Seg", "task:BrokenBridge", "Broken Bridge", "Уложить настил из досок", { Biome = "Forest" }),
+	} },
 	{ Id = "Danger", Name = "Опасности", Items = {
 		row("Seg", "detour", "Broken Road", "Обрыв без забора, объезд тропинкой", { Biome = "Forest" }),
 		row("Seg", "logroll", "Rolling Logs", "Лес: брёвна катаются через дорогу", { Biome = "Forest" }),

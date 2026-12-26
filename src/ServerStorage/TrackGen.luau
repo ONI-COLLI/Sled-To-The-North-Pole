@@ -10,6 +10,7 @@ local LandmarkGen = require(script.Parent.LandmarkGen)
 local Clutter = require(script.Parent.Clutter)
 local Relief = require(script.Parent.Relief)
 local HazardGen = require(script.Parent.HazardGen)
+local TaskGen = require(script.Parent.TaskGen)
 
 local TrackGen = {}
 
@@ -198,8 +199,8 @@ function TrackGen.new(seed: number)
 		local m = Instance.new("Model"); m.Name = "Rock"
 		local cf = flatCF(base - Vector3.new(0, 0.25 * scale, 0), rng:NextNumber(0, 6.28))
 		local sz = Vector3.new(w * 0.8, w * (d[3] :: number), w * 0.6)
-		part({Name = "Stone", Size = sz, CFrame = cf * CFrame.new(0, sz.Y * 0.42, 0), Color = ROCK, Material = Enum.Material.Slate, Transparency = 1, CastShadow = false}, m)
-		Dress.put(d[1] :: string, cf, m, w / (d[2] :: number))
+		local stone = part({Name = "Stone", Size = sz, CFrame = cf * CFrame.new(0, sz.Y * 0.42, 0), Color = ROCK, Material = Enum.Material.Slate, Transparency = 1, CastShadow = false}, m)
+		Dress.swap(Dress.put(d[1] :: string, cf, m, w / (d[2] :: number), -1), stone)
 		m.WorldPivot = CFrame.new(base); m:SetAttribute("R", sz.X / 2)
 		tag(m, "MineRock") -- разбивают киркой (PropService)
 		m.Parent = parent
@@ -250,7 +251,8 @@ function TrackGen.new(seed: number)
 		fireBarrel(m, L * CFrame.new(-4, 0.6, 3))
 		crate(m, L * CFrame.new(4.5, 0.6, 3.5), stage, true)
 		crate(m, L * CFrame.new(5, 0, -11) * CFrame.Angles(0, math.rad(20), 0), stage, true)
-		if Dress.put("StopHut", L, m) then Dress.hide(m, {"Floor", "Wall", "Roof", "RoofSnow", "Lamp"}) end
+		local hut = Dress.put("StopHut", L, m, 1, -1)
+		if hut then Dress.hide(m, {"Floor", "Wall", "Roof", "RoofSnow", "Lamp"}); Dress.swap(hut, m, {"Wall", "Roof", "RoofSnow", "Lamp"}) end
 	end
 	local function truck(m: Model, L: CFrame, stage: number)
 		local T = L * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(0, 0, math.rad(6)) * CFrame.new(0, -0.6, 0)
@@ -265,7 +267,8 @@ function TrackGen.new(seed: number)
 		crate(m, L * CFrame.new(-6, 0, -4), stage, true)
 		crate(m, L * CFrame.new(7, 0, -3) * CFrame.Angles(0, math.rad(-15), 0), stage, true)
 		crate(m, L * CFrame.new(0, 0, 7) * CFrame.Angles(0, math.rad(35), 0), stage, true)
-		if Dress.put("AbandonedTruck", T, m) then Dress.hide(m, {"Chassis", "Cargo", "CargoSnow", "Cab", "CabSnow", "Wheel"}) end
+		local old = Dress.put("AbandonedTruck", T, m, 1, -1)
+		if old then local list = {"Chassis", "Cargo", "CargoSnow", "Cab", "CabSnow", "Wheel"}; Dress.hide(m, list); Dress.swap(old, m, list) end
 	end
 
 	-- завал поперёк дороги с узким проездом сбоку. Ломается инструментом (CargoService)
@@ -282,7 +285,8 @@ function TrackGen.new(seed: number)
 				local s = rng:NextNumber(9, 12)
 				local bx = part({Name = "Boulder", Size = Vector3.new(s, s * 0.8, s * 0.9), CFrame = cf * CFrame.new(x, s * 0.3, rng:NextNumber(-2, 2)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.2, 0.2)),
 					Color = Color3.fromRGB(105, 100, 98), Material = Enum.Material.Slate}, m)
-				if Dress.put(RK or BOULDERS[rng:NextInteger(1, 3)], flatCF(bx.Position - Vector3.new(0, s * 0.3, 0), rng:NextNumber(0, 6.28)), m, s / (if RK then 14 else 10.6)) then bx.Transparency = 1 end
+				local k = Dress.put(RK or BOULDERS[rng:NextInteger(1, 3)], flatCF(bx.Position - Vector3.new(0, s * 0.3, 0), rng:NextNumber(0, 6.28)), m, s / (if RK then 14 else 10.6), -1)
+				if k then bx.Transparency = 1; Dress.swap(k, bx) end
 			end
 		else
 			for i, h in {1.2, 1.2, 3.2} do
@@ -434,7 +438,8 @@ function TrackGen.new(seed: number)
 					local cr = part({Name = "CliffRock", Size = Vector3.new(rng:NextNumber(25, 45), h, rng:NextNumber(25, 45)), CFrame = CFrame.new(base + Vector3.new(0, h / 2 - 4, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0),
 						Color = ROCK, Material = Enum.Material.Slate, CanQuery = false}, Decor)
 					local pn = PILLARS[rng:NextInteger(1, 4)]
-					if Dress.put(pn, flatCF(base - Vector3.new(0, 4, 0), rng:NextNumber(0, 6.28)), Decor, math.min(h / Dress.H[pn], 2.2)) then cr.Transparency = 1 end
+					local k = Dress.put(pn, flatCF(base - Vector3.new(0, 4, 0), rng:NextNumber(0, 6.28)), Decor, math.min(h / Dress.H[pn], 2.2), -1)
+					if k then cr.Transparency = 1; Dress.swap(k, cr) end
 				elseif r < 0.68 then tree(base, d, Decor)
 				elseif r < 0.85 then rock(base, rng:NextNumber(1, 3), Decor) end
 			elseif d == "rocks" then
@@ -447,7 +452,7 @@ function TrackGen.new(seed: number)
 					local im = Instance.new("Model"); im.Name = "Ice"
 					local ic = part({Name = "IceChunk", Size = Vector3.new(s, s * 0.7, s * 1.2), CFrame = CFrame.new(base + Vector3.new(0, s * 0.2, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
 						Color = ICE, Material = Enum.Material.Glacier, Transparency = 0.15, CanQuery = false}, im)
-					if Dress.put(if s > 7 then "IceBlockA" else "IceBlockB", flatCF(base - Vector3.new(0, 0.5, 0), rng:NextNumber(0, 6.28)), im, s / 8) then ic.Transparency = 1 end
+					if Dress.put(if s > 7 then "IceBlockA" else "IceBlockB", flatCF(base - Vector3.new(0, 0.5, 0), rng:NextNumber(0, 6.28)), im, s / 8, -1) then ic.Transparency = 1; Dress.swap(im:FindFirstChildOfClass("Model"), ic) end
 					im.WorldPivot = CFrame.new(base); im:SetAttribute("R", s / 2); im:SetAttribute("Ice", true)
 					tag(im, "MineRock")
 					im.Parent = Decor
@@ -894,7 +899,8 @@ function TrackGen.new(seed: number)
 				part({Name = "Bench", Size = Vector3.new(8, 1.2, 2), CFrame = CFrame.lookAt((fireBase * CFrame.new(off)).Position + Vector3.new(0, 1, 0), fireBase.Position + Vector3.new(0, 1, 0)), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks}, campM)
 			end
 			for _, off in {Vector3.new(0, 0, 11), Vector3.new(11, 0, 0), Vector3.new(-11, 0, 0)} do
-				if Dress.put("CampBench", CFrame.lookAt((fireBase * CFrame.new(off)).Position, fireBase.Position), campM) then Dress.hide(campM, {"Bench"}) end
+				local k = Dress.put("CampBench", CFrame.lookAt((fireBase * CFrame.new(off)).Position, fireBase.Position), campM, 1, -1)
+				if k then Dress.hide(campM, {"Bench"}); Dress.swap(k, campM, {"Bench"}) end
 			end
 			local wbCF = c * CFrame.new(38, 0, 28) * CFrame.Angles(0, math.pi / 2, 0)
 			local wb = Instance.new("Model"); wb.Name = "Workbench"
@@ -905,7 +911,8 @@ function TrackGen.new(seed: number)
 			part({Name = "Anvil", Size = Vector3.new(2.4, 1.4, 1.4), CFrame = wbCF * CFrame.new(-2, 4.7, 0), Color = Color3.fromRGB(55, 71, 79), Material = Enum.Material.Metal}, wb)
 			part({Name = "Wrench", Size = Vector3.new(3, 0.3, 0.6), CFrame = wbCF * CFrame.new(2.4, 4.15, 0.5), Color = Color3.fromRGB(255, 193, 7), Material = Enum.Material.Metal}, wb)
 			tag(top, "Workbench")
-			if Dress.put("Workbench", wbCF, wb) then Dress.hide(wb) end
+			local bench = Dress.put("Workbench", wbCF, wb, 1, -1)
+			if bench then Dress.hide(wb); Dress.swap(bench, wb) end
 			wb.Parent = campM
 			local crateSpots = {Vector3.new(-45, 0, -40), Vector3.new(-60, 0, 10), Vector3.new(-40, 0, 55), Vector3.new(60, 0, 60), Vector3.new(65, 0, -50)}
 			local crateCount = math.max(D.CampCratesMin, #crateSpots - math.floor(diff * (#crateSpots - D.CampCratesMin) + 0.5))
@@ -922,7 +929,8 @@ function TrackGen.new(seed: number)
 				part({Name = "RoofSnow", Size = Vector3.new(20.4, 0.8, 1.2), CFrame = hc * CFrame.new(0, 15.1, 0), Color = SNOW, Material = Enum.Material.Snow, CanCollide = false}, cab)
 				local win = part({Name = "Window", Size = Vector3.new(3, 3, 0.4), CFrame = hc * CFrame.new(4, 5.5, -7.1), Color = Color3.fromRGB(255, 214, 120), Material = Enum.Material.Neon}, cab)
 				local wl = Instance.new("PointLight"); wl.Color = Color3.fromRGB(255, 190, 100); wl.Range = 14; wl.Parent = win
-				if Dress.put("CampCabin", hc, cab) then Dress.hide(cab) end
+				local house = Dress.put("CampCabin", hc, cab, 1, -1)
+				if house then Dress.hide(cab); Dress.swap(house, cab) end
 				cab.Parent = campM
 			end
 			local sign = part({Name = "Sign", Size = Vector3.new(24, 6, 1), CFrame = c * CFrame.new(-62, 9, 80), Color = Color3.fromRGB(120, 78, 46), Material = Enum.Material.WoodPlanks, CanCollide = false}, campM)
@@ -1043,7 +1051,8 @@ function TrackGen.new(seed: number)
 			local at = flatCF(cf.Position, rng:NextNumber(0, 6.28))
 			local b = part({Name = "PassRock", Shape = Enum.PartType.Cylinder, Size = Vector3.new(s * 0.95, s * 0.86, s * 0.86), CFrame = CFrame.new(at.Position + Vector3.new(0, s * 0.27, 0)) * UPCYL, Color = ROCK, Material = Enum.Material.Slate}, Obst)
 			local big = rng:NextNumber() < 0.5
-			if Dress.put(RK or (if big then "PassBoulderA" else "PassBoulderB"), at - Vector3.new(0, s * 0.08, 0), Obst, s / (if big or RK then 14 else 11)) then b.Transparency = 1; b.CastShadow = false end
+			local k = Dress.put(RK or (if big then "PassBoulderA" else "PassBoulderB"), at - Vector3.new(0, s * 0.08, 0), Obst, s / (if big or RK then 14 else 11), -1)
+			if k then b.Transparency = 1; b.CastShadow = false; Dress.swap(k, b) end
 		end
 		-- каменный ряд поперёк дороги с одним проёмом: gx — где проём, gap — его ширина, reach — докуда ряд тянется
 		local function rockRow(cf: CFrame, gx: number, gap: number, reach: number)
@@ -1071,7 +1080,7 @@ function TrackGen.new(seed: number)
 			end
 			local m = Instance.new("Model"); m.Name = "Stash"
 			part({Name = "Pad", Size = Vector3.new(30, 1, 30), CFrame = L * CFrame.new(0, -0.5, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false}, m) -- отметка места для PlaceGen
-			Dress.put("OldSled", L * CFrame.new(2, 0, 5) * CFrame.Angles(0, 1.2, 0), m)
+			Dress.put("OldSled", L * CFrame.new(2, 0, 5) * CFrame.Angles(0, 1.2, 0), m, 1, -1)
 			crate(m, L * CFrame.new(-5, 0, 2) * CFrame.Angles(0, 0.4, 0), stageIdx, true)
 			local foods = if biome.hot then {"ColdWater", "IcePop", "Watermelon"} elseif biome.Id == "Candy" then {"GingerMan", "Donut", "SweetCupcake", "HotChoco"} else {"Food", "Beans", "Cocoa", "Chocolate"}
 			for k = 1, rng:NextInteger(2, 3) do
@@ -1080,7 +1089,9 @@ function TrackGen.new(seed: number)
 			end
 			m.Parent = Stops
 		end
-		local tools = { cur = cur, piece = piece, straight = straight, turn = turn, taper = taper, base = baseEnv, rng = rng, Road = Road, Obst = Obst, Decor = Decor,
+		local afterRelief: {() -> ()} = {} -- что ставят на готовую землю (TaskGen)
+		local tools = { crate = crate, stage = stageIdx, sideRoads = sideRoads, roadOf = roadOf, after = afterRelief, hot = biome.hot ~= nil,
+			steep = biome.steep or Enum.Material.Slate, ground = biome.ground or Enum.Material.Snow, cur = cur, piece = piece, straight = straight, turn = turn, taper = taper, base = baseEnv, rng = rng, Road = Road, Obst = Obst, Decor = Decor,
 			pads = stopPads, decor = decorQueue, roads = extraRoads, main = mainRoad, part = part, tag = tag, copy = copy, flatCF = flatCF, relYaw = relYaw,
 			brink = brink, tint = biome.road, rocky = biome.Id == "Volcano", color = ROADC, mat = ROADM, easy = o.index == 1 and not show }
 		local function special(kind: string, slope: number, sightName: string?)
@@ -1331,6 +1342,27 @@ function TrackGen.new(seed: number)
 			folder:SetAttribute("Landmark", id)
 		end
 
+		-- обязательная задача (TaskGen): дорога перекрыта, рядом тропа к месту, где есть всё нужное
+		local taskAt: number? = if (o :: any).task then o.startDist + (o :: any).task.At else nil
+		local taskSpans: {{number}} = {}
+		local taskModels: {Model} = {}
+		local function roadTask(kind: string)
+			taskAt = nil
+			local off = relYaw(cur)
+			if math.abs(off) > math.rad(14) then turn(cur, -math.deg(off), 340, biome.slope[1], baseEnv, true) end
+			for _ = 1, 40 do
+				local rh = CFrame.Angles(0, cur.yaw, 0).LookVector:Cross(Vector3.yAxis).Unit
+				if math.abs((rh - cur.planeUp * rh:Dot(cur.planeUp)).Unit.Y) < 0.004 then break end
+				piece(cur, 14, biome.slope[1], baseEnv, {noObst = true})
+			end
+			noteShow("task:" .. kind, cur)
+			local from = cur.dist
+			table.insert(taskModels, TaskGen.build(kind, tools))
+			table.insert(taskSpans, {from, cur.dist})
+			while wolfAts[wolfIdx] and wolfAts[wolfIdx] < cur.dist + 200 do wolfIdx += 1 end
+			folder:SetAttribute("Task", kind)
+		end
+
 		-- кусок по заказу админки: перед ним короткая прямая, туда ставят сани
 		local function showSeg(key: string)
 			local s = biome.slope[1]
@@ -1339,7 +1371,9 @@ function TrackGen.new(seed: number)
 			noteShow(key, cur)
 			straight(cur, 50, s, baseEnv, {noObst = true})
 			local sight = string.match(key, "^sight:(%w+)$")
-			if sight then special("sight", s, sight)
+			local job = string.match(key, "^task:(%w+)$")
+			if job then roadTask(job)
+			elseif sight then special("sight", s, sight)
 			elseif key == "Boulder" or key == "LogPile" then straight(cur, 150, mid, baseEnv, {barrier = key})
 			elseif key == "Cabin" or key == "Truck" then straight(cur, 200, s, baseEnv, {stop = key})
 			elseif key == "bridge" then straight(cur, 250, 3.5, baseEnv, {bridge = true})
@@ -1356,6 +1390,7 @@ function TrackGen.new(seed: number)
 		end
 		while cur.dist < endAt or #queue > 0 do
 			if o.landmark and landmarkAt and cur.dist >= landmarkAt then landmark(o.landmark.Id) end
+			if taskAt and cur.dist >= taskAt then roadTask((o :: any).task.Kind) end
 			if #queue > 0 then
 				local key = table.remove(queue, 1) :: string
 				local off = relYaw(cur)
@@ -1369,18 +1404,18 @@ function TrackGen.new(seed: number)
 				continue
 			end
 			-- стая волков на основной дороге (проверяем перед любым куском, чтобы не пропустить из-за развилки)
-			if wolfAts[wolfIdx] and cur.dist >= wolfAts[wolfIdx] and not (landmarkAt and cur.dist > landmarkAt - 450) then
+			if wolfAts[wolfIdx] and cur.dist >= wolfAts[wolfIdx] and not (landmarkAt and cur.dist > landmarkAt - 450) and not (taskAt and cur.dist > taskAt - 450) then
 				wolfIdx += 1
 				local wm = marker("WolfTrigger", flatCF(cur.P + Vector3.new(0, 3, 0), cur.yaw), Markers)
 				tag(wm, "WolfTrigger")
 			end
-			if forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1200 and not ownBuilt and next(own) then
+			if forksLeft > 0 and not taskAt and cur.dist >= nextFork and cur.dist < endAt - 1200 and not ownBuilt and next(own) then
 				-- на развилке участок кончается: своя опасность местности должна встретиться раньше
 				lastOwn = pickOwn(); lastKind = lastOwn
 				nextOwn = cur.dist + rng:NextInteger(750, 1150)
 				special(lastOwn, biome.slope[1])
 				continue
-			elseif forksLeft > 0 and cur.dist >= nextFork and cur.dist < endAt - 1200 then
+			elseif forksLeft > 0 and not taskAt and cur.dist >= nextFork and cur.dist < endAt - 1200 then
 				forksLeft -= 1
 				-- перед развилкой выравниваем курс, чтобы ветки не ушли в сторону
 				local off = relYaw(cur)
@@ -1471,7 +1506,7 @@ function TrackGen.new(seed: number)
 			budget = if o.continued then nil else Config.Relief.StartBudget})
 		for _, f in stopPads do table.insert(relief.flats, f) end
 		local places = PlaceGen.build({
-			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards, block = landmarkSpan, biome = biome.Id, show = if show then show.places else nil,
+			rng = rng, roads = placeRoads, folder = folder, persist = Obst, stops = Stops, relief = relief, stage = stageIdx, crate = crate, yards = yards, block = landmarkSpan, blocks = taskSpans, biome = biome.Id, show = if show then show.places else nil,
 			margin = Config.Places.EndMargin + (if o.final then 160 else 0),
 		})
 		local terrainBlocks = relief.build()
@@ -1492,6 +1527,8 @@ function TrackGen.new(seed: number)
 		end
 		for _, m in places do PlaceGen.dig(m); m.Parent = folder end
 		if landmarkModel then landmarkModel.Parent = folder end
+		for _, f in afterRelief do f() end
+		for _, m in taskModels do m.Parent = folder; tag(m, "RoadTask") end
 		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
 		local clock, budget = os.clock(), if o.continued then Config.Relief.Budget else Config.Relief.StartBudget
 		-- у границы деревья и камни двух местностей стоят вперемешку: чем дальше от неё, тем меньше чужих

@@ -30,17 +30,27 @@ local function find(name: string): Model?
 	return nil
 end
 
--- поставить модель: точка опоры в cf. solid — доля габарита для невидимой коробки-столкновения
+-- поставить модель: точка опоры в cf. solid — нужно столкновение. Форма берётся у самой модели: метка Mesh — по сетке,
+-- детали Solid внутри — стены по поверхности. Если у модели нет ни того ни другого, solid — доля габарита для одной коробки,
+-- а при solid < 0 модель остаётся без столкновения (его даст старая деталь). Точная форма помечена Exact
 function Dress.put(name: string, cf: CFrame, parent: Instance, scale: number?, solid: number?): Model?
 	local src = find(name)
 	if not src then return nil end
 	local m = src:Clone()
+	local mesh = src:GetAttribute("Mesh") == true
+	local exact = solid ~= nil and (mesh or src:FindFirstChild("Solid", true) ~= nil)
 	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end
+		if not d:IsA("BasePart") then continue end
+		local box = d.Name == "Solid"
+		if box and not exact then d:Destroy() continue end
+		local hit = exact and (box or mesh)
+		d.Anchored = true; d.CanCollide = hit; d.CanQuery = hit; d.CanTouch = false
 	end
 	if scale and math.abs(scale - 1) > 0.01 then m:ScaleTo(scale) end
 	m:PivotTo(cf)
-	if solid then
+	if exact then
+		m:SetAttribute("Exact", true)
+	elseif solid and solid > 0 then
 		local bcf, size = m:GetBoundingBox()
 		local p = Instance.new("Part"); p.Name = "Solid"; p.Anchored = true; p.Transparency = 1; p.CastShadow = false
 		p.Size = Vector3.new(size.X * solid, size.Y, size.Z * solid); p.CFrame = bcf; p.Parent = m
@@ -91,6 +101,15 @@ function Dress.hide(inst: Instance, names: {string}?)
 	end
 end
 
+-- у модели своя точная форма: старые детали остаются для скриптов, но больше не держат
+function Dress.swap(k: Model?, inst: Instance, names: {string}?)
+	if not k or not k:GetAttribute("Exact") then return end
+	if inst:IsA("BasePart") then inst.CanCollide = false end
+	for _, d in inst:GetChildren() do
+		if d:IsA("BasePart") and (not names or table.find(names, d.Name)) then d.CanCollide = false end
+	end
+end
+
 -- удалить старые детали, если столкновение не нужно
 function Dress.strip(inst: Instance)
 	for _, d in inst:GetChildren() do
@@ -128,8 +147,8 @@ end
 
 -- лагерь: c — центр лагеря на поверхности, вперёд -Z. Палатка, поленница, фонари по краям
 function Dress.campExtras(c: CFrame, parent: Instance)
-	Dress.put("Tent", c * CFrame.new(68, 0, 12) * BACK, parent)
-	Dress.put("Woodpile", c * CFrame.new(64, 0, -26) * LEFT, parent)
+	Dress.put("Tent", c * CFrame.new(68, 0, 12) * BACK, parent, 1, -1)
+	Dress.put("Woodpile", c * CFrame.new(64, 0, -26) * LEFT, parent, 1, -1)
 	lamp(c * CFrame.new(-48, 0, 15) * BACK, parent)
 	lamp(c * CFrame.new(50, 0, 44), parent)
 end

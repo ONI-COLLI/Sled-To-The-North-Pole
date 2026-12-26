@@ -148,6 +148,8 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame
 	FuelCan  = { Model = "FuelCan", Scale = 0.8, Size = Vector3.new(1.45, 2.05, 0.7), At = CFrame.new() },
 	Battery  = { Model = "Battery", Scale = 0.75, Auto = true },
 	Meat     = { Model = "Meat", Scale = 1, Auto = true },
+	Stone    = { Model = "StoneA", Scale = 0.2, Auto = true },
+	Planks   = { Model = "PlankPile", Scale = 0.62, Auto = true },
 	Shovel   = { Model = "Shovel", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Coffee   = { Model = "Coffee", Scale = 0.8, Auto = true },
 	Tea      = { Model = "Thermos", Scale = 0.65, Auto = true },
@@ -866,6 +868,7 @@ local function shoot(p: Player, m: Model, def: any, root: BasePart, arg: any)
 	if ammo <= 0 then reload(p) return end
 	if typeof(arg) ~= "table" or not goodVector(arg.Dir, 2) or arg.Dir.Magnitude < 0.5 then return end
 	m:SetAttribute("Ammo", ammo - 1)
+	RunState.Loud:Fire(root.Position)
 	local dir = arg.Dir.Unit
 	local ends = {}
 	if typeof(arg.Ends) == "table" then

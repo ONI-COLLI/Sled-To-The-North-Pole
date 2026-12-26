@@ -76,7 +76,7 @@ while true do
 		-- пешком далеко от саней: туда тоже приходит метель, хоть и слабее
 		local sled = RunState.sled()
 		local base = sled and sled.PrimaryPart
-		if sled and base and not hum.SeatPart then
+		if sled and base and not hum.SeatPart and not RunState.onTrail(root.Position) then
 			local far = (root.Position - base.Position).Magnitude
 			local s = math.clamp((far - O.SledAt) / (O.SledFull - O.SledAt), 0, 1) * O.SledMax
 			if far > O.SledAt - 90 and s >= storm then

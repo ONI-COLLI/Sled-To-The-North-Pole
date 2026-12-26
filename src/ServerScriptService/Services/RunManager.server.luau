@@ -22,6 +22,7 @@ local template = ServerStorage:WaitForChild("SledTemplate") :: Model
 local sledStart = (StartArea:WaitForChild("SledStart") :: BasePart).CFrame
 local START = Vector3.new(0, 1500, 0)
 local StartCamp = require(ServerStorage:WaitForChild("StartCamp"))
+local TaskGen = require(ServerStorage:WaitForChild("TaskGen"))
 StartCamp.camp(CFrame.new(START), StartArea)
 -- лобби далеко за спиной старта: там выбирают роли и сани и собирают группу (PartyService).
 -- InLobby на игроке — он там и в забеге не участвует. На сервере забега (RunState.Kind = Run) лобби не строим
@@ -285,6 +286,37 @@ local function landmarkFor(i: number, startDist: number, len: number): any
 	return nil
 end
 
+-- обязательная задача на участке (Config.Tasks): виды идут по кругу в случайном порядке, первой — тоннель
+local taskOrder: {string} = {}
+local lastTask: number? = nil
+local function taskFor(i: number, landmark: any, final: boolean): any
+	local TC = Config.Tasks
+	if not TC.Enabled or final or landmark or (showing and i == startStage) then return nil end
+	-- для проверок из Studio: workspace.DebugTasks = "IceWall,PowerGate" — по одной на участок с первого
+	local dbg = if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugTasks") else nil
+	if type(dbg) == "string" and dbg ~= "" then
+		local id = string.split(dbg, ",")[i - startStage + 1]
+		return if id then {Kind = id, At = 420} else nil
+	end
+	if lastTask and i - lastTask < TC.Every then return nil end
+	if #taskOrder == 0 then
+		taskOrder = table.clone(TaskGen.KINDS)
+		runRng:Shuffle(taskOrder)
+		if not lastTask then
+			local k = table.find(taskOrder, "Tunnel") :: number
+			taskOrder[1], taskOrder[k] = taskOrder[k], taskOrder[1]
+		end
+	end
+	local hot = TrackGen.BIOMES[biomeFor(i)].hot ~= nil
+	for k, id in taskOrder do
+		if hot and TaskGen.COLD[id] then continue end
+		table.remove(taskOrder, k)
+		lastTask = i
+		return {Kind = id, At = runRng:NextInteger(TC.At[1], TC.At[2])}
+	end
+	return nil
+end
+
 RunState.biomeId = biomeFor
 local function hasCamp(i: number): boolean return i % T.CampEvery == 0 end
 local function buildSection(i: number)
@@ -304,11 +336,12 @@ local function buildSection(i: number)
 	local yaw = if prev then (prev :: any).endYaw else 0
 	local lm = if final then nil else landmarkFor(i, startDist, len)
 	local spec = if i == startStage then showing else nil
+	local job = taskFor(i, lm, final)
 	enter(myGen)
 	if myGen ~= generation then leave(myGen) return end
 	local ok, res = pcall(function()
 		return gen.build({ index = i, origin = origin, yaw = yaw, center = CENTER, ring = RING, continued = prev ~= nil,
-			startDist = startDist, length = len, final = final, biome = biomeFor(i), parent = Track, platform = false, landmark = lm,
+			startDist = startDist, length = len, final = final, biome = biomeFor(i), parent = Track, platform = false, landmark = lm, task = job,
 			nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cancelled = function() return myGen ~= generation end,
 			camp = final or hasCamp(i) or (spec ~= nil and spec.camp == true), show = spec, campNo = i // T.CampEvery, afterCamp = prev ~= nil and (prev :: any).campCF ~= nil,
 			nextBiome = biomeFor(i + 1), prevBiome = if i > startStage then biomeFor(i - 1) else nil,
@@ -404,6 +437,7 @@ local function reset()
 	table.clear(biomes)
 	table.clear(lens)
 	table.clear(landmarksDone)
+	table.clear(taskOrder); lastTask = nil
 	showing = nextShow
 	nextShow = nil
 	RunState.admin.calm = if showing and showing.calm then showing.stage else nil -- на этом участке ничего случайного: ни событий, ни зверей

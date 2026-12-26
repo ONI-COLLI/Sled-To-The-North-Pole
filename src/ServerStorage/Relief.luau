@@ -33,6 +33,7 @@ local CALM: Side = {a = 18, run = 180, st = 105}  -- поле у большог�
 local GLADE: Side = {a = 26, run = 170, st = 70}  -- пологий лес вокруг объездной тропинки
 local LEDGE: Side = {a = DEEP, run = 28, st = 0.5} -- узкий карниз: пропасть у самого полотна
 local WALL: Side = {a = 120, run = 34, st = 2}     -- и отвесная скала с другой стороны
+local GATE: Side = {a = 88, run = 30, st = 1} -- преграда на дороге (TaskGen): скалы вплотную с обеих сторон
 local TROUGH: Side = {a = Movers.Trough.a, run = Movers.Trough.run, st = Movers.Trough.st} -- жёлоб: по бортам катаются брёвна
 local INNER: Side = {a = 28, run = 140, st = 50} -- между дорогами развилки
 
@@ -143,7 +144,7 @@ local function buildSamples(road: Road, rng: Random, biome: string, out: {Sample
 			if road.side < 0 then r = INNER else l = INNER end
 		end
 		if cliffs[i] ~= 0 then
-			if cliffs[i] == 5 then l, r = GLADE, GLADE elseif cliffs[i] == 7 then l, r = TROUGH, TROUGH elseif cliffs[i] == 6 then l, r = WALL, LEDGE elseif cliffs[i] == -6 then l, r = LEDGE, WALL
+			if cliffs[i] == 5 then l, r = GLADE, GLADE elseif cliffs[i] == 7 then l, r = TROUGH, TROUGH elseif cliffs[i] == 8 then l, r = GATE, GATE elseif cliffs[i] == 6 then l, r = WALL, LEDGE elseif cliffs[i] == -6 then l, r = LEDGE, WALL
 			elseif cliffs[i] == 2 then l, r = CRAG, CRAG elseif cliffs[i] == 4 then l, r = ABYSS, ABYSS elseif cliffs[i] == 3 then l, r = CALM, CALM elseif cliffs[i] < 0 then l, r = ABYSS, CRAG else l, r = CRAG, ABYSS end
 		end
 		left[i], right[i] = l, r

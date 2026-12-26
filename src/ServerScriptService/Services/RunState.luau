@@ -23,6 +23,7 @@ RunState.CrateOpened = Instance.new("BindableEvent") -- (player, crate)
 RunState.ForceCrash = Instance.new("BindableEvent") -- (impact, velocity): авария от ивента (лавина)
 RunState.WolfShot = Instance.new("BindableEvent") -- (player, wolfModel, damage, dir): попадание по волку
 RunState.Blast = Instance.new("BindableEvent") -- (player, pos, radius, damage): взрыв динамита
+RunState.Loud = Instance.new("BindableEvent") -- (pos): выстрел; шум обрушивает снежный вал (TaskService)
 RunState.CrowTake = Instance.new("BindableFunction") -- (prop): boolean — ворона уносит предмет (отвечает PropService)
 -- какой это сервер. Run — отдельный сервер группы, где идёт забег (зарезервированный, без владельца);
 -- Lobby — обычный или приватный сервер, на нём только лобби; Studio — и то и другое сразу, без переездов
@@ -38,6 +39,10 @@ RunState.admin = {} :: any -- команды админки (ставит RunMan
 RunState.field = {} :: any -- помощники для зверей и событий (ставит BeastService): people, hurt, hitSled, ground, roadPoint
 RunState.sections = {} :: {[number]: any} -- все построенные участки (таблица RunManager)
 RunState.ReturnSled = Instance.new("BindableEvent") -- (text, fatal, how): вернуть сани на последнюю контрольную точку; fatal — ехавшие погибают, how — от чего
+
+-- TaskService: стоит ли место на тропе задачи и ждут ли сани у закрытой дороги
+RunState.onTrail = function(_pos: Vector3): boolean return false end
+RunState.taskNear = function(): boolean return false end
 
 function RunState.get(key: string): any return info:GetAttribute(key) end
 function RunState.set(key: string, value: any) info:SetAttribute(key, value) end
