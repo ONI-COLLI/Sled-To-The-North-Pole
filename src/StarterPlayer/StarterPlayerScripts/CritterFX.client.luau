@@ -14,7 +14,7 @@ local list: {[Model]: Critter} = {}
 local rels: {[BasePart]: CFrame} = setmetatable({}, {__mode = "k"}) :: any -- место детали у шеи: снимаем один раз, пока её не повернули
 
 local function add(m: Instance)
-	if not m:IsA("Model") or list[m] then return end
+	if not m:IsA("Model") or list[m] or m:GetAttribute("Live") then return end -- на костях: BeastFX
 	local pv = AnimalRig.PIVOTS[m.Name]
 	if not (pv and pv.Head) then return end
 	local neck = m:GetPivot() * CFrame.new(pv.Head.at * m:GetScale())

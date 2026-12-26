@@ -4,6 +4,7 @@
 -- от дороги на 80–120 studs. Попал в ворону — она роняет предмет; не попал — предмет
 -- падает там, где ворона пропала. Закреплённые (Attached) и предметы в руках не трогают.
 -- Вороны лежат в workspace.Wolves: по ним работает прицел и выстрелы (RunState.WolfShot).
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -99,6 +100,16 @@ local function buildCrow(): (Model, BasePart, {PartInfo})
 		local look = src:Clone()
 		look:ScaleTo(SCALE)
 		look:PivotTo(CFrame.new())
+		local skin = look:FindFirstChild("Skin")
+		if skin and skin:IsA("BasePart") then
+			-- ворона на костях: крыльями машет у игрока BeastFX
+			skin.Anchored = false; skin.CanCollide = false; skin.CanQuery = false; skin.CanTouch = false; skin.Massless = true
+			local w = Instance.new("Weld"); w.Part0 = body; w.Part1 = skin; w.C0 = skin.CFrame; w.Parent = skin
+			skin.Parent = m
+			m:SetAttribute("Live", true); m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			look:Destroy()
+			return m, body, list
+		end
 		for _, d in look:GetDescendants() do
 			if d:IsA("BasePart") then
 				local cf = d.CFrame
@@ -123,6 +134,11 @@ local function buildCrow(): (Model, BasePart, {PartInfo})
 end
 
 local function placeCrow(crow: Crow, dt: number)
+	if #crow.parts == 0 then
+		local f = crow.dir * Vector3.new(1, 0, 1) -- наклон на взлёте делает BeastFX
+		crow.body.CFrame = CFrame.lookAlong(crow.pos, if f.Magnitude > 0.05 then f.Unit else crow.body.CFrame.LookVector)
+		return
+	end
 	local root = CFrame.lookAt(crow.pos, crow.pos + (if crow.dir.Magnitude > 0.01 then crow.dir else Vector3.new(0, 0, -1)))
 	crow.body.CFrame = root
 	crow.flap += dt * (if crow.state == "escape" then 15 else 11)
@@ -308,7 +324,7 @@ local function killCrow(c: Crow, by: Player?, dir: Vector3?)
 	for i, c2 in crows do
 		if c2 == c then table.remove(crows, i); break end
 	end
-	c.model:Destroy()
+	if #c.parts == 0 then Debris:AddItem(c.model, 5) else c.model:Destroy() end -- на костях: падает кувырком у игрока
 end
 
 ---------------------------------------------------------------- выстрелы и взрывы

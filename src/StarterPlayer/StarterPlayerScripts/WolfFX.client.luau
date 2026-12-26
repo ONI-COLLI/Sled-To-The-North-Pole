@@ -28,7 +28,7 @@ local function set(b: Beast, bone: string, cf: CFrame)
 end
 
 local function add(m: Instance)
-	if not m:IsA("Model") then return end
+	if not m:IsA("Model") or m:GetAttribute("Live") then return end -- звери на костях: BeastFX
 	local root = m:WaitForChild("Body", 5)
 	if not root or not root:IsA("BasePart") then return end
 	task.wait(0.5) -- суставы приходят с сервера вместе с моделью, даём им доехать

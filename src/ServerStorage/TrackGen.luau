@@ -418,6 +418,14 @@ function TrackGen.new(seed: number)
 				local name = list[rng:NextInteger(1, #list)]
 				local ex = Dress.put(name, flatCF(base + Vector3.new(rng:NextNumber(-9, 9), -0.3, rng:NextNumber(-9, 9)), rng:NextNumber(0, 6.28)), Decor)
 				if ex and name == "BareTree" then ex:SetAttribute("H", 18); tag(ex, "ChopTree") end
+				if ex and name == "Stump" then
+					-- у пня клюют снегири: подъедешь — вспорхнут (BeastFX). Без случайных чисел: трасса не сдвигается
+					for i = 1, 3 do
+						local q = ex:GetPivot().Position + Vector3.new(math.cos(i * 2.2 + base.X) * (2.6 + i * 0.5), 0.3, math.sin(i * 2.2 + base.X) * (2.6 + i * 0.5))
+						local bird = Dress.put("Bird", flatCF(q, i * 2.4 + base.Z), Decor, 1.25)
+						if bird then tag(bird, "Critter") end
+					end
+				end
 				if ex and (name == "Deer" or name == "Hare") then tag(ex, "Critter") end -- у дороги: голова шевелится (CritterFX)
 			end
 			if d == "cliffs" then

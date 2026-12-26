@@ -241,6 +241,7 @@ def build(outdir, only=None):
             pl = b.faces.layers.int.new("pid")
             for f in b.faces: f[pl] = i + 1; f.smooth = True
             bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4]); me = bpy.data.meshes.new("t"); b.to_mesh(me); acc.from_mesh(me); bpy.data.meshes.remove(me)
+        if it["meta"].pop("weld", 0): bmesh.ops.remove_doubles(acc, verts=acc.verts, dist=1e-5)     # голова и тело — одна кожа, общий край
         me = bpy.data.meshes.new(name); bmesh.ops.triangulate(acc, faces=acc.faces); acc.to_mesh(me); acc.free(); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
         bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob; me.materials.append(bpy.data.materials.new(name)); me.materials[0].use_nodes = True
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(it["meta"].pop("smooth", 48)))

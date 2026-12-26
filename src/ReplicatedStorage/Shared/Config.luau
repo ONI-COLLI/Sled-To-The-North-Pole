@@ -346,10 +346,10 @@ Events = {
 -- звери у дороги (BeastService). PerSection — встреч на участок (на дальних больше), Where — вес по местности, Any — в любой
 Beasts = {
 	Enabled = true, PerSection = {3, 5}, Ahead = 480, Behind = 520, Side = {14, 60},
-	Any = { PolarBear = 3, Fox = 3, Husky = 1.6 },
+	Any = { PolarBear = 3, Fox = 3, Husky = 1.6, BearFamily = 2.2, HuskyRace = 1.8 },
 	Where = {
 		Forest = { Yeti = 1.5 }, Taiga = { Yeti = 3 }, Canyon = { Yeti = 2 },
-		Frozen = { Seal = 6, PolarBear = 4, IceGolem = 1.5, Yeti = 2 }, Glacier = { IceGolem = 7, Seal = 4, Yeti = 3 }, Volcano = { LavaSlime = 10, PolarBear = 0, Fox = 1 },
+		Frozen = { Seal = 4, SealRoad = 4, PolarBear = 4, IceGolem = 1.5, Yeti = 2 }, Glacier = { IceGolem = 7, Seal = 3, SealRoad = 3, Yeti = 3 }, Volcano = { LavaSlime = 10, PolarBear = 0, Fox = 1, BearFamily = 0, HuskyRace = 0.6 },
 		Burnt = { LavaSlime = 4, Fox = 3 }, Bones = { PolarBear = 5, IceGolem = 1 }, Springs = { PolarBear = 1, LavaSlime = 4 },
 		Mushroom = { Fox = 5, Yeti = 1, PolarBear = 2 }, Clockwork = { Husky = 3, IceGolem = 3, PolarBear = 1 }, Candy = { Fox = 4, Husky = 3, PolarBear = 1 }, Rocky = { PolarBear = 4, Yeti = 4 },
 	},
@@ -363,6 +363,12 @@ Beasts = {
 	Fox = { Notice = 70, Lead = 24, Speed = 26, Stash = {90, 150}, Scrap = {15, 25}, Flakes = 8 },
 	Husky = { FeedRange = 9 },
 	Seal = { Fish = 2 },
+	-- медведица с медвежонком: Start — за сколько до саней выходят, Play — сколько медвежонок сидит посреди дороги, Personal — ближе не подходить
+	BearFamily = { Start = 180, Speed = 12, Play = 4, Personal = 11, Flakes = 12 },
+	-- гонка: Speed ± Sway — бег собак, Time — секунд до финиша
+	HuskyRace = { Speed = 43, Sway = 7, Time = 14, Flakes = 12, Scrap = 10 },
+	-- тюлени на дороге: Quiet — скорость, при которой не пугаются, Crash — удар, если наехал
+	SealRoad = { Fish = 2, Quiet = 20, Crash = 20 },
 },
 -- лава: урон игроку, как часто жжёт, удар по саням
 Hazards = { LavaDamage = 25, LavaEvery = 1.5, LavaCrash = 45,

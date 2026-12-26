@@ -406,6 +406,7 @@ local function addTeam(m: Model, base: BasePart, t: any)
 		look:Destroy()
 		AnimalRig.rig(a, body, t.Animal, CFrame.new(0, -t.High, 0), t.Scale)
 		a.PrimaryPart = body
+		if src:GetAttribute("Live") then a:SetAttribute("Live", true) end -- хаски на костях: BeastFX
 		a:PivotTo(base.CFrame * CFrame.new(-at[1], GROUND + t.High, at[2]))
 		local w = Instance.new("WeldConstraint"); w.Part0 = base; w.Part1 = body; w.Parent = body
 		a.Parent = m
