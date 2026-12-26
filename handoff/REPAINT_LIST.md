@@ -18,6 +18,3 @@
 
 ## Не ставятся в игру (можно не переделывать): 19
 Доска лидеров, знак и арка старта, забор, SnowRamp, LogBarricade, PineS/M/L, SpruceA/B/C, PineRock, RockLedge, CanyonWall, IcicleRow, CampFunnel, RoadBank, старый мост Obstacles/Bridge.
-
-## Можно улучшить
-Плавники роли «Комета»: сейчас без рисунка. Нужны две картинки с прозрачностью, загруженные отдельно, как Image.

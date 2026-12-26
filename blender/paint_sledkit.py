@@ -1,7 +1,7 @@
 """Рисованные накладки ролей саней, реактивная турбина, упряжь хаски, винтовка.
 sh blender/roadside_all.sh blender/paint_sledkit.py Models/SledKitPainted ПАПКА_ЛОГОВ RoleGrip RoleWarm RoleTough RoleHauler RoleSwift SwiftBody SwiftTrim PartJet PartHuskies Rifle
 Координаты саней (blender/hq_sled.py): центр Base = (0, 0, 1.6), перёд -Y, земля z 0. Лепится в S раз крупнее, в игровой размер переводит fit.
-SwiftBody и SwiftTrim — прозрачная картинка из теней и бликов: под ней виден цвет скина (детали ClassicBody и ClassicTrim красит SledLook.tint).
+SwiftBody и SwiftTrim — прозрачная картинка из теней и бликов: под ней виден цвет скина (детали ClassicBody и ClassicTrim красит SledLook.tint). В Studio ставить через SurfaceAppearance, AlphaMode Overlay: TextureID прозрачность не учитывает.
 JetCore — светящееся сопло: огонь и свет вешает CareService. Винтовка: ствол в -Y, размер и хват прежние."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paint_wonders import *
