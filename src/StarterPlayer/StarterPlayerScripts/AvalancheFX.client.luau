@@ -33,10 +33,10 @@ local function dust(parent: BasePart, rate: number, size: number, speed: number,
 	local pe = Instance.new("ParticleEmitter")
 	pe.Rate = rate; pe.Lifetime = NumberRange.new(1.4, 2.8); pe.Speed = NumberRange.new(speed * 0.4, speed)
 	pe.SpreadAngle = Vector2.new(50, 35); pe.Rotation = NumberRange.new(0, 360); pe.RotSpeed = NumberRange.new(-40, 40)
-	pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	pe.Texture = "rbxassetid://98447610072098"; pe.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; pe.FlipbookMode = Enum.ParticleFlipbookMode.OneShot -- рисованные клубы, как в Shared/Vfx
 	pe.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, size * 0.4), NumberSequenceKeypoint.new(1, size)})
-	pe.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 1)})
-	pe.Color = ColorSequence.new(Color3.fromRGB(228, 237, 250)); pe.LightInfluence = 1; pe.Drag = 1.2
+	pe.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.1, 0.08), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 0.7)})
+	pe.Color = ColorSequence.new(Color3.fromRGB(226, 236, 252), Color3.fromRGB(186, 200, 228)); pe.LightInfluence = 1; pe.Drag = 1.2
 	pe.Acceleration = Vector3.new(0, 5, 0); pe.EmissionDirection = face
 	pe.Parent = parent
 end
@@ -94,8 +94,8 @@ local function run(wave: Instance)
 	for _, c in clumps do local t = c.t; throw(c); c.t = t * c.life end
 
 	local crest, foot = ghost(Vector3.new(W, 4, 20), box), ghost(Vector3.new(W * 1.1, 6, 10), box)
-	dust(crest, 130, 34, 26, Enum.NormalId.Top)
-	dust(foot, 150, 26, 34, Enum.NormalId.Front)
+	dust(crest, 44, 40, 26, Enum.NormalId.Top)
+	dust(foot, 60, 30, 38, Enum.NormalId.Front)
 
 	local cf = body.CFrame
 	local fade, time0, grow = 0, 0, 0

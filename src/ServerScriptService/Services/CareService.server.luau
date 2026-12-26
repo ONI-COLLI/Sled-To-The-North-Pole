@@ -116,6 +116,7 @@ local function tickEngine(sled: Model, dt: number)
 	local M = Config.Motors[id]
 	local on = fuel ~= nil and fuel > 0 and M ~= nil and not sled:GetAttribute("Broken")
 		and driver ~= nil and pressed[driver] == true and not (sled.PrimaryPart :: BasePart).Anchored
+		and ((sled:GetAttribute("StallUntil") :: number?) or 0) < workspace:GetServerTimeNow() -- заглох от молнии (DisasterService)
 	if (sled:GetAttribute("EngineOn") == true) ~= on then
 		sled:SetAttribute("EngineOn", on)
 		SledLook.setEngine(sled, on)

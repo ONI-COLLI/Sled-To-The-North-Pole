@@ -40,6 +40,8 @@ local function shadowAt(pos: Vector3): BasePart
 	p.Parent = box
 	return p
 end
+-- удар рисует DisasterFX у игроков: rock, meteor, lava, tree, ice, snow
+local function impact(kind: string, pos: Vector3, r: number) (Remotes:WaitForChild("DisasterFx") :: RemoteEvent):FireAllClients("impact", kind, pos, r) end
 -- брызги снега, камней или искр
 local function puff(pos: Vector3, color: Color3, n: number, glow: boolean?)
 	local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.Transparency = 1
@@ -51,10 +53,10 @@ local function puff(pos: Vector3, color: Color3, n: number, glow: boolean?)
 	e:Emit(n)
 	Debris:AddItem(p, 2)
 end
-local LOOK: {[string]: {models: {string}, size: {number}, trail: Color3?}} = {
+local LOOK: {[string]: {models: {string}, size: {number}}} = {
 	Rockfall = { models = {"BoulderA", "BoulderB", "BoulderC"}, size = {6, 10} },
-	Meteors = { models = {"Meteor"}, size = {5, 8}, trail = Color3.fromRGB(190, 110, 255) },
-	Eruption = { models = {"LavaRock"}, size = {5, 7}, trail = Color3.fromRGB(255, 110, 30) },
+	Meteors = { models = {"Meteor"}, size = {5, 8} },
+	Eruption = { models = {"LavaRock"}, size = {5, 7} },
 }
 local function sized(name: string, cf: CFrame, size: number, solid: number?): Model?
 	local src = Dress.source(name)
@@ -68,16 +70,11 @@ local function throw(kind: string, to: Vector3, side: Vector3)
 	local from = to + (if kind == "Rockfall" then side * 46 + Vector3.yAxis * 95 else side * 120 + Vector3.yAxis * 190)
 	local m = sized(pick(L.models), CFrame.new(from), size)
 	if not m then return end
-	local core = m:FindFirstChildWhichIsA("BasePart") :: BasePart
-	if L.trail then
-		local f = Instance.new("Fire"); f.Size = size * 1.6; f.Heat = 0; f.Color = L.trail; f.SecondaryColor = Color3.fromRGB(255, 220, 160); f.Parent = core
-		local l = Instance.new("PointLight"); l.Color = L.trail; l.Range = 40; l.Brightness = 3; l.Parent = core
-		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Position = Vector3.new(size * 0.3, 0, 0); b.Position = Vector3.new(-size * 0.3, 0, 0); a.Parent = core; b.Parent = core
-		local t = Instance.new("Trail"); t.Attachment0 = a; t.Attachment1 = b; t.Lifetime = 0.7; t.Color = ColorSequence.new(L.trail); t.LightEmission = 1
-		t.Transparency = NumberSequence.new(0.2, 1); t.FaceCamera = true; t.Parent = core
-	end
-	table.insert(falls, { m = m, shadow = shadowAt(to), from = from, to = to, t = 0, T = D.Fall, r = D.Radius,
+	m:SetAttribute("Fall", kind); m:SetAttribute("FallSize", size) -- огонь, хвост и свист рисует DisasterFX
+	local shadow = shadowAt(to)
+	shadow:SetAttribute("Mark", kind); shadow:SetAttribute("R", D.Radius); shadow:SetAttribute("Lands", workspace:GetServerTimeNow() + D.Fall)
+	shadow:SetAttribute("At", to)
+	table.insert(falls, { m = m, shadow = shadow, from = from, to = to, t = 0, T = D.Fall, r = D.Radius,
 		spin = Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-3, 3), rng:NextNumber(-4, 4)), kind = kind })
 end
 local HIT = { Rockfall = "A boulder hit the sled!", Meteors = "A meteor hit the sled!", Eruption = "A lava bomb hit the sled!" }
@@ -91,8 +88,7 @@ local function land(f: Fall)
 		if not w.riding and (w.root.Position - pos).Magnitude < f.r + 1 then F.hurt(w, pos, D.Damage, 0, 42, "Look at the shadows!") end
 	end
 	if f.kind == "Rockfall" then
-		puff(pos, Color3.fromRGB(232, 240, 250), 40)
-		Remotes.PuzzleFx:FireAllClients("rock", pos)
+		impact("rock", pos, f.r)
 		-- камень остаётся на дороге: его объезжают
 		f.m:PivotTo(CFrame.new(pos + Vector3.yAxis * 1.2) * f.m:GetPivot().Rotation)
 		local cf, size = f.m:GetBoundingBox()
@@ -102,11 +98,10 @@ local function land(f: Fall)
 		Debris:AddItem(f.m, 40)
 		return
 	end
-	Remotes.GunFx:FireAllClients("boom", pos)
+	impact(if f.kind == "Eruption" then "lava" else "meteor", pos, f.r)
 	f.m:Destroy()
 	if f.kind == "Eruption" then
 		-- лужа лавы: жжёт (HazardService), потом остывает
-		puff(pos, Color3.fromRGB(255, 130, 40), 40, true)
 		local pool = sized("LavaPool", CFrame.new(pos), 11)
 		local hot = Instance.new("Part"); hot.Name = "Lava"; hot.Anchored = true; hot.CanCollide = false; hot.CanQuery = false; hot.CanTouch = false; hot.Transparency = 1
 		hot.Size = Vector3.new(8.5, 1.5, 8.5); hot.Position = pos; hot.Parent = box
@@ -114,7 +109,6 @@ local function land(f: Fall)
 		task.delay(1.5, function() if hot.Parent then CollectionService:AddTag(hot, "Lava") end end)
 		Debris:AddItem(hot, D.Pool); if pool then Debris:AddItem(pool, D.Pool) end
 	else
-		puff(pos, Color3.fromRGB(196, 130, 255), 40, true)
 		dropped += 1
 		if dropped % D.OreEvery == 0 then
 			-- уцелевший метеорит: его колют киркой, как кристалл
@@ -231,8 +225,7 @@ local function dropTree()
 	local a, b = foot.Position + Vector3.yAxis * 1, Vector3.new(tip.X, ty + 1.2, tip.Z)
 	trunk.CFrame = CFrame.lookAt(a:Lerp(b, 0.57), b); trunk.Parent = t
 	CollectionService:AddTag(t, "Obstacle")
-	puff(tip, Color3.fromRGB(240, 246, 255), 50)
-	Remotes.PuzzleFx:FireAllClients("rock", tip)
+	impact("tree", foot.Position:Lerp(tip, 0.7), 8)
 	local function under(pos: Vector3, r: number): boolean
 		local off = (pos - foot.Position) * FLAT
 		local along = off:Dot(way)
@@ -267,14 +260,14 @@ local function thinIce(dt: number, since: number)
 	local want = math.floor(stillFor / D.Break * 4)
 	if want > cracked then
 		cracked = want
-		cracks(base.Position, 4); Remotes.PuzzleFx:FireAllClients("crack", base.Position)
+		cracks(base.Position, 4); Remotes.PuzzleFx:FireAllClients("icecrack", base.Position)
 		if want == 1 then notifyAll("The ice is cracking! Move!", "bad") end
 	elseif want < cracked then cracked = want end
 	if stillFor < D.Break then return end
 	stillFor, cracked = 0, 0
-	Remotes.PuzzleFx:FireAllClients("ice", base.Position)
+	local ice = RunState.field.ground(base.Position)
+	impact("ice", if ice then Vector3.new(base.Position.X, ice, base.Position.Z) else base.Position, 10)
 	cracks(base.Position, 10)
-	puff(base.Position, Color3.fromRGB(150, 214, 255), 70)
 	RunState.field.hitSled(D.Impact, base.Position - base.CFrame.LookVector * 4, "The ice broke! Everyone is soaked")
 	for _, p in Players:GetPlayers() do
 		local c = p.Character

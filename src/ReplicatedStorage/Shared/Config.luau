@@ -302,14 +302,15 @@ DayNight = {
 Events = {
 	FirstSection = 2,
 	Chance = 0.7,
-	Weights = { Blizzard = 4, Avalanche = 3, Aurora = 3, Meteors = 2, Gale = 3, GiftDrop = 1 },
+	Weights = { Blizzard = 4, Avalanche = 3, Aurora = 3, Meteors = 2, Gale = 3, GiftDrop = 1, Tornado = 3, Thunder = 3, Quake = 2, DeepFreeze = 2 },
 	-- веса по местности: эти числа вместо общих
 	Where = {
-		Forest = { TreeFall = 5 }, Taiga = { TreeFall = 5 }, Frozen = { ThinIce = 7, Avalanche = 1 }, Canyon = { Rockfall = 7 }, Rocky = { Rockfall = 7 },
-		Glacier = { ThinIce = 4, Rockfall = 4 }, 
-		Springs = { Heatwave = 5, Rockfall = 3, Blizzard = 0, Avalanche = 1 }, Mushroom = { Meteors = 4, Aurora = 5, TreeFall = 3, Avalanche = 0 },
-		Clockwork = { GiftDrop = 6, Blizzard = 4 }, Volcano = { Heatwave = 3, Eruption = 12, Blizzard = 0, Avalanche = 0, Gale = 1, Aurora = 1 },
-		Burnt = { Heatwave = 2, Blizzard = 0, Eruption = 2, TreeFall = 5, Meteors = 5 }, Bones = { Meteors = 6, Gale = 5 }, Candy = { GiftDrop = 9, Blizzard = 1, Avalanche = 1, Meteors = 0 },
+		Forest = { TreeFall = 5, Thunder = 5 }, Taiga = { TreeFall = 5, Thunder = 4, DeepFreeze = 4 }, Frozen = { ThinIce = 7, Avalanche = 1, DeepFreeze = 6, Quake = 0 },
+		Canyon = { Rockfall = 7, Quake = 6, Tornado = 5 }, Rocky = { Rockfall = 7, Quake = 5, Tornado = 4 }, Glacier = { ThinIce = 4, Rockfall = 4, DeepFreeze = 6, Quake = 4 },
+		Springs = { Heatwave = 5, Rockfall = 3, Blizzard = 0, Avalanche = 1, DeepFreeze = 0, Quake = 4 }, Mushroom = { Meteors = 4, Aurora = 5, TreeFall = 3, Avalanche = 0, Thunder = 5 },
+		Clockwork = { GiftDrop = 6, Blizzard = 4, Thunder = 6 }, Volcano = { Heatwave = 3, Eruption = 12, Blizzard = 0, Avalanche = 0, Gale = 1, Aurora = 1, Quake = 8, DeepFreeze = 0, Tornado = 1 },
+		Burnt = { Heatwave = 2, Blizzard = 0, Eruption = 2, TreeFall = 5, Meteors = 5, Thunder = 6, DeepFreeze = 0 }, Bones = { Meteors = 6, Gale = 5, Tornado = 6, Quake = 4 },
+		Candy = { GiftDrop = 9, Blizzard = 1, Avalanche = 1, Meteors = 0, Tornado = 5, Thunder = 1 },
 	} :: {[string]: {[string]: number}},
 	Second = 0.65, SecondAt = {0.55, 0.78}, -- шанс второго события на участке и где оно начнётся
 	Reward = 8, -- снежинки всем, кто пережил камнепад, метеоры, извержение, тонкий лёд
@@ -323,6 +324,15 @@ Events = {
 	Heatwave = { Duration = 40, HeatMul = 2.2 }, -- зной: перегреваешься быстрее
 	Gale = { Duration = 38, ColdMul = 1.4, Accel = 17 },
 	GiftDrop = { Duration = 32, Every = 4.5, Fall = 6, Scrap = {8, 16}, Flakes = 3 },
+	-- катастрофы (DisasterService). Смерч: Start — где встаёт впереди, Close/Pace — как быстро сближается (не меньше Close, доля скорости саней),
+	-- Turn и Swing — как ходит поперёк дороги, Radius — откуда тянет, Core — где подбрасывает, Pull — сила ветра
+	Tornado = { Duration = 44, Start = 250, Behind = 120, Close = 17, Pace = 0.5, Turn = 0.5, Swing = 26, Radius = 85, Core = 13, Pull = 30, Impact = 50, Damage = 30 },
+	-- гроза: Track — метка ведёт цель, Lock — замерла и ждёт удара, Far — дальние молнии, Stall — мотор молчит, Charge — заряд электромотору
+	Thunder = { Duration = 38, Every = 2.4, Track = 1.7, Lock = 1.6, Radius = 8, Far = {1.3, 2.8}, Impact = 44, Damage = 35, Stall = 5, Charge = 40 },
+	-- землетрясение: Warn — трещина видна, но закрыта, Stay — сколько зияет, медленнее MinSpeed — переползает, Clear — на сколько подпрыгнуть
+	Quake = { Duration = 34, Every = 6, Warn = 1.7, Ahead = 30, Stay = 22, MinSpeed = 11, Clear = 0.9, Impact = 40, Wear = 18 },
+	-- ледяной фронт: At — секунды волн, Charge — предупреждение, Cold — сколько тепла снимает, Ice — льда на полозья, Huddle — «вдвоём теплее»
+	DeepFreeze = { Duration = 42, At = {12, 24, 36}, Charge = 4, Cold = 20, Ice = 18, Huddle = 6, ColdMul = 1.5 },
 	StartAt = {0.12, 0.35}, -- доля длины участка
 	Blizzard = { Duration = 60, ColdMul = 2.2 },
 	-- буран: на полозья липнут снег и лёд (атрибут саней Ice, 0–100). Чем больше, тем медленнее сани;

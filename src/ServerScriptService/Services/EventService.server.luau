@@ -34,9 +34,13 @@ local TITLES = {
 	Heatwave = "⚠ Heatwave! Drink something cold and find shade",
 	Gale = "⚠ Side wind! Steer against it",
 	GiftDrop = "Santa's mail! Catch the gifts from the sky",
+	Tornado = "⚠ TORNADO! Pick a side and don't let it pull you in",
+	Thunder = "⚠ Thunderstorm! When the circle stops, swerve or brake",
+	Quake = "⚠ EARTHQUAKE! Jump the cracks with Ctrl or crawl over them",
+	DeepFreeze = "⚠ Deep freeze! Light a fire or hold a torch",
 } :: {[string]: string}
 local GOOD = { Aurora = true, GiftDrop = true }
-local BRAVE = { Heatwave = true, Rockfall = true, Meteors = true, Eruption = true, TreeFall = true, ThinIce = true } -- за них награда
+local BRAVE = { Heatwave = true, Rockfall = true, Meteors = true, Eruption = true, TreeFall = true, ThinIce = true, Tornado = true, Thunder = true, Quake = true, DeepFreeze = true } -- за них награда
 
 -- план на участки: заранее, чтобы метеостанция могла его показать
 type Plan = {{kind: string, at: number}}

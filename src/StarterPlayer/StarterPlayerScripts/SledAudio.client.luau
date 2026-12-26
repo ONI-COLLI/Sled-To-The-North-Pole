@@ -7,17 +7,14 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local O = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")).OffRoad
+local Sfx = require(ReplicatedStorage.Shared:WaitForChild("Sfx"))
 local player = Players.LocalPlayer
 
 local SFX = {
-	Wind   = "rbxassetid://5113213873", -- петля ветра
 	Slide  = "rbxassetid://9114866812", -- коньки по льду: шорох полозьев
 	Crash  = "rbxassetid://9119312103", -- удар в снег
 	Fire   = "rbxassetid://84505057446001", -- треск костра
-	Coin   = "rbxassetid://93529351909119", -- награда
-	Stage  = "rbxassetid://1840076509", -- короткий джингл
 	Howl   = "rbxassetid://9120789309", -- вой стаи
-	Bite   = "rbxassetid://133566103090841", -- рык и укус
 	Engine = "rbxassetid://9112787518", -- ровная работа мотора
 	Horn   = "rbxassetid://9120287545", -- гудок саней (буксир)
 	Wood    = "rbxassetid://9120916241", -- дерево о дерево: сиденье встало на место
@@ -25,9 +22,8 @@ local SFX = {
 	Ratchet = "rbxassetid://9118046636", -- трещотка ключа: деталь прикрутили
 	RatchetLong = "rbxassetid://9118047781", -- длинная трещотка: сани собраны
 	Latch   = "rbxassetid://9113004501", -- щелчок замка: деталь взяли в руки
-	Snap    = "rbxassetid://9120801590", -- треск: деталь сломалась
 	Clang   = "rbxassetid://9120270688", -- удар по железу: деталь сорвало
-	Ignite  = "rbxassetid://9112912106", -- хлопок: поджиг ракеты (выстрел, пониже)
+
 }
 
 local folder = Instance.new("Folder"); folder.Name = "SledAudio"; folder.Parent = SoundService
@@ -55,11 +51,11 @@ local function play3D(asset: string, pos: Vector3, volume: number, speed: number
 	task.delay(5, function() p:Destroy() end)
 end
 
-local wind = player2D("Wind", SFX.Wind, 0, true)
+local wind = Sfx.bed("WindCold")
+local windVol = 0
 local slide = player2D("Slide", SFX.Slide, 0, true)
-local coin = player2D("Coin", SFX.Coin, 0.5, false)
-local stage = player2D("Stage", SFX.Stage, 0.7, false)
-wind:Play(); slide:Play()
+slide:Play()
+Sfx.warm({"Bell", "Coins", "Snarl", "WoodCrash", "FireBurst"})
 
 -- костры: 3D-звук у каждого (подгружаются по мере приближения)
 local function setupFire(ember: Instance)
@@ -76,10 +72,10 @@ Remotes.CrashHappened.OnClientEvent:Connect(function(pos: Vector3, impact: numbe
 	play3D(SFX.Crash, pos, math.clamp(impact / 60, 0.5, 1.5))
 end)
 Remotes.Notify.OnClientEvent:Connect(function(_text: string, kind: string?)
-	if kind == "stage" then stage.TimePosition = 0; stage:Play()
-	elseif kind == "good" then coin.TimePosition = 0; coin:Play() end
+	if kind == "stage" then Sfx.play("Bell", nil, 0.7) -- лагерь: колокол
+	elseif kind == "good" then Sfx.play("Coins", nil, 0.7) end
 end)
-Remotes.RunResult.OnClientEvent:Connect(function() stage.TimePosition = 0; stage:Play() end)
+Remotes.RunResult.OnClientEvent:Connect(function() Sfx.play("Bell", nil, 0.8, 0.85); Sfx.play("SleighBells", nil, 0.6) end)
 -- детали саней: стук дерева или металла и трещотка вместо звона
 local function sparks(pos: Vector3)
 	local a = Instance.new("Attachment"); a.WorldPosition = pos + Vector3.yAxis; a.Parent = workspace.Terrain
@@ -102,14 +98,14 @@ end
 	elseif kind == "weld" then
 		-- сварка: треск и искры
 		play3D(SFX.Metal, pos, 0.8, pitch * 0.8)
-		for i = 0, 3 do task.delay(0.08 + i * 0.11, play3D, SFX.Latch, pos, 0.5, 1.7 + math.random() * 0.4) end
+		for i = 0, 1 do task.delay(0.05 + i * 0.3, Sfx.play, "Arc", pos, 0.6, 1, 120) end
 		sparks(pos)
 	elseif kind == "ready" then
 		task.delay(0.6, play3D, SFX.RatchetLong, pos, 0.8, 1)
 	elseif kind == "off" then
 		play3D(SFX.Clang, pos, 1, pitch)
 	elseif kind == "break" then
-		play3D(SFX.Snap, pos, 1, pitch)
+		Sfx.play("WoodCrash", pos, 0.8, pitch, 180)
 		play3D(SFX.Clang, pos, 0.7, pitch)
 	end
 end)
@@ -117,8 +113,8 @@ local howl = player2D("Howl", SFX.Howl, 0.7, false)
 local lastBite = 0
 Remotes:WaitForChild("WolfAlert").OnClientEvent:Connect(function(kind: string, pos: Vector3)
 	if kind == "howl" then howl.TimePosition = 0; howl:Play()
-	elseif kind == "bite" and os.clock() - lastBite > 0.4 then lastBite = os.clock(); play3D(SFX.Bite, pos, 1)
-	elseif kind == "roar" then play3D(SFX.Bite, pos, 1.6, 0.5); task.delay(0.35, play3D, SFX.Bite, pos, 1.3, 0.6) -- йети: рык ниже и вдвое
+	elseif kind == "bite" and os.clock() - lastBite > 0.4 then lastBite = os.clock(); Sfx.play("Snarl", pos, 1, 1, 160)
+	elseif kind == "roar" then Sfx.play("BigRoar", pos, 1.3, 0.72, 320) -- йети: рёв медведя и льва, ниже настоящего
 	elseif kind == "hit" then play3D(SFX.Crash, pos, 0.45) end
 end)
 
@@ -131,32 +127,42 @@ end)
 
 -- мотор с винтом слышно всем, чем дальше сани, тем тише
 local engine = player2D("Engine", SFX.Engine, 0, true)
-local TONE = { EMotor = {0.4, 2.1}, Jet = {1.5, 1.7}, Boiler = {0.9, 0.5} } -- громкость, высота
+-- у каждого мотора своя запись: винт — бензиновый двигатель, остальные из Shared/Sfx
+local BEDS = { EMotor = {"ElectricMotor", 0.5}, Jet = {"Rocket", 0.8}, Boiler = {"SteamEngine", 0.7} }
+local beds: {[string]: Sfx.Bed} = {}
+local bedVol: {[string]: number} = {}
 RunService.Heartbeat:Connect(function(dt)
 	local s = workspace:FindFirstChild("Sled")
 	local goal = 0
 	if s and s:IsA("Model") and s:GetAttribute("EngineOn") then
-		goal = 0.45 * (TONE[s:GetAttribute("Engine") or ""] or {1})[1] * math.clamp(1 - (s:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude / 220, 0, 1)
+		goal = 0.45 * math.clamp(1 - (s:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude / 220, 0, 1)
 	end
+	local id = if s then (s:GetAttribute("Engine") :: string?) or "" else ""
+	for name, def in BEDS do
+		local want = if name == id then goal / 0.45 * def[2] else 0
+		local v = bedVol[name] or 0
+		if want == 0 and v < 0.005 then if v > 0 then bedVol[name] = 0; beds[name]:set(0) end continue end
+		beds[name] = beds[name] or Sfx.bed(def[1])
+		v += (want - v) * math.clamp(dt * 5, 0, 1)
+		bedVol[name] = v
+		beds[name]:set(v, 0.85 + 0.2 * v / def[2])
+	end
+	if BEDS[id] then goal = 0 end
 	if goal > 0 and not engine.IsPlaying then engine:Play() end
 	engine.Volume += (goal - engine.Volume) * math.clamp(dt * 6, 0, 1)
-	local tone = TONE[s and s:GetAttribute("Engine") or ""] or {1, 1}
-	if engine.PlaybackSpeed > 0 then engine.PlaybackSpeed = (0.8 + 0.4 * math.clamp(engine.Volume / 0.45, 0, 1)) * tone[2] end
+	engine.PlaybackSpeed = 0.8 + 0.4 * math.clamp(engine.Volume / 0.45, 0, 1)
 	if goal == 0 and engine.IsPlaying and engine.Volume < 0.01 then engine:Stop() end
 end)
 
 -- ракеты: хлопок поджига и рёв, пока горит заряд (RocketUntil). Звук идёт от саней — слышат все рядом
 local rocketPart: BasePart? = nil
-local roar: AudioPlayer? = nil
-local hiss: AudioPlayer? = nil
+local rocket: Sfx.Bed? = nil
+local rocketVol = 0
 local function rocketAudio(s: Model)
 	local base = s.PrimaryPart
-	if not base then return end
-	if rocketPart == base and base:FindFirstChild("RocketAudio") then return end
-	local e = Instance.new("AudioEmitter"); e.Name = "RocketAudio"; e.Parent = base
-	roar = Instance.new("AudioPlayer"); (roar :: AudioPlayer).Asset = SFX.Fire; (roar :: AudioPlayer).Looping = true; (roar :: AudioPlayer).PlaybackSpeed = 0.55; (roar :: AudioPlayer).Volume = 0; (roar :: AudioPlayer).Parent = e
-	hiss = Instance.new("AudioPlayer"); (hiss :: AudioPlayer).Asset = SFX.Engine; (hiss :: AudioPlayer).Looping = true; (hiss :: AudioPlayer).PlaybackSpeed = 2.4; (hiss :: AudioPlayer).Volume = 0; (hiss :: AudioPlayer).Parent = e
-	wire(roar :: AudioPlayer, e, e); wire(hiss :: AudioPlayer, e, e)
+	if not base or rocketPart == base then return end
+	if rocket then rocket:stop() end
+	rocket = Sfx.bed("Rocket", base, 320)
 	rocketPart = base
 end
 local lastFire = 0
@@ -166,18 +172,15 @@ RunService.Heartbeat:Connect(function(dt)
 	local untilT = (s:GetAttribute("RocketUntil") :: number?) or 0
 	local on = workspace:GetServerTimeNow() < untilT
 	if on then rocketAudio(s) end
-	if not roar or not hiss then return end
+	if not rocket then return end
 	if on and untilT ~= lastFire then
 		lastFire = untilT
-		play3D(SFX.Ignite, s:GetPivot().Position, 0.6, 0.55)
-		play3D(SFX.Crash, s:GetPivot().Position, 0.4, 0.8)
+		Sfx.play("FireBurst", s:GetPivot().Position, 0.9, 0.9, 320)
 	end
-	local goal = if on then 1 else 0
-	for _, a in {roar :: AudioPlayer, hiss :: AudioPlayer} do
-		local top = if a == roar then 0.9 else 0.3
-		if goal > 0 and not a.IsPlaying then a:Play() end
-		a.Volume += (goal * top - a.Volume) * math.clamp(dt * (if on then 12 else 4), 0, 1)
-		if goal == 0 and a.IsPlaying and a.Volume < 0.02 then a:Stop() end
+	if on or rocketVol > 0 then
+		rocketVol += ((if on then 1 else 0) - rocketVol) * math.clamp(dt * (if on then 12 else 4), 0, 1)
+		if not on and rocketVol < 0.01 then rocketVol = 0 end
+		rocket:set(rocketVol)
 	end
 end)
 
@@ -200,8 +203,8 @@ RunService.Heartbeat:Connect(function(dt)
 	local blend = math.clamp(dt * 4, 0, 1)
 	-- вдали от дороги ветер воет и на месте
 	local w = math.max(k, 1.4 * math.clamp((((player:GetAttribute("RoadDist") :: number?) or 0) - O.HintAt) / (O.FullAt - O.HintAt), 0, 1))
-	wind.Volume += ((0.05 + 0.6 * w) - wind.Volume) * blend
-	wind.PlaybackSpeed = 0.85 + 0.35 * w
+	windVol += ((0.06 + 0.5 * w) - windVol) * blend
+	wind:set(windVol, 0.85 + 0.35 * w)
 	slide.Volume += ((if grounded then 0.8 * math.clamp(speed / 40, 0, 1) else 0) - slide.Volume) * math.clamp(dt * 10, 0, 1)
 	slide.PlaybackSpeed = 0.8 + 0.5 * k
 end)

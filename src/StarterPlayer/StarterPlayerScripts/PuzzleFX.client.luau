@@ -1,31 +1,25 @@
 --!strict
 -- Звуки загадок (камень, замок, лёд) и страница дневника на экране.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Fx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PuzzleFx") :: RemoteEvent
 
--- {звук, громкость, скорость}
+local Sfx = require(ReplicatedStorage.Shared:WaitForChild("Sfx"))
+
+-- {звук из Shared/Sfx, громкость, скорость}
 local SFX: {[string]: {any}} = {
-	click = {"rbxassetid://9113004501", 0.7, 1}, wrong = {"rbxassetid://9120270688", 0.6, 0.6}, solved = {"rbxassetid://1840076509", 0.5, 1},
-	door = {"rbxassetid://9118047781", 0.7, 0.7}, ice = {"rbxassetid://9120801590", 0.8, 0.6}, fire = {"rbxassetid://9112912106", 0.4, 0.8}, page = {"rbxassetid://9113004501", 0.4, 1.6},
-	rock = {"rbxassetid://9118047781", 0.9, 0.5}, crack = {"rbxassetid://9120801590", 0.9, 1.1},
-	bell = {"rbxassetid://93529351909119", 1, 0.4}, saw = {"rbxassetid://9118047781", 0.8, 1.5},
-	rune1 = {"rbxassetid://93529351909119", 0.5, 0.7}, rune2 = {"rbxassetid://93529351909119", 0.5, 0.85}, rune3 = {"rbxassetid://93529351909119", 0.5, 1}, rune4 = {"rbxassetid://93529351909119", 0.5, 1.2},
+	click = {"Clunk", 0.7, 1}, wrong = {"Whomp", 0.8, 0.85}, solved = {"Bell", 0.7, 1},
+	door = {"StoneDoor", 0.7, 0.9}, ice = {"IceBreak", 0.9, 0.85}, icecrack = {"IceCrack", 0.8, 0.9}, fire = {"FireBurst", 0.7, 1}, page = {"Page", 0.6, 1},
+	rock = {"RockHit", 0.8, 1}, crack = {"TreeCrack", 0.9, 0.9},
+	bell = {"BigBell", 0.9, 0.9}, saw = {"Saw", 0.7, 1},
+	rune1 = {"Triangle", 0.6, 0.7}, rune2 = {"Triangle", 0.6, 0.85}, rune3 = {"Triangle", 0.6, 1}, rune4 = {"Triangle", 0.6, 1.2},
 }
-local out = Instance.new("AudioDeviceOutput"); out.Name = "PuzzleOutput"; out.Parent = SoundService
 local function play(kind: string, pos: Vector3)
 	local s = SFX[kind]
-	if not s then return end
-	local d = (workspace.CurrentCamera.CFrame.Position - pos).Magnitude
-	if d > 220 then return end
-	local a = Instance.new("AudioPlayer"); a.Asset = s[1]; a.Volume = s[2] * math.clamp(1 - d / 220, 0, 1); a.PlaybackSpeed = s[3]; a.Parent = out
-	local w = Instance.new("Wire"); w.SourceInstance = a; w.TargetInstance = out; w.Parent = a
-	a:Play()
-	task.delay(8, function() a:Destroy() end)
+	if s then Sfx.play(s[1], pos, s[2], s[3], 220) end
 end
 
 local gui = Instance.new("ScreenGui"); gui.Name = "Journal"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4

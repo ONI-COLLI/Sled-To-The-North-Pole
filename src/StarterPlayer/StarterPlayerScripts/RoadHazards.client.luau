@@ -5,7 +5,6 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Movers = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Movers"))
-local out = game:GetService("SoundService"):WaitForChild("PuzzleOutput", 20)
 local rgb = Color3.fromRGB
 local FAR = 520
 -- картинка захлопнутого капкана: грузим заранее, иначе в первый раз он секунду серый
@@ -14,14 +13,8 @@ task.spawn(function() game:GetService("ContentProvider"):PreloadAsync({ "rbxasse
 type Live = { m: Model, kind: string, look: string?, jets: {ParticleEmitter}, light: PointLight?, state: number, side: number }
 local live: {[Model]: Live} = {}
 
-local function noise(asset: string, volume: number, speed: number, pos: Vector3)
-	local d = (workspace.CurrentCamera.CFrame.Position - pos).Magnitude
-	if not out or d > 120 then return end
-	local a = Instance.new("AudioPlayer"); a.Asset = asset; a.Volume = volume * (1 - d / 120); a.PlaybackSpeed = speed; a.Parent = out
-	local w = Instance.new("Wire"); w.SourceInstance = a; w.TargetInstance = out; w.Parent = a
-	a:Play()
-	task.delay(4, function() a:Destroy() end)
-end
+local Sfx = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sfx"))
+local function noise(name: string, volume: number, speed: number, pos: Vector3) Sfx.play(name, pos, volume, speed, 130) end
 
 local function jet(parent: Instance, tex: string, color: ColorSequence, size: {number}, speed: {number}, life: {number}, rate: number, glow: number, spread: number): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
@@ -80,14 +73,14 @@ RunService.PreRender:Connect(function()
 				L.state = power
 				for k, e in L.jets do e.Enabled = if k == 1 then power >= 1 else power == 2 end
 				if L.light then L.light.Brightness = if power == 2 then 3 else 0 end
-				if power == 2 and was == 1 then noise(if L.look == "Flame" then "rbxassetid://9112912106" else "rbxassetid://9120801590", 0.35, if L.look == "Flame" then 0.8 else 0.5, at.Position) end
+				if power == 2 and was == 1 then noise(if L.look == "Flame" then "FireBurst" else "Steam", 0.7, 1, at.Position) end
 			end
 		else
 			m:PivotTo(cf)
 			if L.kind == "Press" then
 				-- грохот удара о дорогу
 				if power ~= L.state then
-					if power == 2 and L.state == 1 then task.delay(0.25, noise, "rbxassetid://9118047781", 0.7, 0.45, at.Position) end
+					if power == 2 and L.state == 1 then task.delay(0.25, noise, "Whomp", 1, 0.9, at.Position) end
 					L.state = power
 				end
 				continue
@@ -95,7 +88,7 @@ RunService.PreRender:Connect(function()
 			-- прокатилось или пронеслось через середину дороги
 			local side = math.sign(at:PointToObjectSpace(cf * (if L.kind == "Swing" then Vector3.new(0, -20, 0) else Vector3.zero)).X)
 			if side ~= L.side then
-				if L.side ~= 0 then noise("rbxassetid://9118047781", 0.3, if L.kind == "Swing" then 1.5 else 0.6, cf.Position) end
+				if L.side ~= 0 then noise(if L.kind == "Swing" then "Rush" else "RockRoll", 0.7, 1, cf.Position) end
 				L.side = side
 			end
 		end

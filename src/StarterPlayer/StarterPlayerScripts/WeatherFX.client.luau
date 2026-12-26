@@ -72,6 +72,27 @@ local LOOKS: {[string]: any} = {
 		atmo = { Density = 0.36, Haze = 2.8, Color = Color3.fromRGB(255, 190, 120), Decay = Color3.fromRGB(255, 130, 70), Glare = 1.2 },
 		cc = { Saturation = 0.2, TintColor = Color3.fromRGB(255, 216, 176) },
 	},
+	-- смерч и гроза: туча закрыла свет, у земли серо
+	Tornado = {
+		lighting = { Brightness = 1.1, OutdoorAmbient = Color3.fromRGB(126, 136, 156) },
+		atmo = { Density = 0.4, Haze = 2.2, Color = Color3.fromRGB(150, 160, 178), Decay = Color3.fromRGB(104, 114, 136), Glare = 0 },
+		cc = { Saturation = -0.22, TintColor = Color3.fromRGB(216, 224, 238) },
+	},
+	Thunder = {
+		lighting = { Brightness = 0.7, OutdoorAmbient = Color3.fromRGB(92, 102, 138) },
+		atmo = { Density = 0.42, Haze = 1.7, Color = Color3.fromRGB(96, 106, 142), Decay = Color3.fromRGB(56, 64, 100), Glare = 0 },
+		cc = { Saturation = -0.12, TintColor = Color3.fromRGB(204, 214, 246) },
+	},
+	Quake = {
+		lighting = { Brightness = 1.7, OutdoorAmbient = Color3.fromRGB(176, 170, 172) },
+		atmo = { Density = 0.44, Haze = 2.4, Color = Color3.fromRGB(206, 198, 194), Decay = Color3.fromRGB(170, 158, 154), Glare = 0 },
+		cc = { Saturation = -0.12, TintColor = Color3.fromRGB(246, 238, 230) },
+	},
+	DeepFreeze = {
+		lighting = { Brightness = 1.5, OutdoorAmbient = Color3.fromRGB(140, 184, 226) },
+		atmo = { Density = 0.48, Haze = 2.2, Color = Color3.fromRGB(170, 212, 248), Decay = Color3.fromRGB(120, 170, 230), Glare = 0.2 },
+		cc = { Saturation = -0.1, TintColor = Color3.fromRGB(196, 226, 255) },
+	},
 	Gale = {
 		lighting = { Brightness = 1.8, OutdoorAmbient = Color3.fromRGB(180, 194, 214) },
 		atmo = { Density = 0.44, Haze = 1.6, Color = Color3.fromRGB(222, 230, 240), Decay = Color3.fromRGB(196, 208, 226), Glare = 0 },
@@ -235,7 +256,8 @@ snowPart.Transparency = 1; snowPart.Anchored = true; snowPart.CanCollide = false
 local snow = Instance.new("ParticleEmitter")
 snow.Rate = 0; snow.Lifetime = NumberRange.new(0.8, 1.4); snow.Speed = NumberRange.new(30, 50)
 snow.EmissionDirection = Enum.NormalId.Bottom; snow.SpreadAngle = Vector2.new(25, 25)
-snow.Size = NumberSequence.new(0.4); snow.Color = ColorSequence.new(Color3.new(1, 1, 1)); snow.LightEmission = 0
+snow.Texture = "rbxassetid://122147862596079"; snow.Rotation = NumberRange.new(0, 360) -- на картинке сразу горсть снежинок
+snow.Size = NumberSequence.new(2.2); snow.Color = ColorSequence.new(Color3.new(1, 1, 1)); snow.LightEmission = 0
 snow.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.6)})
 snow.Parent = snowPart
 snowPart.Parent = workspace.CurrentCamera
@@ -315,6 +337,10 @@ local STYLE = {
 	ThinIce = { color = Color3.fromRGB(130, 220, 255), text = "⚠ THIN ICE  ·  don't stop  ·  %ds" },
 	Heatwave = { color = Color3.fromRGB(255, 150, 60), text = "🔥 HEATWAVE  ·  heat x2  ·  %ds" },
 	Gale = { color = Color3.fromRGB(190, 220, 240), text = "⚠ SIDE WIND  ·  steer against it  ·  %ds" },
+	Tornado = { color = Color3.fromRGB(176, 190, 214), text = "⚠ TORNADO  ·  keep away from it  ·  %ds" },
+	Thunder = { color = Color3.fromRGB(150, 180, 255), text = "⚡ THUNDERSTORM  ·  dodge the circle  ·  %ds" },
+	Quake = { color = Color3.fromRGB(236, 170, 120), text = "⚠ EARTHQUAKE  ·  jump with Ctrl  ·  %ds" },
+	DeepFreeze = { color = Color3.fromRGB(130, 210, 255), text = "❄ DEEP FREEZE  ·  stay by a fire  ·  %ds" },
 	GiftDrop = { color = Color3.fromRGB(255, 130, 150), text = "SANTA'S MAIL  ·  catch the gifts  ·  %ds" },
 	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling..." },
 	Avalanche = { color = Color3.fromRGB(255, 80, 80), text = "⚠ AVALANCHE  ·  %s  ·  %ds" },
@@ -394,8 +420,8 @@ local function refresh(time: number)
 		applyLook(LOOKS[if lit then "BlizzardLit" else current], time)
 	end
 	local avaWhite = if current == "Avalanche" then 0.08 + 0.2 * avaK elseif current == "AvalancheWarn" then 0.04 else 0
-	snow.Rate = math.max(if current == "Blizzard" then 1100 elseif current == "Gale" then 700 else 0, 4000 * wild)
-	snow.Size = NumberSequence.new(0.4 + 0.5 * wild)
+	snow.Rate = math.max(if current == "Blizzard" then 420 elseif current == "Gale" then 240 elseif current == "Tornado" then 160 elseif current == "DeepFreeze" then 130 else 0, 1500 * wild)
+	snow.Size = NumberSequence.new(2.2 + 1.4 * wild)
 	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - math.max(0.65 * wild ^ 1.5, avaWhite),
 		BackgroundColor3 = if dry then (if lastNight then Color3.fromRGB(84, 70, 62) else dust) elseif lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
 end

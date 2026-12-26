@@ -133,12 +133,8 @@ player:GetAttributeChangedSignal("InLobby"):Connect(inLobby)
 inLobby()
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- тот же короткий джингл, что у SledAudio.Stage; своего ассета у вехи нет
-local milestoneSound = Instance.new("Sound")
-milestoneSound.Name = "AltitudeMilestone"
-milestoneSound.SoundId = "rbxassetid://1840076509"
-milestoneSound.Volume = 0.55
-milestoneSound.Parent = SoundService
+-- веха высоты: бубенцы саней
+local Sfx = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sfx"))
 
 local function fit()
 	local vp = camera.ViewportSize
@@ -151,7 +147,7 @@ local token = 0
 local function showMilestone(meters: number)
 	token += 1
 	local my = token
-	milestoneSound:Play()
+	Sfx.play("SleighBells", nil, 0.6)
 	local biome = info:GetAttribute("Biome") :: string?
 	milestone.Text = if biome and biome ~= "" then ("%d m — %s"):format(meters, biome) else ("%d m"):format(meters)
 	milestone.Visible = true
