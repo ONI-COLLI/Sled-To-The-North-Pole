@@ -17,7 +17,7 @@ export type Side = {a: number, run: number, st: number}
 export type Row = {p: Vector3, dist: number, w: number, up: Vector3?, bridge: boolean?, fill: boolean?, cliff: number?, crack: number?} -- cliff: обрыв у самого края, -1 слева, 1 справа, 2 — скалы с обеих сторон, 3 — ровное поле, 5 — пологий лес у тропинки, ±6 — узкий карниз, 7 — жёлоб; crack: трещина такой глубины; fill: под дорогой тоже земля
 export type Road = {rows: {Row}, side: number?, openStart: boolean?, openEnd: boolean?, startW: number?}
 -- площадка: земля ровная на высоте y, от краёв плавно переходит в склон. y2 — высота дальнего края (+Z), если это съезд
-export type Flat = {cf: CFrame, hx: number, hz: number, y: number, y2: number?, margin: number}
+export type Flat = {cf: CFrame, hx: number, hz: number, y: number, y2: number?, margin: number, bare: number?}
 export type Chunk = {x: number, z: number, y0: number, y1: number, id: number}
 
 local STEP = 8          -- шаг точек вдоль дороги
@@ -378,6 +378,11 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 			if fr then
 				local d = math.sqrt((x - fr.p.X) ^ 2 + (z - fr.p.Z) ^ 2) / 230
 				if d < 1 and math.noise(x / 24, z / 24, 3.3) * 0.8 + 0.5 > d then g, p = fr.ground, fr.patch end
+			end
+			-- bare — круг без травы вокруг середины площадки: иначе она растёт сквозь воду
+			for _, f in flats do
+				local q = f.cf.Position
+				if f.bare and (x - q.X) ^ 2 + (z - q.Z) ^ 2 < f.bare ^ 2 then return p or Enum.Material.Snow end
 			end
 			if p and math.noise(x / 46, z / 46, 8.1) + math.noise(x / 13, z / 13, 2.7) * 0.35 > 0.14 then return p end
 			return g

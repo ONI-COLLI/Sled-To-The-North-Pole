@@ -355,7 +355,7 @@ function TrackGen.new(seed: number)
 		-- деревья и камни за бортом ставим после рельефа: до него не известна высота земли
 		local decorQueue: {{p: Vector3, env: any}} = {}
 		local yards: {Clutter.Yard} = {}
-		local stopPads: {{cf: CFrame, hx: number, hz: number, y: number, margin: number}} = {}
+		local stopPads: {{cf: CFrame, hx: number, hz: number, y: number, margin: number, bare: number?}} = {}
 		local spine: {{pos: Vector3, dist: number}} = {}
 		-- оси двух дорог после развилки; основная ось (spine) на развилке кончается, выбранную дорогу к ней добавит RunManager
 		local sideRoads: {{{pos: Vector3, dist: number}}} = {}
@@ -1162,7 +1162,7 @@ function TrackGen.new(seed: number)
 				local away = fwd:Cross(Vector3.yAxis).Unit * side
 				local at = pcf.Position + away * (w / 2 + 40)
 				local S = CFrame.lookAt(at, at - away) -- -Z к дороге
-				table.insert(stopPads, {cf = S, hx = 22, hz = 20, y = at.Y - Relief.SKIN, margin = 34})
+				table.insert(stopPads, {cf = S, hx = 22, hz = 20, y = at.Y - Relief.SKIN, margin = 34, bare = if name == "SpringPool" then 23 else nil})
 				local mid = pcf.Position + away * (w / 2 + 12)
 				table.insert(stopPads, {cf = CFrame.lookAt(mid, mid - away), hx = 12, hz = 8, y = at.Y - 3.1, y2 = at.Y - Relief.SKIN, margin = 24})
 				local m = Instance.new("Model"); m.Name = "Sight_" .. name
