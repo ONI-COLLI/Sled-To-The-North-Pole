@@ -8,6 +8,8 @@ local Movers = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mo
 local out = game:GetService("SoundService"):WaitForChild("PuzzleOutput", 20)
 local rgb = Color3.fromRGB
 local FAR = 520
+-- картинка захлопнутого капкана: грузим заранее, иначе в первый раз он секунду серый
+task.spawn(function() game:GetService("ContentProvider"):PreloadAsync({ "rbxassetid://87136844284175" }) end)
 
 type Live = { m: Model, kind: string, look: string?, jets: {ParticleEmitter}, light: PointLight?, state: number, side: number }
 local live: {[Model]: Live} = {}
