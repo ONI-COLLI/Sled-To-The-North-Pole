@@ -137,7 +137,7 @@ local function placeCrow(crow: Crow, dt: number)
 		if info.head then
 			info.part.CFrame = root * headCF * cf
 		elseif info.wing ~= 0 then
-			local sx = info.wing * 0.5 * SCALE
+			local sx = (if cf.X < 0 then -0.5 else 0.5) * SCALE -- плечо с той стороны, где крыло
 			local pivot = CFrame.new(sx, 0.15 * SCALE, 0)
 			local localCF = pivot * CFrame.Angles(0, 0, math.rad(info.wing * flap)) * pivot:Inverse() * cf
 			info.part.CFrame = root * localCF

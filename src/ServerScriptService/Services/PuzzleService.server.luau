@@ -206,7 +206,7 @@ function START.Shrine(m, L)
 			pr.Enabled = false
 			local f = ghost("BowlFire", cf, b, Vector3.new(2, 0.5, 2))
 			local fire = Instance.new("Fire"); fire.Size = 6; fire.Heat = 10; fire.Parent = f
-			local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 26; l.Brightness = 2; l.Parent = f
+			local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 18; l.Brightness = 0.9; l.Parent = f
 			CollectionService:AddTag(f, "Campfire")
 			table.insert(fires, f)
 			sound("fire", cf.Position)
@@ -333,7 +333,7 @@ function START.Lab(m, L)
 			for _, v in levers do local q = v:FindFirstChildWhichIsA("ProximityPrompt", true); if q then q.Enabled = false end end
 			for _, x in {-8, 0, 8} do
 				local g = ghost("LabLight", L * CFrame.new(x, 10, 0), m)
-				local pl = Instance.new("PointLight"); pl.Color = Color3.fromRGB(255, 226, 180); pl.Range = 24; pl.Brightness = 1.8; pl.Parent = g
+				local pl = Instance.new("PointLight"); pl.Color = Color3.fromRGB(255, 226, 180); pl.Range = 22; pl.Brightness = 0.45; pl.Parent = g
 				if x == 0 then g.CFrame = L * CFrame.new(0, 4, 2); CollectionService:AddTag(g, "Campfire") end -- заработал обогреватель
 			end
 			solve(m, "⚡ The lab has power!", L.Position)

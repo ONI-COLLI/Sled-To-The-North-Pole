@@ -946,9 +946,11 @@ function TrackGen.new(seed: number)
 			end
 			local banner = part({Name = "Banner", Size = Vector3.new(84, 8, 1.5), CFrame = ac * CFrame.new(0, 31, 0), Color = Color3.fromRGB(229, 57, 53), CanCollide = false}, arch)
 			for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do signText(banner, "NORTH POLE", Color3.new(1, 1, 1), face) end
-			local nam = Dress.put("NorthPoleArch", ac, arch)
+			local nam = Dress.place("NorthPoleArch", ac, arch)
 			local nab = nam and nam:FindFirstChild("Board")
-			if nab and nab:IsA("BasePart") then
+			if nam and nam:GetAttribute("Painted") then
+				Dress.strip(arch) -- буквы на новой арке объёмные
+			elseif nab and nab:IsA("BasePart") then
 				Dress.strip(arch)
 				for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do Dress.text(nab, "NORTH POLE", Color3.new(1, 1, 1), face) end
 			end
@@ -961,7 +963,7 @@ function TrackGen.new(seed: number)
 			local star = part({Name = "PoleStar", Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = poleCF * CFrame.new(0, 33, 0), Color = Color3.fromRGB(255, 214, 80), Material = Enum.Material.Neon}, Decor)
 			local sl = Instance.new("PointLight"); sl.Range = 40; sl.Brightness = 2; sl.Color = Color3.fromRGB(255, 220, 120); sl.Parent = star
 			if Dress.put("NorthPole", poleCF, Decor) then star.Transparency = 1; Dress.hide(Decor, {"NorthPole"}) end
-			Dress.put("SantaHouse", c * CFrame.new(-70, 0, -30) * CFrame.Angles(0, -math.pi / 2, 0), Decor, 1, 0.8)
+			Dress.place("SantaHouse", c * CFrame.new(-70, 0, -30) * CFrame.Angles(0, -math.pi / 2, 0), Decor)
 		end
 
 		---------------------------------------------------------------- сборка участка

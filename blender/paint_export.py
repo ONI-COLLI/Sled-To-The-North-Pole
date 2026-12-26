@@ -9,7 +9,9 @@ for f in sorted(glob.glob(os.path.join(D, "*.blend"))):
     if want and n not in want: continue
     with bpy.data.libraries.load(os.path.abspath(f)) as (a, b): b.objects = [n]
     o = b.objects[0]; bpy.context.scene.collection.objects.link(o); o.data.name = n; o.select_set(True); m = o.data.materials[0]; m.name = n
-    im = next(t for t in m.node_tree.nodes if t.type == 'TEX_IMAGE'); im.image.filepath = os.path.abspath(os.path.join(D, f"T_{n}.png")); im.image.reload()
+    im = next(t for t in m.node_tree.nodes if t.type == 'TEX_IMAGE'); t = n if os.path.exists(os.path.join(D, f"T_{n}.png")) else n.split("_")[0]      # Зверь_Кость: картинка общая на зверя
+    im.image.filepath = os.path.abspath(os.path.join(D, f"T_{t}.png")); im.image.reload()
+    if t != n and t in bpy.data.materials: o.data.materials[0] = bpy.data.materials[t]; m = o.data.materials[0]
     if n.endswith("Glow") and os.environ.get("PLAIN_GLOW"): m.node_tree.nodes.remove(im)  # светящимся частям картинка не нужна: в Studio это Neon
     lo, hi = (Vector([g(v.co[i] for v in o.data.vertices) for i in range(3)]) for g in (min, max)); c = (lo + hi) / 2; s = hi - lo; k = len(o.data.polygons); assert k < 20000
     rows.append(f"{n}|{-c.x:.3f},{c.z:.3f},{c.y:.3f}|{s.x:.3f},{s.z:.3f},{s.y:.3f}|{k}")

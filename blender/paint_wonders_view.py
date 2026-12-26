@@ -3,7 +3,7 @@ import bpy, sys, os, math, glob, re, ast
 from mathutils import Vector
 A = sys.argv[sys.argv.index("--") + 1:]; out, n = A[:2]; at, to = (Vector([float(q) for q in a.split(",")]) for a in A[2:4]); D = os.environ.get("VIEW_DIR", "Models/WondersPainted")     # другой раздел: VIEW_DIR=Models/BiomesPainted VIEW_SRC=blender/paint_biomes.py
 LAY = re.search(r"^LAYOUT = (\{.*?\]\})", open(os.environ.get("VIEW_SRC", "blender/paint_wonders.py"), encoding="utf-8").read(), re.S | re.M); LAY = ast.literal_eval(LAY.group(1)) if LAY else {}
-bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; COL = {"": (255, 200, 105), "Blue": (80, 180, 255), "Ember": (255, 130, 50), "Teal": (80, 240, 214), "Violet": (190, 116, 255)}
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; COL = {"": (255, 200, 105), "Blue": (80, 180, 255), "Ember": (255, 130, 50), "Teal": (80, 240, 214), "Violet": (190, 116, 255), "Window": (255, 200, 105), "BRed": (255, 74, 74), "BBlue": (90, 170, 255), "BGreen": (96, 226, 120)}
 for L in LAY.get(n, [n]):
     m = L; rot = 0
     for f in [f"{D}/{m}.blend"] + [g_ for g_ in glob.glob(f"{D}/{m}*Glow.blend") if os.path.basename(g_)[len(m):-10] in COL]:

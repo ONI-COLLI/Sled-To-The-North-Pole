@@ -43,16 +43,16 @@ return function(h: { ghost: (string, CFrame, Instance) -> BasePart, light: (CFra
 	-- за дверью склад. Код из трёх цифр написан снаружи, по цифре на стене
 	function FILL.Bunker(c)
 		Dress.place("BunkerDoor", c.L * CFrame.new(0, 0.1, -8.4), c.m)
-		prize(c, CFrame.new(-4.5, 0.4, 5) * CFrame.Angles(0, 0.3, 0), "It will not budge")
+		prize(c, CFrame.new(-0.9, 0.4, 5.3), "It will not budge") -- слева стол с рацией, справа шкаф
 		local side = c.crate(CFrame.new(-6.5, 0.4, -1) * CFrame.Angles(0, 1.2, 0))
 		side:SetAttribute("Locked", "It will not budge"); side:SetAttribute("Prize", true)
 		c.item(GUNS[c.rng:NextInteger(1, #GUNS)], CFrame.new(-6.4, 3.7, 6.4) * CFrame.Angles(0, math.pi / 2, 0))
 		c.item("Ammo", CFrame.new(-4, 3.7, 6.3))
-		c.item("Battery", CFrame.new(1.5, 0.4, 6.5))
+		c.item("Battery", CFrame.new(2.4, 0.4, 6.8))
 		c.item("CanStew", CFrame.new(3, 0.4, 5.5)); c.item("CanPeach", CFrame.new(3.6, 0.4, 4.2))
 		c.part(CFrame.new(4.5, 0.4, 0.5), 1, if c.rng:NextNumber() < 0.6 then "Jet" else nil)
 		h.light(c.L * CFrame.new(0, 9, 1), WARM, 26, 1.5, c.m)
-		page(c, CFrame.new(-1, 0.4, 6.5))
+		page(c, CFrame.new(1.2, 0.4, 1.4))
 	end
 
 	-- лёд перед нишей тает, когда горят все четыре жаровни
