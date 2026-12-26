@@ -714,6 +714,7 @@ RunService.PreSimulation:Connect(function(dt)
 	-- наледь: от SlowFrom до 100 предельная скорость падает до MinSpeedMul
 	local iceMul = if ice > I.SlowFrom then 1 - (1 - I.MinSpeedMul) * (ice - I.SlowFrom) / (100 - I.SlowFrom) else 1
 	speedMul *= iceMul
+	speedMul *= (sled and sled:GetAttribute("DeerHelp") :: number?) or 1 -- накормленный олень тянет вместе с нами (DeerService)
 	local inDrift = hits > 0 and (driftHits + tarHits) / hits >= 0.5
 	local pushMax = S.PushMaxSpeed * iceMul * (if RN then RN.MaxSpeed else 1)
 	local steerMul = ((sled and sled:GetAttribute("SteerMul") :: number?) or 1) * (if RN then RN.Steer else 1)

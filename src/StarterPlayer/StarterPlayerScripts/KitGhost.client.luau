@@ -26,7 +26,7 @@ local function carried(): Model?
 	local c = player.Character
 	if not c then return nil end
 	for _, m in c:GetChildren() do
-		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) and m:GetAttribute("SlotCF") and m.PrimaryPart and not m:GetAttribute("Flying") then return m end
+		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) and (m:GetAttribute("SlotCF") or m:GetAttribute("GhostName")) and m.PrimaryPart and not m:GetAttribute("Flying") then return m end
 	end
 	return nil
 end
@@ -40,10 +40,18 @@ end
 
 local function build(m: Model)
 	clear()
-	local slot = m:GetAttribute("SlotCF") :: CFrame
+	local slot = (m:GetAttribute("SlotCF") :: CFrame?) or CFrame.identity
 	local main = (m.PrimaryPart :: BasePart).CFrame
+	-- тент и колёса носят свёрнутыми: показываем, какими они станут (их вид уже стоит в осях Base)
+	local look: Model = m
+	local name = m:GetAttribute("GhostName") :: string?
+	if name then
+		local f = game:GetService("ReplicatedStorage"):FindFirstChild("GhostModels")
+		local full = f and f:FindFirstChild(name)
+		if full and full:IsA("Model") then look = full; main = CFrame.identity end
+	end
 	local g = Instance.new("Model"); g.Name = "KitGhost"
-	for _, d in m:GetDescendants() do
+	for _, d in look:GetDescendants() do
 		if not d:IsA("BasePart") or d.Transparency >= 1 then continue end
 		local c = d:Clone()
 		c:ClearAllChildren() -- без креплений и подсказок

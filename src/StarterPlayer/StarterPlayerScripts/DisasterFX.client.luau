@@ -238,38 +238,49 @@ task.spawn(twister)
 
 ---------------------------------------------------------------- молнии
 local BLUE = rgb(80, 140, 255)
-local markNow: any = nil
-local function dropMark() if markNow then markNow.live = false; markNow = nil end end
-local function track(who: Player?, time: number, r: number)
-	dropMark()
-	local st = { live = true, pos = nil :: Vector3?, lockAt = 0, lock = 1 }
-	markNow = st
+local spots: {any} = {} -- показанные места ударов
+local function dropMarks() for _, s in spots do s.live = false end; table.clear(spots) end
+-- место удара: круг на снегу сжимается, над ним столб света от тучи до земли, искры бегут вверх всё гуще
+local function spot(pos: Vector3, time: number, r: number)
+	local st = { live = true }
+	table.insert(spots, st)
+	pos = Vfx.floor(pos + Vector3.yAxis * 3).Position
 	local m = Vfx.mark(BLUE)
-	Sfx.play("Arc", nil, 0.35, 1.2)
-	local t, spark = 0, 0
-	while st.live and t < time + 3 do
+	local function pillar(): BasePart
+		local c = Instance.new("Part"); c.Shape = Enum.PartType.Cylinder; c.Material = Enum.Material.Neon; c.Color = BLUE; c.Transparency = 1
+		c.Anchored = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false; c.CastShadow = false
+		c.CFrame = CFrame.new(pos + Vector3.yAxis * 100) * CFrame.Angles(0, 0, math.pi / 2); c.Parent = Vfx.box
+		return c
+	end
+	local core, halo = pillar(), pillar()
+	local g = Vfx.ghost(Vector3.new(r * 1.5, 0.4, r * 1.5), Vfx.box); g.Position = pos + Vector3.yAxis * 0.4
+	local up = Vfx.emitter(g, { tex = "spark", color = tint(rgb(225, 238, 255), BLUE), size = {0, 1.1, 1, 0.1}, alpha = {0, 0, 1, 0.7}, life = {0.5, 1}, speed = {7, 16}, spread = {12, 12}, rate = 8, accel = Vector3.new(0, 16, 0), glow = 1, light = 0 })
+	local haze = Vfx.emitter(g, { tex = "glow", color = tint(BLUE), size = {0, r * 0.9, 1, r * 1.5}, alpha = {0, 1, 0.4, 0.8, 1, 1}, life = {0.5, 0.8}, speed = {0, 1}, rate = 5, glow = 1, light = 0 })
+	local l = Instance.new("PointLight"); l.Color = BLUE; l.Range = r * 3.4; l.Brightness = 0; l.Parent = g
+	Sfx.play("Arc", pos, 0.8, 0.85, 170)
+	local t, buzz = 0, 0.8
+	while st.live and t < time do
 		local dt = RunService.PreRender:Wait()
-		t += dt; spark -= dt
-		local pos = st.pos
-		local k = 0
-		if pos then k = math.clamp((os.clock() - st.lockAt) / st.lock, 0, 1) * 0.65 + 0.35
-		else
-			local sled = workspace:FindFirstChild("Sled")
-			local c = who and who.Character
-			local part = if who then c and c:FindFirstChild("HumanoidRootPart") else sled and (sled :: Model).PrimaryPart
-			if not part or not part:IsA("BasePart") then continue end
-			pos = Vfx.floor(part.Position + part.AssemblyLinearVelocity * FLAT * E.Thunder.Lock).Position
-			k = math.min(0.35, t / time * 0.35)
-		end
-		m:set(pos :: Vector3, r, k)
-		if spark <= 0 then
-			-- заряд копится: искры бегут по снегу всё чаще
-			spark = if st.pos then 0.05 else 0.16
+		t += dt; buzz -= dt
+		local k = math.clamp(t / time, 0, 1)
+		m:set(pos, r, k)
+		local flick = 0.75 + 0.25 * math.noise(t * (7 + 20 * k), pos.X)
+		local w = 0.5 + 2.2 * k * k
+		core.Size = Vector3.new(200, w, w); core.Transparency = 1 - (0.12 + 0.6 * k ^ 3) * flick; core.Color = BLUE:Lerp(Color3.new(1, 1, 1), k ^ 3)
+		halo.Size = Vector3.new(200, w * 3 + 1, w * 3 + 1); halo.Transparency = 1 - (0.05 + 0.16 * k * k) * flick
+		l.Brightness = (0.6 + 5 * k * k) * flick
+		up.Rate = 8 + 60 * k * k; haze.Rate = 5 + 14 * k
+		if buzz <= 0 then
+			buzz = 0.75 - 0.5 * k
+			Sfx.play("Arc", pos, 0.35 + 0.5 * k, 0.9 + 0.7 * k, 150)
 			local a = rng:NextNumber(0, 6.28)
-			Vfx.burst((pos :: Vector3) + Vector3.new(math.cos(a), 0.1, math.sin(a)) * r * rng:NextNumber(0.2, 1), 3, { tex = "spark", color = tint(rgb(210, 230, 255), BLUE), size = {0, 0.9, 1, 0.1}, alpha = {0, 0, 1, 0.6}, life = {0.2, 0.5}, speed = {6, 22}, spread = {30, 30}, glow = 0.6, light = 0, bright = 2.4, orient = Enum.ParticleOrientation.VelocityParallel, still = true })
+			Vfx.burst(pos + Vector3.new(math.cos(a), 0.05, math.sin(a)) * r * rng:NextNumber(0.3, 1), 5, { tex = "spark", color = tint(rgb(235, 242, 255), BLUE), size = {0, 1.5, 1, 0.1}, life = {0.15, 0.35}, speed = {8, 20}, spread = {80, 80}, glow = 1, light = 0 })
 		end
 	end
-	m:done()
+	local i = table.find(spots, st); if i then table.remove(spots, i) end
+	m:done(); core:Destroy(); halo:Destroy(); l.Enabled = false; up.Enabled = false; haze.Enabled = false
+	task.wait(1)
+	g:Destroy()
 end
 local function burnTree(pos: Vector3)
 	local best: Model?, bd = nil, 30
@@ -290,7 +301,6 @@ local function burnTree(pos: Vector3)
 	task.delay(13, function() f.Enabled = false; s.Enabled = false; TweenService:Create(l, TweenInfo.new(1.5), { Brightness = 0 }):Play(); bed:set(0); task.wait(3.6); bed:stop(); g:Destroy() end)
 end
 local function strike(pos: Vector3, r: number, aimed: boolean)
-	if aimed then dropMark() end
 	local from = pos + Vector3.new(rng:NextNumber(-46, 46), 210, rng:NextNumber(-46, 46))
 	Vfx.bolt(from, pos, rgb(120, 165, 255), if aimed then 1.5 else 1.1)
 	Vfx.impact("bolt", pos, r)
@@ -472,10 +482,7 @@ end)
 ---------------------------------------------------------------- сигналы сервера
 Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any, d: any)
 	if what == "impact" then Vfx.impact(a, b, c)
-	elseif what == "track" then track(a, b, c)
-	elseif what == "lock" then
-		if markNow then markNow.pos = a; markNow.lockAt = os.clock(); markNow.lock = b end
-		Sfx.play("Arc", a, 0.9, 0.9, 160)
+	elseif what == "spot" then spot(a, b, c)
 	elseif what == "strike" then strike(a, b, c)
 	elseif what == "rift" then rift(b, c, d)
 	elseif what == "chill" then chill(a)
@@ -488,7 +495,6 @@ local groundV, nextSky = 0, 0
 local function onEvent()
 	event = (info:GetAttribute("Event") :: string?) or ""
 	since, nextSky = 0, 0.6
-	if event ~= "Thunder" then dropMark() end
 	if event == "Thunder" then Sfx.warm({"Thunder", "ThunderFar", "Zap", "Arc"}) elseif event == "Quake" then Sfx.warm({"Quake", "Crack", "Slide", "Pebbles"}); Sfx.play("Quake", nil, 0.8, 0.8)
 	elseif event == "DeepFreeze" then Sfx.warm({"Freeze", "IceBreak", "IceCrack", "IceGroan"}) elseif event == "Eruption" then Sfx.play("Quake", nil, 0.9, 0.75); Vfx.shake(0.9) end
 end

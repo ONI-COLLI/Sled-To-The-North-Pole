@@ -35,7 +35,7 @@ local TITLES = {
 	Gale = "⚠ Side wind! Steer against it",
 	GiftDrop = "Santa's mail! Catch the gifts from the sky",
 	Tornado = "⚠ TORNADO! Pick a side and don't let it pull you in",
-	Thunder = "⚠ Thunderstorm! When the circle stops, swerve or brake",
+	Thunder = "⚠ Thunderstorm! Lightning hits the glowing circles",
 	Quake = "⚠ EARTHQUAKE! Jump the cracks with Ctrl or crawl over them",
 	DeepFreeze = "⚠ Deep freeze! Light a fire or hold a torch",
 } :: {[string]: string}

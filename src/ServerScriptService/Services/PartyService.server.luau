@@ -248,8 +248,9 @@ local function launch(pad: Pad)
 	if #list == 0 then return end
 	local host = pad.owner or list[1]
 	local options = Instance.new("TeleportOptions")
-	options.ReservedServerId = HttpService:GenerateGUID(false)
-	options:SetTeleportData({ Host = host.UserId })
+	local run = HttpService:GenerateGUID(false)
+	options.ReservedServerId = run
+	options:SetTeleportData({ Host = host.UserId, Run = run }) -- Run нужен RejoinService: вылетевшего вернут на этот же сервер
 	if not send(list, options) then cancel("Couldn't start the run. Try again") end
 end
 

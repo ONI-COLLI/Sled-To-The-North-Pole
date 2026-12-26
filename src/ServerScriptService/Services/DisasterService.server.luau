@@ -1,7 +1,7 @@
 --!strict
 -- Большие катастрофы (выбирает и отсчитывает их EventService, RunInfo.Event). Правила здесь, вид — у игроков (DisasterFX):
 --  Tornado    — смерч ходит поперёк дороги навстречу саням, тянет к себе сани, людей и лежащие вещи; в середине подбрасывает
---  Thunder    — метка молнии ведёт сани и замирает: едешь прямо — попадёт, свернул или затормозил — мимо.
+--  Thunder    — залпы молний в случайные места рядом с санями: каждое место видно заранее (круг и столб света)
 --               Попала: удар и заглохший мотор, а электромотор, наоборот, заряжается
 --  Quake      — поперёк дороги раскрываются трещины: перепрыгнуть (Ctrl) или переползти медленно
 --  DeepFreeze — три волны мороза: греет только огонь — костёр, факел, печка, работающий котёл; вдвоём теплее
@@ -36,8 +36,56 @@ local function loose(m: Instance): BasePart?
 	local h = m.PrimaryPart
 	return if h and not h.Anchored then h else nil
 end
+-- сани в воронке: поднимаются по спирали, теряют детали, груз и прицеп, потом их выбрасывает обратно к дороге
+type Carry = { sled: Model, base: BasePart, t: number, pos: Vector3, to: Vector3, ang: number, y: number, r: number, turn: CFrame, tear: number, spilled: boolean }
+local carry: Carry? = nil
+local function letGo()
+	local c = carry
+	carry = nil
+	if not c or not c.sled.Parent or not c.base.Parent then return end
+	c.base.Anchored = false
+	c.sled:SetAttribute("Placing", nil)
+	local off = (c.to - c.base.Position) * FLAT
+	local vel = (if off.Magnitude > 45 then off.Unit * 45 else off) + Vector3.yAxis * 12
+	c.base.AssemblyLinearVelocity = vel
+	RunState.ForceCrash:Fire(E.Tornado.Impact, vel)
+	Remotes.Notify:FireAllClients("The tornado tore the sled apart! Collect the pieces", "bad")
+end
+local function scatter(base: BasePart, chance: number)
+	for _, m in CollectionService:GetTagged("Prop") do
+		local h = m:IsA("Model") and m.PrimaryPart
+		if not h or m:GetAttribute("Holder") or not m:GetAttribute("Attached") or (h.Position - base.Position).Magnitude > 40 or rng:NextNumber() > chance then continue end
+		local w = h:FindFirstChild("PropWeld"); if w then w:Destroy() end
+		for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Massless = false; d.CollisionGroup = "Loose" end end
+		h.CanCollide = true
+		m:SetAttribute("Attached", false); m:SetAttribute("OnTrailer", nil)
+		m.Parent = workspace
+		h.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-40, 40), rng:NextNumber(24, 50), rng:NextNumber(-40, 40))
+	end
+end
+local function whirl(c: Carry, dt: number)
+	local D = E.Tornado
+	c.t += dt
+	if not c.sled.Parent or not c.base.Parent then carry = nil return end
+	local k = math.min(1, c.t / D.Lift)
+	local ease = k * k * (3 - 2 * k)
+	c.ang += dt * (2.6 + 3.2 * ease)
+	c.r += (8 + 7 * k - c.r) * math.min(1, dt * 2.5)
+	local at = Vector3.new(c.pos.X + math.cos(c.ang) * c.r, c.y + D.High * ease, c.pos.Z + math.sin(c.ang) * c.r)
+	local tilt = math.min(1, c.t * 1.5)
+	c.base.CFrame = CFrame.new(at) * CFrame.Angles(0, -c.ang, 0) * CFrame.Angles(math.sin(c.t * 2.7) * 0.4 * tilt, 0, (0.35 + math.sin(c.t * 2.1) * 0.35) * tilt)
+	if not c.spilled and c.t > 0.7 then
+		c.spilled = true
+		c.sled:SetAttribute("DropTrailer", os.clock())
+		scatter(c.base, D.Spill)
+	end
+	c.tear -= dt
+	if c.tear <= 0 then c.tear = D.Tear; SledLook.tear(c.sled, 1) end
+	if k >= 1 then letGo() end
+end
 local function tornado(dt: number)
 	local D, F = E.Tornado, RunState.field
+	if carry then whirl(carry, dt) return end
 	local sec, base = RunState.section, sledBase()
 	if not sec or not base then return end
 	local dist = distance()
@@ -59,6 +107,9 @@ local function tornado(dt: number)
 	if not p then return end
 	local right = dir:Cross(Vector3.yAxis)
 	local pos = p + right * math.sin(w.t * D.Turn + w.phase) * (half(sec) + D.Swing)
+	-- рядом с санями воронку тянет к ним: просто стоять и ждать, пока пройдёт мимо, опасно
+	local near = 1 - math.clamp(((base.Position - pos) * FLAT).Magnitude / (D.Radius * 1.3), 0, 1)
+	if os.clock() > w.thrown then pos += (base.Position - pos):Dot(right) * right * near * (if speed < 12 then 1.4 else 0.5) end
 	-- у обрыва воронка не проваливается: держится высоты дороги
 	local y = F.ground(pos)
 	pos = Vector3.new(pos.X, if y then math.clamp(y, p.Y - 10, p.Y + 12) else p.Y, pos.Z)
@@ -70,10 +121,14 @@ local function tornado(dt: number)
 		local k = (1 - far / D.Radius) ^ 1.2
 		local inward = off.Unit
 		RunState.set("Wind", (inward + inward:Cross(Vector3.yAxis) * 0.6) * D.Pull * k)
-		if far < D.Core and os.clock() > w.thrown and not base.Anchored and not (base.Parent :: Instance):GetAttribute("Broken") then
-			w.thrown = os.clock() + 7
-			RunState.ForceCrash:Fire(D.Impact, base.AssemblyLinearVelocity * 0.3 + inward:Cross(Vector3.yAxis) * 34 + Vector3.yAxis * 40)
-			Remotes.Notify:FireAllClients("The tornado threw the sled!", "bad")
+		local sled = base.Parent :: Model
+		if far < D.Grab and os.clock() > w.thrown and not base.Anchored and not sled:GetAttribute("Broken") and not sled:GetAttribute("Placing") then
+			w.thrown = os.clock() + D.Lift + 9
+			RunState.set("Wind", nil)
+			sled:SetAttribute("Placing", true) -- падения и возвраты пока не считаются
+			base.Anchored = true
+			carry = { sled = sled, base = base, t = 0, pos = pos, to = p + dir * 14 + Vector3.yAxis * 3, ang = math.atan2(-off.Z, -off.X), y = base.Position.Y, r = far, turn = base.CFrame.Rotation, tear = 0.5, spilled = false }
+			Remotes.Notify:FireAllClients("The tornado has the sled! Hold on!", "bad")
 			Fx:FireAllClients("impact", "snow", base.Position, 12)
 		end
 	else
@@ -98,8 +153,8 @@ local function tornado(dt: number)
 end
 
 ---------------------------------------------------------------- гроза
-type Aim = { phase: string, t: number, who: Player?, pos: Vector3 }
-local aim: Aim? = nil
+type Bolt = { pos: Vector3, at: number }
+local bolts: {Bolt} = {}
 local nextBolt, nextFar = 0, 0
 local function driven(): boolean
 	local s = RunState.sled()
@@ -135,39 +190,55 @@ local function thunder(dt: number, since: number)
 			if y and ((q - base.Position) * FLAT).Magnitude > 34 then Fx:FireAllClients("strike", Vector3.new(q.X, y, q.Z), 9, false) end
 		end
 	end
-	local a = aim
-	if not a then
-		if since < nextBolt then return end
-		-- едут — целит в сани, стоят — в того, кто ходит
-		local who: Player? = nil
+	if since > nextBolt then
+		nextBolt = since + D.Every * rng:NextNumber(0.8, 1.25)
+		-- едут — вокруг того места, где сани окажутся; стоят — вокруг того, кто ходит
+		local spots: {Vector3} = {}
+		local speed = math.min(110, (base.AssemblyLinearVelocity * FLAT).Magnitude)
+		local walker: Vector3? = nil
 		if not driven() then
 			local list = {}
-			for _, w in F.people() do if not w.riding then table.insert(list, w.p) end end
-			if #list == 0 then nextBolt = since + 1 return end
-			who = list[rng:NextInteger(1, #list)]
+			for _, w in F.people() do if not w.riding then table.insert(list, w.root.Position) end end
+			if #list > 0 then walker = list[rng:NextInteger(1, #list)] end
 		end
-		aim = { phase = "track", t = 0, who = who, pos = Vector3.zero }
-		Fx:FireAllClients("track", who, D.Track, D.Radius)
-		return
+		for i = 1, rng:NextInteger(D.Count[1], D.Count[2]) do
+			for _ = 1, 8 do
+				local q: Vector3? = nil
+				if walker then
+					local a, r = rng:NextNumber(0, 6.28), rng:NextNumber(3, 34)
+					q = walker + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+				else
+					local p, dir = F.roadPoint(sec, distance() + speed * D.Warn + rng:NextNumber(D.Near[1], D.Near[2]))
+					if p then q = p + dir:Cross(Vector3.yAxis) * rng:NextNumber(-1, 1) * half(sec) * 0.95 end
+				end
+				if not q then break end
+				local y = F.ground(q)
+				if not y or math.abs(y - base.Position.Y) > 30 then continue end
+				local free = true
+				for _, s in spots do if ((s - q) * FLAT).Magnitude < D.Radius * 2 then free = false break end end
+				if free then
+					local pos = Vector3.new(q.X, y, q.Z)
+					local late = (i - 1) * 0.28 -- бьют по очереди, а не разом
+					table.insert(spots, pos)
+					table.insert(bolts, { pos = pos, at = os.clock() + D.Warn + late })
+					Fx:FireAllClients("spot", pos, D.Warn + late, D.Radius)
+					break
+				end
+			end
+		end
 	end
-	a = a :: Aim
-	a.t += dt
-	if a.phase == "track" and a.t >= D.Track then
-		local c = a.who and a.who.Character
-		local part = if a.who then (c and c:FindFirstChild("HumanoidRootPart") :: BasePart?) else base
-		if not part then aim = nil; nextBolt = since + 1 return end
-		-- замирает там, где цель окажется, если ничего не менять
-		local v = part.AssemblyLinearVelocity * FLAT
-		local q = part.Position + (if v.Magnitude > 110 then v.Unit * 110 else v) * D.Lock
-		a.pos = Vector3.new(q.X, F.ground(q) or (part.Position.Y - 3), q.Z); a.phase = "lock"; a.t = 0
-		Fx:FireAllClients("lock", a.pos, D.Lock, D.Radius)
-	elseif a.phase == "lock" and a.t >= D.Lock then
-		aim = nil
-		nextBolt = since + D.Every * rng:NextNumber(0.8, 1.25)
-		Fx:FireAllClients("strike", a.pos, D.Radius, true)
-		strikeSled(a.pos, D.Radius + 1)
+end
+-- удары из уже показанных мест: доходят, даже если гроза только что кончилась
+local function fireBolts()
+	local D, F = E.Thunder, RunState.field
+	for i = #bolts, 1, -1 do
+		local b = bolts[i]
+		if os.clock() < b.at then continue end
+		table.remove(bolts, i)
+		Fx:FireAllClients("strike", b.pos, D.Radius, true)
+		strikeSled(b.pos, D.Radius + 1)
 		for _, w in F.people() do
-			if not w.riding and (w.root.Position - a.pos).Magnitude < D.Radius then F.hurt(w, a.pos, D.Damage, 0, 44, "Lightning! Leave the circle when it stops") end
+			if not w.riding and (w.root.Position - b.pos).Magnitude < D.Radius then F.hurt(w, b.pos, D.Damage, 0, 44, "Lightning! Leave the glowing circle") end
 		end
 	end
 end
@@ -288,19 +359,20 @@ end
 local kind, since = "", 0
 local function reset()
 	if tw then RunState.set("Twister", nil); RunState.set("Wind", nil) end
-	tw, aim = nil, nil
+	letGo()
+	tw = nil
 	since, nextBolt, nextFar, nextRift, pulse, charging = 0, 2.2, 0.8, 1.5, 1, false
 end
 RunState.info:GetAttributeChangedSignal("Event"):Connect(function()
 	kind = (RunState.get("Event") :: string?) or ""
 	reset()
 end)
-RunState.RunReset.Event:Connect(function() table.clear(rifts); reset() end)
-Players.PlayerRemoving:Connect(function(p) if aim and aim.who == p then aim = nil end end)
+RunState.RunReset.Event:Connect(function() table.clear(rifts); table.clear(bolts); carry = nil; reset() end)
 
 RunService.Heartbeat:Connect(function(dt)
 	if RunState.get("State") ~= "Riding" or not RunState.field.hurt then return end
 	rideRifts(dt)
+	fireBolts()
 	if kind == "" then return end
 	since += dt
 	if kind == "Tornado" then tornado(dt)

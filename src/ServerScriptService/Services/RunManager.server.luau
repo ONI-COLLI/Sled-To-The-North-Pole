@@ -123,6 +123,19 @@ local function teleportNearSled(p: Player, i: number?)
 	-- по двое с каждой стороны; пятый–восьмой — вторым рядом подальше от саней
 	local cf = sled.PrimaryPart.CFrame * CFrame.new(side * (7 + (k - 1) // 4 * 4), 4, ((k - 1) % 4 - 1.5) * 4)
 	c:PivotTo(CFrame.new(cf.Position) * CFrame.Angles(0, select(2, sled.PrimaryPart.CFrame:ToOrientation()), 0))
+	-- телом владеет игрок: если он в тот же миг вставал после падения, у него осталось старое место (в яме). Проверяем и ставим снова
+	task.spawn(function()
+		for _ = 1, 4 do
+			task.wait(0.6)
+			local root = c:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local base = sled.PrimaryPart
+			local hum = c:FindFirstChildOfClass("Humanoid")
+			if p.Character ~= c or not root or not base or not hum or hum.Health <= 0 or hum.SeatPart then return end
+			if root.Position.Y > base.Position.Y - 60 then return end
+			if Ragdoll.isRagdolled(c) then Ragdoll.disable(c); task.wait(0.2) end
+			c:PivotTo(CFrame.new((base.CFrame * CFrame.new(side * 7, 4, 0)).Position))
+		end
+	end)
 end
 local function toLobby(p: Player, i: number?)
 	p:SetAttribute("InLobby", true)
@@ -881,6 +894,13 @@ if game:GetService("RunService"):IsStudio() then
 	end)
 end
 -- таблички выбора старта с лагеря больше нет: забег всегда начинается с 0 км
+
+-- сервер забега закрылся, когда все вылетели, а игрок вернулся: начинаем с того участка, где были (RejoinService)
+function RunState.resume(stage: number, biome: string?): boolean
+	if RunState.get("State") ~= "Waiting" or launchAt then return false end
+	if stage ~= startStage then setStart(stage, if biome and TrackGen.BIOMES[biome] then biome else nil) end
+	return true
+end
 
 ---------------------------------------------------------------- команды админки (AdminService)
 RunState.admin.near = teleportNearSled

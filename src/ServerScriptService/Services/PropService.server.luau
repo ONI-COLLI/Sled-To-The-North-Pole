@@ -786,13 +786,9 @@ local fires: {[Player]: Model} = {}
 local function placeFire(p: Player, pos: Vector3)
 	local old = fires[p]; if old then old:Destroy() end
 	local m = Instance.new("Model"); m.Name = "PlacedFire"
-	for i = 0, 2 do
-		local l = Instance.new("Part"); l.Shape = Enum.PartType.Cylinder; l.Size = Vector3.new(4, 0.9, 0.9)
-		l.CFrame = CFrame.new(pos + Vector3.new(0, 0.45, 0)) * CFrame.Angles(0, i * math.pi / 3, 0)
-		l.Color = Color3.fromRGB(96, 62, 38); l.Material = Enum.Material.Wood; l.Anchored = true; l.CanCollide = false; l.Parent = m
-	end
-	local e = Instance.new("Part"); e.Name = "Ember"; e.Size = Vector3.new(2, 0.6, 2); e.CFrame = CFrame.new(pos + Vector3.new(0, 0.9, 0))
-	e.Color = Color3.fromRGB(255, 140, 40); e.Material = Enum.Material.Neon; e.Anchored = true; e.CanCollide = false; e.Parent = m
+	local e = Instance.new("Part"); e.Name = "Ember"; e.Size = Vector3.new(1.6, 0.5, 1.6); e.CFrame = CFrame.new(pos + Vector3.new(0, 0.7, 0))
+	e.Color = Color3.fromRGB(255, 140, 40); e.Material = Enum.Material.Neon; e.Transparency = 1; e.Anchored = true; e.CanCollide = false; e.CanQuery = false; e.Parent = m
+	if not Dress.put("CampFire", CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), m, 0.72) then e.Transparency = 0 end
 	local f = Instance.new("Fire"); f.Size = 6; f.Heat = 9; f.Parent = e
 	local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 170, 80); l.Range = 26; l.Brightness = 2; l.Parent = e
 	CollectionService:AddTag(e, "Campfire")

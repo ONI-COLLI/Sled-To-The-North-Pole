@@ -24,6 +24,16 @@ local function nearFire(pos: Vector3): boolean
 	return false
 end
 
+-- стоит прямо в костре (горящем: у угля есть пламя Fire)
+local function inFlame(root: BasePart): boolean
+	for _, f in CollectionService:GetTagged("Campfire") do
+		if not f:IsA("BasePart") or not f:FindFirstChildOfClass("Fire") then continue end
+		local off = root.Position - f.Position
+		if (off * Vector3.new(1, 0, 1)).Magnitude < math.max(f.Size.X, f.Size.Z) / 2 + W.FlameReach and off.Y > -2 and off.Y < 6 then return true end
+	end
+	return false
+end
+
 local function setFrozen(char: Model, frozen: boolean)
 	if (char:GetAttribute("Frozen") == true) == frozen then return end
 	char:SetAttribute("Frozen", frozen)
@@ -115,6 +125,21 @@ local function heatRate(p: Player, char: Model, root: BasePart, hum: Humanoid, h
 	end
 	return rate + (if fire then HT.Fire else 0)
 end
+-- обжёгся у костра: ноги коротко горят
+local singedAt: {[Player]: number} = {}
+local function singe(p: Player, char: Model, hum: Humanoid, dt: number)
+	hum:TakeDamage(W.FlameDamage * dt)
+	if os.clock() - (singedAt[p] or 0) > 4 then Remotes.Notify:FireClient(p, "Ouch! Step out of the fire", "warn") end
+	singedAt[p] = os.clock()
+	for _, name in {"LeftLowerLeg", "RightLowerLeg", "Left Leg", "Right Leg"} do
+		local limb = char:FindFirstChild(name)
+		if not limb or not limb:IsA("BasePart") or limb:FindFirstChild("HeatFire") then continue end
+		flame(limb, false)
+		local e = limb:FindFirstChild("HeatFire") :: ParticleEmitter
+		task.delay(0.9, function() e.Enabled = false; task.wait(0.9); e:Destroy() end)
+	end
+end
+Players.PlayerRemoving:Connect(function(p) singedAt[p] = nil end)
 local warned: {[Player]: boolean} = {}
 Players.PlayerRemoving:Connect(function(p) warned[p] = nil end)
 
@@ -179,6 +204,10 @@ while true do
 			local fk = isFirekeeper(p)
 			local fire = nearFire(root.Position)
 			local lobby = p:GetAttribute("InLobby") == true
+			if fire and not lobby and not hum.SeatPart and inFlame(root) then
+				singe(p, char, hum, DT)
+				if hum.Health <= 0 then Remotes.Notify:FireAllClients(("☠ %s stood in the fire for too long"):format(p.DisplayName), "bad") continue end
+			end
 			local heat = if lobby then 0 else math.clamp(heatOf(p) + (heatRate(p, char, root, hum, hot, state, fire) + zoneRate(root.Position)) * DT, 0, HT.Max)
 			p:SetAttribute("Heat", heat)
 			if heat >= HT.Max then setBurning(char, true) elseif heat <= HT.Calm then setBurning(char, false) end

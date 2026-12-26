@@ -36,7 +36,7 @@ end
 local function player2D(name: string, asset: string, volume: number, looping: boolean): AudioPlayer
 	local a = Instance.new("AudioPlayer"); a.Name = name; a.Asset = asset; a.Volume = volume; a.Looping = looping
 	a.Parent = folder
-	wire(a, output, a)
+	wire(a, if name == "Howl" or name == "Engine" or name == "Slide" then Sfx.outside() else output, a)
 	return a
 end
 
@@ -182,6 +182,20 @@ RunService.Heartbeat:Connect(function(dt)
 		if not on and rocketVol < 0.01 then rocketVol = 0 end
 		rocket:set(rocketVol)
 	end
+end)
+
+-- крыша: сидишь в санях с тентом и смотришь от первого лица — ветер, вой и мотор снаружи глуше
+local roof = 0
+RunService.Heartbeat:Connect(function(dt)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	local sled = workspace:FindFirstChild("Sled")
+	local under = seat ~= nil and sled ~= nil and seat:IsDescendantOf(sled) and sled:GetAttribute("Slot_Top") == "Canopy" and player:GetAttribute("FirstPerson") == true
+	local goal = if under then 1 else 0
+	if roof == goal then return end
+	roof += (goal - roof) * math.min(1, dt * 6)
+	if math.abs(goal - roof) < 0.01 then roof = goal end
+	Sfx.muffle(roof)
 end)
 
 -- громкость ветра и полозьев по скорости своих саней

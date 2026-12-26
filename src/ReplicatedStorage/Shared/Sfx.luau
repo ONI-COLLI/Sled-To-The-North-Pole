@@ -82,6 +82,44 @@ end
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire"); w.SourceInstance = from; w.TargetInstance = to; w.Parent = from
 end
+-- всё, что звучит снаружи без места в мире (ветер, раскаты, моторы), идёт через приглушитель: под тентом саней он закрывается
+local muffler: AudioEqualizer? = nil
+local dampers: {AudioEqualizer} = {}
+function Sfx.outside(): AudioEqualizer
+	local m = muffler
+	if not m then
+		m = Instance.new("AudioEqualizer"); (m :: AudioEqualizer).Name = "Outside"; (m :: AudioEqualizer).Parent = SoundService
+		wire(m :: AudioEqualizer, out())
+		muffler = m
+		table.insert(dampers, m :: AudioEqualizer)
+	end
+	return m :: AudioEqualizer
+end
+-- звуки с местом в мире слышит слушатель камеры: ставим приглушитель между ним и колонками
+local function tapListener()
+	local cam = workspace.CurrentCamera
+	local ear = cam and cam:FindFirstChildWhichIsA("AudioListener", true)
+	if not ear or ear:GetAttribute("Tapped") then return end
+	for _, w in ear:GetConnectedWires("Output") do
+		local speaker = w.TargetInstance
+		if not speaker or not speaker:IsA("AudioDeviceOutput") then continue end
+		ear:SetAttribute("Tapped", true)
+		local eq = Instance.new("AudioEqualizer"); eq.Name = "OutsideEar"; eq.Parent = ear
+		w.TargetInstance = eq
+		wire(eq, speaker)
+		table.insert(dampers, eq)
+	end
+end
+-- k: 0 — слышно всё, 1 — глухо
+function Sfx.muffle(k: number)
+	if k > 0 then Sfx.outside(); tapListener() end
+	for i = #dampers, 1, -1 do
+		local d = dampers[i]
+		if not d.Parent then table.remove(dampers, i) continue end
+		d.LowGain = -4 * k; d.MidGain = -13 * k; d.HighGain = -30 * k
+	end
+end
+local CLEAN = { Bell = true, Coins = true, BigBell = true, Triangle = true, SleighBells = true, Page = true } -- награды и окна: не снаружи
 function Sfx.id(name: string): string return "rbxassetid://" .. LIST[name][1][1] end
 
 -- место звука: range — с какого расстояния не слышно
@@ -112,7 +150,7 @@ function Sfx.play(name: string, pos: Vector3?, volume: number?, pitch: number?, 
 		Debris:AddItem(p, 11)
 	else
 		a.Parent = SoundService
-		wire(a, out())
+		wire(a, if CLEAN[name] then out() else Sfx.outside())
 		Debris:AddItem(a, 11)
 	end
 	if r[3] then a.TimePosition = r[3] end
@@ -124,7 +162,7 @@ end
 export type Bed = { set: (Bed, number, number?) -> (), stop: (Bed) -> () }
 function Sfx.bed(name: string, parent: Instance?, range: number?): Bed
 	local r = LIST[name][1]
-	local target: Instance = if parent then emitter(parent, range or 300) else out()
+	local target: Instance = if parent then emitter(parent, range or 300) else Sfx.outside()
 	local two: {AudioPlayer} = {}
 	local whole = r[4] == nil -- запись сама зациклена
 	for i = 1, if whole then 1 else 2 do

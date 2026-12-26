@@ -321,6 +321,7 @@ local function killCrow(c: Crow, by: Player?, dir: Vector3?)
 	elseif by then
 		Remotes.Notify:FireAllClients(("%s shot a crow down!"):format(by.DisplayName), "good")
 	end
+	if by then RunState.addScrap(rng:NextInteger(2, 4)) end -- блестящее, что она натаскала
 	for i, c2 in crows do
 		if c2 == c then table.remove(crows, i); break end
 	end

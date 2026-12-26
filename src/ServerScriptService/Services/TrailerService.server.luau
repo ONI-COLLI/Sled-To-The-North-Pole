@@ -55,6 +55,7 @@ end
 local function setHitched(r: Rig, on: boolean)
 	r.joint.Enabled = on
 	r.prompt.Enabled = false
+	r.prompt.ActionText = if on then "Unhitch" else "Hitch"
 	r.sled:SetAttribute("TrailerHitched", on)
 end
 
@@ -147,15 +148,35 @@ local function build(sled: Model)
 	grip.RelativeTo = Enum.ActuatorRelativeTo.World; grip.ApplyAtCenterOfMass = true; grip.Force = Vector3.zero; grip.Parent = body
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "HitchPrompt"; prompt.ActionText = "Hitch"; prompt.ObjectText = "Trailer"
+	prompt.KeyboardKeyCode = Enum.KeyCode.T; prompt.GamepadKeyCode = Enum.KeyCode.ButtonL3 -- на E рядом стоит «снять деталь»
+	prompt:SetAttribute("Always", true) -- строка видна вместе с подсказкой соседней детали (Interact)
 	prompt.HoldDuration = 1; prompt.MaxActivationDistance = 12; prompt.RequiresLineOfSight = false; prompt.Enabled = false
 	prompt.Parent = sledAtt
 	local r: Rig = { sled = sled, model = m, body = body, joint = joint, grip = grip, sledAtt = sledAtt, bodyAtt = bodyAtt, prompt = prompt, rest = rest }
+	local pulling = false
 	prompt.Triggered:Connect(function(p: Player)
-		if rig ~= r or hitched(r) then return end
+		if rig ~= r or pulling or base.AssemblyLinearVelocity.Magnitude > 4 then return end
+		if hitched(r) then
+			-- отцепили руками: прицеп стоит там, где оставили, груз на месте
+			setHitched(r, false)
+			pcall(function() body:SetNetworkOwner(nil) end)
+			Remotes.Notify:FireAllClients(("🔗 %s unhitched the trailer"):format(p.DisplayName), "info")
+			return
+		end
 		if sled:GetAttribute("Broke_Hitch") then
 			Remotes.Notify:FireClient(p, "The hitch is broken: fix it first (H at the trailer)", "warn")
 			return
 		end
+		-- подтягиваем к крюку плавно: шарнир на расстоянии дёрнул бы сани
+		pulling = true
+		prompt.Enabled = false
+		body.Anchored = true
+		local tw = game:GetService("TweenService"):Create(body, TweenInfo.new(0.7, Enum.EasingStyle.Sine), { CFrame = base.CFrame * rest })
+		tw:Play(); tw.Completed:Wait()
+		pulling = false
+		if rig ~= r or not body.Parent then return end
+		placeBehind(r)
+		body.Anchored = false
 		setHitched(r, true)
 		Remotes.Notify:FireAllClients("🔗 Trailer hitched", "good")
 	end)
@@ -217,15 +238,16 @@ local function watch(sled: Instance)
 		end
 	end
 	sled:GetAttributeChangedSignal("Slot_Hitch"):Connect(sync)
-	-- сброс саней: прицеп встаёт за ними и цепляется
+	-- торнадо отрывает прицеп
+	sled:GetAttributeChangedSignal("DropTrailer"):Connect(function()
+		local r = rig
+		if r and r.sled == sled and hitched(r) and sled:GetAttribute("DropTrailer") then detach(r) end
+	end)
+	-- сброс саней: прицепленный прицеп едет с ними, отцепленный остаётся там, где стоит
 	sled:GetAttributeChangedSignal("Teleported"):Connect(function()
 		local r = rig
-		if not r or r.sled ~= sled then return end
-		task.defer(function()
-			if rig ~= r then return end
-			placeBehind(r)
-			if not sled:GetAttribute("Broke_Hitch") then setHitched(r, true) end
-		end)
+		if not r or r.sled ~= sled or not hitched(r) then return end
+		task.defer(function() if rig == r then placeBehind(r) end end)
 	end)
 	-- владелец физики прицепа — водитель, как у саней
 	sled:GetAttributeChangedSignal("Driver"):Connect(function()
@@ -246,6 +268,7 @@ RunService.Heartbeat:Connect(function()
 	if not r or not r.body.Parent then return end
 	local base = r.sled.PrimaryPart
 	if not base then return end
+	if hitched(r) then r.prompt.Enabled = base.AssemblyLinearVelocity.Magnitude < 3 end
 	local driverHere = hitched(r) and r.sled:GetAttribute("Driver") ~= nil
 	-- закреплённый груз мог отдать физику прицепа тому, кто его бросил (как у саней, см. SledService)
 	local owner = if driverHere then Players:GetPlayerByUserId(r.sled:GetAttribute("Driver") :: number) else nil
@@ -263,11 +286,13 @@ RunService.Heartbeat:Connect(function()
 	else
 		r.grip.Force = -(right * v:Dot(right) * 6 + v * 0.6 + gSlope * 0.8) * m
 		-- рядом с крюком — можно прицепить
-		r.prompt.Enabled = (r.sledAtt.WorldPosition - r.bodyAtt.WorldPosition).Magnitude < T.HitchRange
-		-- укатился далеко — вернуть за сани
-		if (b.Position - base.Position).Magnitude > T.ReturnFar then
-			placeBehind(r)
-			if not r.sled:GetAttribute("Broke_Hitch") then setHitched(r, true) end
+		r.prompt.Enabled = not b.Anchored and base.AssemblyLinearVelocity.Magnitude < 3 and (r.sledAtt.WorldPosition - r.bodyAtt.WorldPosition).Magnitude < T.HitchRange
+		-- сам не возвращается. Остался далеко позади или упал — потерян: крюк свободен для нового
+		if (b.Position - base.Position).Magnitude > T.LostFar or b.Position.Y < base.Position.Y - 260 then
+			local sled = r.sled
+			teardown()
+			SledLook.remove(sled, "Hitch")
+			Remotes.Notify:FireAllClients("🔗 The trailer is lost far behind", "warn")
 		end
 	end
 end)

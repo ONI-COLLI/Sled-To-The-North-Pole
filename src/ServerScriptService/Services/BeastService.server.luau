@@ -76,7 +76,7 @@ local BODY: {[string]: {High: number, Size: Vector3, Scale: number?, Model: stri
 type Beast = { kind: string, m: Model, body: BasePart, pos: Vector3, look: Vector3, high: number, hp: number, state: string, t: number, home: Vector3, away: Vector3,
 	next: number, hop: number, sink: number, stash: Vector3?, told: boolean?, prompt: ProximityPrompt?, turned: number,
 	held: Model?, grip: CFrame?, lost: number?, balls: number?, bait: Model?, baitAt: number?, lair: Vector3?,
-	n: number, swung: boolean?, back: string?, mate: Beast?, far: Vector3?, group: any? }
+	n: number, swung: boolean?, back: string?, mate: Beast?, far: Vector3?, group: any?, via: Vector3?, viaTill: number?, probe: number? }
 local beasts: {Beast} = {}
 -- стойка держится, пока не сменят; движение — один раз
 local function act(b: Beast, what: string) if b.m:GetAttribute("Act") ~= what then b.m:SetAttribute("Act", what) end end
@@ -88,7 +88,7 @@ local function make(kind: string, at: Vector3, look: Vector3, away: Vector3): Be
 	if not src then return nil end
 	local m = Instance.new("Model"); m.Name = def.Name or kind; m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local body = Instance.new("Part"); body.Name = "Body"; body.Size = def.Size; body.Transparency = 1; body.Anchored = true
-	body.CanCollide = false; body.CanQuery = false; body.CanTouch = false; body.Parent = m
+	body.CanCollide = kind ~= "LavaSlime" and kind ~= "RaceDog"; body.CollisionGroup = "Animal"; body.CanQuery = false; body.CanTouch = false; body.Parent = m
 	local model = src:Clone()
 	if def.Scale then model:ScaleTo(def.Scale) end
 	model:PivotTo(CFrame.new(0, -def.High, 0))
@@ -143,6 +143,7 @@ local function fall(b: Beast, dir: Vector3)
 	local i = table.find(beasts, b); if i then table.remove(beasts, i) end
 	b.m:SetAttribute("Dead", true); b.m:SetAttribute("Sleep", nil)
 	if b.prompt then b.prompt:Destroy() end
+	b.body.CanCollide = false
 	if b.m:GetAttribute("Live") then Debris:AddItem(b.m, 9) return end -- падает сам, на кости
 	b.body.CanCollide = true; b.body.Anchored = false
 	b.body.AssemblyLinearVelocity = flat(dir) * 14 + Vector3.yAxis * 12
@@ -227,10 +228,43 @@ local function step(b: Beast, dir: Vector3, dist: number, climb: number): boolea
 	b.pos = Vector3.new(np.X, y + b.high, np.Z)
 	return true
 end
--- идти к точке; упёрся — пробует обойти сбоку
+-- по прямой от a до b можно пройти: земля есть и нигде не обрывается
+local function clearWay(a: Vector3, b: Vector3): boolean
+	local d = (b - a) * FLAT
+	local n = math.max(1, math.ceil(d.Magnitude / 3))
+	local y = ground(a)
+	if not y then return false end
+	for i = 1, n do
+		local h = ground(Vector3.new(a.X, y, a.Z) + d * (i / n))
+		if not h or math.abs(h - y) > 3.4 then return false end
+		y = h
+	end
+	return true
+end
+-- впереди яма: ищем сбоку место, откуда путь дальше чистый
+local function detour(b: Beast, to: Vector3)
+	if time() < (b.probe or 0) then return end
+	b.probe = time() + 0.5
+	local foot = b.pos - Vector3.yAxis * b.high
+	local d = (to - b.pos) * FLAT
+	if d.Magnitude < 4 then return end
+	local dir = d.Unit
+	local side = Vector3.new(-dir.Z, 0, dir.X) * (if b.turned ~= 0 then b.turned else 1)
+	for _, s in { 6, -6, 12, -12, 20, -20, 30, -30, 44, -44, 60, -60 } do
+		local back = foot - dir * 2
+		local via = back + side * s
+		if clearWay(back, via) and clearWay(via, via + dir * math.min(d.Magnitude, 34)) then b.via = via; b.viaTill = time() + 9 return end
+	end
+end
+-- идти к точке; упёрся — ищет обход, а не топчется у края
 local function walk(b: Beast, to: Vector3, speed: number, dt: number): number
 	local d = (to - b.pos) * FLAT
 	if d.Magnitude < 0.3 then return d.Magnitude end
+	local whole = d.Magnitude
+	if b.via then
+		local v = ((b.via :: Vector3) - b.pos) * FLAT
+		if v.Magnitude < 1.5 or time() > (b.viaTill or 0) then b.via = nil else d = v end
+	end
 	local dir = d.Unit
 	b.look = flat(b.look:Lerp(dir, math.min(1, dt * 6)))
 	local dist = math.min(speed * dt, d.Magnitude)
@@ -238,8 +272,10 @@ local function walk(b: Beast, to: Vector3, speed: number, dt: number): number
 		b.turned = if b.turned == 0 then (if rng:NextNumber() < 0.5 then 1 else -1) else b.turned
 		local side = Vector3.new(-dir.Z, 0, dir.X) * b.turned
 		if not step(b, side, dist, 3) then b.turned = -b.turned end
+		b.via = nil
+		detour(b, to)
 	end
-	return d.Magnitude
+	return whole
 end
 
 ---------------------------------------------------------------- поведение: THINK[kind](зверь, dt, время, люди, сани, скорость саней)
@@ -1059,6 +1095,8 @@ local function place(kind: string, sec: any, at: number): boolean
 		if y and math.abs(y - p.Y) < (if try < 9 then 10 else 18) then
 			local n = workspace:Raycast(Vector3.new(q.X, y + 4, q.Z), Vector3.yAxis * -8, feet)
 			if n and n.Normal.Y > 0.86 and n.Instance == workspace.Terrain then
+				-- медведица переходит дорогу: там, где между обочинами нет ям
+				if kind == "BearFamily" and try < 13 and not clearWay(Vector3.new(q.X, y, q.Z), q - away * off * 2) then continue end
 				spot.off = off
 				SPAWN[kind](Vector3.new(q.X, y, q.Z), away)
 				return true

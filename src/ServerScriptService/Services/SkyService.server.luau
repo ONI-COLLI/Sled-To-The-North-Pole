@@ -225,6 +225,9 @@ local function dropTree()
 	local a, b = foot.Position + Vector3.yAxis * 1, Vector3.new(tip.X, ty + 1.2, tip.Z)
 	trunk.CFrame = CFrame.lookAt(a:Lerp(b, 0.57), b); trunk.Parent = t
 	CollectionService:AddTag(t, "Obstacle")
+	t.PrimaryPart = trunk
+	t:SetAttribute("Kind", "LogPile"); t:SetAttribute("HP", D.Chops)
+	CollectionService:AddTag(t, "Barrier") -- топор и отвал работают как на завале (PropService)
 	impact("tree", foot.Position:Lerp(tip, 0.7), 8)
 	local function under(pos: Vector3, r: number): boolean
 		local off = (pos - foot.Position) * FLAT
@@ -235,7 +238,13 @@ local function dropTree()
 	if sb and under(sb.Position, 7) then F.hitSled(D.Impact, foot.Position, "A tree fell on the sled!") end
 	for _, w in F.people() do if not w.riding and under(w.root.Position, 4) then F.hurt(w, foot.Position, D.Damage, 0, 24, "A tree fell on you!") end end
 	task.wait(D.Stay)
-	if t.Parent then t:Destroy(); RunState.MakeProp:Invoke("Firewood", CFrame.new(foot.Position + Vector3.yAxis * 2)) end
+	if not t.Parent or not CollectionService:HasTag(t, "Barrier") then return end -- уже срубили
+	CollectionService:RemoveTag(t, "Barrier")
+	trunk.CanCollide = false
+	for _, d in t:GetDescendants() do
+		if d:IsA("BasePart") and d ~= trunk then game:GetService("TweenService"):Create(d, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = d.CFrame - Vector3.yAxis * 6, Transparency = 1 }):Play() end
+	end
+	Debris:AddItem(t, 1.7)
 end
 
 ---------------------------------------------------------------- тонкий лёд

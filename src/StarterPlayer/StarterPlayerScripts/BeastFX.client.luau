@@ -261,6 +261,20 @@ end
 
 ---------------------------------------------------------------- дикая мелочь у дороги
 local RUN = { Hare = 44, Bird = 24 }
+-- снегири улетают не куда попало, а в сторону ближайшего сундука или детали саней: спугнул — смотри, куда полетели
+local function findFrom(pos: Vector3): Vector3?
+	local best: Vector3?, bd = nil, 340
+	for _, tag in { "SledPartLoose", "LootCrate" } do
+		for _, x in CollectionService:GetTagged(tag) do
+			if not x:IsDescendantOf(workspace) or x:GetAttribute("Opened") or x:GetAttribute("Carrier") then continue end
+			local p = if x:IsA("Model") then x:GetPivot().Position elseif x:IsA("BasePart") then x.Position else nil
+			if not p then continue end
+			local d = (p - pos).Magnitude
+			if d > 25 and d < bd then best, bd = p, d end
+		end
+	end
+	return best
+end
 local function wild(b: Beast, m: Model, near: Vector3?, nd: number, now: number, dt: number): (string, number, number?)
 	if not b.home then
 		-- трасса ставит зверька на глаз: опускаем точно на снег
@@ -287,7 +301,12 @@ local function wild(b: Beast, m: Model, near: Vector3?, nd: number, now: number,
 		if near and nd < 26 then
 			b.flee = now + math.random() * 0.3
 			local away = (b.seen.Position - near) * Vector3.new(1, 0, 1)
-			b.dir = (CFrame.Angles(0, math.random() - 0.5, 0) * (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis))
+			local find = findFrom(b.seen.Position)
+			if find then
+				away = (find - b.seen.Position) * Vector3.new(1, 0, 1)
+				Players.LocalPlayer:SetAttribute("BirdsFlew", os.clock()) -- подсказка один раз (Tutorial)
+			end
+			b.dir = (CFrame.Angles(0, (math.random() - 0.5) * (if find then 0.24 else 1), 0) * (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis))
 			say(b, "flap")
 			return "fly", 0, 0
 		end

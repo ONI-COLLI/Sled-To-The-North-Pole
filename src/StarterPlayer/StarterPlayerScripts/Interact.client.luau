@@ -375,7 +375,7 @@ RunService.RenderStepped:Connect(function()
 			return if mid then cam.CFrame.LookVector:Dot((mid - cam.CFrame.Position).Unit) else -2
 		end
 		for pr, row in rows do
-			if pr.Parent and pr.Enabled and (row.target or pr.Parent) == key then
+			if pr.Parent and pr.Enabled and ((row.target or pr.Parent) == key or pr:GetAttribute("Always")) then
 				local k = pr.Name .. pr.ActionText .. pr.ObjectText
 				local was = byText[k]
 				if not was or aim(pr) > aim(was) then byText[k] = pr end

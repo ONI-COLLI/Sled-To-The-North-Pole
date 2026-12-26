@@ -118,6 +118,7 @@ return {
 		FireRadius = 18,
 		ThawTime = 3,           -- сколько держать E, чтобы отогреть товарища
 		ThawTo = 30,
+		FlameDamage = 9, FlameReach = 0.9, -- кто стоит в самом костре, теряет столько здоровья в секунду
 	},
 	Loot = {
 		CrateScrap = {8, 20},
@@ -319,16 +320,17 @@ Events = {
 	Rockfall = { Duration = 26, Every = 1.1, Fall = 1.9, Aim = 0.35, Radius = 7, Impact = 38, Damage = 25 },
 	Meteors = { Duration = 30, Every = 1.0, Fall = 2.1, Aim = 0.3, Radius = 8, Impact = 46, Damage = 35, OreEvery = 4, OreHits = 3 },
 	Eruption = { Duration = 32, Every = 0.9, Fall = 2.2, Aim = 0.3, Radius = 7, Impact = 42, Damage = 30, Pool = 14 },
-	TreeFall = { Duration = 28, Every = 3.2, Impact = 40, Damage = 30, Stay = 45 },
+	TreeFall = { Duration = 28, Every = 3.2, Impact = 40, Damage = 30, Stay = 60, Chops = 3 }, -- Stay — пролежит столько секунд, если не срубить за Chops ударов
 	ThinIce = { Duration = 28, Grace = 5, MinSpeed = 13, Break = 3.4, Impact = 45, Cold = 25 },
 	Heatwave = { Duration = 40, HeatMul = 2.2 }, -- зной: перегреваешься быстрее
 	Gale = { Duration = 38, ColdMul = 1.4, Accel = 17 },
 	GiftDrop = { Duration = 32, Every = 4.5, Fall = 6, Scrap = {8, 16}, Flakes = 3 },
 	-- катастрофы (DisasterService). Смерч: Start — где встаёт впереди, Close/Pace — как быстро сближается (не меньше Close, доля скорости саней),
 	-- Turn и Swing — как ходит поперёк дороги, Radius — откуда тянет, Core — где подбрасывает, Pull — сила ветра
-	Tornado = { Duration = 44, Start = 250, Behind = 120, Close = 17, Pace = 0.5, Turn = 0.5, Swing = 26, Radius = 85, Core = 13, Pull = 30, Impact = 50, Damage = 30 },
-	-- гроза: Track — метка ведёт цель, Lock — замерла и ждёт удара, Far — дальние молнии, Stall — мотор молчит, Charge — заряд электромотору
-	Thunder = { Duration = 38, Every = 2.4, Track = 1.7, Lock = 1.6, Radius = 8, Far = {1.3, 2.8}, Impact = 44, Damage = 35, Stall = 5, Charge = 40 },
+	Tornado = { Duration = 44, Start = 250, Behind = 120, Close = 17, Pace = 0.5, Turn = 0.5, Swing = 26, Radius = 85, Core = 13, Pull = 34, Impact = 62, Damage = 30, Grab = 17, Lift = 3.6, High = 46, Tear = 0.5, Spill = 0.7 }, -- Grab — отсюда поднимает сани; Lift — секунд несёт, High — на какую высоту, Tear — раз в столько секунд отрывает деталь
+	-- гроза: залп из Count молний в случайные места рядом с санями (Near — ближе и дальше по дороге от того места, где они окажутся),
+	-- Warn — сколько секунд видно место удара, Far — дальние молнии, Stall — мотор молчит, Charge — заряд электромотору
+	Thunder = { Duration = 38, Every = 2.6, Count = {2, 4}, Warn = 2.4, Near = {-25, 60}, Radius = 8, Far = {1.3, 2.8}, Impact = 44, Damage = 35, Stall = 5, Charge = 40 },
 	-- землетрясение: Warn — трещина видна, но закрыта, Stay — сколько зияет, медленнее MinSpeed — переползает, Clear — на сколько подпрыгнуть
 	Quake = { Duration = 34, Every = 6, Warn = 1.7, Ahead = 30, Stay = 22, MinSpeed = 11, Clear = 0.9, Impact = 40, Wear = 18 },
 	-- ледяной фронт: At — секунды волн, Charge — предупреждение, Cold — сколько тепла снимает, Ice — льда на полозья, Huddle — «вдвоём теплее»
@@ -701,7 +703,12 @@ Enemies = {
 	-- олени: днём в лесу и тайге стадо переходит дорогу впереди саней, раз за участок с шансом Chance.
 	-- наезд — авария и Damage саням; выстрел пугает стадо, оно убегает с дороги
 	Deer = { Enabled = true, HP = 3, Meat = 2, Chance = 0.4, Count = {4, 7}, Damage = 15, Biomes = {"Forest", "Taiga"},
-		AheadTime = 4, Ahead = {100, 260}, Cross = 30, Speed = 9, FleeSpeed = 30, MinSledSpeed = 25, After = {15, 60} },
+		AheadTime = 4, Ahead = {100, 260}, Cross = 30, Speed = 9, FleeSpeed = 30, MinSledSpeed = 25, After = {15, 60},
+		-- олени у дороги: Wake — с какого расстояния оживают, Shy — ближе подпускают только с едой в руках (Food).
+		-- Накормил — бежит рядом с санями Help секунд и тянет: скорость в HelpMul раз выше, потом выкапывает подарок
+		Wild = { Wake = 190, Max = 7, Shy = 24, Feed = 9, Help = 90, HelpMul = 1.15, Bump = 26,
+			Food = { Apple = true, Bread = true, EnergyBar = true, Honey = true, GingerMan = true, SweetCupcake = true, Donut = true, CottonCandy = true, Watermelon = true },
+			Gifts = { "FuelCan", "Battery", "Honey", "Dynamite", "Ammo", "Torch" } } },
 	-- вороны-воришки (CrowService): раз в Every участков стая из Count ворон уносит незакреплённый груз
 	-- из саней и прицепа на FlyAway studs в сторону от дороги; попал в ворону — она роняет предмет
 	Crows = { Enabled = true, Every = {2, 3}, Count = 3, HP = 1, FlyAway = {80, 120} },
@@ -844,7 +851,8 @@ Enemies = {
 		Yaw = 70,
 		DetachAt = {45, 60}, DetachChance = {0.25, 0.5},
 		SpillLoose = 0.6, SpillAttached = 0.25,
-		HitchWear = 30, HitchRange = 6, ReturnFar = 150,
+		HitchWear = 30, HitchRange = 14, -- HitchRange — с какого расстояния до крюка прицеп можно прицепить
+		LostFar = 900, -- брошен дальше этого (или упал под карту) — потерян, крюк свободен
 		Grip = 7,
 		AttachZone = { Min = Vector3.new(-3.2, -1, -6.5), Max = Vector3.new(3.2, 6, 6.5) }, -- в координатах TrailerBody
 	},

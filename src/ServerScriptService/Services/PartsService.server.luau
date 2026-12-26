@@ -662,6 +662,19 @@ local function faceAt(m: Model, bb: CFrame, size: Vector3, near: Vector3, from: 
 	return pa, pb
 end
 
+-- вид собранных деталей, которые носят свёрнутыми: по нему клиент рисует контур на санях
+task.spawn(function()
+	local f = Instance.new("Folder"); f.Name = "GhostModels"
+	for _, def in PARTS do
+		local src = type(def) == "table" and def.Pack and def.Model and store:FindFirstChild(def.Model)
+		if not src or f:FindFirstChild(def.Model) then continue end
+		local c = src:Clone()
+		for _, d in c:GetDescendants() do if not (d:IsA("BasePart") or d:IsA("Model")) then d:Destroy() end end
+		c.Parent = f
+	end
+	f.Parent = game:GetService("ReplicatedStorage")
+end)
+
 local function takePart(p: Player, m: Model)
 	local char = p.Character
 	local root = rootOf(p)
@@ -704,6 +717,8 @@ local function takePart(p: Player, m: Model)
 			local src = if not def.Pair then store:FindFirstChild(def.Model) else store:FindFirstChild(def.Model .. (if side == -1 then "OneL" else "One"))
 			local first = src and src:FindFirstChild(primary.Name)
 			m:SetAttribute("SlotCF", if side and not def.Pack and first and first:IsA("BasePart") then first.CFrame else nil)
+			-- свёрнутая деталь (тент, колёса): контур — готовый вид из GhostModels, он уже в осях Base
+			m:SetAttribute("GhostName", if side and def.Pack and src then src.Name else nil)
 		end
 	end
 	-- несут по физике, как в жизни: деталь висит на точке хвата у руки, остальное качается и волочится по снегу.
@@ -1136,7 +1151,14 @@ local function pickPart(prefer: string?): string?
 	local total, list = 0, {} :: {{id: string, w: number}}
 	for _, id in L.LaunchSet do
 		local w = (L.Find :: {[string]: number})[id] or 1
-		if candy and (Config.CandyParts.Set :: {[string]: boolean})[id] then w *= Config.CandyParts.FindMul end
+		-- детали вулкана и конфетной долины попадаются только там
+		if id == "MagmaEngine" or id == "MagmaMaw" then
+			if not (sec and sec.biome and sec.biome.Id == "Volcano") then continue end
+			w *= 6
+		elseif (Config.CandyParts.Set :: {[string]: boolean})[id] then
+			if not candy then continue end
+			w *= Config.CandyParts.FindMul
+		end
 		if free(id) then total += w; table.insert(list, { id = id, w = w }) end
 	end
 	local r = math.random() * total
@@ -1317,11 +1339,10 @@ local function detachKit(sled: Model, base: BasePart, name: string): (number, nu
 	return hp, q
 end
 
-local function seatedAny(sled: Model): boolean
-	for _, s in sled:GetDescendants() do
-		if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then return true end
-	end
-	return false
+-- с сиденья, которое снимают, встают; остальные сидят дальше
+local function standUp(sled: Model, name: string)
+	local s = sled:FindFirstChild(if name == "Seat1" then "DriverSeat" else name)
+	if s and (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then s.Occupant.Sit = false end
 end
 
 -- держать E у детали на стоящих санях: она снимается и остаётся в руках
@@ -1333,11 +1354,11 @@ local function takeOff(p: Player, pr: ProximityPrompt)
 	if not sled or not base or not root or carried[p] or not pr:IsDescendantOf(sled) then return end
 	if (root.Position - (pr.Parent :: Attachment).WorldPosition).Magnitude > L.OffRange + 5 then return end
 	if base.AssemblyLinearVelocity.Magnitude > 4 then notify(p, "Stop the sled first", "warn") return end
-	if seatedAny(sled) then notify(p, "Everyone has to get off the sled first", "warn") return end
 	local pos = root.Position
 	local m: Model? = nil
 	if what == "Kit" then
 		if not sled:GetAttribute("KitIn_" .. name) then return end
+		standUp(sled, name)
 		local hp, q = detachKit(sled, base, name)
 		m = spawnKit(sled, name, pos)
 		keepState(m, { Wear = hp, Q = q })

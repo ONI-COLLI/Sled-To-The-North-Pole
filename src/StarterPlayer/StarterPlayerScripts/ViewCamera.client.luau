@@ -92,6 +92,32 @@ end
 if player.Character then onCharacter(player.Character) end
 player.CharacterAdded:Connect(onCharacter)
 
+-- Страховка: упал в яму, а тело уже поставили к саням — камера и тело не должны застрять в полёте
+task.spawn(function()
+	local stuck, limp = 0, 0
+	while true do
+		task.wait(0.5)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not hum or hum.Health <= 0 then stuck, limp = 0, 0 continue end
+		local rag = char:GetAttribute("Ragdolled") == true
+		-- камера полёта без полёта или чужая камера
+		if not rag and (crashCam or camera.CameraType ~= Enum.CameraType.Custom) then stuck += 1 else stuck = 0 end
+		if stuck >= 4 then
+			stuck = 0; crashCam = false
+			player:SetAttribute("CrashCam", nil)
+			hideBody()
+			camera.CameraType = Enum.CameraType.Custom
+			applyView()
+		end
+		local s = camera.CameraSubject
+		if not crashCam and (not s or not s:IsDescendantOf(workspace) or s:IsA("Humanoid") and s ~= hum) then camera.CameraSubject = hum end
+		-- лежит, хотя давно должен стоять
+		if not rag and hum.PlatformStand then limp += 1 else limp = 0 end
+		if limp >= 3 then limp = 0; hum.PlatformStand = false; hum:ChangeState(Enum.HumanoidStateType.GettingUp) end
+	end
+end)
+
 -- открыто окно (верстак, магазин, итоги): освободить курсор, чтобы можно было нажать кнопки
 local playerGui = player:WaitForChild("PlayerGui")
 local function menuOpen(): boolean
