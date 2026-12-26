@@ -1341,6 +1341,16 @@ end)
 for _, s in CollectionService:GetTagged("Sled") do task.spawn(setupSled, s) end
 CollectionService:GetInstanceAddedSignal("Sled"):Connect(setupSled)
 
+RunState.HandProp.OnInvoke = function(p: Player, id: string): Model?
+	local root = rootOf(p)
+	if not ITEMS[id] or not root then return nil end
+	local m = makeProp(id, root.CFrame * CFrame.new(1.5, 1, -3))
+	m.Parent = sectionFolder()
+	setLoose(m, true)
+	grab(p, m)
+	return m
+end
+
 -- ворона (CrowService) уносит предмет: только лежащий свободно, не в руках и не закреплённый
 RunState.CrowTake.OnInvoke = function(prop: any): boolean
 	if typeof(prop) ~= "Instance" or not prop:IsA("Model") or not CollectionService:HasTag(prop, "Prop") then return false end

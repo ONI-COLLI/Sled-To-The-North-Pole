@@ -68,6 +68,13 @@ local function solve(t: Task, text: string, at: Vector3, fx: string?)
 	notifyAll(("%s +%d ❄"):format(text, C.Reward))
 	if fx then Fx:FireAllClients(fx, at, t.gate) end
 end
+-- админка открывает дорогу без труда: атрибут Force = UserId
+local function forced(t: Task, open: (Player) -> ())
+	t.m:GetAttributeChangedSignal("Force"):Connect(function()
+		local p = Players:GetPlayerByUserId((t.m:GetAttribute("Force") :: number?) or 0)
+		if p and alive(t) then open(p) end
+	end)
+end
 -- бросить модели из папки в стороны и убрать
 local function scatter(box: Instance, from: Vector3, power: number)
 	for _, m in box:GetChildren() do
@@ -88,6 +95,7 @@ local START: {[string]: (Task) -> ()} = {}
 
 ---------------------------------------------------------------- тоннель: взрыв рядом с завалом
 function START.Tunnel(t)
+	forced(t, function(p) RunState.Blast:Fire(p, (part(t, "Plug") :: BasePart).Position, 1, 0) end)
 	line(t, "Blow up the rubble. Got no dynamite? Look in the hut at the end of the trail")
 	local plug = part(t, "Plug") :: BasePart
 	local con: RBXScriptConnection
@@ -153,6 +161,7 @@ function START.IceWall(t)
 			prompts[i].ObjectText = if on then ("Fire · %d s"):format(math.ceil(burn[i])) else "Fire bowl"
 		end
 		melt = math.clamp(melt + (if lit > 0 then lit / C.MeltTime else -1 / C.Refreeze) * dt, 0, 1)
+		if t.m:GetAttribute("Force") then melt = 1 end
 		progress(t, melt)
 		if math.abs(melt - shown) > 0.006 then
 			shown = melt
@@ -204,7 +213,7 @@ function START.Drawbridge(t)
 		if not sled or (sled - t.gate.Position).Magnitude > 700 then task.wait(0.5) continue end
 		tick += dt
 		if tick > 0.2 then
-			tick = 0; sum = load()
+			tick = 0; sum = if t.m:GetAttribute("Force") then C.BridgeNeed else load()
 			line(t, ("The scale lowers the bridge: %d of %d kg. Put stones, cargo or friends on it"):format(sum, C.BridgeNeed))
 			progress(t, sum / C.BridgeNeed)
 			if sum ~= last then last = sum; scale:PivotTo(rest * CFrame.new(0, -0.55 * math.min(1, sum / C.BridgeNeed), 0)) end
@@ -320,6 +329,12 @@ function START.PowerGate(t)
 	progress(t, 0)
 	while alive(t) do
 		task.wait(0.2)
+		local boss = t.m:GetAttribute("Force") and Players:GetPlayerByUserId(t.m:GetAttribute("Force") :: number)
+		if boss and at < #nodes then
+			if who ~= boss then free(); who = boss end
+			plug(boss)
+			continue
+		end
 		local p = who
 		if not p then continue end
 		local r, h = rootOf(p)
@@ -358,7 +373,7 @@ function START.SnowDam(t)
 			if motor and motor.Loud then noise += C.Noise.Motor * dt end
 		end
 		if noise > seen + 6 and os.clock() > sent then sent = os.clock() + 0.7; Fx:FireAllClients("crumbs", t.gate.Position, t.gate, noise / 100) end
-		noise = math.max(0, noise - C.Noise.Decay * dt)
+		noise = if t.m:GetAttribute("Force") then 100 else math.max(0, noise - C.Noise.Decay * dt)
 		seen = noise
 		progress(t, noise / 100)
 		if noise < 100 then continue end
@@ -420,8 +435,10 @@ function START.BrokenBridge(t)
 	local function lay(p: Player)
 		if not alive(t) then return end
 		local item, id = held(p)
-		if not item or id ~= "Planks" then notify(p, "Bring a bundle of planks from the sawmill", "warn") return end
-		item:Destroy()
+		if not t.m:GetAttribute("Force") then
+			if not item or id ~= "Planks" then notify(p, "Bring a bundle of planks from the sawmill", "warn") return end
+			item:Destroy()
+		end
 		laid += 1
 		local at = near * CFrame.new(0, 0, 2 - (laid - 0.5) * step)
 		local deck = Instance.new("Part"); deck.Name = "Road"; deck.Anchored = true; deck.Transparency = 1; deck.CastShadow = false; deck.Material = Enum.Material.WoodPlanks
@@ -438,6 +455,9 @@ function START.BrokenBridge(t)
 	end
 	pr = prompt((near * CFrame.new(0, 1.5, 1.5)).Position, t.m, "Lay the planks", "Bridge", 12, 0.6)
 	pr.Triggered:Connect(lay)
+	forced(t, function(p)
+		while alive(t) do lay(p); task.wait(0.35) end
+	end)
 	t.need = function() return n - laid end
 	say()
 end

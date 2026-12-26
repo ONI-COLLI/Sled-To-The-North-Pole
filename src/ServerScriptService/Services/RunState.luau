@@ -25,6 +25,7 @@ RunState.WolfShot = Instance.new("BindableEvent") -- (player, wolfModel, damage,
 RunState.Blast = Instance.new("BindableEvent") -- (player, pos, radius, damage): взрыв динамита
 RunState.Loud = Instance.new("BindableEvent") -- (pos): выстрел; шум обрушивает снежный вал (TaskService)
 RunState.CrowTake = Instance.new("BindableFunction") -- (prop): boolean — ворона уносит предмет (отвечает PropService)
+RunState.HandProp = Instance.new("BindableFunction") -- (player, id): Model? — новый предмет сразу в руки (админка, отвечает PropService)
 -- какой это сервер. Run — отдельный сервер группы, где идёт забег (зарезервированный, без владельца);
 -- Lobby — обычный или приватный сервер, на нём только лобби; Studio — и то и другое сразу, без переездов
 RunState.Kind = (if game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0 then "Run"

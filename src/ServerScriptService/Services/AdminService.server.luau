@@ -28,15 +28,22 @@ local function seat(p: Player)
 		s:Sit(hum)
 	end
 end
--- поставить деталь конфетной долины сразу на сани (парную — обе половины)
-local function candyPart(p: Player, id: string)
-	local sled = RunState.sled()
-	if not sled then tell(p, "No sled yet", "warn") return end
-	local Look = require(script.Parent.SledLook) :: any
-	local def = (Config.Parts :: any)[id]
-	Look.setHalf(sled, def.Slot, nil)
-	local ok, why = Look.install(sled, id, { Wear = 100 })
-	tell(p, if ok then def.Title .. " installed" else why, if ok then "good" else "warn")
+-- встать самому на это место: сани остаются, где были
+local function walk(p: Player, pos: Vector3, exact: boolean?)
+	local c = p.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	if not c or not hum or hum.Health <= 0 then return end
+	pcall(function() p:RequestStreamAroundAsync(pos, 4) end)
+	if hum.SeatPart then hum.Sit = false; task.wait(0.7) end
+	local at = pos
+	if not exact then
+		local skip: {Instance} = {}
+		for _, q in Players:GetPlayers() do if q.Character then table.insert(skip, q.Character) end end
+		local rp = RaycastParams.new(); rp.FilterDescendantsInstances = skip
+		local hit = workspace:Raycast(pos + Vector3.yAxis * 9, Vector3.new(0, -60, 0), rp)
+		if hit then at = hit.Position end
+	end
+	c:PivotTo(CFrame.new(at + Vector3.yAxis * 3.5) * c:GetPivot().Rotation)
 end
 local function lookAt(p: Player, pos: Vector3?)
 	if pos then action:FireClient(p, "look", pos) end
@@ -93,47 +100,104 @@ local function findPlace(sec: any, kind: string): Model?
 	return if m and m:IsA("Model") then m else nil
 end
 
-local DO: {[string]: (Player, any, any) -> ()} = {}
+-- куда встать у постройки: в подземелье — в первую комнату, иначе — к краю площадки со стороны дороги
+local function doorOf(m: Model): (Vector3, boolean)
+	local L, list = m:GetAttribute("DigAt") :: CFrame?, m:GetAttribute("DigRooms") :: string?
+	if L and list then
+		local v = string.split(string.split(list, ";")[1], ",")
+		return L * Vector3.new(tonumber(v[1]) :: number, -18.5, (tonumber(v[2]) :: number) - 9), true -- у лестницы: посреди комнаты бывает стол
+	end
+	local pad = m:FindFirstChild("Pad")
+	if pad and pad:IsA("BasePart") then return pad.CFrame * Vector3.new(0, 1, -pad.Size.Z / 2 + 2), false end
+	return m:GetPivot().Position, false
+end
+local function taskOf(sec: any, kind: string): Model?
+	local m = sec.folder:FindFirstChild("Task_" .. kind)
+	return if m and m:IsA("Model") then m else nil
+end
+local function taskAct(p: Player, m: Model, act: string)
+	if act == "camp" then
+		local at = m:GetAttribute("Camp") :: CFrame?
+		if at then walk(p, at.Position); lookAt(p, at.Position + at.LookVector * 20 + Vector3.yAxis * 4) end
+	elseif act == "solve" then
+		if m:GetAttribute("Solved") then tell(p, "This road is already open") return end
+		m:SetAttribute("Force", nil); m:SetAttribute("Force", p.UserId)
+		tell(p, "Opening the road...", "good")
+	end
+end
+
+-- opts: Act — кнопка на плитке, Biome — местность, выбранная в окне
+local DO: {[string]: (Player, any, any, {[string]: string}) -> ()} = {}
 function DO.Biome(p, item)
 	local sec = build(p, { biome = item.Arg, segs = item.Segs, len = 3000 })
 	if sec then task.wait(1); seat(p) end
 end
-function DO.Seg(p, item, tab)
+function DO.Seg(p, item, tab, opts)
 	local sec = RunState.admin.section()
-	local spot = sec and sec.biome.Id == item.Biome and sec.shows and sec.shows[item.Arg]
-	if not spot or p:GetAttribute("InLobby") then
+	local lobby = p:GetAttribute("InLobby")
+	local want = item.Any and opts.Biome or nil
+	local fits = sec and not lobby and (if want then sec.biome.Id == want else item.Any or sec.biome.Id == item.Biome)
+	local spot = fits and sec.shows and sec.shows[item.Arg]
+	local fresh = not spot
+	if not spot then
 		-- вся вкладка этой местности строится сразу: следующий щелчок только переставит сани
 		local segs, fork = {}, false
 		for _, it in tab.Items do
-			if it.Do == "Seg" and it.Biome == item.Biome then
+			if it.Do == "Seg" and it.Biome == item.Biome and (it.Any or not want or want == item.Biome) then
 				if it.Arg == "fork" then fork = true else table.insert(segs, it.Arg) end
 			end
 		end
 		if fork then table.insert(segs, "fork") end -- за развилкой участок кончается
-		sec = build(p, { biome = item.Biome, segs = segs, calm = true, len = 1200 })
+		sec = build(p, { biome = want or item.Biome, segs = segs, calm = true, len = 1200 })
 		if not sec then return end
 		spot = sec.shows[item.Arg]
 	end
-	if spot then go(p, sec, spot) else tell(p, item.Name .. " did not fit on this road, try again", "warn") end
+	if not spot then tell(p, item.Name .. " did not fit on this road, try again", "warn") return end
+	if fresh or not opts.Act or sledFar(spot.cf.Position, 420) then go(p, sec, spot) end
+	local m = opts.Act and taskOf(sec, (string.gsub(item.Arg, "^task:", "")))
+	if m then taskAct(p, m, opts.Act) end
 end
-function DO.Place(p, item, tab)
+local function toPlace(p: Player, sec: any, m: Model, name: string)
+	local spot = roadSpot(sec, m:GetPivot().Position, 30)
+	if not spot then tell(p, "No road next to " .. name, "warn") return end
+	local pad = m:FindFirstChild("Pad") :: BasePart?
+	go(p, sec, spot, if pad then pad.Position + Vector3.new(0, 8, 0) else m:GetPivot().Position)
+end
+-- сани далеко: без них игра сочла бы, что игрок потерялся, и он замёрз бы
+local function sledFar(pos: Vector3, range: number): boolean
+	local sled = RunState.sled()
+	return sled ~= nil and ((sled:GetPivot().Position - pos) * Vector3.new(1, 0, 1)).Magnitude > range
+end
+local function enter(p: Player, m: Model)
 	local sec = RunState.admin.section()
-	local m = sec and not p:GetAttribute("InLobby") and findPlace(sec, item.Arg)
+	if sec and sledFar(m:GetPivot().Position, 280) then toPlace(p, sec, m, m.Name) end
+	local at, exact = doorOf(m)
+	walk(p, at, exact)
+	if not exact then lookAt(p, m:GetPivot().Position + Vector3.yAxis * 6) end
+end
+function DO.Place(p, item, tab, opts)
+	local sec = RunState.admin.section()
+	local want = item.Biome or opts.Biome
+	local m = sec and not p:GetAttribute("InLobby") and (not want or sec.biome.Id == want) and findPlace(sec, item.Arg)
+	local fresh = not m
 	if not m then
 		local ids = { item.Arg }
-		-- постройка местности стоит только в своей местности, обычные места строятся все сразу в лесу
+		-- постройка местности стоит только в своей местности, обычные места вкладки строятся все сразу
 		if not item.Biome then
 			for _, it in tab.Items do if it.Do == "Place" and not it.Biome and it.Arg ~= item.Arg then table.insert(ids, it.Arg) end end
 		end
-		sec = build(p, { biome = item.Biome or "Forest", places = table.concat(ids, ","), calm = true, len = if item.Biome then 1400 else 4600 })
-		if not sec then return end
-		m = findPlace(sec, item.Arg)
+		-- не поместилось между другими — строим ещё раз только его
+		for try = 1, 2 do
+			if try == 2 then ids = { item.Arg } end
+			sec = build(p, { biome = want or "Forest", places = table.concat(ids, ","), calm = true, len = if #ids == 1 then 1400 else 700 + #ids * 400 })
+			if not sec then return end
+			m = findPlace(sec, item.Arg)
+			if m then break end
+		end
 	end
-	local spot = m and roadSpot(sec, m:GetPivot().Position, 30)
-	if m and spot then
-		local pad = m:FindFirstChild("Pad") :: BasePart?
-		go(p, sec, spot, if pad then pad.Position + Vector3.new(0, 8, 0) else m:GetPivot().Position)
-	else tell(p, item.Name .. " did not fit on this road, try again", "warn") end
+	if not m then tell(p, item.Name .. " did not fit on this road, try again", "warn") return end
+	if fresh or not opts.Act then toPlace(p, sec, m, item.Name) end
+	if opts.Act == "in" then enter(p, m) end
 end
 local function whole(p: Player, item: any, spec: any)
 	local sec = RunState.admin.section()
@@ -142,9 +206,12 @@ local function whole(p: Player, item: any, spec: any)
 		sec = build(p, spec)
 		spot = sec and sec.shows[item.Arg]
 	end
+	-- метка большого места стоит ещё до поворота к нему: сани ставим перед самой постройкой
+	local m = item.Do == "Mark" and sec and sec.folder:FindFirstChild("Landmark_" .. item.Arg)
+	if spot and m and m:IsA("Model") then spot = roadSpot(sec, m:GetPivot().Position, 130) or spot end
 	if spot then go(p, sec, spot) elseif sec then tell(p, item.Name .. " did not fit on this road, try again", "warn") end
 end
-function DO.Mark(p, item) whole(p, item, { biome = "Forest", landmark = item.Arg, calm = true, len = 2600 }) end
+function DO.Mark(p, item) whole(p, item, { biome = item.Biome or "Forest", landmark = item.Arg, calm = true, len = 2600 }) end
 function DO.Camp(p, item) whole(p, item, { biome = "Forest", camp = true, calm = true, len = 900 }) end
 function DO.Pole(p, item) whole(p, item, { biome = "Candy", final = true, calm = true }) end
 
@@ -173,7 +240,118 @@ function DO.Deer(p, item) spawned(p, item, "DebugDeer") end
 function DO.Crows(p) if riding(p) then workspace:SetAttribute("DebugCrows", os.clock()) end end
 function DO.Event(p, item) if riding(p, item.Biomes) then workspace:SetAttribute("DebugEvent", item.Arg) end end
 
+---------------------------------------------------------------- предметы и детали
+function DO.Item(p, item, _, opts)
+	if p:GetAttribute("InLobby") and not riding(p) then return end
+	local c = p.Character
+	if not c then return end
+	if opts.Act ~= "many" then
+		local m = RunState.HandProp:Invoke(p, item.Arg) :: Model?
+		if not m then tell(p, "Stand up and try again", "warn")
+		elseif m:GetAttribute("Holder") ~= p.UserId then tell(p, item.Name .. " is on the ground next to you", "good") end
+		return
+	end
+	local at = c:GetPivot()
+	for i = 1, 5 do
+		local a = math.rad((i - 3) * 28)
+		RunState.MakeProp:Invoke(item.Arg, at * CFrame.new(math.sin(a) * 6, 1.5, -math.cos(a) * 6))
+	end
+	tell(p, item.Name .. " x5", "good")
+end
+local function look(): any return require(script.Parent.SledLook) end
+-- деталь сразу на сани (парная — обе половины); то, что стояло на этом месте, пропадает
+function DO.Part(p, item, _, opts)
+	if p:GetAttribute("InLobby") and not riding(p) then return end
+	if opts.Act == "hand" then
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.SeatPart then hum.Sit = false; task.wait(0.7) end
+		local give = script.Parent:WaitForChild("PartsService"):WaitForChild("GivePart") :: BindableFunction
+		local ok, why = give:Invoke(p, item.Arg, false)
+		tell(p, why, if ok then "good" else "warn")
+		return
+	end
+	local sled = RunState.sled()
+	if not sled then tell(p, "No sled yet", "warn") return end
+	local slot = (Config.Parts :: any)[item.Arg].Slot
+	look().setHalf(sled, slot, nil)
+	local ok, why = look().install(sled, item.Arg, { Wear = 100, Fuel = Config.Engine.Tank })
+	tell(p, if ok then item.Name .. " installed" else why, if ok then "good" else "warn")
+end
+function DO.Role(p, item)
+	if p:GetAttribute("InLobby") and not riding(p) then return end
+	local sled = RunState.sled()
+	if sled then look().setRole(sled, item.Arg); tell(p, "Sled role: " .. item.Name, "good") end
+end
+function DO.Skin(p, item)
+	if p:GetAttribute("InLobby") and not riding(p) then return end
+	local sled = RunState.sled()
+	if sled then look().setSkin(sled, item.Arg); tell(p, "Skin: " .. item.Name, "good") end
+end
+-- только на этот сервер: в сохранение роль не пишется
+function DO.Class(p, item) p:SetAttribute("Class", item.Arg); tell(p, "Your role: " .. item.Name, "good") end
+
+---------------------------------------------------------------- что уже стоит на этой дороге
+local TITLE: {[string]: {string}} = {}
+for _, tab in List do
+	for _, it in tab.Items do
+		local head = if it.Do == "Place" then "Place_" elseif it.Do == "Mark" then "Landmark_" elseif tab.Id == "Tasks" then "Task_" else nil
+		if head then TITLE[head .. string.gsub(it.Arg or "", "^task:", "")] = TITLE[head .. string.gsub(it.Arg or "", "^task:", "")] or { it.Name, it.Text, it.Icon or "" } end
+	end
+end
+local function sites(sec: any): {any}
+	local list = {}
+	local now = (RunState.get("Distance") or 0) :: number
+	local function add(id: string, name: string, text: string, icon: string, pos: Vector3, m: Model?, acts: any)
+		local s = roadSpot(sec, pos, 0)
+		if s then table.insert(list, { Id = id, Name = name, Text = text, Icon = icon, Acts = acts, Far = math.floor(s.dist - now), pos = pos, m = m }) end
+	end
+	for _, m in sec.folder:GetChildren() do
+		local t = m:IsA("Model") and TITLE[m.Name]
+		if not t then continue end
+		local job = string.sub(m.Name, 1, 5) == "Task_"
+		local gate = job and m:GetAttribute("Gate") :: CFrame?
+		add(m.Name .. ":" .. #list, t[1], t[2], t[3], if gate then gate.Position else m:GetPivot().Position, m,
+			if job then { {"camp", "Поляна"}, {"solve", "Открыть"} } elseif string.sub(m.Name, 1, 6) == "Place_" then { {"in", if m:GetAttribute("DigAt") then "Внутрь" else "К двери"} } else nil)
+	end
+	if sec.campCF then add("Camp", "Camp", "Лагерь с магазином", "⛺", sec.campCF.Position, nil, nil) end
+	table.sort(list, function(a, b) return a.Far < b.Far end)
+	return list
+end
+local function sendSites(p: Player)
+	local sec = RunState.admin.section()
+	local out = {}
+	if sec and not p:GetAttribute("InLobby") then
+		for _, s in sites(sec) do table.insert(out, { Id = s.Id, Name = s.Name, Text = s.Text, Icon = s.Icon, Acts = s.Acts, Far = s.Far }) end
+	end
+	action:FireClient(p, "here", out)
+end
+local function toSite(p: Player, id: string, act: string?)
+	local sec = RunState.admin.section()
+	if not sec or p:GetAttribute("InLobby") then return end
+	for _, s in sites(sec) do
+		if s.Id ~= id then continue end
+		if act == "in" and s.m then enter(p, s.m)
+		elseif act and s.m then
+			local spot = sledFar(s.pos, 420) and roadSpot(sec, s.pos, 290)
+			if spot then go(p, sec, spot) end
+			taskAct(p, s.m, act)
+		elseif s.m and s.m:FindFirstChild("Pad") then toPlace(p, sec, s.m, s.Name)
+		else
+			local spot = roadSpot(sec, s.pos, 130)
+			if spot then go(p, sec, spot, s.pos + Vector3.yAxis * 6) end
+		end
+		return
+	end
+	tell(p, "It is not on this road any more", "warn")
+end
+
 ---------------------------------------------------------------- помощь
+local function clock(h: number): () -> () return function() workspace:SetAttribute("DebugClock", h) end end
+local function crew(): {Player}
+	local list = {}
+	for _, q in Players:GetPlayers() do if not q:GetAttribute("InLobby") then table.insert(list, q) end end
+	return list
+end
 local function setGod(p: Player, on: boolean)
 	p:SetAttribute("AdminGod", if on then true else nil)
 	local c = p.Character
@@ -202,11 +380,63 @@ local TOOL: {[string]: (Player) -> ()} = {
 		tell(p, if on then "God mode is on" else "God mode is off", "good")
 	end,
 	build = function(p) workspace:SetAttribute("DebugSled", "build"); tell(p, "The sled is built", "good") end,
-	DonutWheels = function(p) candyPart(p, "DonutWheels") end,
-	RunWheel = function(p) candyPart(p, "RunWheel") end,
-	SodaGeyser = function(p) candyPart(p, "SodaGeyser") end,
-	GumTurret = function(p) candyPart(p, "GumTurret") end,
-	CandyMagnet = function(p) candyPart(p, "CandyMagnet") end,
+	heal = function(p)
+		for _, q in crew() do
+			local hum = q.Character and q.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then hum.Health = hum.MaxHealth end
+			q:SetAttribute("Warmth", Config.Warmth.Max); q:SetAttribute("Heat", 0)
+		end
+		tell(p, "Everyone is warm and healthy", "good")
+	end,
+	gather = function(p)
+		local c = p.Character
+		if not c then return end
+		local at, n = c:GetPivot(), 0
+		for _, q in crew() do
+			if q == p or not q.Character then continue end
+			n += 1
+			local hum = q.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.SeatPart then hum.Sit = false; task.wait(0.4) end
+			pcall(function() q:RequestStreamAroundAsync(at.Position, 2) end)
+			q.Character:PivotTo(at * CFrame.Angles(0, n * 0.9, 0) * CFrame.new(0, 1, -5))
+		end
+		tell(p, if n > 0 then ("%d players are here"):format(n) else "Nobody else is on the road", if n > 0 then "good" else "warn")
+	end,
+	scrap = function(p) RunState.addScrap(100); tell(p, "+100 ⚙", "good") end,
+	flakes = function(p) RunState.give(p, 100); tell(p, "+100 ❄", "good") end,
+	fix = function(p)
+		local sled = RunState.sled()
+		if not sled then return end
+		for slot in look().installed(sled) do look().fix(sled, slot) end
+		for kind in Config.Kit.Items :: {[string]: any} do
+			if sled:GetAttribute("KitIn_" .. kind) then sled:SetAttribute("KitHP_" .. kind, 100) end
+		end
+		look().bendAll(sled)
+		tell(p, "The sled is as good as new", "good")
+	end,
+	fuel = function(p)
+		local sled = RunState.sled()
+		if sled and sled:GetAttribute("Fuel") then sled:SetAttribute("Fuel", Config.Engine.Tank); tell(p, "The tank is full", "good")
+		else tell(p, "This sled has no motor with a tank", "warn") end
+	end,
+	hit = function() local sled = RunState.sled(); if sled then look().damage(sled, 30, nil) end end,
+	strip = function(p)
+		local sled = RunState.sled()
+		if not sled then return end
+		for slot in look().installed(sled) do look().remove(sled, slot) end
+		for _, def in Config.Parts :: {[string]: any} do if type(def) == "table" then look().setHalf(sled, def.Slot, nil) end end
+		tell(p, "All parts are off", "good")
+	end,
+	morning = clock(8), evening = clock(18),
+	clean = function(p)
+		local c = p.Character
+		if not c then return end
+		local at, n = c:GetPivot().Position, 0
+		for _, m in CollectionService:GetTagged("Prop") do
+			if m:IsA("Model") and m:IsDescendantOf(workspace) and not m:GetAttribute("Holder") and not m:GetAttribute("Attached") and (m:GetPivot().Position - at).Magnitude < 150 then m:Destroy(); n += 1 end
+		end
+		tell(p, ("%d items removed"):format(n), "good")
+	end,
 	sled = function(p)
 		if p:GetAttribute("InLobby") then tell(p, "Pick something to show first", "warn") return end
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -218,8 +448,7 @@ local TOOL: {[string]: (Player) -> ()} = {
 		workspace:SetAttribute("DebugDeer", "clear"); workspace:SetAttribute("DebugCrows", "clear")
 	end,
 	calm = function() workspace:SetAttribute("DebugEvent", "stop") end,
-	day = function() workspace:SetAttribute("DebugClock", 12) end,
-	night = function() workspace:SetAttribute("DebugClock", 22) end,
+	day = clock(12), night = clock(22),
 	restart = function(p)
 		if RunState.Kind == "Lobby" and #Players:GetPlayers() > 1 then tell(p, "Other players are in this lobby", "warn") return end
 		RunState.admin.restart()
@@ -227,20 +456,34 @@ local TOOL: {[string]: (Player) -> ()} = {
 }
 function DO.Tool(p, item) TOOL[item.Arg](p) end
 
-action.OnServerEvent:Connect(function(p: Player, tabId: any, id: any)
+local BIOME: {[string]: boolean} = {}
+for _, tab in List do if tab.Id == "Biomes" then for _, it in tab.Items do BIOME[it.Id] = true end end end
+-- это не строит дорогу и не ждёт прошлую команду
+local QUICK = { Tool = true, Item = true, Part = true, Role = true, Skin = true, Class = true }
+
+-- команда окна: вкладка, строка, кнопка на плитке, местность. Всё сверяется со списком
+action.OnServerEvent:Connect(function(p: Player, tabId: any, id: any, act: any, biome: any)
 	if not isAdmin(p) or type(tabId) ~= "string" or type(id) ~= "string" then return end
-	if os.clock() - (lastAt[p] or 0) < 0.3 then return end
+	if tabId == "Here" and id == "list" then sendSites(p) return end
+	if os.clock() - (lastAt[p] or 0) < 0.25 then return end
 	lastAt[p] = os.clock()
+	local function run(quick: boolean, f: () -> ())
+		if busy and not quick then tell(p, "Wait, the last command is still running", "warn") return end
+		if not quick then busy = true end
+		local ok, err = xpcall(f, debug.traceback)
+		if not quick then busy = false end
+		if not ok then warn("[Admin] " .. id .. ": " .. tostring(err)); tell(p, "Error, see the console (F9)", "bad") end
+	end
+	if tabId == "Here" then run(false, function() toSite(p, id, if type(act) == "string" then act else nil) end) return end
 	for _, tab in List do
 		if tab.Id ~= tabId then continue end
 		for _, item in tab.Items do
 			if item.Id ~= id then continue end
-			if item.Do == "Tool" and id ~= "restart" and id ~= "build" then DO.Tool(p, item) return end
-			if busy then tell(p, "Wait, the last command is still running", "warn") return end
-			busy = true
-			local ok, err = xpcall(DO[item.Do], debug.traceback, p, item, tab)
-			busy = false
-			if not ok then warn("[Admin] " .. id .. ": " .. tostring(err)); tell(p, "Error, see the console (F9)", "bad") end
+			local opts: {[string]: string} = {}
+			for _, a in item.Acts or {} do if a[1] == act then opts.Act = act end end
+			if type(biome) == "string" and BIOME[biome] then opts.Biome = biome end
+			local quick = QUICK[item.Do] and id ~= "restart" and id ~= "build" and (item.Do == "Tool" or item.Do == "Class" or not p:GetAttribute("InLobby"))
+			run(quick == true, function() DO[item.Do](p, item, tab, opts) end)
 			return
 		end
 	end
