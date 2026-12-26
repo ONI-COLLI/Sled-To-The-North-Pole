@@ -33,7 +33,8 @@ local KIND: {[string]: {body: string, eye: number, see: number, len: number, hea
 type Beast = { kind: string, k: any, mode: string, rig: BeastPose.Rig?, skin: BasePart?, seen: CFrame, last: Vector3, lastAt: number, vel: Vector3,
 	doing: string?, tryAt: number, lookAt: number, glance: Vector3, act: string, actAt: number, doAt: number, deadAt: number?, puffs: {{at: number, n: number, size: number, front: number}},
 	voice: AudioPlayer?, feet: AudioPlayer?, stopAt: number, talkAt: number, stepWas: number, tilt: number, tiltTo: number, tiltAt: number, fall: number, landed: boolean,
-	home: CFrame?, flee: number?, dir: Vector3, cores: {{weld: Weld, bone: Bone, rel: CFrame}}? }
+	home: CFrame?, flee: number?, dir: Vector3, cores: {{weld: Weld, bone: Bone, rel: CFrame}}?,
+	lids: {{part: BasePart, mesh: SpecialMesh, size: Vector3, head: CFrame, neck: CFrame}}?, shut: number }
 local all: {[Model]: Beast} = {}
 
 local function add(m: Instance, mode: string)
@@ -42,7 +43,7 @@ local function add(m: Instance, mode: string)
 	local now = os.clock()
 	all[m] = { kind = m.Name, k = k, mode = mode, rig = nil, skin = nil, seen = CFrame.identity, last = Vector3.zero, lastAt = 0, vel = Vector3.zero, doing = nil, tryAt = 0,
 		lookAt = 0, glance = Vector3.zero, act = "idle", actAt = now + math.random() * 8, doAt = now + 2 + math.random() * 8, deadAt = nil, puffs = {}, voice = nil, feet = nil,
-		stopAt = 0, talkAt = now + 1 + math.random() * 9, stepWas = 0, tilt = 0, tiltTo = 0, tiltAt = 0, fall = 0, landed = false, home = nil, flee = nil, dir = Vector3.zero, cores = nil }
+		stopAt = 0, talkAt = now + 1 + math.random() * 9, stepWas = 0, tilt = 0, tiltTo = 0, tiltAt = 0, fall = 0, landed = false, home = nil, flee = nil, dir = Vector3.zero, cores = nil, lids = nil, shut = 0 }
 end
 local function forget(m: Instance) all[m :: any] = nil end
 local folder = workspace:WaitForChild("Wolves")
@@ -187,6 +188,64 @@ local function cores(b: Beast, m: Model, skin: BasePart)
 	b.cores = list
 end
 
+---------------------------------------------------------------- веки: глаза нарисованы на шкуре, во сне их закрывают выпуклые веки
+-- at и out — место левого глаза и куда он смотрит (в осях модели), r — радиус века, neck — доля шеи в коже у глаза
+local LIDS: {[string]: any} = {
+	PolarBear = { at = Vector3.new(0.718, 6.067, -7.275), out = Vector3.new(0.55, 0.24, -0.82), r = 0.32, neck = 0.07, fur = Color3.fromRGB(240, 240, 242), lash = Color3.fromRGB(70, 58, 84) },
+	Seal = { at = Vector3.new(0.575, 2.654, -2.974), out = Vector3.new(0.51, 0.27, -0.82), r = 0.35, neck = 0.12, fur = Color3.fromRGB(200, 210, 232), lash = Color3.fromRGB(44, 38, 62) },
+}
+-- кость в покое относительно кожи: WorldCFrame не годится, в нём уже повороты родителей
+local function rest(j: Instance): CFrame
+	local cf = CFrame.identity
+	while j:IsA("Bone") do cf = j.CFrame * cf; j = j.Parent :: Instance end
+	return cf
+end
+local function lidParts(b: Beast, m: Model, skin: BasePart)
+	local L, bones = LIDS[b.kind], (b.rig :: BeastPose.Rig).bones
+	if not L or not bones.Head or not bones.Neck then return end
+	local list = {}
+	local zero, head, neck = skin.CFrame:ToObjectSpace(skin:GetPivot()), rest(bones.Head), rest(bones.Neck)
+	for _, side in { -1, 1 } do
+		local flip = Vector3.new(side, 1, 1)
+		local at, out = L.at * flip, (L.out * flip).Unit
+		for i = 1, 2 do -- тёмный край ресниц и само веко поверх
+			local p = Instance.new("Part"); p.Name = "Lid"; p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+			p.Material = Enum.Material.SmoothPlastic; p.Color = if i == 1 then L.lash else L.fur
+			local mesh = Instance.new("SpecialMesh"); mesh.MeshType = Enum.MeshType.Sphere; mesh.Parent = p
+			-- ресницы площе века и чуть ниже: из-под него видна только тонкая дуга
+			p.Size = if i == 1 then Vector3.new(L.r * 1.8, L.r * 1.8, L.r * 0.45) else Vector3.new(L.r * 2, L.r * 2, L.r * 0.95)
+			local cf = zero * CFrame.lookAt(at, at + out) * CFrame.new(0, if i == 1 then -L.r * 0.22 else 0, if i == 1 then -0.03 else 0)
+			table.insert(list, { part = p, mesh = mesh, size = p.Size, head = head:ToObjectSpace(cf), neck = neck:ToObjectSpace(cf) })
+			p.Parent = m
+		end
+	end
+	b.lids = list
+end
+local function dropLids(b: Beast)
+	for _, l in b.lids or {} do l.part:Destroy() end
+	b.lids = nil
+end
+-- веко опускается сверху вниз, просыпается зверь быстро; у голема во сне гаснут глаза
+local function lids(b: Beast, m: Model, skin: BasePart, sleep: boolean, dt: number)
+	local to = if sleep then 1 else 0
+	if b.shut == to and not (sleep and b.lids) then return end
+	b.shut = math.clamp(b.shut + (if sleep then dt / 0.7 else -dt / 0.2), 0, 1)
+	if b.kind == "IceGolem" then
+		local eyes = m:FindFirstChild("CoreHead")
+		if eyes and eyes:IsA("BasePart") then eyes.LocalTransparencyModifier = b.shut end
+		return
+	end
+	if b.shut == 0 then dropLids(b) return end
+	if not b.lids then lidParts(b, m, skin) end
+	if not b.lids then return end
+	local bones = (b.rig :: BeastPose.Rig).bones
+	local head, neck, part = bones.Head.TransformedWorldCFrame, bones.Neck.TransformedWorldCFrame, LIDS[b.kind].neck
+	for _, l in b.lids do
+		l.mesh.Scale = Vector3.new(1, b.shut, 1)
+		l.part.CFrame = (head * l.head):Lerp(neck * l.neck, part) * CFrame.new(0, l.size.Y / 2 * (1 - b.shut), 0)
+	end
+end
+
 ---------------------------------------------------------------- разовое движение: голос и снег
 local function perform(b: Beast, what: string)
 	BeastPose.play(b.rig :: BeastPose.Rig, what)
@@ -276,7 +335,8 @@ RunService.PreRender:Connect(function(dt)
 	for m, b in all do
 		local skin = b.skin
 		if not skin or skin.Parent ~= m then
-			b.rig = nil; b.skin = nil; b.cores = nil
+			b.rig = nil; b.skin = nil; b.cores = nil; b.shut = 0
+			dropLids(b)
 			local s = m:FindFirstChild("Skin")
 			if not s or not s:IsA("BasePart") or now < b.tryAt then continue end
 			b.tryAt = now + 0.2
@@ -403,6 +463,7 @@ RunService.PreRender:Connect(function(dt)
 			speed = if dead then 0 else go, turn = turned / math.max(dt, 1e-3), act = act, dead = dead,
 			look = lookFor(b, near, act, now), air = if b.kind == "Crow" then b.vel.Y else nil,
 		}, real:ToObjectSpace(b.seen * CFrame.Angles(b.tilt, 0, 0)))
+		lids(b, m, s, act == "sleep" and not dead, dt)
 		if b.cores then
 			for _, c in b.cores do c.weld.C0 = s.CFrame:ToObjectSpace(c.bone.TransformedWorldCFrame * c.rel) end
 		end
