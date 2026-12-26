@@ -12,20 +12,19 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "OffRoadHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 3; gui.Enabled = false
 local scale = Instance.new("UIScale"); scale.Parent = gui
 local box = Instance.new("Frame")
-box.AnchorPoint = Vector2.new(0.5, 0); box.Position = UDim2.new(0.5, 0, 0, 140); box.Size = UDim2.fromOffset(430, 64)
+box.AnchorPoint = Vector2.new(0.5, 0); box.Position = UDim2.new(0.5, 0, 0, 62); box.Size = UDim2.fromOffset(300, 44)
 box.BackgroundColor3 = Color3.fromRGB(30, 42, 56); box.BackgroundTransparency = 0.15; box.Parent = gui
 local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 14); corner.Parent = box
-local stroke = Instance.new("UIStroke"); stroke.Thickness = 2; stroke.Parent = box
 local arrow = Instance.new("TextLabel")
-arrow.AnchorPoint = Vector2.new(0.5, 0.5); arrow.Position = UDim2.fromOffset(36, 32); arrow.Size = UDim2.fromOffset(44, 44)
-arrow.BackgroundTransparency = 1; arrow.Font = Enum.Font.FredokaOne; arrow.TextSize = 38; arrow.Text = "▲"; arrow.Parent = box
+arrow.AnchorPoint = Vector2.new(0.5, 0.5); arrow.Position = UDim2.fromOffset(24, 22); arrow.Size = UDim2.fromOffset(28, 28)
+arrow.BackgroundTransparency = 1; arrow.Font = Enum.Font.FredokaOne; arrow.TextSize = 22; arrow.Text = "▲"; arrow.Parent = box
 local function label(y: number, size: number): TextLabel
 	local t = Instance.new("TextLabel")
-	t.Position = UDim2.fromOffset(72, y); t.Size = UDim2.new(1, -84, 0, 26); t.BackgroundTransparency = 1
+	t.Position = UDim2.fromOffset(48, y); t.Size = UDim2.new(1, -56, 0, 18); t.BackgroundTransparency = 1
 	t.Font = Enum.Font.FredokaOne; t.TextSize = size; t.TextXAlignment = Enum.TextXAlignment.Left; t.Parent = box
 	return t
 end
-local title, sub = label(7, 21), label(32, 17)
+local title, sub = label(5, 15), label(22, 13)
 sub.TextColor3 = Color3.new(1, 1, 1)
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -50,5 +49,5 @@ RunService.PreRender:Connect(function()
 	local hot = game:GetService("ReplicatedStorage").RunInfo:GetAttribute("Hot") ~= nil
 	Ui.setText(title, if storm then (if hot then "🔥 SCORCHING WIND! Turn back!" else "❄ DEADLY BLIZZARD! Turn back!") else "⚠ You are far from the road")
 	sub.Text = (if storm then (if hot then "You are burning up  ·  road %d m" else "You are freezing to death  ·  road %d m") else "Follow the arrow back  ·  road %d m"):format(math.floor(to.Magnitude + 0.5))
-	title.TextColor3 = color; arrow.TextColor3 = color; stroke.Color = color
+	title.TextColor3 = color; arrow.TextColor3 = color
 end)

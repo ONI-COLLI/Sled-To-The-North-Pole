@@ -11,15 +11,15 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Ui = require(ReplicatedStorage.Shared:WaitForChild("Ui"))
 local C = Ui.Colors
 local player = Players.LocalPlayer
-local OFF = Color3.fromRGB(96, 110, 125)
+local OFF = C.Row
 
 local gui = Instance.new("ScreenGui"); gui.Name = "PartyUI"; gui.ResetOnSpawn = false; gui.DisplayOrder = 5
 Ui.autoScale(gui)
 
 -- плашка сверху: что с группой, пока окно закрыто
-local pill = Ui.pill(gui, UDim2.fromOffset(460, 46), UDim2.new(0.5, 0, 0, 16), Vector2.new(0.5, 0))
+local pill = Ui.pill(gui, UDim2.fromOffset(300, 28), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
 pill.Visible = false
-local pillText = Ui.label(pill, "", 20, {})
+local pillText = Ui.label(pill, "", 15, {})
 
 local win = Ui.window(gui, "YOUR GROUP", { Name = "Party", Width = 460, Height = 452 })
 local function caption(text: string, y: number)
@@ -72,7 +72,7 @@ local function refresh()
 	local mode, busy = z:GetAttribute("Mode"), z:GetAttribute("Busy") == true
 	local goAt = z:GetAttribute("GoAt") :: number?
 	local left = if goAt then math.max(0, math.ceil(goAt - workspace:GetServerTimeNow())) else 0
-	for i, b in sizes do b.BackgroundColor3 = if i == max then C.Orange elseif i < count then Color3.fromRGB(60, 68, 78) else C.Blue end
+	for i, b in sizes do b.BackgroundColor3 = if i == max then C.Orange elseif i < count then C.Row else C.Blue end
 	for id, b in modes do b.BackgroundColor3 = if id == mode then C.Orange else C.Blue end
 	local list = string.split((z:GetAttribute("Names") :: string?) or "", "\n")
 	-- больше четырёх имён не влезает столбиком: по два в строке

@@ -14,7 +14,7 @@ local C = Ui.Colors
 local action = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("AdminAction") :: RemoteEvent
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold) -- в шрифте игры нет русских букв
 local THIN = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium)
-local OFF = Color3.fromRGB(62, 82, 104)
+local OFF = C.Row
 
 local gui = Instance.new("ScreenGui"); gui.Name = "AdminUI"; gui.ResetOnSpawn = false; gui.DisplayOrder = 20
 Ui.autoScale(gui)
@@ -39,7 +39,7 @@ local tabs: {[string]: TextButton} = {}
 local function choose(id: string)
 	for k, page in pages do
 		page.Visible = k == id
-		tabs[k].BackgroundColor3 = if k == id then C.Blue else OFF
+		tabs[k].BackgroundColor3 = if k == id then C.Orange else OFF
 	end
 end
 

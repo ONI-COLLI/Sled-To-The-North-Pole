@@ -13,13 +13,14 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 local FONT = Enum.Font.FredokaOne
-local DARK = Color3.fromRGB(30, 42, 56)
-local CARD = Color3.fromRGB(44, 60, 78)
+local DARK = Color3.fromRGB(16, 20, 28)
+local CARD = Color3.fromRGB(40, 48, 62)
+local PICK = Color3.fromRGB(232, 150, 40) -- выбрано или по карману
 local WHITE = Color3.new(1, 1, 1)
 local GREY = Color3.fromRGB(176, 190, 197)
-local GREEN = Color3.fromRGB(67, 160, 71)
-local BLUE = Color3.fromRGB(41, 182, 246)
-local LOCKED = Color3.fromRGB(96, 110, 125)
+local GREEN = Color3.fromRGB(64, 158, 96)
+local BLUE = Color3.fromRGB(70, 88, 118)
+local LOCKED = Color3.fromRGB(52, 60, 74)
 
 local function corner(p: Instance, r: number) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(r, 0); c.Parent = p end
 local function make(class: string, parent: Instance, props: {[string]: any}): any
@@ -37,7 +38,7 @@ local win = make("Frame", gui, {Size = UDim2.fromOffset(640, 470), Position = UD
 corner(win, 0.05)
 win:SetAttribute("Menu", true)
 make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Font = FONT, TextSize = 28, TextColor3 = WHITE, Text = "SHOP"})
-local balance = make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 40), BackgroundTransparency = 1, Font = FONT, TextSize = 18, TextColor3 = BLUE, Text = ""})
+local balance = make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 40), BackgroundTransparency = 1, Font = FONT, TextSize = 16, TextColor3 = GREY, Text = ""})
 local close = make("TextButton", win, {Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -54, 0, 6), BackgroundColor3 = Color3.fromRGB(198, 40, 40),
 	Font = FONT, TextSize = 20, TextColor3 = WHITE, Text = "X"})
 corner(close, 1)
@@ -48,7 +49,7 @@ local tabs: {[string]: TextButton} = {}
 local pages: {[string]: ScrollingFrame} = {}
 local function selectTab(name: string)
 	for n, b in tabs do
-		b.BackgroundColor3 = if n == name then Color3.fromRGB(255, 160, 0) else CARD
+		b.BackgroundColor3 = if n == name then PICK else CARD
 		pages[n].Visible = n == name
 	end
 end
@@ -130,7 +131,7 @@ local function showSlot(slot: string)
 			if vp then fillView(vp :: ViewportFrame, id) end
 		end
 	end
-	for sid, b in slotButtons do b.BackgroundColor3 = if sid == slot then Color3.fromRGB(255, 160, 0) else CARD end
+	for sid, b in slotButtons do b.BackgroundColor3 = if sid == slot then PICK else CARD end
 end
 
 for i, sl in Config.Decor.Slots do
@@ -245,7 +246,7 @@ refresh = function()
 			Ui.setText(b, "Equip"); b.BackgroundColor3 = BLUE
 		else
 			Ui.setText(b, ("❄ %d"):format(skin.Price))
-			b.BackgroundColor3 = if flakes >= skin.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+			b.BackgroundColor3 = if flakes >= skin.Price then PICK else LOCKED
 		end
 	end
 	local worn = "," .. ((player:GetAttribute("Decor") :: string?) or "") .. ","
@@ -262,7 +263,7 @@ refresh = function()
 			Ui.setText(b, "Equip"); b.BackgroundColor3 = BLUE
 		else
 			Ui.setText(b, ("❄ %d"):format(it.Price))
-			b.BackgroundColor3 = if flakes >= it.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+			b.BackgroundColor3 = if flakes >= it.Price then PICK else LOCKED
 		end
 	end
 	for _, set in ROLESETS do
@@ -275,7 +276,7 @@ refresh = function()
 				Ui.setText(b, "Select"); b.BackgroundColor3 = BLUE
 			else
 				Ui.setText(b, ("❄ %d"):format(role.Price))
-				b.BackgroundColor3 = if flakes >= role.Price then Color3.fromRGB(255, 160, 0) else LOCKED
+				b.BackgroundColor3 = if flakes >= role.Price then PICK else LOCKED
 			end
 		end
 	end

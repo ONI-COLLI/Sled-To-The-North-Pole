@@ -15,7 +15,7 @@ local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("RunHud")
 local bench = hud:WaitForChild("Workbench") :: Frame
 local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 
-local WHITE, GREY, ORANGE = Color3.new(1, 1, 1), Color3.fromRGB(176, 190, 197), Color3.fromRGB(255, 160, 0)
+local WHITE, GREY, ORANGE = Color3.new(1, 1, 1), Ui.Colors.Grey, Ui.Colors.Orange
 
 local function corner(p: Instance, px: number)
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, px); c.Parent = p
@@ -65,7 +65,7 @@ local function refresh()
 			titles[id].Text = PARTS[id].Pair .. (if has then "  2/2" elseif half then "  1/2" else "  0/2")
 		end
 		b.AutoButtonColor = not has
-		b.BackgroundColor3 = if has then Color3.fromRGB(67, 160, 71) elseif scrap >= cost then ORANGE else Color3.fromRGB(96, 110, 125)
+		b.BackgroundColor3 = if has then Ui.Colors.Green elseif scrap >= cost then ORANGE else Ui.Colors.Blue
 	end
 end
 
@@ -91,7 +91,7 @@ for i, id in ids do
 end
 panel.Parent = hud
 
-local open = button(bench, "Sled parts", Color3.fromRGB(21, 101, 192), UDim2.fromOffset(16, 320), UDim2.new(1, -32, 0, 48))
+local open = button(bench, "Sled parts", Ui.Colors.Blue, UDim2.fromOffset(16, 320), UDim2.new(1, -32, 0, 48))
 open.Activated:Connect(function()
 	status.Text = ""
 	bench.Visible = false

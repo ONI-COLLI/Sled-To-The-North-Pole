@@ -13,8 +13,8 @@ local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
-local FONT = Enum.Font.FredokaOne
-local DARK = Color3.fromRGB(30, 42, 56)
+local FONT = Ui.Font
+local DARK = Ui.Colors.Dark
 local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 193, 7)
 
@@ -37,62 +37,58 @@ local function frame(parent: Instance, props: {[string]: any}): Frame
 	return f
 end
 
--- тепло (под полоской HP саней)
-local warmPill = frame(gui, {Size = UDim2.fromOffset(230, 34), Position = UDim2.fromOffset(16, 56)})
-corner(warmPill)
-label(warmPill, "WARM", 16, {Size = UDim2.fromOffset(52, 34), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left})
-local warmBack = frame(warmPill, {Position = UDim2.fromOffset(68, 10), Size = UDim2.new(1, -80, 0, 14), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
-corner(warmBack)
-local warmFill = frame(warmBack, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 152, 0), BackgroundTransparency = 0})
-corner(warmFill)
-
--- жара: над теплом, видна в жаркой местности и пока не остыл; тепло тогда сдвигается ниже
-local heatPill = frame(gui, {Name = "Heat", Size = UDim2.fromOffset(230, 34), Position = UDim2.fromOffset(16, 56), Visible = false})
-corner(heatPill)
-label(heatPill, "HEAT", 16, {Size = UDim2.fromOffset(52, 34), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left})
-local heatBack = frame(heatPill, {Position = UDim2.fromOffset(68, 10), Size = UDim2.new(1, -80, 0, 14), BackgroundColor3 = Color3.fromRGB(58, 74, 92), BackgroundTransparency = 0})
-corner(heatBack)
-local heatFill = frame(heatBack, {Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BackgroundTransparency = 0})
-corner(heatFill)
+-- тепло и жара: значок и тонкая полоска слева внизу. Жара видна в жаркой местности и пока не остыл
+local WARM, CHILL = Color3.fromRGB(255, 166, 60), Color3.fromRGB(90, 190, 250)
+local warmPill, warmFill = Ui.meter(gui, "🔥", WARM)
+warmPill.Position = Ui.vitalAt(0)
+local heatPill, heatFill = Ui.meter(gui, "☀", GOLD)
+heatPill.Name = "Heat"; heatPill.Position = Ui.vitalAt(1); heatPill.Visible = false
 
 -- деньги снизу справа в ряд: число и значок, без плашек
-local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -18, 1, -16), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1})
+local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -18, 1, -14), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1})
 res:SetAttribute("NoSkin", true)
 local row = Instance.new("UIListLayout"); row.FillDirection = Enum.FillDirection.Horizontal; row.HorizontalAlignment = Enum.HorizontalAlignment.Right
-row.VerticalAlignment = Enum.VerticalAlignment.Center; row.SortOrder = Enum.SortOrder.LayoutOrder; row.Padding = UDim.new(0, 22); row.Parent = res
+row.VerticalAlignment = Enum.VerticalAlignment.Center; row.SortOrder = Enum.SortOrder.LayoutOrder; row.Padding = UDim.new(0, 14); row.Parent = res
 local function counter(icon: string, order: number): TextLabel
-	local cell = frame(res, {Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, LayoutOrder = order})
+	local cell = frame(res, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, LayoutOrder = order})
 	local cl = Instance.new("UIListLayout"); cl.FillDirection = Enum.FillDirection.Horizontal; cl.VerticalAlignment = Enum.VerticalAlignment.Center
-	cl.SortOrder = Enum.SortOrder.LayoutOrder; cl.Padding = UDim.new(0, 8); cl.Parent = cell
-	local l = label(cell, "0", 26, {Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1})
-	local st = Instance.new("UIStroke"); st.Thickness = 2.5; st.Color = Color3.fromRGB(16, 24, 36); st.Parent = l
-	Ui.icon(cell, icon, {Size = UDim2.fromOffset(34, 34), LayoutOrder = 2})
+	cl.SortOrder = Enum.SortOrder.LayoutOrder; cl.Padding = UDim.new(0, 5); cl.Parent = cell
+	local l = label(cell, "0", 18, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1})
+	Ui.ink(l)
+	Ui.icon(cell, icon, {Size = UDim2.fromOffset(20, 20), LayoutOrder = 2})
 	return l
 end
 local scrapLabel = counter("⚙", 1)
 local flakeLabel = counter("❄", 2)
 
 -- путь до полюса сверху по центру: только текст, без плашки и полоски
-local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 34), Position = UDim2.new(0.5, 0, 0, -46), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})
+local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 20), Position = UDim2.new(0.5, 0, 0, -44), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})
 stagePill:SetAttribute("NoSkin", true)
-local stageLabel = label(stagePill, "", 24)
-do local st = Instance.new("UIStroke"); st.Thickness = 2.5; st.Color = Color3.fromRGB(16, 24, 36); st.Parent = stageLabel end
+local stageLabel = label(stagePill, "", 17)
+Ui.ink(stageLabel)
 -- затемнение при переезде из лагеря на следующий участок
 local fade = frame(gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, ZIndex = 50})
-local fadeText = label(fade, "", 34, {ZIndex = 51, TextTransparency = 1})
-local msgLabel = label(gui, "", 22, {Size = UDim2.fromOffset(640, 30), Position = UDim2.new(0.5, 0, 0, 64), AnchorPoint = Vector2.new(0.5, 0), TextStrokeTransparency = 0.4})
-local timerLabel = label(gui, "", 40, {Size = UDim2.fromOffset(200, 50), Position = UDim2.new(0.5, 0, 0, 96), AnchorPoint = Vector2.new(0.5, 0), TextColor3 = GOLD, TextStrokeTransparency = 0.2})
+local fadeText = label(fade, "", 22, {ZIndex = 51, TextTransparency = 1})
+local msgLabel = label(gui, "", 15, {Size = UDim2.fromOffset(640, 20), Position = UDim2.new(0.5, 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0)})
+local timerLabel = label(gui, "", 26, {Size = UDim2.fromOffset(200, 30), Position = UDim2.new(0.5, 0, 0, 28), AnchorPoint = Vector2.new(0.5, 0), TextColor3 = GOLD})
 
 -- лента уведомлений
-local feed = frame(gui, {Size = UDim2.fromOffset(380, 200), Position = UDim2.new(1, -16, 0, 104), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
-local feedList = Instance.new("UIListLayout"); feedList.Padding = UDim.new(0, 6); feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right; feedList.Parent = feed
-local KIND_COLOR = { good = Color3.fromRGB(67, 160, 71), built = Color3.fromRGB(67, 160, 71), warn = Color3.fromRGB(245, 124, 0), bad = Color3.fromRGB(198, 40, 40), stage = Color3.fromRGB(21, 101, 192), info = DARK }
+local feed = frame(gui, {Size = UDim2.fromOffset(360, 200), Position = UDim2.new(1, -18, 0, 8), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
+local feedList = Instance.new("UIListLayout"); feedList.Padding = UDim.new(0, 4); feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+feedList.SortOrder = Enum.SortOrder.LayoutOrder; feedList.Parent = feed
+local KIND_COLOR = { good = Color3.fromRGB(67, 160, 71), built = Color3.fromRGB(67, 160, 71), warn = Color3.fromRGB(245, 124, 0), bad = Color3.fromRGB(198, 40, 40), stage = Color3.fromRGB(90, 170, 255), info = Color3.fromRGB(160, 172, 186) }
 local order = 0
 local function notify(text: string, kind: string?)
 	order += 1
-	local f = frame(feed, {Size = UDim2.fromOffset(380, 34), BackgroundColor3 = KIND_COLOR[kind or "info"] or DARK, LayoutOrder = order})
+	-- короткая строка по ширине текста; о чём она, говорит цветная точка
+	local f = frame(feed, {Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0.3, LayoutOrder = order})
 	corner(f, 0.3)
-	local l = label(f, "", 16, {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd})
+	local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 10); pad.PaddingRight = UDim.new(0, 10); pad.Parent = f
+	local fl = Instance.new("UIListLayout"); fl.FillDirection = Enum.FillDirection.Horizontal; fl.VerticalAlignment = Enum.VerticalAlignment.Center
+	fl.SortOrder = Enum.SortOrder.LayoutOrder; fl.Padding = UDim.new(0, 8); fl.Parent = f
+	local dot = frame(f, {Size = UDim2.fromOffset(6, 6), BackgroundColor3 = KIND_COLOR[kind or "info"] or KIND_COLOR.info, BackgroundTransparency = 0, LayoutOrder = 1})
+	corner(dot); dot:SetAttribute("NoSkin", true)
+	local l = label(f, "", 14, {Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2})
 	local icon = Ui.setText(l, text)
 	local kids = 0
 	for _, c in feed:GetChildren() do if c:IsA("Frame") then kids += 1 end end
@@ -104,6 +100,7 @@ local function notify(text: string, kind: string?)
 	task.delay(5, function()
 		if not f.Parent then return end
 		TweenService:Create(f, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+		TweenService:Create(dot, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
 		TweenService:Create(l, TweenInfo.new(0.4), {TextTransparency = 1}):Play()
 		if icon then TweenService:Create(icon, TweenInfo.new(0.4), {ImageTransparency = 1}):Play() end
 		task.wait(0.45); f:Destroy()
@@ -124,7 +121,7 @@ corner(closeBtn); closeBtn.Parent = wbWin
 local rows: {[string]: {Button: TextButton, Title: TextLabel, Text: TextLabel}} = {}
 for i, id in Config.UpgradeOrder do
 	local up = (Config.Upgrades :: any)[id]
-	local row = frame(wbWin, {Size = UDim2.new(1, -32, 0, 72), Position = UDim2.fromOffset(16, 70 + (i - 1) * 82), BackgroundColor3 = Color3.fromRGB(44, 60, 78), BackgroundTransparency = 0})
+	local row = frame(wbWin, {Size = UDim2.new(1, -32, 0, 72), Position = UDim2.fromOffset(16, 70 + (i - 1) * 82), BackgroundColor3 = Ui.Colors.Row, BackgroundTransparency = 0})
 	corner(row, 0.15)
 	local title = label(row, up.Title, 22, {Size = UDim2.new(1, -150, 0, 34), Position = UDim2.fromOffset(14, 6), TextXAlignment = Enum.TextXAlignment.Left})
 	local text = label(row, "", 15, {Size = UDim2.new(1, -150, 0, 24), Position = UDim2.fromOffset(14, 38), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(176, 190, 197)})
@@ -147,10 +144,10 @@ local function refreshWorkbench()
 		row.Title.Text = ("%s  %d/%d"):format(up.Title, level, #up.Cost)
 		row.Text.Text = up.Text[level + 1] or "Fully upgraded"
 		if not cost then
-			Ui.setText(b, "Max"); b.BackgroundColor3 = Color3.fromRGB(67, 160, 71); b.AutoButtonColor = false
+			Ui.setText(b, "Max"); b.BackgroundColor3 = Ui.Colors.Row; b.AutoButtonColor = false
 		else
 			Ui.setText(b, ("⚙ %d"):format(cost)); b.AutoButtonColor = true
-			b.BackgroundColor3 = if scrap >= cost then Color3.fromRGB(255, 160, 0) else Color3.fromRGB(96, 110, 125)
+			b.BackgroundColor3 = if scrap >= cost then Ui.Colors.Orange else Ui.Colors.Blue
 		end
 	end
 end
@@ -229,10 +226,9 @@ RunService.Heartbeat:Connect(function()
 	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
 	local w = (player:GetAttribute("Warmth") :: number?) or 100
 	warmFill.Size = UDim2.fromScale(math.clamp(w / Config.Warmth.Max, 0, 1), 1)
-	warmFill.BackgroundColor3 = if w < 25 then Color3.fromRGB(41, 182, 246) else Color3.fromRGB(255, 152, 0)
+	warmFill.BackgroundColor3 = if w < 25 then CHILL else WARM
 	local heat = ((player:GetAttribute("Heat") :: number?) or 0) / Config.Heat.Max
 	heatPill.Visible = Ui.heatShown()
-	warmPill.Position = UDim2.fromOffset(16, if heatPill.Visible then 94 else 56)
 	if heatPill.Visible then
 		heatFill.Size = UDim2.fromScale(math.clamp(heat, 0, 1), 1)
 		local red = GOLD:Lerp(Color3.fromRGB(235, 40, 30), math.clamp((heat - 0.25) / 0.5, 0, 1))
@@ -241,12 +237,12 @@ RunService.Heartbeat:Connect(function()
 	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
 	flakeLabel.Text = if flakes < 100000 then tostring(flakes) else ("%dk"):format(flakes // 1000)
 	local deadline = info:GetAttribute("Deadline") or 0
-	-- сообщение и таймер уходят ниже баннера погоды (66), строки «Sled … m» (104) и подсказки о дороге (140)
-	local top = 64
-	if player:GetAttribute("RoadPoint") then top = 208
-	elseif (info:GetAttribute("Event") or "") ~= "" or (deadline > 0 and info:GetAttribute("State") == "Riding") then top = 138 end
+	-- сообщение и таймер уходят ниже строки погоды (8), строки «Waiting for» (36) и подсказки о дороге (62)
+	local top = 8
+	if player:GetAttribute("RoadPoint") then top = 112
+	elseif (info:GetAttribute("Event") or "") ~= "" or (deadline > 0 and info:GetAttribute("State") == "Riding") then top = 62 end
 	msgLabel.Position = UDim2.new(0.5, 0, 0, top)
-	timerLabel.Position = UDim2.new(0.5, 0, 0, top + 32)
+	timerLabel.Position = UDim2.new(0.5, 0, 0, top + 20)
 	if deadline > 0 then
 		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
 		timerLabel.Text = tostring(left)

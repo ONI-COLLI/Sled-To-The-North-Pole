@@ -46,8 +46,8 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 
 ---------------------------------------------------------------- HUD
-local FONT = Enum.Font.FredokaOne
-local DARK = Color3.fromRGB(30, 42, 56)
+local FONT = Ui.Font
+local DARK = Ui.Colors.Dark
 local gui = Instance.new("ScreenGui")
 gui.Name = "SledHud"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = false
 -- тот же масштаб, что и у RunHud, чтобы полоски не наезжали друг на друга на маленьких экранах
@@ -57,39 +57,17 @@ local function hudScale(): number
 	return math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
 end
 
-local function pill(size: UDim2, pos: UDim2, anchor: Vector2): Frame
-	local f = Instance.new("Frame"); f.Size = size; f.Position = pos; f.AnchorPoint = anchor
-	f.BackgroundColor3 = DARK; f.BackgroundTransparency = 0.15
-	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f
-	f.Parent = gui
-	return f
-end
+-- скорость — просто число снизу по центру, топливо мотора — мелко справа от неё
+local speedPill = Ui.label(gui, "0", 28, { Size = UDim2.fromOffset(90, 28), Position = UDim2.new(0.5, 0, 1, -14), AnchorPoint = Vector2.new(0.5, 1) })
+local speedLabel = speedPill
+local fuelPill = Ui.label(gui, "", 15, { Size = UDim2.fromOffset(110, 20), Position = UDim2.new(0.5, 38, 1, -16), AnchorPoint = Vector2.new(0, 1), TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
+local fuelLabel = fuelPill
+local hpPill, hpFill = Ui.meter(gui, "❄", Color3.fromRGB(120, 200, 255))
+hpPill.Visible = false
 
-local speedPill = pill(UDim2.fromOffset(150, 46), UDim2.new(0.5, 0, 1, -20), Vector2.new(0.5, 1))
-local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.fromScale(1, 1); speedLabel.BackgroundTransparency = 1
-speedLabel.Font = FONT; speedLabel.TextSize = 28; speedLabel.TextColor3 = Color3.new(1, 1, 1); speedLabel.Text = "0"; speedLabel.Parent = speedPill
-
--- топливо мотора: справа от скорости
-local fuelPill = pill(UDim2.fromOffset(120, 46), UDim2.new(0.5, 85, 1, -20), Vector2.new(0, 1))
-local fuelLabel = Instance.new("TextLabel"); fuelLabel.Size = UDim2.fromScale(1, 1); fuelLabel.BackgroundTransparency = 1
-fuelLabel.Font = FONT; fuelLabel.TextSize = 22; fuelLabel.TextColor3 = Color3.new(1, 1, 1); fuelLabel.Text = ""; fuelLabel.Parent = fuelPill
-fuelPill.Visible = false
-
-local hpPill = pill(UDim2.fromOffset(230, 34), UDim2.fromOffset(16, 16), Vector2.zero)
-local hpIcon = Instance.new("TextLabel"); hpIcon.Size = UDim2.fromOffset(44, 34); hpIcon.Position = UDim2.fromOffset(10, 0)
-hpIcon.BackgroundTransparency = 1
-hpIcon.Font = FONT; hpIcon.TextSize = 16; hpIcon.TextColor3 = Color3.new(1, 1, 1); hpIcon.TextXAlignment = Enum.TextXAlignment.Left; hpIcon.Text = "ICE"; hpIcon.Parent = hpPill
-local hpBack = Instance.new("Frame"); hpBack.Position = UDim2.fromOffset(68, 10); hpBack.Size = UDim2.new(1, -80, 0, 14)
-hpBack.BackgroundColor3 = Color3.fromRGB(58, 74, 92); hpBack.Parent = hpPill
-Instance.new("UICorner", hpBack).CornerRadius = UDim.new(1, 0)
-local hpFill = Instance.new("Frame"); hpFill.Size = UDim2.fromScale(1, 1); hpFill.BackgroundColor3 = Color3.fromRGB(120, 200, 255); hpFill.Parent = hpBack
-Instance.new("UICorner", hpFill).CornerRadius = UDim.new(1, 0)
-local hpText = Instance.new("TextLabel"); hpText.Size = UDim2.fromScale(1, 1); hpText.BackgroundTransparency = 1
-hpText.Font = FONT; hpText.TextSize = 13; hpText.TextColor3 = Color3.new(1, 1, 1); hpText.Text = "100"; hpText.Parent = hpBack
-
--- у саней HP нет: плашка слева вверху — шкала наледи на полозьях, видна, пока лёд есть.
--- Какие детали стоят на санях: значки, справа от шкалы (или на её месте)
-local partsRow = Instance.new("Frame"); partsRow.Name = "PartsRow"; partsRow.Position = UDim2.fromOffset(16, 16); partsRow.Size = UDim2.fromOffset(190, 34)
+-- у саней HP нет: снежинка — шкала наледи на полозьях, видна, пока лёд есть.
+-- Какие детали стоят на санях: значки над шкалами
+local partsRow = Instance.new("Frame"); partsRow.Name = "PartsRow"; partsRow.AnchorPoint = Vector2.new(0, 1); partsRow.Size = UDim2.fromOffset(190, 20)
 partsRow.BackgroundTransparency = 1; partsRow.Parent = gui
 local partsList = Instance.new("UIListLayout"); partsList.FillDirection = Enum.FillDirection.Horizontal; partsList.VerticalAlignment = Enum.VerticalAlignment.Center
 partsList.SortOrder = Enum.SortOrder.LayoutOrder; partsList.Padding = UDim.new(0, 2); partsList.Parent = partsRow
@@ -100,7 +78,7 @@ local function showParts(icons: string)
 	for _, c in partsRow:GetChildren() do if c:IsA("ImageLabel") then c:Destroy() end end
 	for i, cp in utf8.codes(icons) do
 		local e = utf8.char(cp)
-		local size = if e == "❌" or e == "⚠" then 14 else 26 -- отметка поломки рядом с деталью
+		local size = if e == "❌" or e == "⚠" then 11 else 20 -- отметка поломки рядом с деталью
 		if e ~= " " and cp ~= 0xFE0F then Ui.icon(partsRow, e, {Size = UDim2.fromOffset(size, size), LayoutOrder = i}) end
 	end
 end
@@ -132,22 +110,22 @@ local hint = Instance.new("TextLabel"); hint.AnchorPoint = Vector2.new(0.5, 1); 
 hint.Size = UDim2.fromOffset(640, 28); hint.BackgroundTransparency = 1; hint.Font = FONT; hint.TextSize = 22
 hint.TextColor3 = Color3.new(1, 1, 1); hint.TextStrokeTransparency = 0.5; hint.Text = ""; hint.Parent = gui
 
-local popup = Instance.new("TextLabel"); popup.AnchorPoint = Vector2.new(0, 0.5); popup.Position = UDim2.new(0, 24, 0.45, 0); popup.TextXAlignment = Enum.TextXAlignment.Left
-popup.Size = UDim2.fromOffset(420, 64); popup.BackgroundTransparency = 1; popup.Font = FONT; popup.TextSize = 44
+local popup = Instance.new("TextLabel"); popup.AnchorPoint = Vector2.new(0, 0.5); popup.Position = UDim2.new(0, 18, 0.5, 0); popup.TextXAlignment = Enum.TextXAlignment.Left
+popup.Size = UDim2.fromOffset(420, 34); popup.BackgroundTransparency = 1; popup.Font = FONT; popup.TextSize = 24
 popup.TextColor3 = Color3.fromRGB(255, 193, 7); popup.TextStrokeColor3 = Color3.fromRGB(74, 45, 0); popup.TextStrokeTransparency = 0
 popup.Text = ""; popup.Visible = false; popup.Parent = gui
 local popupScale = Instance.new("UIScale"); popupScale.Parent = popup
 
 -- сенсорная кнопка сброса (рядом со стандартной кнопкой прыжка); работает через InputAction ResetSled
 local resetBtn = Instance.new("TextButton"); resetBtn.Name = "ResetButton"
-resetBtn.AnchorPoint = Vector2.new(1, 1); resetBtn.Position = UDim2.new(1, -190, 1, -50); resetBtn.Size = UDim2.fromOffset(96, 96)
+resetBtn.AnchorPoint = Vector2.new(1, 1); resetBtn.Position = UDim2.new(1, -190, 1, -50); resetBtn.Size = UDim2.fromOffset(72, 72)
 resetBtn.BackgroundColor3 = DARK; resetBtn.BackgroundTransparency = 0.25; resetBtn.Font = FONT; resetBtn.TextSize = 15
-resetBtn.TextColor3 = Color3.new(1, 1, 1); resetBtn.TextSize = 22; resetBtn.Text = "RESET"; resetBtn.Visible = false; resetBtn.Parent = gui
+resetBtn.TextColor3 = Color3.new(1, 1, 1); resetBtn.TextSize = 14; resetBtn.Text = "RESET"; resetBtn.Visible = false; resetBtn.Parent = gui
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = resetBtn end
-do local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Transparency = 0.5; st.Thickness = 2; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = resetBtn end
+do local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Transparency = 0.7; st.Thickness = 1; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = resetBtn end
 
-local boostBtn = resetBtn:Clone(); boostBtn.Name = "BoostButton"; boostBtn.Text = "BOOST"; boostBtn.Position = UDim2.new(1, -190, 1, -156); boostBtn.Parent = gui
-local hopBtn = resetBtn:Clone(); hopBtn.Name = "HopButton"; hopBtn.Text = "HOP"; hopBtn.Position = UDim2.new(1, -190, 1, -262); hopBtn.Parent = gui
+local boostBtn = resetBtn:Clone(); boostBtn.Name = "BoostButton"; boostBtn.Text = "BOOST"; boostBtn.Position = UDim2.new(1, -190, 1, -132); boostBtn.Parent = gui
+local hopBtn = resetBtn:Clone(); hopBtn.Name = "HopButton"; hopBtn.Text = "HOP"; hopBtn.Position = UDim2.new(1, -190, 1, -214); hopBtn.Parent = gui
 
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -546,11 +524,13 @@ RunService.PreSimulation:Connect(function(dt)
 	if hs and hs.Parent then
 		local ice = hs:GetAttribute("Ice") :: number? or 0
 		hpPill.Visible = ice > 0.5
-		partsRow.Position = UDim2.fromOffset(if ice > 0.5 then 254 else 16, 16)
+		-- стопка слева внизу: тепло, над ним жара (RunHud), потом наледь и детали
+		local at = if Ui.heatShown() then 2 else 1
+		hpPill.Position = Ui.vitalAt(at)
+		partsRow.Position = Ui.vitalAt(if ice > 0.5 then at + 1 else at)
 		showParts(partIcons(hs))
 		hpFill.Size = UDim2.fromScale(math.clamp(ice / 100, 0, 1), 1)
 		hpFill.BackgroundColor3 = if ice >= 80 then Color3.fromRGB(229, 57, 53) else Color3.fromRGB(120, 200, 255)
-		hpText.Text = if ice >= 100 then "FROZEN" else ("%d%%"):format(ice)
 	else
 		hpPill.Visible = false
 		showParts("")

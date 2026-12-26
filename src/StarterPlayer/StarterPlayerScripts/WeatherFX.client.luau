@@ -320,12 +320,12 @@ local gui = Instance.new("ScreenGui"); gui.Name = "WeatherFX"; gui.ResetOnSpawn 
 gui.Parent = player:WaitForChild("PlayerGui")
 local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
 local banner = Instance.new("TextLabel")
-banner.Size = UDim2.fromOffset(420, 32); banner.Position = UDim2.new(0.5, 0, 0, 66); banner.AnchorPoint = Vector2.new(0.5, 0)
+banner.Size = UDim2.fromOffset(330, 24); banner.Position = UDim2.new(0.5, 0, 0, 8); banner.AnchorPoint = Vector2.new(0.5, 0)
 banner.BackgroundColor3 = Color3.fromRGB(30, 41, 54); banner.BackgroundTransparency = 0.15
-banner.Font = Enum.Font.FredokaOne; banner.TextSize = 18; banner.TextColor3 = Color3.new(1, 1, 1)
+banner.Font = Ui.Font; banner.TextSize = 14; banner.TextColor3 = Color3.new(1, 1, 1)
 banner.Visible = false; banner.Parent = gui
 local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0, 12); bc.Parent = banner
-local stroke = Instance.new("UIStroke"); stroke.Thickness = 2; stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; stroke.Parent = banner
+local stroke = Instance.new("UIStroke"); stroke.Thickness = 1; stroke.Transparency = 0.4; stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; stroke.Parent = banner
 
 local STYLE = {
 	Blizzard = { color = Color3.fromRGB(170, 215, 255), text = "❄ BLIZZARD  ·  cold x2  ·  %ds" },

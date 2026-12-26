@@ -7,18 +7,18 @@ local Workspace = game:GetService("Workspace")
 
 local Ui = {}
 
-Ui.Font = Enum.Font.FredokaOne
+Ui.Font = Enum.Font.BuilderSansBold
 
 local C = {
-	Dark = Color3.fromRGB(30, 42, 56),
-	Blue = Color3.fromRGB(21, 101, 192),
-	Green = Color3.fromRGB(67, 160, 71),
-	Orange = Color3.fromRGB(255, 160, 0),
-	Red = Color3.fromRGB(198, 40, 40),
-	Gold = Color3.fromRGB(255, 193, 7),
-	Grey = Color3.fromRGB(176, 190, 197),
+	Dark = Color3.fromRGB(16, 20, 28),
+	Blue = Color3.fromRGB(52, 64, 84), -- обычная кнопка: спокойная, выделяется только выбранное
+	Green = Color3.fromRGB(64, 158, 96),
+	Orange = Color3.fromRGB(232, 150, 40),
+	Red = Color3.fromRGB(196, 64, 60),
+	Gold = Color3.fromRGB(255, 200, 70),
+	Grey = Color3.fromRGB(160, 172, 186),
 	White = Color3.new(1, 1, 1),
-	Row = Color3.fromRGB(44, 60, 78),
+	Row = Color3.fromRGB(40, 48, 62),
 }
 Ui.Colors = C
 
@@ -202,11 +202,32 @@ function Ui.pill(parent: Instance, size: UDim2, pos: UDim2?, anchor: Vector2?): 
 	f.Position = pos or UDim2.fromOffset(0, 0)
 	f.AnchorPoint = anchor or Vector2.zero
 	f.BackgroundColor3 = C.Dark
-	f.BackgroundTransparency = 0.15
+	f.BackgroundTransparency = 0.3
 	f.BorderSizePixel = 0
-	corner(f, 999)
+	corner(f, 8)
 	f.Parent = parent
 	return f
+end
+
+-- шкала: значок и тонкая полоска, без рамки и подписи. Место в стопке слева внизу — Ui.vitalAt
+function Ui.meter(parent: Instance, emoji: string, color: Color3): (Frame, Frame)
+	local f = Instance.new("Frame")
+	f.BackgroundTransparency = 1
+	f.AnchorPoint = Vector2.new(0, 1)
+	f.Size = UDim2.fromOffset(150, 18)
+	Ui.icon(f, emoji, {Size = UDim2.fromOffset(18, 18)})
+	local back, fill = Ui.bar(f, {Size = UDim2.fromOffset(120, 6), Position = UDim2.fromOffset(26, 6)})
+	back:SetAttribute("NoSkin", true)
+	back.BackgroundColor3 = C.Dark
+	back.BackgroundTransparency = 0.45
+	fill.BackgroundColor3 = color
+	f.Parent = parent
+	return f, fill
+end
+
+-- стопка слева внизу: 0 — нижняя строка (тепло), дальше вверх жара, наледь, значки деталей
+function Ui.vitalAt(n: number): UDim2
+	return UDim2.new(0, 18, 1, -16 - n * 24)
 end
 
 function Ui.bar(parent: Instance, props: {[string]: any}?): (Frame, Frame)
@@ -242,7 +263,7 @@ function Ui.button(parent: Instance, text: string, color: Color3?, props: {[stri
 	if props then
 		for k, v in props do (b :: any)[k] = v end
 	end
-	if b.Size.Y.Scale == 0 and b.Size.Y.Offset < 44 then
+	if b.Size.Y.Scale == 0 and b.Size.Y.Offset < 44 and game:GetService("UserInputService").PreferredInput == Enum.PreferredInput.Touch then
 		b.Size = UDim2.new(b.Size.X.Scale, b.Size.X.Offset, 0, 44)
 	end
 	b.Parent = parent
@@ -264,11 +285,11 @@ function Ui.window(gui: ScreenGui, title: string, opts: {[string]: any}?): Frame
 	win.Position = UDim2.fromScale(0.5, 0.5)
 	win.Size = UDim2.fromOffset(o.Width or 420, o.Height or 360)
 	win.BackgroundColor3 = C.Dark
-	win.BackgroundTransparency = 0.05
+	win.BackgroundTransparency = 0.08
 	win.BorderSizePixel = 0
 	win.Visible = false
 	win:SetAttribute("Menu", true)
-	corner(win, 16)
+	corner(win, 12)
 	win.Parent = gui
 
 	Ui.label(win, title, 26, {
@@ -288,38 +309,19 @@ function Ui.window(gui: ScreenGui, title: string, opts: {[string]: any}?): Frame
 	return win
 end
 
----------------------------------------------------------------- стиль «мультяшный толстый»
--- Общий вид для всех экранов: плотные синие плашки, толстая тёмная обводка у плашек и текста,
--- лёгкий объём (светлее сверху), кнопки пружинят. Экраны строятся как раньше, а Ui.skin
+---------------------------------------------------------------- минималистичный стиль
+-- Общий вид для всех экранов: полупрозрачные тёмные плашки без рамок и украшений, один ровный шрифт,
+-- тонкая тень у текста без плашки (иначе белое не видно на снегу). Экраны строятся как раньше, а Ui.skin
 -- (его вызывает StarterPlayerScripts.UiSkin для каждого ScreenGui) доводит их до стиля.
 -- Отказаться: атрибут NoSkin = true у ScreenGui или у элемента (тогда и у всех внутри).
 local T = {
-	Panel = Color3.fromRGB(32, 74, 138), -- вместо старого тёмно-серого
-	Well = Color3.fromRGB(16, 34, 66), -- подложка полосок
-	Ink = Color3.fromRGB(10, 22, 44), -- обводка
+	Panel = C.Dark,
+	Row = C.Row,
+	Well = Color3.fromRGB(8, 11, 16), -- подложка полосок
+	Ink = Color3.fromRGB(12, 18, 30), -- тень текста
 }
 Ui.Theme = T
-
--- картинки стиля: assets/ui/build.py
-local SNOWCAP = "rbxassetid://125942101307895" -- 256×64, бесшовная по ширине
-local FLAKES = "rbxassetid://79436393766936" -- 256×256, белые снежинки на прозрачном
-local KNIT = "rbxassetid://105661980855791" -- 256×48, вязаная полоса, бесшовная по ширине
-local HOLLY = "rbxassetid://78542227929914" -- 128×128, веточка остролиста
-
--- украшение не должно попасть в раскладку и не обрабатывается само
-local function deco(cls: string, parent: GuiObject, props: {[string]: any}): GuiObject
-	local d = Instance.new(cls) :: any
-	d:SetAttribute("Skinned", true)
-	d.BorderSizePixel = 0
-	d.BackgroundTransparency = 1
-	-- Sibling: 0 — над фоном родителя, под его содержимым. Global: ниже родителя нельзя, ставим вровень
-	local lc = parent:FindFirstAncestorWhichIsA("LayerCollector") :: any
-	d.ZIndex = if lc and lc.ZIndexBehavior == Enum.ZIndexBehavior.Global then parent.ZIndex else 0
-	d.Active = false
-	for k, v in props do d[k] = v end
-	d.Parent = parent
-	return d
-end
+local COMPACT = 0.86 -- окна мельче, чем нарисованы; на телефоне — в полный размер, чтобы попасть пальцем
 
 -- лежит ли элемент внутри другой видимой плашки (строка окна, карточка)
 local function nested(g: GuiObject): boolean
@@ -329,40 +331,6 @@ local function nested(g: GuiObject): boolean
 		at = at.Parent
 	end
 	return false
-end
-
-local function cornerOf(g: GuiObject): UDim?
-	local c = g:FindFirstChildOfClass("UICorner")
-	return c and c.CornerRadius
-end
-
--- радиус скругления в пикселях (доля считается от меньшей стороны, не больше её половины)
-local function radiusPx(g: GuiObject, w: number, h: number): number
-	local r = cornerOf(g)
-	if not r then return 0 end
-	local m = math.min(w, h)
-	return math.min(r.Scale * m + r.Offset, m / 2)
-end
-
-local function roundAs(d: Instance, r: number)
-	if r <= 0 then return end
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, r)
-	c.Parent = d
-end
-
--- старые тёмно-серые плашки (тёмный и почти без цвета) становятся синими:
--- крупные — плашкой, тонкие (подложки полосок) — тёмной канавкой
-local function restyle(c: Color3, big: boolean): Color3?
-	local hi = math.max(c.R, c.G, c.B)
-	local lo = math.min(c.R, c.G, c.B)
-	if hi > 0.4 or hi - lo > 0.16 then return nil end
-	if not big then return T.Well end
-	return if hi > 0.26 then Color3.fromRGB(44, 92, 160) else T.Panel
-end
-
-local function shade(c: Color3, k: number): Color3
-	return Color3.new(c.R * k, c.G * k, c.B * k)
 end
 
 local function optedOut(obj: Instance): boolean
@@ -378,14 +346,32 @@ local function fullScreen(g: GuiObject): boolean
 	return g.Size.X.Scale >= 0.9 and g.Size.Y.Scale >= 0.9
 end
 
--- обводка повторяет прозрачность своего элемента (иначе при затухании остаётся рамка)
-local function follow(obj: GuiObject, stroke: UIStroke, prop: string)
-	local function upd()
-		local t = (obj :: any)[prop] :: number
-		stroke.Transparency = if t >= 0.95 then 1 else t
-	end
+-- тёмные и почти бесцветные плашки приводятся к трём оттенкам: окно, строка в нём, канавка полоски
+local function restyle(c: Color3, big: boolean): Color3?
+	local hi = math.max(c.R, c.G, c.B)
+	local lo = math.min(c.R, c.G, c.B)
+	if hi > 0.4 or hi - lo > 0.16 then return nil end
+	if not big then return T.Well end
+	return if hi > 0.23 or c == T.Row then T.Row else T.Panel
+end
+
+-- тень текста: тонкая и гаснет вместе с ним. Работает и там, где стоит NoSkin
+function Ui.ink(l: TextLabel | TextButton): UIStroke
+	local st = Instance.new("UIStroke")
+	st.Name = "SkinInk"
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	st.LineJoinMode = Enum.LineJoinMode.Round
+	st.Color = T.Ink
+	st.Thickness = 1.5
+	l.TextStrokeTransparency = 1
+	local function upd() st.Transparency = 1 - (1 - l.TextTransparency) * 0.7 end
 	upd()
-	obj:GetPropertyChangedSignal(prop :: any):Connect(upd)
+	l:GetPropertyChangedSignal("TextTransparency"):Connect(upd)
+	l:GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
+		if l.TextStrokeTransparency < 1 then l.TextStrokeTransparency = 1 end
+	end)
+	st.Parent = l
+	return st
 end
 
 local function bounce(b: GuiButton)
@@ -394,13 +380,13 @@ local function bounce(b: GuiButton)
 	sc.Name = "Bounce"
 	sc.Parent = b
 	local TweenService = game:GetService("TweenService")
-	local function to(v: number, t: number)
-		TweenService:Create(sc, TweenInfo.new(t, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = v}):Play()
+	local function to(v: number)
+		TweenService:Create(sc, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = v}):Play()
 	end
-	b.MouseEnter:Connect(function() to(1.06, 0.15) end)
-	b.MouseLeave:Connect(function() to(1, 0.15) end)
-	b.MouseButton1Down:Connect(function() to(0.92, 0.08) end)
-	b.MouseButton1Up:Connect(function() to(1.06, 0.2) end)
+	b.MouseEnter:Connect(function() to(1.02) end)
+	b.MouseLeave:Connect(function() to(1) end)
+	b.MouseButton1Down:Connect(function() to(0.97) end)
+	b.MouseButton1Up:Connect(function() to(1.02) end)
 end
 
 local function skinOne(obj: Instance)
@@ -409,204 +395,59 @@ local function skinOne(obj: Instance)
 	if optedOut(obj) then return end
 	local g = obj :: GuiObject
 	obj:SetAttribute("Skinned", true)
+	local isWindow = g:GetAttribute("Menu") == true
+	local isButton = g:IsA("GuiButton")
+	local isText = g:IsA("TextLabel") or g:IsA("TextButton") or g:IsA("TextBox")
+	local win = g.Parent
+	local inWindow = win ~= nil and win:IsA("GuiObject") and win:GetAttribute("Menu") == true
 
 	-- плашка: видимый фон, не на весь экран
-	if not g:IsA("ImageLabel") and not g:IsA("ImageButton") and not g:IsA("ScrollingFrame") and not fullScreen(g) then
+	if not g:IsA("ImageLabel") and not g:IsA("ImageButton") and not g:IsA("ScrollingFrame") and not fullScreen(g) and g.BackgroundTransparency < 0.95 then
 		local big = g.AbsoluteSize.Y >= 18 or g.Size.Y.Offset >= 18
-		local new = if g.BackgroundTransparency < 0.95 then restyle(g.BackgroundColor3, big) else nil
+		local new = if isButton then nil else restyle(g.BackgroundColor3, big)
 		if new then
 			g.BackgroundColor3 = new
-			-- плашки и окна плотные: сквозь окно сцена не просвечивает
-			if g.BackgroundTransparency > 0 and g.BackgroundTransparency <= 0.25 then g.BackgroundTransparency = 0 end
+			if isWindow then g.BackgroundTransparency = 0.08
+			elseif g.BackgroundTransparency > 0 and g.BackgroundTransparency <= 0.3 then g.BackgroundTransparency = if nested(g) then 0 else 0.3 end
 		end
-		local isText = g:IsA("TextLabel") or g:IsA("TextButton") or g:IsA("TextBox")
-		-- у текста без фона UIStroke обводит буквы; у плашки — края. Свою обводку не трогаем
-		if (not isText or g.BackgroundTransparency < 0.95) and not g:FindFirstChildOfClass("UIStroke") then
-			local st = Instance.new("UIStroke")
-			st.Name = "SkinEdge"
-			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			st.LineJoinMode = Enum.LineJoinMode.Round
-			-- окно (атрибут Menu) обводится толще плашек
-			st.Thickness = if g:GetAttribute("Menu") == true then 4 elseif big then 3 else 2
-			st.Color = if new == T.Well then T.Ink else shade(g.BackgroundColor3, 0.4)
-			st.Parent = g
-			follow(g, st, "BackgroundTransparency")
-			local isButton = g:IsA("GuiButton")
-			local h = math.max(g.AbsoluteSize.Y, g.Size.Y.Offset)
-			local w = math.max(g.AbsoluteSize.X, g.Size.X.Offset)
-			local layout = g:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil
-			local isWindow = g:GetAttribute("Menu") == true
-			if big and not g:FindFirstChildOfClass("UIGradient") then
-				local gr = Instance.new("UIGradient")
-				gr.Name = "SkinShade"
-				gr.Rotation = 90
-				-- окно: сверху тёмная полоса заголовка (62 px), ниже обычный объём
-				local f = if isWindow and new and h > 120 then 62 / h else nil
-				gr.Color = if f then ColorSequence.new({
-						ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 160, 186)),
-						ColorSequenceKeypoint.new(f - 0.002, Color3.fromRGB(140, 150, 176)),
-						ColorSequenceKeypoint.new(f, Color3.new(1, 1, 1)),
-						ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 186, 206)),
-					})
-					elseif isButton
-					-- кнопка: две половины, верхняя светлее — «глянец»
-					then ColorSequence.new({
-						ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-						ColorSequenceKeypoint.new(0.48, Color3.fromRGB(240, 244, 250)),
-						ColorSequenceKeypoint.new(0.52, Color3.fromRGB(200, 206, 218)),
-						ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 182, 196)),
-					})
-					else ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 186, 206))
-				gr.Parent = g
+		-- скругление одно на всех; круги остаются кругами
+		local c = g:FindFirstChildOfClass("UICorner")
+		local circle = g.Size.X == g.Size.Y and c ~= nil and c.CornerRadius.Scale >= 0.5
+		if big and c and not circle then c.CornerRadius = UDim.new(0, if isWindow then 12 else 8) end
+		if isWindow then
+			if not g:FindFirstChildOfClass("UIStroke") then
+				local st = Instance.new("UIStroke")
+				st.Name = "SkinEdge"; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				st.Color = C.White; st.Thickness = 1; st.Transparency = 0.88; st.Parent = g
 			end
-			local outer = new ~= nil and not isButton and not layout and not nested(g)
-			local rpx = radiusPx(g, w, h)
-			local layer = g:FindFirstAncestorWhichIsA("LayerCollector") -- элемент могли убрать, пока скин ждал своей очереди
-			if not layer then return end
-			local global = layer.ZIndexBehavior == Enum.ZIndexBehavior.Global
-			-- украшение гаснет вместе с плашкой
-			local function hideWith(d: GuiObject, base: number)
-				local img = d :: any
-				local function upd()
-					img.ImageTransparency = if g.BackgroundTransparency >= 0.95 then 1 else math.max(base, g.BackgroundTransparency)
-				end
-				upd()
-				g:GetPropertyChangedSignal("BackgroundTransparency"):Connect(upd)
-			end
-			-- узор снежинок на фоне внешних плашек и окон (у окна — ниже полосы заголовка).
-			-- В Global-экране узор ложится и поверх содержимого: там бледнее
-			if outer and h >= 30 and w >= 80 then
-				local top = if isWindow and h > 120 then 62 else 0
-				local fl = deco("ImageLabel", g, {
-					Name = "SkinFlakes",
-					Image = FLAKES,
-					ScaleType = Enum.ScaleType.Tile,
-					TileSize = if isWindow then UDim2.fromOffset(150, 150) else UDim2.fromOffset(70, 70),
-					Size = UDim2.new(1, 0, 1, -top),
-					Position = UDim2.fromOffset(0, top),
-				}) :: ImageLabel
-				roundAs(fl, rpx)
-				hideWith(fl, if global then 0.93 else 0.86)
-			end
-			-- окно: вязаная полоса по низу заголовка и светлая рамка внутри
-			if outer and isWindow and h > 120 then
-				local inset = math.max(4, math.round(rpx * 0.3))
-				local band = deco("ImageLabel", g, {
-					Name = "SkinKnit",
-					Image = KNIT,
-					ScaleType = Enum.ScaleType.Tile,
-					TileSize = UDim2.fromOffset(74, 14),
-					Size = UDim2.new(1, -inset * 2, 0, 14),
-					Position = UDim2.fromOffset(inset, 46),
-				}) :: ImageLabel
-				hideWith(band, 0)
-				-- полоса ищет свободную щель: под заголовком, иначе внизу окна, иначе прячется
-				local function placeBand()
-					local top, H = g.AbsolutePosition.Y, g.AbsoluteSize.Y
-					local bh = band.AbsoluteSize.Y
-					if H <= 0 or bh <= 0 then return end
-					local spans = {}
-					for _, c in g:GetChildren() do
-						if c:IsA("GuiObject") and c.Visible and string.sub(c.Name, 1, 4) ~= "Skin" then
-							local y0 = c.AbsolutePosition.Y - top
-							table.insert(spans, {y0, y0 + c.AbsoluteSize.Y})
-						end
-					end
-					table.sort(spans, function(x, y) return x[1] < y[1] end)
-					local at: number? = nil
-					local reach = 0
-					for i, sp in spans do
-						if i > 1 and reach > H * 0.04 and reach < H * 0.35 and sp[1] - reach >= bh then
-							at = reach + (sp[1] - reach - bh) / 2
-							break
-						end
-						reach = math.max(reach, sp[2])
-					end
-					if not at and H - 6 - reach >= bh + 4 then
-						at = math.max(reach + 4, H - bh - 14) -- у самого низа, а не посреди пустоты
-					end
-					band.Visible = at ~= nil
-					if at then band.Position = UDim2.new(0, inset, at / H, 0) end
-				end
-				task.delay(0.3, placeBand)
-				g:GetPropertyChangedSignal("Visible"):Connect(function() task.defer(placeBand) end)
-				g:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBand)
-				local rim = deco("Frame", g, {
-					Name = "SkinRim",
-					Size = UDim2.new(1, -12, 1, -12),
-					Position = UDim2.fromOffset(6, 6),
-				})
-				roundAs(rim, math.max(0, rpx - 6))
-				local st2 = Instance.new("UIStroke")
-				st2.Color = Color3.new(1, 1, 1)
-				st2.Thickness = 2
-				st2.Transparency = 0.75
-				st2.Parent = rim
-			end
-			-- снежная шапка по верхнему краю, не дальше скруглений
-			if outer and h >= 30 and w >= 80 then
-				local cap = if isWindow then 30 elseif h >= 60 then 24 else 20
-				local inset = math.round(rpx * 0.7)
-				local sn = deco("ImageLabel", g, {
-					Name = "SkinSnow",
-					Image = SNOWCAP,
-					ScaleType = Enum.ScaleType.Tile,
-					TileSize = UDim2.fromOffset(cap * 4, cap),
-					Size = UDim2.new(1, -inset * 2, 0, cap),
-					-- у окна шапка выше края: не закрывает заголовок и крестик
-					Position = UDim2.fromOffset(inset, -math.round(cap * (if isWindow then 0.5 else 0.4))),
-				}) :: ImageLabel
-				roundAs(sn, math.round(cap * 0.45))
-				hideWith(sn, 0)
-			end
-			-- окно: веточка остролиста в левом верхнем углу, поверх снега
-			if outer and isWindow and h > 120 then
-				local ho = deco("ImageLabel", g, {
-					Name = "SkinHolly",
-					Image = HOLLY,
-					Size = UDim2.fromOffset(70, 70),
-					Position = UDim2.fromOffset(-22, -30),
-				}) :: ImageLabel
-				hideWith(ho, 0)
+			if not g:FindFirstChildOfClass("UIScale") and game:GetService("UserInputService").PreferredInput ~= Enum.PreferredInput.Touch then
+				local sc = Instance.new("UIScale"); sc.Name = "Compact"; sc.Scale = COMPACT; sc.Parent = g
 			end
 		end
 	end
+	if g:IsA("ScrollingFrame") then
+		g.ScrollBarThickness = math.min(g.ScrollBarThickness, 4)
+		g.ScrollBarImageColor3 = C.White; g.ScrollBarImageTransparency = 0.6
+	end
 
-	-- текст: толстая тёмная обводка букв
-	if g:IsA("TextLabel") or g:IsA("TextButton") then
+	if isText then
 		local tl = g :: any
-		if g.BackgroundTransparency >= 0.95 and not g:FindFirstChildOfClass("UIStroke") then
-			local st = Instance.new("UIStroke")
-			st.Name = "SkinInk"
-			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-			st.LineJoinMode = Enum.LineJoinMode.Round
-			st.Color = if tl.TextStrokeTransparency < 1 then tl.TextStrokeColor3 else T.Ink
-			if st.Color == Color3.new(0, 0, 0) then st.Color = T.Ink end
-			st.Thickness = math.clamp(tl.TextSize / 8, 2, 4)
-			tl.TextStrokeTransparency = 1
-			st.Parent = g
-			follow(g, st, "TextTransparency")
-			g:GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
-				if tl.TextStrokeTransparency < 1 then tl.TextStrokeTransparency = 1 end
-			end)
-		elseif tl.TextStrokeTransparency >= 1 then
-			tl.TextStrokeColor3 = T.Ink
-			tl.TextStrokeTransparency = 0.2
-		end
-		-- белый заголовок окна (крупный текст прямо в окне) — золотой с переливом
-		local win = g.Parent
-		if g:IsA("TextLabel") and tl.TextSize >= 26 and tl.TextColor3 == Color3.new(1, 1, 1)
-			and win and win:IsA("GuiObject") and win:GetAttribute("Menu") == true
-			and g.BackgroundTransparency >= 0.95 and not g:FindFirstChildOfClass("UIGradient") then
-			local gr = Instance.new("UIGradient")
-			gr.Name = "SkinTitle"
-			gr.Rotation = 90
-			gr.Color = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 176, 40))
-			gr.Parent = g
-		end
+		if tl.Font == Enum.Font.FredokaOne then tl.Font = Ui.Font end
+		-- крестик окна — просто знак, без красной кнопки
+		if g:IsA("TextButton") and inWindow and tl.Text == "X" then
+			g.BackgroundTransparency = 1
+			tl.Text = "×"; tl.TextSize = 30; tl.TextColor3 = C.Grey
+			g.MouseEnter:Connect(function() tl.TextColor3 = C.White end)
+			g.MouseLeave:Connect(function() tl.TextColor3 = C.Grey end)
+		elseif g:IsA("TextLabel") and inWindow and tl.TextSize >= 26 then tl.TextSize = 22 end
+		tl.TextStrokeTransparency = 1
+		-- на светлой (золотой) кнопке белое не читается
+		local bg = g.BackgroundColor3
+		if g:IsA("TextButton") and g.BackgroundTransparency < 0.5 and tl.TextColor3 == C.White and bg.R * 0.3 + bg.G * 0.59 + bg.B * 0.11 > 0.75 then tl.TextColor3 = C.Dark end
+		if not g:IsA("TextBox") and g.BackgroundTransparency >= 0.95 and not nested(g) and not g:FindFirstChildOfClass("UIStroke") then Ui.ink(tl) end
 	end
 
-	if g:IsA("GuiButton") and g.BackgroundTransparency < 0.95 then bounce(g :: GuiButton) end
+	if isButton and g.BackgroundTransparency < 0.95 then bounce(g :: GuiButton) end
 end
 
 function Ui.skin(gui: LayerCollector)
@@ -616,6 +457,14 @@ function Ui.skin(gui: LayerCollector)
 	local function later(d: Instance) task.defer(skinOne, d) end
 	for _, d in gui:GetDescendants() do later(d) end
 	gui.DescendantAdded:Connect(later)
+end
+
+-- видна ли шкала жары: в жаркой местности и пока игрок не остыл (в лобби — никогда)
+function Ui.heatShown(): boolean
+	local me = game:GetService("Players").LocalPlayer
+	local run = game:GetService("ReplicatedStorage"):FindFirstChild("RunInfo")
+	if not me or not run or me:GetAttribute("InLobby") == true then return false end
+	return run:GetAttribute("Hot") ~= nil or ((me:GetAttribute("Heat") :: number?) or 0) > 1
 end
 
 return Ui

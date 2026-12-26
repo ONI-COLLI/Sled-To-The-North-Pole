@@ -24,29 +24,27 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- баннер
-local FONT = Enum.Font.FredokaOne
+local FONT = Ui.Font
 local GOLD = Color3.fromRGB(255, 193, 7)
 local gui = Instance.new("ScreenGui"); gui.Name = "Tutorial"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4
 local scale = Instance.new("UIScale"); scale.Parent = gui
-local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0, 1); banner.Position = UDim2.new(0, 16, 1, -72) -- левый нижний угол, над кнопкой меню
-banner.Size = UDim2.fromOffset(470, 66); banner.BackgroundColor3 = Color3.fromRGB(30, 42, 56); banner.BackgroundTransparency = 0.05
+local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0, 1); banner.Position = UDim2.new(0, 18, 1, -118) -- слева внизу, над шкалами
+banner.Size = UDim2.fromOffset(300, 0); banner.AutomaticSize = Enum.AutomaticSize.Y; banner.BackgroundColor3 = Ui.Colors.Dark; banner.BackgroundTransparency = 0.3
 banner.Visible = false; banner.Parent = gui
 do
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.3, 0); c.Parent = banner
-	local st = Instance.new("UIStroke"); st.Color = GOLD; st.Thickness = 3; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = banner
+	banner.ClipsDescendants = true
 end
-local chip = Instance.new("TextLabel"); chip.Size = UDim2.fromOffset(64, 36); chip.Position = UDim2.fromOffset(12, 12)
-chip.BackgroundColor3 = GOLD; chip.Font = FONT; chip.TextSize = 18; chip.TextColor3 = Color3.fromRGB(30, 42, 56); chip.Text = "TIP"; chip.Parent = banner
-do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.3, 0); c.Parent = chip end
-local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, -96, 1, 0); text.Position = UDim2.fromOffset(88, 0)
-text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 19; text.TextColor3 = Color3.new(1, 1, 1)
+local chip = Instance.new("Frame"); chip.Size = UDim2.new(0, 3, 1, 0); chip.BackgroundColor3 = GOLD; chip.BorderSizePixel = 0; chip.Parent = banner -- золотая полоска: это совет
+local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, -28, 0, 34); text.AutomaticSize = Enum.AutomaticSize.Y; text.Position = UDim2.fromOffset(16, 0)
+text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 14; text.TextColor3 = Color3.new(1, 1, 1)
 text.TextXAlignment = Enum.TextXAlignment.Left; text.TextWrapped = true; text.Parent = banner
 local bannerScale = Instance.new("UIScale"); bannerScale.Parent = banner
 gui.Parent = player:WaitForChild("PlayerGui")
 
 -- стрелка над целью
 local beacon = Instance.new("BillboardGui"); beacon.Name = "TutorialBeacon"; beacon.AlwaysOnTop = true
-beacon.Size = UDim2.fromOffset(70, 70); beacon.LightInfluence = 0; beacon.Enabled = false; beacon.Parent = gui
+beacon.Size = UDim2.fromOffset(36, 36); beacon.LightInfluence = 0; beacon.Enabled = false; beacon.Parent = gui
 local arrow = Instance.new("TextLabel"); arrow.Size = UDim2.fromScale(1, 1); arrow.BackgroundTransparency = 1
 arrow.Font = FONT; arrow.TextScaled = true; arrow.TextColor3 = GOLD; arrow.TextStrokeTransparency = 0; arrow.Text = "▼"; arrow.Parent = beacon
 
@@ -55,7 +53,7 @@ local function show(msg: string?, target: BasePart?)
 	if msg then
 		if msg ~= shownText then
 			shownText = msg; Ui.setText(text, msg); banner.Visible = true
-			bannerScale.Scale = 0.7
+			bannerScale.Scale = 0.94
 			TweenService:Create(bannerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), {Scale = 1}):Play()
 		end
 	else

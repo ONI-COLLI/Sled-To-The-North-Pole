@@ -55,11 +55,11 @@ scale.Parent = gui
 
 local waitLabel = Instance.new("TextLabel")
 waitLabel.AnchorPoint = Vector2.new(0.5, 0)
-waitLabel.Position = UDim2.new(0.5, 0, 0, 104)
-waitLabel.Size = UDim2.fromOffset(520, 28)
+waitLabel.Position = UDim2.new(0.5, 0, 0, 36)
+waitLabel.Size = UDim2.fromOffset(520, 20)
 waitLabel.BackgroundTransparency = 1
 waitLabel.Font = Enum.Font.FredokaOne
-waitLabel.TextSize = 20
+waitLabel.TextSize = 15
 waitLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
 waitLabel.TextStrokeColor3 = Color3.fromRGB(30, 42, 56)
 waitLabel.TextStrokeTransparency = 0.4
@@ -69,19 +69,15 @@ waitLabel.Parent = gui
 
 local arrow = Instance.new("TextLabel")
 arrow.AnchorPoint = Vector2.new(0.5, 1)
-arrow.Position = UDim2.new(0.5, 0, 1, -150) -- выше подсказки «Run back and sit in the sled»
-arrow.Size = UDim2.fromOffset(360, 34)
-arrow.BackgroundColor3 = Color3.fromRGB(30, 42, 56)
-arrow.BackgroundTransparency = 0.15
-arrow.Font = Enum.Font.FredokaOne
-arrow.TextSize = 20
+arrow.Position = UDim2.new(0.5, 0, 1, -22) -- на месте скорости: пешком её нет
+arrow.Size = UDim2.fromOffset(200, 22)
+arrow.BackgroundTransparency = 1
+arrow.Font = Ui.Font
+arrow.TextSize = 16
 arrow.TextColor3 = Color3.new(1, 1, 1)
 arrow.Text = ""
 arrow.Visible = false
 arrow.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 12)
-corner.Parent = arrow
 
 local fade = Instance.new("Frame")
 fade.Size = UDim2.fromScale(1, 1)
@@ -164,8 +160,9 @@ RunService.Heartbeat:Connect(function()
 	arrow.TextColor3 = if os.clock() < hornUntil then GOLD else Color3.new(1, 1, 1)
 	if myRoot and not aboard then
 		local d = (myRoot.Position - base.Position).Magnitude
-		arrow.Text = ("Sled %d m  %s"):format(math.floor(d + 0.5), arrowFor(myRoot.Position, base.Position))
-		arrow.Visible = true
+		-- рядом с санями стрелка не нужна
+		arrow.Visible = d > 14 or os.clock() < hornUntil
+		if arrow.Visible then Ui.setText(arrow, ("🛷 %d m  %s"):format(math.floor(d + 0.5), arrowFor(myRoot.Position, base.Position))) end
 	else
 		arrow.Visible = false
 	end
