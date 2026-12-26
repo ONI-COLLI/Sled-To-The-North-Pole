@@ -10,11 +10,12 @@ local TeleportService = game:GetService("TeleportService")
 
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
+local SledLook = require(script.Parent.SledLook)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local KEEP, EVERY = 40 * 60, 25 -- сколько секунд забег ждёт вылетевших
 local CARGO = 16                 -- столько вещей с саней вернём
-type Save = { Host: number?, People: number, Stage: number, Biome: string?, Meters: number, Scrap: number, Parts: {string}, Cargo: {string}, At: number }
+type Save = { Host: number?, People: number, Stage: number, Biome: string?, Meters: number, Scrap: number, Parts: {string}, Wear: {[string]: number}?, Fuel: number?, Cargo: {string}, At: number }
 
 local ok, map = pcall(function() return MemoryStoreService:GetHashMap("Runs1") end)
 if not ok then warn("[Rejoin] memory store unavailable: " .. tostring(map)) return end
@@ -31,9 +32,13 @@ local remote = Instance.new("RemoteEvent"); remote.Name = "Rejoin"; remote.Paren
 local function snapshot(people: number): Save
 	local sled = RunState.sled()
 	local parts: {string}, cargo: {string} = {}, {}
+	local wear: {[string]: number} = {}
 	if sled then
 		for name, v in sled:GetAttributes() do
-			if string.sub(name, 1, 5) == "Slot_" and type(v) == "string" and v ~= "" then table.insert(parts, v) end
+			if string.sub(name, 1, 5) == "Slot_" and type(v) == "string" and v ~= "" then
+				table.insert(parts, v)
+				wear[v] = sled:GetAttribute("Wear_" .. string.sub(name, 6)) :: number?
+			end
 		end
 		for _, m in CollectionService:GetTagged("Prop") do
 			local id = m:GetAttribute("ItemId")
@@ -43,7 +48,8 @@ local function snapshot(people: number): Save
 	local stage = (RunState.get("Stage") :: number?) or 1
 	return { Host = workspace:GetAttribute("PartyHost") :: number?, People = people, Stage = stage,
 		Biome = if RunState.biomeId then RunState.biomeId(stage) else nil,
-		Meters = math.floor((RunState.get("Distance") :: number?) or 0), Scrap = (RunState.get("Scrap") :: number?) or 0, Parts = parts, Cargo = cargo, At = os.time() }
+		Meters = math.floor((RunState.get("Distance") :: number?) or 0), Scrap = (RunState.get("Scrap") :: number?) or 0, Parts = parts, Wear = wear,
+		Fuel = if sled then sled:GetAttribute("Fuel") :: number? else nil, Cargo = cargo, At = os.time() }
 end
 -- новый сервер вместо закрывшегося: тот же участок, те же детали и груз
 local function restore(p: Player, s: Save)
@@ -53,10 +59,15 @@ local function restore(p: Player, s: Save)
 	task.wait(2)
 	workspace:SetAttribute("DebugSled", "build") -- полозья и сиденья на месте
 	task.wait(1)
-	local give = script.Parent:WaitForChild("PartsService"):WaitForChild("GivePart") :: BindableFunction
-	for _, id in s.Parts do pcall(give.Invoke, give, p, id, true); task.wait(0.15) end
-	RunState.set("Scrap", s.Scrap)
+	-- сразу на сани: игрок в это время ещё загружается, в руки ему ничего не дать
 	local sled = RunState.sled()
+	if sled then
+		for _, id in s.Parts do
+			pcall(SledLook.install, sled, id, { Wear = s.Wear and s.Wear[id] or 100, Fuel = s.Fuel })
+			task.wait(0.15)
+		end
+	end
+	RunState.set("Scrap", s.Scrap)
 	local base = sled and sled.PrimaryPart
 	if base then
 		for i, id in s.Cargo do

@@ -215,7 +215,7 @@ local function detach(r: Rig)
 			end
 		end
 	end
-	Remotes.Notify:FireAllClients(("🔗 The trailer broke loose!%s Back up to it and hold E at the hitch"):format(if spilled > 0 then (" %d items flew out."):format(spilled) else ""), "warn")
+	Remotes.Notify:FireAllClients(("🔗 The trailer broke loose!%s Back up to it and hold T at the hitch"):format(if spilled > 0 then (" %d items flew out."):format(spilled) else ""), "warn")
 end
 
 ---------------------------------------------------------------- события

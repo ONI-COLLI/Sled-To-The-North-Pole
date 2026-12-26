@@ -178,7 +178,12 @@ end
 local function placeSled(sled: Model, cf: CFrame, anchored: boolean)
 	local base = sled.PrimaryPart :: BasePart
 	base.Anchored = true
+	-- отцепленный прицеп лежит в модели саней, но с ними не переезжает
+	local hitch = sled:FindFirstChild("Part_Hitch")
+	local alone = if hitch and sled:GetAttribute("TrailerHitched") == false then hitch:FindFirstChild("TrailerBody") :: BasePart? else nil
+	local stay = alone and alone.CFrame
 	sled:PivotTo(cf)
+	if alone and stay and hitch then (hitch :: Model):PivotTo(stay * alone.CFrame:ToObjectSpace((hitch :: Model):GetPivot())) end
 	base.AssemblyLinearVelocity = Vector3.zero
 	base.AssemblyAngularVelocity = Vector3.zero
 	sled:SetAttribute("Teleported", os.clock())
@@ -291,14 +296,14 @@ local taskOrder: {string} = {}
 local lastTask: number? = nil
 local function taskFor(i: number, landmark: any, final: boolean): any
 	local TC = Config.Tasks
-	if not TC.Enabled or final or landmark or (showing and i == startStage) then return nil end
+	if not TC.Enabled or final or landmark then return nil end
 	-- для проверок из Studio: workspace.DebugTasks = "IceWall,PowerGate" — по одной на участок с первого
 	local dbg = if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugTasks") else nil
 	if type(dbg) == "string" and dbg ~= "" then
 		local id = string.split(dbg, ",")[i - startStage + 1]
 		return if id then {Kind = id, At = 420} else nil
 	end
-	if lastTask and i - lastTask < TC.Every then return nil end
+	if (showing and i == startStage) or (lastTask and i - lastTask < TC.Every) then return nil end
 	if #taskOrder == 0 then
 		taskOrder = table.clone(TaskGen.KINDS)
 		runRng:Shuffle(taskOrder)

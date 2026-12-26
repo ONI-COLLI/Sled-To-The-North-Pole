@@ -205,6 +205,7 @@ function GATE.Tunnel(x, m, cf, e)
 				local at = cf * CFrame.new(lx, 0, -z)
 				T:FillBlock(at * CFrame.new(0, (top + low) / 2, 0), Vector3.new(8, top - low, 8), steep)
 				T:FillBlock(at * CFrame.new(0, top + 1, 0), Vector3.new(8, 3, 8), cap)
+				for _, k in { Vector3.new(-6, 0, -6), Vector3.new(6, 0, 6), Vector3.new(-6, 0, 6), Vector3.new(6, 0, -6) } do Relief.raise(at.Position + k, at.Y + top + 8) end
 			end
 			if z % 24 == 0 then task.wait() end
 		end

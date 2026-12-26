@@ -76,7 +76,7 @@ local BODY: {[string]: {High: number, Size: Vector3, Scale: number?, Model: stri
 type Beast = { kind: string, m: Model, body: BasePart, pos: Vector3, look: Vector3, high: number, hp: number, state: string, t: number, home: Vector3, away: Vector3,
 	next: number, hop: number, sink: number, stash: Vector3?, told: boolean?, prompt: ProximityPrompt?, turned: number,
 	held: Model?, grip: CFrame?, lost: number?, balls: number?, bait: Model?, baitAt: number?, lair: Vector3?,
-	n: number, swung: boolean?, back: string?, mate: Beast?, far: Vector3?, group: any?, via: Vector3?, viaTill: number?, probe: number? }
+	n: number, swung: boolean?, back: string?, mate: Beast?, far: Vector3?, group: any?, via: Vector3?, viaTill: number?, probe: number?, path: {Vector3}? }
 local beasts: {Beast} = {}
 -- стойка держится, пока не сменят; движение — один раз
 local function act(b: Beast, what: string) if b.m:GetAttribute("Act") ~= what then b.m:SetAttribute("Act", what) end end
@@ -241,20 +241,55 @@ local function clearWay(a: Vector3, b: Vector3): boolean
 	end
 	return true
 end
--- впереди яма: ищем сбоку место, откуда путь дальше чистый
+-- впереди яма или стена: ищем путь вокруг по клеткам 6x6. Куда не дойти, туда хотя бы поближе
+local CELL, REACH = 6, 17
+local SIDES = { {1, 0, 1}, {-1, 0, 1}, {0, 1, 1}, {0, -1, 1}, {1, 1, 1.414}, {1, -1, 1.414}, {-1, 1, 1.414}, {-1, -1, 1.414} }
 local function detour(b: Beast, to: Vector3)
 	if time() < (b.probe or 0) then return end
-	b.probe = time() + 0.5
+	b.probe = time() + 1.2
 	local foot = b.pos - Vector3.yAxis * b.high
-	local d = (to - b.pos) * FLAT
-	if d.Magnitude < 4 then return end
-	local dir = d.Unit
-	local side = Vector3.new(-dir.Z, 0, dir.X) * (if b.turned ~= 0 then b.turned else 1)
-	for _, s in { 6, -6, 12, -12, 20, -20, 30, -30, 44, -44, 60, -60 } do
-		local back = foot - dir * 2
-		local via = back + side * s
-		if clearWay(back, via) and clearWay(via, via + dir * math.min(d.Magnitude, 34)) then b.via = via; b.viaTill = time() + 9 return end
+	local goal = (to - foot) * FLAT
+	if goal.Magnitude < 4 then return end
+	type Node = { x: number, z: number, y: number, g: number, f: number, from: Node?, done: boolean? }
+	local function left(x: number, z: number): number return (goal - Vector3.new(x, 0, z) * CELL).Magnitude end
+	local first: Node = { x = 0, z = 0, y = foot.Y, g = 0, f = left(0, 0) }
+	local seen: {[number]: Node} = { [0] = first }
+	local open: {Node} = { first }
+	local best: Node = first
+	for _ = 1, 340 do
+		local k = 0
+		for i, n in open do if k == 0 or n.f < open[k].f then k = i end end
+		if k == 0 then break end
+		local n = open[k]
+		open[k] = open[#open]; open[#open] = nil
+		n.done = true
+		if left(n.x, n.z) < left(best.x, best.z) then best = n end
+		if left(n.x, n.z) < CELL then break end
+		for _, s in SIDES do
+			local x, z = n.x + s[1], n.z + s[2]
+			if math.abs(x) > REACH or math.abs(z) > REACH then continue end
+			local id = x * 100 + z
+			local was = seen[id]
+			local g = n.g + s[3] * CELL
+			if was and (was.done or was.g <= g) then continue end
+			local at = Vector3.new(foot.X + x * CELL, n.y, foot.Z + z * CELL)
+			local y = ground(at)
+			local mid = y and ground(at - Vector3.new(s[1], 0, s[2]) * CELL / 2)
+			if not y or not mid then continue end
+			local limit = if n == first and y > n.y then 9 else 4.5 -- из осыпи у края ещё можно выбраться наверх
+			if math.abs(y - n.y) > limit * s[3] or math.abs(mid - n.y) > limit then continue end
+			local m: Node = { x = x, z = z, y = y, g = g, f = g + left(x, z), from = n }
+			if was then local i = table.find(open, was); if i then open[i] = m end else table.insert(open, m) end
+			seen[id] = m
+		end
 	end
+	if left(best.x, best.z) > goal.Magnitude - 3 then return end
+	local path: {Vector3} = {}
+	local n: Node? = best
+	while n and n ~= first do table.insert(path, foot + Vector3.new(n.x, 0, n.z) * CELL); n = n.from end -- ближняя точка в конце
+	b.via = table.remove(path)
+	b.path = path
+	b.viaTill = time() + 2.5
 end
 -- идти к точке; упёрся — ищет обход, а не топчется у края
 local function walk(b: Beast, to: Vector3, speed: number, dt: number): number
@@ -263,16 +298,22 @@ local function walk(b: Beast, to: Vector3, speed: number, dt: number): number
 	local whole = d.Magnitude
 	if b.via then
 		local v = ((b.via :: Vector3) - b.pos) * FLAT
-		if v.Magnitude < 1.5 or time() > (b.viaTill or 0) then b.via = nil else d = v end
+		if v.Magnitude < 1.5 and b.path and #b.path > 0 and time() < (b.viaTill or 0) then
+			b.via = table.remove(b.path); b.viaTill = time() + 2.5
+			v = ((b.via :: Vector3) - b.pos) * FLAT
+		end
+		if v.Magnitude < 1.5 or time() > (b.viaTill or 0) then b.via = nil; b.path = nil else d = v end
 	end
 	local dir = d.Unit
 	b.look = flat(b.look:Lerp(dir, math.min(1, dt * 6)))
 	local dist = math.min(speed * dt, d.Magnitude)
-	if not step(b, dir, dist, 3) then
+	local lip = ground(b.pos - Vector3.yAxis * b.high + dir * 2.5)
+	local edge = not lip or b.pos.Y - b.high - lip > 4 -- впереди обрыв: на осыпь не сходит
+	if edge or not step(b, dir, dist, 3) then
 		b.turned = if b.turned == 0 then (if rng:NextNumber() < 0.5 then 1 else -1) else b.turned
 		local side = Vector3.new(-dir.Z, 0, dir.X) * b.turned
 		if not step(b, side, dist, 3) then b.turned = -b.turned end
-		b.via = nil
+		if time() >= (b.probe or 0) then b.via = nil; b.path = nil end
 		detour(b, to)
 	end
 	return whole
@@ -316,7 +357,7 @@ function THINK.PolarBear(b, dt, now, list, base, speed)
 		local k = now - b.hop
 		local w, wd = nearest(list, b.pos, true)
 		if not w or wd > 40 then w, wd = nearest(list, b.pos) end
-		if not w then b.state = "home" return end
+		if not w then b.swung = nil; b.state = "chase"; b.next = now + 1.1; act(b, "idle") return end
 		local riding = w.riding
 		if k < 0.5 then b.look = flat(b.look:Lerp(flat(w.root.Position - b.pos), math.min(1, dt * 6))) end
 		if riding and base and gapTo(base, b.pos) > 5 then walk(b, base.Position, D.SledSpeed, dt) end -- бежит рядом с санями
@@ -331,6 +372,7 @@ function THINK.PolarBear(b, dt, now, list, base, speed)
 		local w, wd = nearest(list, b.pos, true)
 		local rider = false
 		if not w or wd > 90 then w, wd = nearest(list, b.pos); rider = true end
+		if not w and now - b.t < D.Chase then return end -- сбил с ног: стоит над лежащим, а не ложится спать
 		if not w or now - b.t > D.Chase or wd > 200 or nearFire(b.pos, 22) then b.state = "home" return end
 		if (if rider then gapTo(base, b.pos) else wd) > (if rider then 7 else 9) then walk(b, w.root.Position, if rider then D.SledSpeed else D.Speed, dt)
 		elseif now > b.next then b.state = "hit"; b.hop = now; b.swung = nil; act(b, "snarl") end

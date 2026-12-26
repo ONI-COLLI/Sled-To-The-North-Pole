@@ -482,10 +482,20 @@ function Relief.new(o: {roads: {Road}, rng: Random, biome: string, steep: Enum.M
 	return self
 end
 
+-- земля, насыпанная поверх рельефа (свод тоннеля): уборка участка снимет её до высоты y
+local tops: {[number]: number} = {}
+function Relief.raise(p: Vector3, y: number)
+	local k = key(p.X // CELL, p.Z // CELL)
+	tops[k] = math.max(tops[k] or -math.huge, math.ceil(y / 4) * 4)
+end
+
 -- убрать землю участка: соседнюю на стыках не трогаем
 function Relief.clear(chunks: {Chunk})
 	local clock = os.clock()
-	for _, c in chunks do
+	for _, was in chunks do
+		local tk = key(was.x // CELL, was.z // CELL)
+		local c = if tops[tk] and tops[tk] > was.y1 then table.clone(was) else was
+		if c ~= was then c.y1 = tops[tk]; tops[tk] = nil end
 		local a, b = Vector3.new(c.x, c.y0, c.z), Vector3.new(c.x + CELL, c.y1, c.z + CELL)
 		local bx, bz = c.x // 4, c.z // 4
 		local ours, others = {}, false

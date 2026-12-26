@@ -546,10 +546,14 @@ while true do
 					-- на поляне за домом и деревьями тише
 					if (t.camp.Position - r.Position).Magnitude < 60 then k = 0.3 end
 				end
-				-- у места своя охрана
+			end
+		end
+		-- у места своя охрана: ждёт и тех, кто пришёл пешком, и тех, кто приехал на санях
+		if r and h then
+			for _, t in tasks do
 				local beast = t.m:GetAttribute("Beast") :: string?
 				local spot = beast and part(t, "BeastSpot")
-				if beast and spot and not t.bear and alive(t) and (r.Position - spot.Position).Magnitude < 150 then
+				if beast and spot and not t.bear and alive(t) and (r.Position - spot.Position).Magnitude < 170 then
 					t.bear = true
 					local y = RunState.field.ground(spot.Position)
 					RunState.field.spawn(beast, Vector3.new(spot.Position.X, y or spot.Position.Y, spot.Position.Z), (spot.Position - r.Position) * FLAT)
