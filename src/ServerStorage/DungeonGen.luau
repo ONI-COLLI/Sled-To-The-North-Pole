@@ -146,6 +146,14 @@ function DungeonGen.fill(c: any, rooms: {Cell}, biome: string?)
 			place("DgTable", mid)
 			loot(mid * CFrame.new(1.2, 3.35, 0), if n == last then weighted(rng, D.Best) else nil)
 			if rng:NextNumber() < 0.6 then loot(mid * CFrame.new(-2.4, 3.35, 0.2)) end
+			if n == last then
+				-- у стола ещё и деталь саней: какая — решает PartsService
+				local g = Instance.new("Part"); g.Name = "DeepPart"; g.Anchored = true; g.Transparency = 1; g.Size = Vector3.one
+				g.CanCollide = false; g.CanQuery = false; g.CanTouch = false; g.CastShadow = false
+				g.CFrame = mid * CFrame.new(0, 0.6, 6.4) * CFrame.Angles(0, math.pi / 2, 0) -- вдоль стола, а не сквозь него
+				g:SetAttribute("Compact", true)
+				CollectionService:AddTag(g, "PartSpawn"); g.Parent = m
+			end
 		elseif what < 0.8 then place("DgPillar", mid) end
 		local a = rng:NextNumber(0, 6.28)
 		local count = rng:NextInteger(D.Floor[1], D.Floor[2])

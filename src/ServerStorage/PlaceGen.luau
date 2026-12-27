@@ -107,7 +107,7 @@ function FILL.Cave(c: Ctx)
 		end
 	end
 	if c.rng:NextNumber() < 0.5 then c.crate(CFrame.new(-1.8, 0.28, 4.5) * CFrame.Angles(0, 0.4, 0)) end
-	c.item("Torch", CFrame.new(-4, 0, -13), 0.5)
+	c.item("Pickaxe", CFrame.new(-4, 0, -13)) -- кристаллы бьют киркой
 	c.part(CFrame.new(10, 0, -22), 0.5)
 end
 
@@ -116,7 +116,7 @@ function FILL.Fishing(c: Ctx)
 	CollectionService:AddTag(spot, "FishSpot")
 	c.item(pick(c.rng, {"Firewood", "Food"}), CFrame.new(-1, 0.4, 5), 0.8)
 	light(c.L * CFrame.new(0, 4, 4), WARM, 16, 1.2, c.m)
-	c.part(CFrame.new(12, 0, -14), 0.4)
+	c.part(CFrame.new(12, 0, -14), 0.7)
 end
 
 function FILL.Tower(c: Ctx)
@@ -127,7 +127,7 @@ function FILL.Tower(c: Ctx)
 	t.Parent = c.m
 	local scope = ghost("Lookout", c.L * CFrame.new(-2.6, 30, 2.2), c.m)
 	CollectionService:AddTag(scope, "Lookout")
-	if c.rng:NextNumber() < 0.6 then c.crate(CFrame.new(3.6, 26.3, 3.4)) end
+	c.crate(CFrame.new(3.6, 26.3, 3.4))
 	c.item(pick(c.rng, {"Ammo", "Food", "Dynamite"}), CFrame.new(4, 26.3, -3.5))
 	light(c.L * CFrame.new(0, 33.6, 0), WARM, 30, 1.8, c.m)
 	c.part(CFrame.new(11, 0, -13), 0.5)

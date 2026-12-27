@@ -122,6 +122,7 @@ local function heatRate(p: Player, char: Model, root: BasePart, hum: Humanoid, h
 	if seat and sled and seat:IsDescendantOf(sled) then
 		if root.AssemblyLinearVelocity.Magnitude > HT.BreezeAt then rate *= HT.Breeze end
 		if sled:GetAttribute("BlizzardColdMul") then rate *= HT.Canopy end -- тент даёт тень
+		if ((sled:GetAttribute("WarmMul") :: number?) or 1) < 0.99 then rate *= HT.Cabin end -- «Cozy Cabin» закрывает и от жары (после смены роли атрибут равен 1)
 	end
 	return rate + (if fire then HT.Fire else 0)
 end
@@ -145,7 +146,10 @@ Players.PlayerRemoving:Connect(function(p) warned[p] = nil end)
 
 local function setupChar(p: Player, char: Model)
 	char:SetAttribute("Frozen", false)
-	p:SetAttribute("Warmth", W.Max)
+	-- вышел замёрзшим и вернулся: выход не греет
+	local cold = RunState.cold[p.UserId] and not p:GetAttribute("InLobby")
+	if cold then RunState.cold[p.UserId] = nil end
+	p:SetAttribute("Warmth", if cold then Config.Run.ColdBack else W.Max)
 	p:SetAttribute("Heat", math.min(heatOf(p), HT.Respawn))
 	local root = char:WaitForChild("HumanoidRootPart", 5)
 	if not root then return end

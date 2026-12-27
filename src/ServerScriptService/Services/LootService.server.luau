@@ -47,6 +47,8 @@ local function setupCrate(crate: Instance)
 			if scav then scrap = math.floor(scrap * Config.ClassBonus.ScavengerScrap + 0.5) end
 			-- под северным сиянием в ящиках лома больше
 			local mul = (RunState.get("LootMul") :: number?) or 1
+			-- и чем дальше от старта, тем больше
+			mul *= 1 + L.FarMul * math.clamp(((RunState.get("Distance") :: number?) or 0) / Config.Track.FinishDistance, 0, 1)
 			scrap = math.floor(scrap * mul + 0.5)
 			RunState.addScrap(scrap)
 			local text = ("+%d ⚙ scrap%s"):format(scrap, if scav then " (Scavenger)" else "")

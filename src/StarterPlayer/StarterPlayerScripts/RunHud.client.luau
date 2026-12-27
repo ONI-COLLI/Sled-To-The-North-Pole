@@ -180,9 +180,28 @@ Remotes.RunResult.OnClientEvent:Connect(function(r)
 	rReason.Text = r.reason or "Great teamwork!"
 	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nSnowflakes earned: %d\nTime: %d:%02d"):format(
 		fmtNum(r.distance or 0), fmtNum(r.totalDistance or 100000), r.stages, r.earned, r.time // 60, r.time % 60)
+	if r.nextKm then rLines.Text ..= ("\nNext goal: %d km, +%d snowflakes"):format(r.nextKm, r.nextFlakes) end
 	restartAt = os.clock() + r.restartIn
 	result.Visible = true
 end)
+
+-- замёрзшему кнопка Reset закрыта: иначе она бесплатно возвращает полное тепло
+do
+	local StarterGui = game:GetService("StarterGui")
+	local function sync()
+		local c = player.Character
+		local free = not (c and c:GetAttribute("Frozen") == true)
+		task.spawn(function()
+			for _ = 1, 20 do
+				if pcall(function() StarterGui:SetCore("ResetButtonCallback", free) end) then return end
+				task.wait(0.5)
+			end
+		end)
+	end
+	local function watch(c: Model) c:GetAttributeChangedSignal("Frozen"):Connect(sync); sync() end
+	player.CharacterAdded:Connect(watch)
+	if player.Character then watch(player.Character) end
+end
 
 ---------------------------------------------------------------- обновление
 local lastTravel = 0

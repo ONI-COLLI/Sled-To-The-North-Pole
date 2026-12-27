@@ -649,7 +649,7 @@ local function hitCrystal(p: Player, pos: Vector3): boolean
 		end
 	end
 	if not best then return false end
-	local hp = ((best:GetAttribute("HP") :: number?) or 1) - 1
+	local hp = ((best:GetAttribute("HP") :: number?) or 1) - (if p:GetAttribute("Class") == "Lumberjack" then Config.ClassBonus.LumberjackHits else 1)
 	best:SetAttribute("HP", hp)
 	Remotes.WolfAlert:FireAllClients("hit", pos)
 	if hp > 0 then notify(p, (if hp == 1 then "⛏ 1 more hit" else ("⛏ %d more hits"):format(hp))) return true end
@@ -683,7 +683,7 @@ local function fellTree(p: Player, t: Model, dir: Vector3)
 	local T = Config.Trees
 	local base = t:GetPivot().Position
 	local h = (t:GetAttribute("H") :: number?) or 20
-	local logs = T.Logs[Trees.size(t)]
+	local logs = T.Logs[Trees.size(t)] + (if p:GetAttribute("Class") == "Lumberjack" then Config.ClassBonus.LumberjackLogs else 0)
 	local skip: {Instance} = {}
 	local s = RunState.sled(); if s then table.insert(skip, s) end
 	for _, q in Players:GetPlayers() do if q.Character then table.insert(skip, q.Character) end end
@@ -783,9 +783,9 @@ end
 
 ---------------------------------------------------------------- использование
 local lastUse: {[Player]: number} = {}
-local fires: {[Player]: Model} = {}
+local fires: {[any]: Model} = {}
 
-local function placeFire(p: Player, pos: Vector3)
+local function placeFire(p: any, pos: Vector3, seconds: number?)
 	local old = fires[p]; if old then old:Destroy() end
 	local m = Instance.new("Model"); m.Name = "PlacedFire"
 	local e = Instance.new("Part"); e.Name = "Ember"; e.Size = Vector3.new(1.6, 0.5, 1.6); e.CFrame = CFrame.new(pos + Vector3.new(0, 0.7, 0))
@@ -796,7 +796,7 @@ local function placeFire(p: Player, pos: Vector3)
 	CollectionService:AddTag(e, "Campfire")
 	m.Parent = sectionFolder()
 	fires[p] = m
-	task.delay(ITEMS.Firewood.FireTime, function()
+	task.delay(seconds or ITEMS.Firewood.FireTime, function()
 		if m.Parent then
 			CollectionService:RemoveTag(e, "Campfire")
 			f.Enabled = false
@@ -805,6 +805,23 @@ local function placeFire(p: Player, pos: Vector3)
 		end
 	end)
 end
+
+-- повар делится: друзьям рядом достаётся часть того, что получил он сам. Замёрзшего так не отогреть
+local function cookShare(p: Player, pos: Vector3, what: string, amount: number)
+	if p:GetAttribute("Class") ~= "Cook" then return end
+	local part = math.floor(math.abs(amount) * Config.ClassBonus.CookShare + 0.5)
+	for _, q in Players:GetPlayers() do
+		local r = rootOf(q)
+		if q == p or not r or (r.Position - pos).Magnitude > Config.ClassBonus.CookRange or (q.Character :: Model):GetAttribute("Frozen") then continue end
+		local was = (q:GetAttribute(what) :: number?) or 0
+		local now = math.clamp(was + (if amount < 0 then -part else part), 0, 100)
+		if math.abs(now - was) < 1 then continue end
+		q:SetAttribute(what, now)
+		notify(q, if what == "Heat" then ("🍲 %s shares a cold drink: -%d heat"):format(p.DisplayName, was - now) else ("🍲 %s shares a meal: +%d warmth"):format(p.DisplayName, now - was), "good")
+	end
+end
+
+RunState.LightFire.Event:Connect(function(pos: Vector3, seconds: number) placeFire("LastFire", pos, seconds) end)
 
 local function consume(p: Player)
 	local m = release(p)
@@ -1025,9 +1042,11 @@ local function use(p: Player, arg: any)
 		-- холодное снимает жару; впустую не тратится
 		local heat = (p:GetAttribute("Heat") :: number?) or 0
 		if heat < 5 then notify(p, "You are not hot. Save it for a hot place", "info") return end
-		p:SetAttribute("Heat", math.max(0, heat - def.Cool))
+		local cool = math.floor(def.Cool * (if p:GetAttribute("Class") == "Cook" then Config.ClassBonus.CookWarmth else 1) + 0.5)
+		p:SetAttribute("Heat", math.max(0, heat - cool))
+		cookShare(p, root.Position, "Heat", -cool)
 		local left = ((m:GetAttribute("Sips") :: number?) or 1) - 1
-		notify(p, ("%s %s -%d heat"):format(def.Icon, def.Title, math.min(def.Cool, math.ceil(heat))), "good")
+		notify(p, ("%s %s -%d heat"):format(def.Icon, def.Title, math.min(cool, math.ceil(heat))), "good")
 		if left > 0 then
 			m:SetAttribute("Sips", left)
 		else
@@ -1038,6 +1057,7 @@ local function use(p: Player, arg: any)
 	elseif def.Warmth then
 		local gain = math.floor(def.Warmth * (if p:GetAttribute("Class") == "Cook" then Config.ClassBonus.CookWarmth else 1) + 0.5)
 		p:SetAttribute("Warmth", math.min(Config.Warmth.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + gain))
+		cookShare(p, root.Position, "Warmth", gain)
 		local now = workspace:GetServerTimeNow()
 		-- действие еды держится Speed[2] / Insulate[2] секунд (OnFootService, WarmthService); новое сменяет старое
 		if def.Speed then p:SetAttribute("FoodSpeed", def.Speed[1]); p:SetAttribute("FoodSpeedUntil", now + def.Speed[2]) end
@@ -1141,6 +1161,7 @@ end
 -- Выдаём на старте, когда игрок уже у саней (не в лобби) и его данные загружены
 local givenRole: {[number]: boolean} = {}
 local givenSled = false
+local hostWait = 0
 local ROLE: {[string]: any}, SLEDROLE: {[string]: any} = {}, {}
 for _, c in Config.Classes do ROLE[c.Id] = c end
 for _, r in Config.SledRoles do SLEDROLE[r.Id] = r end
@@ -1162,17 +1183,31 @@ end
 task.spawn(function()
 	while true do
 		task.wait(1)
-		if RunState.get("State") ~= "Waiting" then continue end
-		for _, p in Players:GetPlayers() do
-			if givenRole[p.UserId] or p:GetAttribute("InLobby") or p:GetAttribute("DataLoaded") == nil or not rootOf(p) then continue end
-			givenRole[p.UserId] = true
-			local role = ROLE[(p:GetAttribute("Class") :: string?) or Config.DefaultClass]
-			local sled = RunState.sled()
-			if not givenSled and sled then
+		-- продолженный забег: стартовый набор уже был
+		if RunState.get("State") ~= "Waiting" or RunState.resumed then continue end
+		local function ready(p: Player): boolean
+			return not p:GetAttribute("InLobby") and p:GetAttribute("DataLoaded") ~= nil and rootOf(p) ~= nil
+		end
+		-- набор саней — по роли хозяина группы: ждём его данные, но не дольше 20 секунд и не дольше, чем сел водитель
+		local sled = RunState.sled()
+		if not givenSled and sled then
+			local here = false
+			for _, p in Players:GetPlayers() do if ready(p) then here = true break end end
+			local hostId = workspace:GetAttribute("PartyHost")
+			local host = if type(hostId) == "number" then Players:GetPlayerByUserId(hostId) else nil
+			local known = type(hostId) ~= "number" or (host ~= nil and host:GetAttribute("DataLoaded") ~= nil)
+			local seat = sled:FindFirstChild("DriverSeat") :: VehicleSeat?
+			if here and not known then hostWait += 1 end
+			if here and (known or hostWait >= 20 or (seat ~= nil and seat.Occupant ~= nil)) then
 				givenSled = true
 				local sr = SLEDROLE[(sled:GetAttribute("Role") :: string?) or ""]
 				if sr then giveKit(sr.Kit) end
 			end
+		end
+		for _, p in Players:GetPlayers() do
+			if givenRole[p.UserId] or not ready(p) then continue end
+			givenRole[p.UserId] = true
+			local role = ROLE[(p:GetAttribute("Class") :: string?) or Config.DefaultClass]
 			if not role then continue end
 			giveKit(role.Kit)
 			if role.Scrap then RunState.addScrap(role.Scrap) end
@@ -1183,7 +1218,9 @@ end)
 
 RunState.SledCrashed.Event:Connect(function(impact: number, vel: Vector3)
 	local base = sledBase()
-	if not base or impact < C.SpillImpact or rng:NextNumber() > C.SpillChance then return end
+	local sledNow = RunState.sled()
+	local tight = if sledNow then (sledNow:GetAttribute("LoadMul") :: number?) or 1 else 1 -- «Freighter» держит груз крепче
+	if not base or impact < C.SpillImpact or rng:NextNumber() > C.SpillChance * tight then return end
 	local attached = {}
 	for _, m in CollectionService:GetTagged("Prop") do
 		if m:GetAttribute("Attached") and m:IsDescendantOf(workspace) then table.insert(attached, m) end
@@ -1278,7 +1315,19 @@ RunState.CrateOpened.Event:Connect(function(p: Player, crate: BasePart)
 	-- Items — сколько предметов в ящике точно есть (груз с парашютом)
 	local sure = crate:GetAttribute("Items") :: number?
 	local candy = crate:GetAttribute("Look") == "CandyChest"
-	if not sure and rng:NextNumber() > (if candy then C.CandyChance else C.CrateItemChance) then return end
+	local far = math.clamp(((RunState.get("Distance") :: number?) or 0) / Config.Track.FinishDistance, 0, 1)
+	-- компании нужно больше тепла, чем одиночке: за каждого лишнего игрока шанс ещё и еды
+	local crew = 0
+	for _, q in Players:GetPlayers() do if not q:GetAttribute("InLobby") then crew += 1 end end
+	if rng:NextNumber() < (crew - 1) * C.PartyFood then
+		local food = weightedPick(C.PartyFoods)
+		local m = makeProp(food, CFrame.new(crate.Position))
+		m.Parent = sectionFolder()
+		setLoose(m, true)
+		task.spawn(toss, m, crate, p, 2, 2)
+		Remotes.Notify:FireAllClients(("%s found %s %s!"):format(p.DisplayName, ITEMS[food].Icon, ITEMS[food].Title), "good")
+	end
+	if not sure and rng:NextNumber() > (if candy then C.CandyChance else C.CrateItemChance + C.CrateFarAdd * far) then return end
 	for i = 1, sure or 1 do
 		if i > 1 then task.wait(0.12) end
 		local id = weightedPick(if candy and rng:NextNumber() < C.CandyShare then C.CandyItems elseif RunState.get("Hot") and rng:NextNumber() < 0.4 then C.HotItems else C.CrateItems)
@@ -1323,7 +1372,7 @@ end)
 
 RunState.RunReset.Event:Connect(function()
 	table.clear(held)
-	table.clear(givenRole); givenSled, kitN = false, 0
+	table.clear(givenRole); givenSled, kitN, hostWait = false, 0, 0
 	-- новые сани уже созданы со стартовым грузом — его не трогаем
 	local sled = RunState.sled()
 	for _, m in CollectionService:GetTagged("Prop") do

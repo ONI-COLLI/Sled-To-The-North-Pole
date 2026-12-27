@@ -287,7 +287,7 @@ local function thinIce(dt: number, since: number)
 end
 
 ---------------------------------------------------------------- подарки
-local LOOT = {"Honey", "Dynamite", "FuelCan", "Battery", "Ammo", "Torch", "Chocolate", "Cocoa", "FlareGun", "RepairKit", "Sausages"}
+local LOOT = {"Honey", "Dynamite", "FuelCan", "Battery", "Ammo", "Torch", "Chocolate", "Cocoa", "FlareGun", "StickyGum", "Sausages"}
 local function dropGift()
 	local sec, base = RunState.section, sledBase()
 	if not sec or not base then return end

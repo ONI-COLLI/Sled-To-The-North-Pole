@@ -71,7 +71,7 @@ local function award(amount: number, text: string)
 			RunState.give(p, amount)
 		end
 	end
-	reward:FireAllClients(text, amount)
+	reward:FireAllClients(text:format(amount), amount) -- сколько дали на самом деле: предел участка мог урезать
 end
 
 local function resetAir()
@@ -104,7 +104,7 @@ local function updateAir(base: BasePart, now: number)
 		local flat = (base.Position - airStartPos) * Vector3.new(1, 0, 1)
 		local flakes = math.floor(flat.Magnitude / S.AirTime.StudsPerFlake)
 		if flakes > 0 then
-			award(flakes, ("AIR TIME +%d ❄"):format(flakes))
+			award(flakes, "AIR TIME +%d ❄")
 		end
 	end
 	resetAir()
@@ -138,7 +138,7 @@ local function updateNearMiss(base: BasePart, now: number, speed: number)
 					nearMissed[inst] = true
 					if speed >= S.NearMiss.MinSpeed and now - lastNear >= S.NearMiss.Cooldown then
 						lastNear = now
-						award(S.NearMiss.Reward, ("NEAR MISS +%d ❄"):format(S.NearMiss.Reward))
+						award(S.NearMiss.Reward, "NEAR MISS +%d ❄")
 					end
 				end
 			elseif d <= near and speed >= S.NearMiss.MinSpeed then
@@ -167,7 +167,7 @@ local function updateDrift(base: BasePart, now: number, dt: number, speed: numbe
 		if driftTime >= S.Drift.MinTime and now - lastDrift >= S.Drift.Cooldown then
 			lastDrift = now
 			driftTime = 0
-			award(S.Drift.Reward, "DRIFT +3 ❄")
+			award(S.Drift.Reward, "DRIFT +%d ❄")
 		end
 	else
 		driftTime = 0
@@ -178,7 +178,7 @@ local function updateCleanRun()
 	local d = distance()
 	while d - lastCrashDist >= S.CleanRun.Distance do
 		lastCrashDist += S.CleanRun.Distance
-		award(S.CleanRun.Reward, "CLEAN RUN +10 ❄")
+		award(S.CleanRun.Reward, "CLEAN RUN +%d ❄")
 	end
 end
 

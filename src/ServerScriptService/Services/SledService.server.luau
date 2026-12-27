@@ -330,13 +330,16 @@ local function setupSled(sled: Instance)
 	local function crash(impact: number, preVel: Vector3, forced: boolean?)
 		settle(C.ImmunityTime)
 		sled:SetAttribute("LastImpact", math.floor(impact + 0.5))
-		local dmg = math.min(impact * C.DamagePerImpact, C.MaxDamage)
+		local soft = 1 -- во сколько раз роли ослабляют удар
 		local driverHum = driverSeat.Occupant
-		if classOf(driverHum and Players:GetPlayerFromCharacter(driverHum.Parent)) == "Stuntman" then dmg *= CB.StuntmanDamage end
+		if classOf(driverHum and Players:GetPlayerFromCharacter(driverHum.Parent)) == "Stuntman" then soft *= CB.StuntmanDamage end
 		-- механик в санях (на любом месте): удар слабее, второй механик не складывается
 		for _, seat in seatsOf(sled) do
-			if seat.Occupant and classOf(Players:GetPlayerFromCharacter(seat.Occupant.Parent)) == "Mechanic" then dmg *= CB.MechanicDamage break end
+			if seat.Occupant and classOf(Players:GetPlayerFromCharacter(seat.Occupant.Parent)) == "Mechanic" then soft *= CB.MechanicDamage break end
 		end
+		local dmg = math.min(impact * C.DamagePerImpact, C.MaxDamage) * soft
+		-- роли и броня держат и детали: отрыв считаем по ослабленному удару
+		local pull = impact * math.max(C.TearMin, soft * ((sled:GetAttribute("PartArmor") :: number?) or 1))
 		-- отвал принимает лобовой удар на себя (лавина бьёт сзади — forced)
 		local plow = sled:GetAttribute("PlowDamageMul") :: number?
 		if plow and not forced and preVel:Dot(base.CFrame.LookVector) > preVel.Magnitude * 0.5 then dmg *= plow end
@@ -345,7 +348,7 @@ local function setupSled(sled: Instance)
 		SledLook.damage(sled, dmg, at)
 		-- сильный удар разбрасывает детали
 		local tear = 0
-		for _, t in C.Tear do if impact >= t[1] then tear = t[2] end end
+		for _, t in C.Tear do if pull >= t[1] then tear = t[2] end end
 		if plow and not forced then tear -= 1 end
 		if tear > 0 then SledLook.tear(sled, tear) end
 

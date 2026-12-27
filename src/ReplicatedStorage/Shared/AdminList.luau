@@ -32,8 +32,8 @@ local RU: {[string]: string} = {
 	EMotor = "Электромотор", Rockets = "Ракеты: рывок", RunWheel = "Беличье колесо", SodaGeyser = "Содовый гейзер", MagmaEngine = "Мотор «Сердце вулкана»", MagmaMaw = "Броня «Пасть»",
 	GumTurret = "Жвачная турель", CandyMagnet = "Два магнита", Plow = "Плуг", WolfGuard = "Щиты от волков", Canopy = "Крыша", Stove = "Печка", Trailer = "Прицеп", Lanterns = "Фонари",
 	Rider = "Без бонуса", Mechanic = "Аварии слабее", Lumberjack = "Рубит вдвое быстрее", Scavenger = "Больше лома из ящиков", Cook = "Еда греет сильнее", Hunter = "Сильнее выстрелы",
-	Firekeeper = "Греется вдвое быстрее", Scout = "Быстрее ходит", Stuntman = "Быстрее встаёт",
-	["Role:Basic"] = "Простые сани", ["Role:Grip"] = "Сцепление и руль", ["Role:Warm"] = "Тепло всем", ["Role:Hauler"] = "Груз почти не мешает", ["Role:Tough"] = "Крепкие детали", ["Role:Swift"] = "Быстрее на 10%",
+	Firekeeper = "Греется вдвое быстрее", Scout = "Быстрее ходит", Stuntman = "Аварии и падения слабее",
+	["Role:Basic"] = "Простые сани", ["Role:Grip"] = "Сцепление и руль", ["Role:Warm"] = "Тепло всем", ["Role:Hauler"] = "Груз почти не мешает", ["Role:Tough"] = "Крепкие детали", ["Role:Swift"] = "Быстрее на 12%, детали слабее",
 }
 -- строки из таблицы Config: порядок задаёт groups, внутри группы — по названию
 local function made(kind: string, from: {[string]: any}, groups: {string}, groupOf: (string, any) -> string, acts: {{string}}?): {Item}

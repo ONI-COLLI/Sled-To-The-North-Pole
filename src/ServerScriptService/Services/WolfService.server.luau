@@ -274,7 +274,7 @@ local function killWolf(i: number, dir: Vector3, by: Player)
 	Debris:AddItem(w.model, 8)
 	if w.alpha then
 		RunState.addScrap(A.Scrap)
-		local got = DataService.award(by, A.Flakes)
+		local got = RunState.give(by, A.Flakes)
 		Remotes.Notify:FireAllClients(("%s took down the alpha! +%d ⚙ scrap, +%d ❄ to %s"):format(by.DisplayName, A.Scrap, got, by.DisplayName), "good")
 		if #pack > 0 then startFlee("Without the alpha the pack runs away!") else fleeing = false end
 		return

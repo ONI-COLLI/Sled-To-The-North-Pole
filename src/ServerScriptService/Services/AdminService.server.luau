@@ -482,6 +482,11 @@ action.OnServerEvent:Connect(function(p: Player, tabId: any, id: any, act: any, 
 			local opts: {[string]: string} = {}
 			for _, a in item.Acts or {} do if a[1] == act then opts.Act = act end end
 			if type(biome) == "string" and BIOME[biome] then opts.Biome = biome end
+			-- помощь админки: этот забег без рекордов и разовых наград (скин ни на что не влияет)
+			if item.Do ~= "Skin" and not RunState.tainted then
+				RunState.tainted = true
+				tell(p, "Admin tools used: no records or first-time rewards in this run", "warn")
+			end
 			local quick = QUICK[item.Do] and id ~= "restart" and id ~= "build" and (item.Do == "Tool" or item.Do == "Class" or not p:GetAttribute("InLobby"))
 			run(quick == true, function() DO[item.Do](p, item, tab, opts) end)
 			return

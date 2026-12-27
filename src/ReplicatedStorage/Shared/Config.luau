@@ -99,6 +99,7 @@ return {
 		MinImpact = 32, ImpactWindow = 0.15, DamagePerImpact = 0.6, MaxDamage = 55,
 		-- удар такой силы срывает с саней ещё столько деталей (неприваренных): они разлетаются в стороны
 		Tear = {{40, 1}, {55, 2}, {75, 3}, {92, 5}},
+		TearMin = 0.6, -- броня и роли ослабляют и отрыв деталей, но не сильнее чем до такой доли удара
 		WeldHold = 0.75, -- приваренная деталь в стольких случаях удерживается
 		RagdollTime = 1.8, RagdollMax = 6, -- встаём, когда тело остановилось: не раньше и не позже
 		EjectForwardMul = 0.95, EjectUp = 55, EjectSide = 14, ImmunityTime = 3,
@@ -106,7 +107,7 @@ return {
 	-- жара (WarmthService): в жаркой местности (TrackGen.BIOMES, поле hot 0..1) не мёрзнут, а перегреваются. Числа — в секунду при hot = 1
 	Heat = { Max = 100, Warn = 70, Calm = 78, -- на Max игрок загорается и горит, пока не остынет до Calm
 		Riding = 0.5, OnFoot = 0.75, BreezeAt = 32, Breeze = 0.7, -- на скорости обдувает
-		Night = 0.35, Canopy = 0.5, Fire = 3, -- ночью и под тентом легче, у костра жарче
+		Night = 0.35, Canopy = 0.5, Cabin = 0.75, Fire = 3, -- ночью и под тентом легче, у костра жарче
 		Shade = 2, Camp = 5, Away = 2.5, WarmBack = 0.7, -- остываем: под крышей, в лагере, в холодной местности; тепло в жару само возвращается
 		Damage = 4, Respawn = 25, Douse = 1.5, DouseTo = 45, -- урон огня; товарищ тушит, держа E
 		Lava = 25, Geyser = 25, FireHit = 12, Boil = 16, Storm = 14 },
@@ -121,35 +122,36 @@ return {
 		FlameDamage = 9, FlameReach = 0.9, -- кто стоит в самом костре, теряет столько здоровья в секунду
 	},
 	Loot = {
-		CrateScrap = {8, 20},
+		CrateScrap = {4, 10},
+		FarMul = 0.6, -- чем дальше от старта, тем богаче ящик: у полюса лома в 1,6 раза больше
 	},
 	Upgrades = {
 		-- по уровням: Cost — цена в ⚙, Mul — множитель (броня: урона по деталям). Полозьев верстак не даёт: их находят в пути,
 		-- здесь только мазь для тех, что стоят
-		Armor    = { Title = "Armor",    Cost = {30, 60, 100}, Mul = {0.8, 0.85, 0.85}, Text = {"Parts take 20% less damage", "15% less damage again", "15% less damage again"} },
-		Wax      = { Title = "Runner wax", Cost = {30, 60, 100}, Mul = {1.06, 1.04, 1.04}, Text = {"+6% top speed", "+4% top speed", "+4% top speed"} },
-		Steering = { Title = "Steering", Cost = {35, 70, 110}, Mul = {1.2, 1.1, 1.1}, Text = {"+20% steering and brakes", "+10% steering and brakes", "+10% steering and brakes"} },
+		Armor    = { Title = "Armor",    Cost = {30, 60, 100, 150, 220}, Mul = {0.8, 0.85, 0.85, 0.9, 0.9}, Text = {"Parts take 20% less damage", "15% less damage again", "15% less damage again", "10% less damage again", "10% less damage again"} },
+		Wax      = { Title = "Runner wax", Cost = {30, 60, 100, 150, 220}, Mul = {1.06, 1.04, 1.04, 1.02, 1.02}, Text = {"+6% top speed", "+4% top speed", "+4% top speed", "+2% top speed", "+2% top speed"} },
+		Steering = { Title = "Steering", Cost = {35, 70, 110, 160, 230}, Mul = {1.2, 1.1, 1.1, 1.05, 1.05}, Text = {"+20% steering and brakes", "+10% steering and brakes", "+10% steering and brakes", "+5% steering and brakes", "+5% steering and brakes"} },
 	},
 	UpgradeOrder = {"Armor", "Wax", "Steering"},
 
-	-- скины саней за ❄ (навсегда). Доход ~2400–3800 ❄ в час с остановками (handoff/ECONOMY.md).
+	-- скины саней за ❄ (навсегда). Весь путь до полюса — около 1100 ❄, самый дорогой скин — один такой путь (handoff/ECONOMY.md).
 	-- Body: корпус · Trim: окантовка · Metal: полозья · Seat: сиденья · Lamp: фонарь
 	Skins = {
 		{ Id = "Classic", Title = "Classic", Price = 0,
 		  Body = Color3.fromRGB(196, 40, 28), Trim = Color3.fromRGB(218, 133, 65), Metal = Color3.fromRGB(58, 74, 92), Seat = Color3.fromRGB(105, 64, 40), Lamp = Color3.fromRGB(253, 234, 141) },
-		{ Id = "Candy", Title = "Candy Cane", Price = 150,
+		{ Id = "Candy", Title = "Candy Cane", Price = 50,
 		  Body = Color3.fromRGB(245, 245, 245), Trim = Color3.fromRGB(220, 30, 40), Metal = Color3.fromRGB(190, 195, 200), Seat = Color3.fromRGB(220, 30, 40), Lamp = Color3.fromRGB(255, 90, 90) },
-		{ Id = "Pine", Title = "Pine Forest", Price = 500,
+		{ Id = "Pine", Title = "Pine Forest", Price = 100,
 		  Body = Color3.fromRGB(40, 110, 60), Trim = Color3.fromRGB(240, 240, 230), Metal = Color3.fromRGB(90, 60, 40), Seat = Color3.fromRGB(150, 100, 60), Lamp = Color3.fromRGB(255, 220, 120), BodyMaterial = Enum.Material.Wood },
-		{ Id = "Ice", Title = "Ice Crystal", Price = 1200,
+		{ Id = "Ice", Title = "Ice Crystal", Price = 200,
 		  Body = Color3.fromRGB(150, 215, 255), Trim = Color3.fromRGB(235, 250, 255), Metal = Color3.fromRGB(200, 230, 255), Seat = Color3.fromRGB(80, 150, 220), Lamp = Color3.fromRGB(120, 230, 255), BodyMaterial = Enum.Material.Ice, TrimMaterial = Enum.Material.Neon },
-		{ Id = "Ginger", Title = "Gingerbread", Price = 2500,
+		{ Id = "Ginger", Title = "Gingerbread", Price = 300,
 		  Body = Color3.fromRGB(160, 95, 45), Trim = Color3.fromRGB(255, 250, 240), Metal = Color3.fromRGB(200, 40, 50), Seat = Color3.fromRGB(240, 120, 160), Lamp = Color3.fromRGB(255, 170, 60), BodyMaterial = Enum.Material.Sand },
-		{ Id = "Midnight", Title = "Midnight", Price = 5000,
+		{ Id = "Midnight", Title = "Midnight", Price = 450,
 		  Body = Color3.fromRGB(25, 25, 35), Trim = Color3.fromRGB(170, 70, 255), Metal = Color3.fromRGB(60, 60, 75), Seat = Color3.fromRGB(60, 30, 90), Lamp = Color3.fromRGB(190, 110, 255), TrimMaterial = Enum.Material.Neon },
-		{ Id = "Gold", Title = "Golden Sleigh", Price = 9000,
+		{ Id = "Gold", Title = "Golden Sleigh", Price = 700,
 		  Body = Color3.fromRGB(230, 180, 40), Trim = Color3.fromRGB(255, 250, 220), Metal = Color3.fromRGB(150, 30, 40), Seat = Color3.fromRGB(150, 30, 40), Lamp = Color3.fromRGB(255, 230, 120), BodyMaterial = Enum.Material.Foil, TrimMaterial = Enum.Material.Neon },
-		{ Id = "Aurora", Title = "Aurora", Price = 15000,
+		{ Id = "Aurora", Title = "Aurora", Price = 1000,
 		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
 	},
 	DefaultSkin = "Classic",
@@ -164,72 +166,72 @@ return {
 		-- какую часть штатного вида саней прятать (роль меша в модели скина)
 		Hide = { Runners = "Metal", Seats = "Seat" },
 		Items = {
-			{ Id = "RunSwan", Slot = "Runners", Title = "Swan Neck", Price = 400 },
-			{ Id = "RunTwin", Slot = "Runners", Title = "Twin Blades", Price = 600 },
-			{ Id = "RunRacer", Slot = "Runners", Title = "Racing Blades", Price = 900 },
-			{ Id = "RunSkis", Slot = "Runners", Title = "Wooden Skis", Price = 500 },
-			{ Id = "RunCandy", Slot = "Runners", Title = "Candy Cane", Price = 700 },
-			{ Id = "RunFrost", Slot = "Runners", Title = "Frost Blades", Price = 1500 },
-			{ Id = "RunRoyal", Slot = "Runners", Title = "Royal Gold", Price = 2500 },
-			{ Id = "RunTruss", Slot = "Runners", Title = "Truss Runners", Price = 800 },
-			{ Id = "RunTube", Slot = "Runners", Title = "Chrome Tube", Price = 1200 },
-			{ Id = "RunSkate", Slot = "Runners", Title = "Ice Skates", Price = 1000 },
-			{ Id = "SeatSofa", Slot = "Seats", Title = "Plush Sofa", Price = 400 },
-			{ Id = "SeatThrone", Slot = "Seats", Title = "Royal Throne", Price = 2000 },
-			{ Id = "SeatBucket", Slot = "Seats", Title = "Racing Buckets", Price = 900 },
-			{ Id = "SeatBench", Slot = "Seats", Title = "Wooden Benches", Price = 200 },
-			{ Id = "SeatFur", Slot = "Seats", Title = "Fur Pelts", Price = 600 },
-			{ Id = "SeatGifts", Slot = "Seats", Title = "Gift Cushions", Price = 700 },
-			{ Id = "SeatKnit", Slot = "Seats", Title = "Cozy Knit", Price = 300 },
-			{ Id = "SeatSaddle", Slot = "Seats", Title = "Saddles", Price = 500 },
-			{ Id = "SeatSnow", Slot = "Seats", Title = "Snow Cushions", Price = 800 },
-			{ Id = "NoseStar", Slot = "Nose", Title = "North Star", Price = 300 },
-			{ Id = "NoseBell", Slot = "Nose", Title = "Big Bell", Price = 400 },
-			{ Id = "NoseDeer", Slot = "Nose", Title = "Reindeer Head", Price = 1200 },
-			{ Id = "NoseSnowman", Slot = "Nose", Title = "Little Snowman", Price = 600 },
-			{ Id = "NoseCrystal", Slot = "Nose", Title = "Ice Crystal", Price = 1000 },
-			{ Id = "NoseBow", Slot = "Nose", Title = "Red Bow", Price = 150 },
-			{ Id = "NoseCandle", Slot = "Nose", Title = "Candle", Price = 250 },
-			{ Id = "NosePenguin", Slot = "Nose", Title = "Penguin", Price = 800 },
-			{ Id = "NoseHorn", Slot = "Nose", Title = "Brass Horn", Price = 500 },
-			{ Id = "NoseWreath", Slot = "Nose", Title = "Wreath", Price = 350 },
-			{ Id = "RearSpoiler", Slot = "Rear", Title = "Spoiler", Price = 900 },
-			{ Id = "RearTree", Slot = "Rear", Title = "Christmas Tree", Price = 600 },
-			{ Id = "RearGifts", Slot = "Rear", Title = "Gift Stack", Price = 500 },
-			{ Id = "RearAntlers", Slot = "Rear", Title = "Antlers", Price = 700 },
-			{ Id = "RearFins", Slot = "Rear", Title = "Rocket Fins", Price = 1100 },
-			{ Id = "RearBells", Slot = "Rear", Title = "Bell Row", Price = 400 },
-			{ Id = "RearFlags", Slot = "Rear", Title = "Twin Pennants", Price = 200 },
-			{ Id = "RearCanes", Slot = "Rear", Title = "Candy Canes", Price = 300 },
-			{ Id = "SideLights", Slot = "Sides", Title = "Garland Lights", Price = 500 },
-			{ Id = "SideBells", Slot = "Sides", Title = "Jingle Bells", Price = 350 },
-			{ Id = "SideWings", Slot = "Sides", Title = "Angel Wings", Price = 1800 },
-			{ Id = "SideFlames", Slot = "Sides", Title = "Hot Flames", Price = 900 },
-			{ Id = "SideStripes", Slot = "Sides", Title = "Racing Stripes", Price = 250 },
-			{ Id = "SideFlakes", Slot = "Sides", Title = "Snowflakes", Price = 400 },
-			{ Id = "SideIcicles", Slot = "Sides", Title = "Icicles", Price = 600 },
-			{ Id = "SideGarland", Slot = "Sides", Title = "Pine Garland", Price = 450 },
-			{ Id = "SideGold", Slot = "Sides", Title = "Gold Studs", Price = 1500 },
-			{ Id = "TopSnowFlag", Slot = "Topper", Title = "Snowflake Flag", Price = 150 },
-			{ Id = "TopChecker", Slot = "Topper", Title = "Checkered Flag", Price = 300 },
-			{ Id = "TopCandyFlag", Slot = "Topper", Title = "Candy Flag", Price = 150 },
-			{ Id = "TopBalloon", Slot = "Topper", Title = "Red Balloon", Price = 250 },
-			{ Id = "TopStar", Slot = "Topper", Title = "Star Pole", Price = 500 },
-			{ Id = "TopWindsock", Slot = "Topper", Title = "Windsock", Price = 200 },
-			{ Id = "TopPennants", Slot = "Topper", Title = "Pennant String", Price = 350 },
-			{ Id = "TopLantern", Slot = "Topper", Title = "Lantern Pole", Price = 600 },
-			{ Id = "PaintFrost", Slot = "Paint", Title = "Frost", Price = 250, Body = Color3.fromRGB(240, 248, 255), Trim = Color3.fromRGB(120, 190, 240), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintEmber", Slot = "Paint", Title = "Ember", Price = 900, Body = Color3.fromRGB(35, 30, 32), Trim = Color3.fromRGB(255, 120, 30), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintMint", Slot = "Paint", Title = "Mint", Price = 300, Body = Color3.fromRGB(150, 230, 190), Trim = Color3.fromRGB(250, 250, 245), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintRoyal", Slot = "Paint", Title = "Royal Purple", Price = 1200, Body = Color3.fromRGB(90, 40, 150), Trim = Color3.fromRGB(240, 190, 60), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintBubblegum", Slot = "Paint", Title = "Bubblegum", Price = 400, Body = Color3.fromRGB(246, 140, 180), Trim = Color3.fromRGB(255, 250, 250), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintForest", Slot = "Paint", Title = "Deep Forest", Price = 500, Body = Color3.fromRGB(30, 80, 45), Trim = Color3.fromRGB(220, 180, 70), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintOcean", Slot = "Paint", Title = "Ocean", Price = 600, Body = Color3.fromRGB(25, 70, 150), Trim = Color3.fromRGB(80, 220, 240), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintSunset", Slot = "Paint", Title = "Sunset", Price = 700, Body = Color3.fromRGB(250, 130, 40), Trim = Color3.fromRGB(150, 50, 170), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintSnowman", Slot = "Paint", Title = "Snowman", Price = 450, Body = Color3.fromRGB(245, 245, 245), Trim = Color3.fromRGB(35, 35, 40), BodyMaterial = Enum.Material.Snow },
-			{ Id = "PaintElf", Slot = "Paint", Title = "Elf", Price = 350, Body = Color3.fromRGB(40, 150, 60), Trim = Color3.fromRGB(210, 40, 45), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintChrome", Slot = "Paint", Title = "Chrome", Price = 3000, Body = Color3.fromRGB(200, 205, 215), Trim = Color3.fromRGB(40, 42, 48), BodyMaterial = Enum.Material.Foil },
-			{ Id = "PaintCocoa", Slot = "Paint", Title = "Hot Cocoa", Price = 400, Body = Color3.fromRGB(110, 65, 40), Trim = Color3.fromRGB(245, 230, 205), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "RunSwan", Slot = "Runners", Title = "Swan Neck", Price = 70 },
+			{ Id = "RunTwin", Slot = "Runners", Title = "Twin Blades", Price = 100 },
+			{ Id = "RunRacer", Slot = "Runners", Title = "Racing Blades", Price = 140 },
+			{ Id = "RunSkis", Slot = "Runners", Title = "Wooden Skis", Price = 80 },
+			{ Id = "RunCandy", Slot = "Runners", Title = "Candy Cane", Price = 110 },
+			{ Id = "RunFrost", Slot = "Runners", Title = "Frost Blades", Price = 220 },
+			{ Id = "RunRoyal", Slot = "Runners", Title = "Royal Gold", Price = 340 },
+			{ Id = "RunTruss", Slot = "Runners", Title = "Truss Runners", Price = 130 },
+			{ Id = "RunTube", Slot = "Runners", Title = "Chrome Tube", Price = 180 },
+			{ Id = "RunSkate", Slot = "Runners", Title = "Ice Skates", Price = 150 },
+			{ Id = "SeatSofa", Slot = "Seats", Title = "Plush Sofa", Price = 70 },
+			{ Id = "SeatThrone", Slot = "Seats", Title = "Royal Throne", Price = 280 },
+			{ Id = "SeatBucket", Slot = "Seats", Title = "Racing Buckets", Price = 140 },
+			{ Id = "SeatBench", Slot = "Seats", Title = "Wooden Benches", Price = 40 },
+			{ Id = "SeatFur", Slot = "Seats", Title = "Fur Pelts", Price = 100 },
+			{ Id = "SeatGifts", Slot = "Seats", Title = "Gift Cushions", Price = 110 },
+			{ Id = "SeatKnit", Slot = "Seats", Title = "Cozy Knit", Price = 50 },
+			{ Id = "SeatSaddle", Slot = "Seats", Title = "Saddles", Price = 80 },
+			{ Id = "SeatSnow", Slot = "Seats", Title = "Snow Cushions", Price = 130 },
+			{ Id = "NoseStar", Slot = "Nose", Title = "North Star", Price = 50 },
+			{ Id = "NoseBell", Slot = "Nose", Title = "Big Bell", Price = 70 },
+			{ Id = "NoseDeer", Slot = "Nose", Title = "Reindeer Head", Price = 180 },
+			{ Id = "NoseSnowman", Slot = "Nose", Title = "Little Snowman", Price = 100 },
+			{ Id = "NoseCrystal", Slot = "Nose", Title = "Ice Crystal", Price = 150 },
+			{ Id = "NoseBow", Slot = "Nose", Title = "Red Bow", Price = 30 },
+			{ Id = "NoseCandle", Slot = "Nose", Title = "Candle", Price = 50 },
+			{ Id = "NosePenguin", Slot = "Nose", Title = "Penguin", Price = 130 },
+			{ Id = "NoseHorn", Slot = "Nose", Title = "Brass Horn", Price = 80 },
+			{ Id = "NoseWreath", Slot = "Nose", Title = "Wreath", Price = 60 },
+			{ Id = "RearSpoiler", Slot = "Rear", Title = "Spoiler", Price = 140 },
+			{ Id = "RearTree", Slot = "Rear", Title = "Christmas Tree", Price = 100 },
+			{ Id = "RearGifts", Slot = "Rear", Title = "Gift Stack", Price = 80 },
+			{ Id = "RearAntlers", Slot = "Rear", Title = "Antlers", Price = 110 },
+			{ Id = "RearFins", Slot = "Rear", Title = "Rocket Fins", Price = 170 },
+			{ Id = "RearBells", Slot = "Rear", Title = "Bell Row", Price = 70 },
+			{ Id = "RearFlags", Slot = "Rear", Title = "Twin Pennants", Price = 40 },
+			{ Id = "RearCanes", Slot = "Rear", Title = "Candy Canes", Price = 50 },
+			{ Id = "SideLights", Slot = "Sides", Title = "Garland Lights", Price = 80 },
+			{ Id = "SideBells", Slot = "Sides", Title = "Jingle Bells", Price = 60 },
+			{ Id = "SideWings", Slot = "Sides", Title = "Angel Wings", Price = 250 },
+			{ Id = "SideFlames", Slot = "Sides", Title = "Hot Flames", Price = 140 },
+			{ Id = "SideStripes", Slot = "Sides", Title = "Racing Stripes", Price = 50 },
+			{ Id = "SideFlakes", Slot = "Sides", Title = "Snowflakes", Price = 70 },
+			{ Id = "SideIcicles", Slot = "Sides", Title = "Icicles", Price = 100 },
+			{ Id = "SideGarland", Slot = "Sides", Title = "Pine Garland", Price = 80 },
+			{ Id = "SideGold", Slot = "Sides", Title = "Gold Studs", Price = 220 },
+			{ Id = "TopSnowFlag", Slot = "Topper", Title = "Snowflake Flag", Price = 30 },
+			{ Id = "TopChecker", Slot = "Topper", Title = "Checkered Flag", Price = 50 },
+			{ Id = "TopCandyFlag", Slot = "Topper", Title = "Candy Flag", Price = 30 },
+			{ Id = "TopBalloon", Slot = "Topper", Title = "Red Balloon", Price = 50 },
+			{ Id = "TopStar", Slot = "Topper", Title = "Star Pole", Price = 80 },
+			{ Id = "TopWindsock", Slot = "Topper", Title = "Windsock", Price = 40 },
+			{ Id = "TopPennants", Slot = "Topper", Title = "Pennant String", Price = 60 },
+			{ Id = "TopLantern", Slot = "Topper", Title = "Lantern Pole", Price = 100 },
+			{ Id = "PaintFrost", Slot = "Paint", Title = "Frost", Price = 50, Body = Color3.fromRGB(240, 248, 255), Trim = Color3.fromRGB(120, 190, 240), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintEmber", Slot = "Paint", Title = "Ember", Price = 140, Body = Color3.fromRGB(35, 30, 32), Trim = Color3.fromRGB(255, 120, 30), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintMint", Slot = "Paint", Title = "Mint", Price = 50, Body = Color3.fromRGB(150, 230, 190), Trim = Color3.fromRGB(250, 250, 245), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintRoyal", Slot = "Paint", Title = "Royal Purple", Price = 180, Body = Color3.fromRGB(90, 40, 150), Trim = Color3.fromRGB(240, 190, 60), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintBubblegum", Slot = "Paint", Title = "Bubblegum", Price = 70, Body = Color3.fromRGB(246, 140, 180), Trim = Color3.fromRGB(255, 250, 250), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintForest", Slot = "Paint", Title = "Deep Forest", Price = 80, Body = Color3.fromRGB(30, 80, 45), Trim = Color3.fromRGB(220, 180, 70), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintOcean", Slot = "Paint", Title = "Ocean", Price = 100, Body = Color3.fromRGB(25, 70, 150), Trim = Color3.fromRGB(80, 220, 240), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintSunset", Slot = "Paint", Title = "Sunset", Price = 110, Body = Color3.fromRGB(250, 130, 40), Trim = Color3.fromRGB(150, 50, 170), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintSnowman", Slot = "Paint", Title = "Snowman", Price = 80, Body = Color3.fromRGB(245, 245, 245), Trim = Color3.fromRGB(35, 35, 40), BodyMaterial = Enum.Material.Snow },
+			{ Id = "PaintElf", Slot = "Paint", Title = "Elf", Price = 60, Body = Color3.fromRGB(40, 150, 60), Trim = Color3.fromRGB(210, 40, 45), BodyMaterial = Enum.Material.SmoothPlastic },
+			{ Id = "PaintChrome", Slot = "Paint", Title = "Chrome", Price = 400, Body = Color3.fromRGB(200, 205, 215), Trim = Color3.fromRGB(40, 42, 48), BodyMaterial = Enum.Material.Foil },
+			{ Id = "PaintCocoa", Slot = "Paint", Title = "Hot Cocoa", Price = 70, Body = Color3.fromRGB(110, 65, 40), Trim = Color3.fromRGB(245, 230, 205), BodyMaterial = Enum.Material.SmoothPlastic },
 		},
 	},
 
@@ -238,14 +240,14 @@ return {
 	-- Kit — предметы у саней в начале забега, Scrap — ⚙ команде. В сохранениях и атрибутах роль по-прежнему Class
 	Classes = {
 		{ Id = "Rider", Title = "Rider", Icon = "🛷", Price = 0, Text = "No bonus. Pure skill!", Kit = {"Chocolate"} },
-		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 300, Text = "While you ride, crashes hurt the sled 25% less", Kit = {}, Scrap = 40 },
-		{ Id = "Lumberjack", Title = "Lumberjack", Icon = "🪓", Price = 600, Text = "Chop trees and break rocks 2x faster", Kit = {"Axe", "Firewood"} },
-		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 800, Text = "+50% ⚙ scrap from crates you open", Kit = {"Torch"}, Scrap = 15 },
-		{ Id = "Cook", Title = "Cook", Icon = "🍲", Price = 1000, Text = "Food warms you 50% more", Kit = {"Tea", "CanStew", "Bread"} },
-		{ Id = "Hunter", Title = "Hunter", Icon = "🔫", Price = 1300, Text = "Your shots hurt wolves 50% more", Kit = {"Pistol", "Ammo"} },
-		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 1500, Text = "Warm up 2x faster, freeze 25% slower, thaw friends to 70%", Kit = {"Firewood", "Firewood", "Torch"} },
-		{ Id = "Scout", Title = "Scout", Icon = "⛸", Price = 1800, Text = "You walk and run 15% faster", Kit = {"Coffee", "EnergyBar"} },
-		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 2500, Text = "Your crashes hurt the sled 30% less, you get up 2x faster", Kit = {"Dynamite"} },
+		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 250, Text = "While you ride, crashes hurt the sled 25% less", Kit = {}, Scrap = 30 },
+		{ Id = "Lumberjack", Title = "Lumberjack", Icon = "🪓", Price = 100, Text = "Chop and mine 2x faster, +1 log from every tree", Kit = {"Firewood", "Firewood"} },
+		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 150, Text = "+50% ⚙ scrap from crates you open", Kit = {"Torch"}, Scrap = 20 },
+		{ Id = "Cook", Title = "Cook", Icon = "🍲", Price = 200, Text = "Food warms or cools you 50% more, friends nearby get a share", Kit = {"Tea", "CanStew", "Bread"} },
+		{ Id = "Hunter", Title = "Hunter", Icon = "🔫", Price = 300, Text = "Your shots hurt wolves and beasts 50% more", Kit = {"Pistol", "Ammo"} },
+		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 350, Text = "Warm up 2x faster, freeze and overheat 25% slower, thaw friends to 70%", Kit = {"Firewood", "Firewood", "Torch"} },
+		{ Id = "Scout", Title = "Scout", Icon = "⛸", Price = 300, Text = "You walk and run 15% faster", Kit = {"Coffee", "EnergyBar"} },
+		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 200, Text = "Your crashes hurt the sled 30% less, falls hurt you 2x less", Kit = {"Dynamite"} },
 	} :: {any},
 	DefaultClass = "Rider",
 
@@ -254,11 +256,11 @@ return {
 	-- WarmMul (холод для тех, кто сидит), PartArmor (урон по деталям), LoadMul (вес груза). Kit — предметы у саней на старте
 	SledRoles = {
 		{ Id = "Basic", Title = "Basic Sled", Icon = "🛷", Price = 0, Text = "Just a good sled", Mul = {}, Kit = {} },
-		{ Id = "Grip", Title = "Trailblazer", Icon = "⛸", Price = 400, Text = "+35% grip, +10% steering", Model = "RoleGrip", Mul = { GripMul = 1.35, SteerMul = 1.1 }, Kit = {"Shovel"} },
-		{ Id = "Warm", Title = "Cozy Cabin", Icon = "🔥", Price = 700, Text = "Everyone on the sled freezes 40% slower", Model = "RoleWarm", Mul = { WarmMul = 0.6 }, Kit = {"Cocoa"} },
-		{ Id = "Hauler", Title = "Freighter", Icon = "🎒", Price = 1000, Text = "Cargo slows the sled 60% less", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
-		{ Id = "Tough", Title = "Ironclad", Icon = "🛡", Price = 1500, Text = "Parts take 35% less damage, 4% slower", Model = "RoleTough", Mul = { PartArmor = 0.65, SpeedMul = 0.96 }, Kit = {} },
-		{ Id = "Swift", Title = "Comet", Icon = "🚀", Price = 2200, Text = "+10% top speed, parts take 15% more damage", Model = "RoleSwift", Mul = { SpeedMul = 1.1, PartArmor = 1.15 }, Kit = {} },
+		{ Id = "Grip", Title = "Trailblazer", Icon = "⛸", Price = 100, Text = "+35% grip, +10% steering", Model = "RoleGrip", Mul = { GripMul = 1.35, SteerMul = 1.1 }, Kit = {"Shovel"} },
+		{ Id = "Warm", Title = "Cozy Cabin", Icon = "🔥", Price = 250, Text = "Riders freeze 40% slower, overheat 25% slower", Model = "RoleWarm", Mul = { WarmMul = 0.6 }, Kit = {"Cocoa"} },
+		{ Id = "Hauler", Title = "Freighter", Icon = "🎒", Price = 150, Text = "Cargo weighs 60% less and rarely falls off", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
+		{ Id = "Tough", Title = "Ironclad", Icon = "🛡", Price = 300, Text = "Parts take 35% less damage, fewer fly off, 4% slower", Model = "RoleTough", Mul = { PartArmor = 0.65, SpeedMul = 0.96 }, Kit = {} },
+		{ Id = "Swift", Title = "Comet", Icon = "🚀", Price = 350, Text = "+12% top speed, parts take 10% more damage", Model = "RoleSwift", Mul = { SpeedMul = 1.12, PartArmor = 1.1 }, Kit = {} },
 	} :: {any},
 	DefaultSledRole = "Basic",
 
@@ -275,7 +277,7 @@ Difficulty = {
 	BarrierMul = 1.3,   -- шанс завала x(1 + 1.3d)
 	TreeMul = 0.5,      -- деревьев на дороге x(1 + 0.5d)
 	StopGapMul = 0.8,   -- стоянки реже: интервал x(1 + 0.8d)
-	CampCratesMin = 2,  -- ящиков в лагере: от 5 до 2
+	CampCratesMin = 3,  -- ящиков в лагере: от 5 до 3 (зато дальние богаче: Loot.FarMul)
 	ExtraWolfPacks = 2, -- дополнительные стаи на участке
 	WolfCountAdd = 2, WolfSpeedAdd = 5,
 	EventChanceAdd = 0.25,
@@ -297,7 +299,7 @@ DayNight = {
 	NightPackAfter = 35,  -- секунд ночной езды без стаи — и приходит ночная стая (одна на участок)
 	HeadlightRange = 50,  -- фара саней ночью (SpotLight, предел Roblox 60)
 	LanternBrightness = 5, -- фонари (деталь Lanterns) ночью ярче, днём 3
-	SurviveReward = 15,   -- снежинок каждому, кто пережил ночь в забеге
+	SurviveReward = 4,   -- снежинок каждому, кто пережил ночь в забеге
 },
 -- погодные ивенты: не больше одного на участок, со второго участка
 Events = {
@@ -314,7 +316,7 @@ Events = {
 		Candy = { GiftDrop = 9, Blizzard = 1, Avalanche = 1, Meteors = 0, Tornado = 5, Thunder = 1 },
 	} :: {[string]: {[string]: number}},
 	Second = 0.65, SecondAt = {0.55, 0.78}, -- шанс второго события на участке и где оно начнётся
-	Reward = 8, -- снежинки всем, кто пережил камнепад, метеоры, извержение, тонкий лёд
+	Reward = 2, -- снежинки всем, кто пережил камнепад, метеоры, извержение, тонкий лёд
 	-- падающее с неба (SkyService): Every — раз во сколько секунд, Fall — сколько летит (тень на земле видна всё это время),
 	-- Aim — доля упавших точно по ходу саней, Radius — кого задело, Impact — удар по саням
 	Rockfall = { Duration = 26, Every = 1.1, Fall = 1.9, Aim = 0.35, Radius = 7, Impact = 38, Damage = 25 },
@@ -324,7 +326,7 @@ Events = {
 	ThinIce = { Duration = 28, Grace = 5, MinSpeed = 13, Break = 3.4, Impact = 45, Cold = 25 },
 	Heatwave = { Duration = 40, HeatMul = 2.2 }, -- зной: перегреваешься быстрее
 	Gale = { Duration = 38, ColdMul = 1.4, Accel = 17 },
-	GiftDrop = { Duration = 32, Every = 4.5, Fall = 6, Scrap = {8, 16}, Flakes = 3 },
+	GiftDrop = { Duration = 32, Every = 4.5, Fall = 6, Scrap = {8, 16}, Flakes = 1 },
 	-- катастрофы (DisasterService). Смерч: Start — где встаёт впереди, Close/Pace — как быстро сближается (не меньше Close, доля скорости саней),
 	-- Turn и Swing — как ходит поперёк дороги, Radius — откуда тянет, Core — где подбрасывает, Pull — сила ветра
 	Tornado = { Duration = 44, Start = 250, Behind = 120, Close = 17, Pace = 0.5, Turn = 0.5, Swing = 26, Radius = 85, Core = 13, Pull = 34, Impact = 62, Damage = 30, Grab = 17, Lift = 3.6, High = 46, Tear = 0.5, Spill = 0.7 }, -- Grab — отсюда поднимает сани; Lift — секунд несёт, High — на какую высоту, Tear — раз в столько секунд отрывает деталь
@@ -343,7 +345,7 @@ Events = {
 	Aurora = { Duration = 55, LootMul = 2 },
 	Avalanche = { Warning = 4, Duration = 40, StartBehind = 150, Speed = 60, Accel = 14, MaxSpeed = 105, -- числа объяснены в EventService.startAvalanche
 		NearGap = 90, FarGap = 220, NearMul = 0.9, FarMul = 1.3, PaceUp = 0.35, PaceDecay = 1.5,
-		Impact = 95, Reward = 15, Width = 100, Height = 34, KnockRadius = 60 },
+		Impact = 95, Reward = 4, Width = 100, Height = 34, KnockRadius = 60 },
 },
 -- звери у дороги (BeastService). PerSection — встреч на участок (на дальних больше), Where — вес по местности, Any — в любой
 Beasts = {
@@ -358,17 +360,17 @@ Beasts = {
 	-- йети: не больше одного на участок, с участка From. Balls — снежков до погони, Ice — сколько льда на полозья от снежка,
 	-- Drop — урон, после которого бросает украденную деталь, Run — сколько секунд уносит, Guard — сколько сидит с ней
 	Yeti = { HP = 16, From = 2, Wake = 230, Balls = 3, Every = 1.9, Near = 95, Radius = 7, BallDamage = 12, Ice = 15, Speed = 24, SledSpeed = 58, Chase = 12,
-		Damage = 30, Cold = 12, Crash = 34, Drop = 4, Run = 4.5, Guard = 75, Meat = 3, Scrap = 25, Flakes = 12, Gift = 15 },
+		Damage = 30, Cold = 12, Crash = 34, Drop = 4, Run = 4.5, Guard = 75, Meat = 3, Scrap = 25, Flakes = 4, Gift = 15 },
 	PolarBear = { HP = 9, Wake = 24, Hear = 48, Speed = 18, Chase = 14, SledSpeed = 44, Damage = 30, Cold = 12, Crash = 34, Meat = 3, Scrap = 8 },
-	IceGolem = { HP = 11, Wake = 120, Range = 190, Every = 3.4, Speed = 7, Crash = 40, Damage = 25, Radius = 8, Scrap = 12, Flakes = 6 },
+	IceGolem = { HP = 11, Wake = 120, Range = 190, Every = 3.4, Speed = 7, Crash = 40, Damage = 25, Radius = 8, Scrap = 12, Flakes = 2 },
 	LavaSlime = { HP = 1.5, Count = {2, 4}, Wake = 85, Speed = 25, Crash = 30, Damage = 18, Scrap = 3 },
-	Fox = { Notice = 70, Lead = 24, Speed = 26, Stash = {90, 150}, Scrap = {15, 25}, Flakes = 8 },
+	Fox = { Notice = 70, Lead = 24, Speed = 26, Stash = {90, 150}, Scrap = {15, 25}, Flakes = 2 },
 	Husky = { FeedRange = 9 },
 	Seal = { Fish = 2 },
 	-- медведица с медвежонком: Start — за сколько до саней выходят, Play — сколько медвежонок сидит посреди дороги, Personal — ближе не подходить
-	BearFamily = { Start = 180, Speed = 12, Play = 4, Personal = 11, Flakes = 12 },
+	BearFamily = { Start = 180, Speed = 12, Play = 4, Personal = 11, Flakes = 3 },
 	-- гонка: Speed ± Sway — бег собак, Time — секунд до финиша
-	HuskyRace = { Speed = 43, Sway = 7, Time = 14, Flakes = 12, Scrap = 10 },
+	HuskyRace = { Speed = 43, Sway = 7, Time = 14, Flakes = 3, Scrap = 10 },
 	-- тюлени на дороге: Quiet — скорость, при которой не пугаются, Crash — удар, если наехал
 	SealRoad = { Fish = 2, Quiet = 20, Crash = 20 },
 },
@@ -398,13 +400,15 @@ Cargo = {
 	CandyItems = { GingerMan = 4, Donut = 4, SweetCupcake = 3, CottonCandy = 3, HotChoco = 3, StickyGum = 3, FizzBottle = 3, GumBomb = 3, GumBlaster = 1.5 },
 	CandyShare = 0.75, CandyChance = 0.65,
 	SpillImpact = 35, SpillChance = 0.6, SpillTwo = 55, -- авария сильнее 35: предмет может вылететь
-	CrateItemChance = 0.45,
-	CrateItems = { FuelCan = 3, Battery = 2.5, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 4, Shovel = 2, Torch = 2, Dynamite = 2,
-		Pickaxe = 2, Axe = 1, Pistol = 2, Revolver = 1, Shotgun = 1, Rifle = 1,
-		Coffee = 2, Tea = 2, Bread = 3, CanStew = 1.5, CanFish = 1.5, CanPeas = 1.5, CanPeach = 1.5, Sausages = 2, Apple = 3, Honey = 1, EnergyBar = 2, Canteen = 2, ColdWater = 1, IcePop = 0.5, Watermelon = 0.5,
-		SMG = 1, Marksman = 0.5, LeverRifle = 1, Crossbow = 1, FlareGun = 1.5 },
+	CrateItemChance = 0.4, CrateFarAdd = 0.25, -- шанс вещи в ящике: у старта и сколько прибавляется к полюсу
+	PartyFood = 0.15, -- за каждого игрока сверх первого: шанс, что в ящике ещё и еда
+	PartyFoods = { Food = 3, Beans = 3, Bread = 3, CanStew = 2, CanFish = 2, CanPeach = 2, Tea = 2, Cocoa = 2, Sausages = 2 },
+	CrateItems = { FuelCan = 3, Battery = 2.5, Food = 3, Beans = 3, Cocoa = 2, Chocolate = 3, Firewood = 4, Ammo = 7, Shovel = 2, Torch = 2, Dynamite = 2,
+		Pickaxe = 2, Axe = 1, Pistol = 1.4, Revolver = 0.6, Shotgun = 0.5, Rifle = 0.4,
+		Coffee = 2, Tea = 2, Bread = 3, CanStew = 1.5, CanFish = 1.5, CanPeas = 1.5, CanPeach = 1.5, Sausages = 2, Apple = 3, Honey = 1, EnergyBar = 2, Canteen = 2,
+		SMG = 0.4, Marksman = 0.2, LeverRifle = 0.4, Crossbow = 0.5, FlareGun = 0.8 },
 	AmmoRange = 24, -- коробка патронов не дальше этого от стрелка (хватает от руля до багажника)
-	BoulderScrap = {6, 12},
+	BoulderScrap = {5, 9},
 	Items = {
 		Pickaxe  = { Title = "Pickaxe", Icon = "⛏", Text = "Breaks rock piles", Breaks = "Boulder" },
 		Axe      = { Title = "Axe", Icon = "🪓", Text = "Chops trees and log piles", Breaks = "LogPile" },
@@ -478,8 +482,8 @@ Trees = {
 Mining = {
 	Sizes = {5, 8},        -- R меньше Sizes[1], меньше Sizes[2], больше
 	Hits = {4, 5, 6},
-	Scrap = {2, 6},
-	CrystalChance = 0.3, CrystalFlakes = 2, -- вместо лома: снежинки каждому
+	Scrap = {4, 8},
+	CrystalChance = 0.2, CrystalFlakes = 1, -- вместо лома: снежинки каждому
 },
 -- места у дороги: изба, пещера, лунка, вышка, груз, самолёт, заправка. Без знаков: игрок замечает их сам
 Places = {
@@ -520,7 +524,7 @@ Places = {
 		ClockTower = { Title = "Clock Tower", Icon = "🔧", Model = "ClockTower", Weight = 0, Biome = "Clockwork", Side = {70, 150}, Pad = {20, 17} },
 		Workshop = { Title = "Santa's Workshop", Icon = "🎁", Model = "SantaWorkshop", Weight = 0, Biome = "Candy", Side = {70, 150}, Pad = {25, 18} },
 		-- подземелье: лестница вниз и комнаты с добычей на полу и полках (DungeonGen)
-		Dungeon = { Title = "Dungeon", Icon = "🕯", Model = "DgEntrance", Weight = 45, Side = {70, 150}, Pad = {13, 18}, Deep = true },
+		Dungeon = { Title = "Dungeon", Icon = "🕯", Model = "DgEntrance", Weight = 34, Side = {70, 150}, Pad = {13, 18}, Deep = true },
 		-- места с загадками (PuzzleGen строит, PuzzleService ведёт). Pad — площадка больше самой постройки: {полширины, полглубины}
 		Runes   = { Title = "Rune Circle", Icon = "🔮", Model = "RuneAltar", Weight = 24, Side = {75, 160}, Pad = {25, 27} },
 		Bunker  = { Title = "Old Bunker", Icon = "🔒", Model = "Bunker", Weight = 24, Side = {85, 190} },
@@ -528,25 +532,25 @@ Places = {
 		Vault   = { Title = "Ice Vault", Icon = "🗝", Model = "Vault", Weight = 22, Side = {80, 180}, Pad = {21, 23} },
 		Lab     = { Title = "Polar Lab", Icon = "📡", Model = "PolarLab", Weight = 22, Side = {85, 170}, Pad = {25, 20} },
 	},
-	CrystalHits = 2, CrystalFlakes = {3, 5}, -- кристалл в пещере: ударов киркой и ❄ всем
-	FishTime = 5, FishCount = 2,             -- держать E у лунки; рыбы в одной лунке
-	AirdropScrap = {20, 40},
+	CrystalHits = 2, CrystalFlakes = {1, 2}, -- кристалл в пещере: ударов киркой и ❄ всем
+	FishTime = 3, FishCount = 3,             -- держать E у лунки; рыбы в одной лунке
+	AirdropScrap = {18, 30},
 	LookRange = 2000, LookTime = 120,        -- с вышки видно места на столько вперёд и столько секунд
 },
 -- подземелье (DungeonGen): сколько комнат, вещей на полу комнаты, шанс вещи на полке, доля ледяных комнат.
 -- Loot — что валяется, Best — находка на столе в самой дальней комнате; CandyShare — доля сладостей в конфетной долине
 Dungeon = {
-	Rooms = {3, 5}, Floor = {1, 3}, ShelfChance = 0.55, IceRooms = 0.4, Torches = 2, CandyShare = 0.4,
+	Rooms = {3, 5}, Floor = {1, 2}, ShelfChance = 0.35, IceRooms = 0.4, Torches = 2, CandyShare = 0.4,
 	Loot = { Firewood = 4, FuelCan = 3, Battery = 2, Ammo = 4, Torch = 3, Dynamite = 2, Pickaxe = 2, Shovel = 2, Axe = 1.5,
 		Beans = 3, CanStew = 2, CanFish = 2, CanPeas = 2, CanPeach = 2, Bread = 2, Tea = 1.5, Coffee = 2, Chocolate = 2, Honey = 1,
 		EnergyBar = 2, Canteen = 1, Pistol = 1.5, Revolver = 1, FlareGun = 1 },
 	Best = { Shotgun = 3, Rifle = 3, LeverRifle = 3, Crossbow = 3, SMG = 2, Marksman = 1.5 },
 },
 -- что даёт постройка местности: один раз на постройку
-Wonders = { Flakes = 10, Hold = 1.5, MineScrap = 35, PalaceFlakes = 30, DigScrap = 45, ForgeScrap = 10, ClockScrap = 25, Morning = 8 },
+Wonders = { Flakes = 3, Hold = 1.5, MineScrap = 20, PalaceFlakes = 10, DigScrap = 22, ForgeScrap = 10, ClockScrap = 18, Morning = 8 },
 -- загадки: награда всем, время на жаровни, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
-Puzzles = { Flakes = 25, Scrap = {30, 45}, ShrineTime = 60, PlateKg = 2, WrongCold = 10 },
-Journal = { Flakes = 20, Chance = 0.4, Show = 14, Pages = {
+Puzzles = { Flakes = 10, Scrap = {28, 40}, ShrineTime = 60, PlateKg = 2, WrongCold = 10 },
+Journal = { Flakes = 5, Chance = 0.4, Show = 14, Pages = {
 	{ "Nov 3, 1928", "Six of us, two sleds, one map drawn by a man who never came home. The Pole hums at night, he wrote. We laughed." },
 	{ "Nov 19, 1928", "Old stones stand along the road. Touch them in the order the wall shows and they sing. Eriksen wept and could not say why." },
 	{ "Dec 2, 1928", "We dug the bunker for the winter. I painted the door code outside, one number on each wall. My memory freezes first." },
@@ -561,7 +565,7 @@ Tasks = {
 	Enabled = true,
 	Every = 2,              -- задача не чаще, чем на каждом втором участке
 	At = {650, 900},        -- метров от начала участка
-	Reward = 12,            -- снежинок каждому
+	Reward = 3,             -- снежинок каждому
 	RubbleScrap = 12,
 	MeltTime = 80,          -- секунд, за которые лёд растопит один огонь; два — вдвое быстрее
 	Refreeze = 240,         -- за столько намерзает обратно, если оба огня погасли
@@ -668,8 +672,8 @@ Track = {
 	StartEvery = 3,
 	StartScrapPerStage = 15, -- с собой в дорогу: ⚙ на улучшения за пропущенные лагеря
 	SlotX = 8000, -- участки строятся поочерёдно в двух местах мира
-	SectionReward = {30, 2, 60}, -- ❄ за лагерь: 30 + 2 за каждый следующий, не больше 60
-	Milestone = 10000, MilestoneReward = 25, -- каждые 10 км
+	SectionReward = {6, 1, 12}, -- ❄ за участок: 6 + 1 за каждый следующий, не больше 12; лагерь платит сразу за CampEvery участков
+	Milestone = 10000, MilestoneReward = 10, -- каждые 10 км
 },
 -- волки: стая выбегает на контрольных точках. Быстрее толкания ногами, медленнее спуска
 Wolves = {
@@ -687,7 +691,7 @@ Wolves = {
 	RiderBiteWarmth = 0.5, -- сколько тепла теряет едущий за укус: BiteDamage (у вожака Alpha.Bite) x это; по одному укусу за BiteCooldown на игрока
 	KnockRange = 4, KnockWarmth = 6, KnockRagdoll = 1.5, KnockCooldown = 9,
 	FireFear = 26, -- ближе к огню не подходят
-	HP = 3, Scrap = 3, -- здоровье волка и лом за убитого
+	HP = 3, Scrap = 2, -- здоровье волка и лом за убитого
 	HitStun = 0.5,     -- раненый волк спотыкается
 	Rest = 75,         -- после ушедшей или перебитой стаи столько секунд волков нет
 },
@@ -718,7 +722,7 @@ Kit = {
 Enemies = {
 	-- альфа-волк бежит со стаей: с участка From днём с шансом DayChance, ночью всегда.
 	-- пока жив, стая не убегает; убит — стая бежит, команде Scrap ⚙, добившему Flakes ❄
-	Alpha = { Enabled = true, From = 6, DayChance = 0.3, HP = 8, Bite = 6, SpeedAdd = 4, Scrap = 10, Flakes = 5 },
+	Alpha = { Enabled = true, From = 6, DayChance = 0.3, HP = 8, Bite = 6, SpeedAdd = 4, Scrap = 10, Flakes = 2 },
 	-- олени: днём в лесу и тайге стадо переходит дорогу впереди саней, раз за участок с шансом Chance.
 	-- наезд — авария и Damage саням; выстрел пугает стадо, оно убегает с дороги
 	Deer = { Enabled = true, HP = 3, Meat = 2, Chance = 0.4, Count = {4, 7}, Damage = 15, Biomes = {"Forest", "Taiga"},
@@ -736,12 +740,23 @@ Enemies = {
 		ScavengerScrap = 1.5,
 		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,
 		StuntmanDamage = 0.7, StuntmanRagdoll = 0.5,
+		StuntmanFall = 0.5, StuntmanFallKill = 1.2, -- падение пешком: урон и скорость, с которой оно убивает
+		CookShare = 0.4, CookRange = 16,            -- повар ест: друзьям рядом достаётся такая доля его тепла
+		LumberjackLogs = 1,                         -- столько поленьев сверх обычного с дерева
 		MechanicDamage = 0.75, LumberjackHits = 2, CookWarmth = 1.5, HunterDamage = 1.5, ScoutSpeed = 1.15,
 	},
-	Rewards = { Finish = 1000 }, -- Finish — за все 100 км; со старта из лагеря — доля пройденного пути
+	-- снежинки за путь. Считаем километры, которые игрок проехал сам (RunManager): друг, севший у полюса, получит долю.
+	-- Marks — один раз за всё время: {км, ❄}; FirstCamp — первый лагерь, FirstPole — первый полюс
+	Rewards = { Finish = 300, FullKm = 80, -- со стольких своих км полюс платит всё, меньше — долю
+		PoleKm = 50,                       -- столько своих км, чтобы полюс засчитался
+		FirstPole = 200, FirstCamp = 20,
+		Marks = { {1, 10}, {10, 20}, {20, 30}, {30, 40}, {40, 50}, {50, 60}, {60, 70}, {70, 80}, {80, 90}, {90, 100} } },
 	Run = {
 		RepairTimeout = 30,     -- сани сломаны и не починены → забег провален
 		FrozenFailTime = 4,     -- все замёрзли дольше этого → провал
+		-- первый раз за забег не провал: у саней загорается запасной костёр (секунд), всем столько тепла
+		LastFire = { Warmth = 80, Time = 60 },
+		ColdBack = 15,          -- вышел замёрзшим и вернулся: столько тепла, а не полная шкала
 		RestartDelay = 45,      -- праздник на полюсе: столько секунд до лобби
 		FinishShow = 7,         -- через столько секунд после финиша показать итоги
 		-- падение пешком: с такой скорости удар о землю бьёт, с такой убивает (studs/с)
@@ -815,11 +830,11 @@ Enemies = {
 	-- M6: награда за стиль. Считает сервер; при Enabled = false игра ведёт себя как раньше.
 	Style = {
 		Enabled = true,
-		CapPerSection = 40,
-		AirTime = { MinTime = 2, Height = 6, StudsPerFlake = 20 },
-		NearMiss = { Distance = 4, MinSpeed = 30, Reward = 2, Cooldown = 2 },
-		CleanRun = { Distance = 1000, Reward = 10 },
-		Drift = { MinTime = 1.5, MinLateral = 8, MinSpeed = 12, Reward = 3, Cooldown = 4 },
+		CapPerSection = 8,
+		AirTime = { MinTime = 2, Height = 6, StudsPerFlake = 100 },
+		NearMiss = { Distance = 4, MinSpeed = 30, Reward = 1, Cooldown = 2 },
+		CleanRun = { Distance = 1000, Reward = 2 },
+		Drift = { MinTime = 1.5, MinLateral = 8, MinSpeed = 12, Reward = 1, Cooldown = 4 },
 	},
 
 	-- M7: правила пешей игры. Сани ждут, отставший возвращается, тепло уходит быстрее.

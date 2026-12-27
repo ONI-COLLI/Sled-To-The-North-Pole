@@ -641,7 +641,7 @@ function THINK.Seal(b, dt, now, _list, _base, _speed)
 end
 
 ---------------------------------------------------------------- йети
-local GIFTS = {"Honey", "Dynamite", "FuelCan", "Battery", "FlareGun", "RepairKit"}
+local GIFTS = {"Honey", "Dynamite", "FuelCan", "Battery", "FlareGun", "StickyGum"}
 -- Pose — чем занят (по нему думает), Act и Do — как это выглядит
 local function setPose(b: Beast, p: string?)
 	if b.m:GetAttribute("Pose") == p then return end

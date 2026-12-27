@@ -15,6 +15,15 @@ function RunState.give(p: Player, amount: number): number
 	return got
 end
 RunState.info = info
+-- этот забег: свои метры и гибели игроков (ключ — UserId), кто вышел замёрзшим
+RunState.own = {} :: {[number]: number}
+RunState.deaths = {} :: {[number]: number}
+RunState.cold = {} :: {[number]: boolean}
+RunState.lastFire = false -- запасной костёр уже сгорел
+RunState.tainted = false  -- помогала админка: ни рекордов, ни разовых наград
+RunState.resumed = nil :: number? -- забег продолжен после вылета: с какого метра (RejoinService)
+RunState.setUpgrade = nil :: ((string, number) -> boolean)? -- уровень верстака на санях (ставит UpgradeService)
+RunState.LightFire = Instance.new("BindableEvent") -- (pos, seconds): костёр на снегу (отвечает PropService)
 RunState.upgrades = {} :: {[string]: number} -- улучшение -> уровень
 RunState.StageCompleted = Instance.new("BindableEvent")
 RunState.RunReset = Instance.new("BindableEvent")
@@ -63,6 +72,8 @@ function RunState.resetValues()
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
+	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.cold)
+	RunState.lastFire, RunState.tainted, RunState.resumed = false, false, nil
 	for _, id in {"Armor", "Wax", "Steering"} do RunState.set("Up_" .. id, 0) end
 end
 

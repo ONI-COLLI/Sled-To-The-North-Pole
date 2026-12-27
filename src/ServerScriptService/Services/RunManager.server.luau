@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local DataService = require(script.Parent.DataService)
 local Ragdoll = require(script.Parent.RagdollService)
+local Stats = require(script.Parent.Stats)
 local SledLook = require(script.Parent.SledLook)
 local TrackGen = require(ServerStorage:WaitForChild("TrackGen"))
 local R = Config.Run
@@ -171,7 +172,8 @@ local function die(p: Player, text: string)
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	if not hum or hum.Health <= 0 or p:GetAttribute("InLobby") then return end
 	if p:GetAttribute("AdminGod") then hum.Sit = false; teleportNearSled(p) return end
-	hum.Sit = false
+	hum.Sit = false;
+	(c :: Model):SetAttribute("DeathCause", text) -- для счётчика гибелей
 	hum.Health = 0
 	notifyAll(("☠ %s %s"):format(p.DisplayName, text), "bad")
 end
@@ -436,6 +438,8 @@ end
 ----------------------------------------------------------------
 local function reset()
 	ending = false
+	if RunState.resumed then startStage = 1 end -- продолжение после вылета закончилось: новый забег с самого начала
+	Stats.newRun()
 	generation += 1
 	RunState.section = nil
 	clearSections()
@@ -449,6 +453,7 @@ local function reset()
 	runRng = Random.new()
 	gen = TrackGen.new(runRng:NextInteger(1, 2 ^ 30))
 	RunState.resetValues()
+	RunState.tainted = showing ~= nil
 	-- выбранный старт сохраняется между забегами, если кто-то на сервере его открыл
 	local valid = startStage == 1
 	for _, p in Players:GetPlayers() do
@@ -512,8 +517,8 @@ local function depart()
 		runStart = os.clock()
 		runDist = sec.startDist
 		RunState.set("Distance", math.floor(runDist))
-		nextMilestone = (math.floor(sec.startDist / T.Milestone) + 1) * T.Milestone
-		if stage > 1 then
+		nextMilestone = (math.floor(math.max(sec.startDist, RunState.resumed or 0) / T.Milestone) + 1) * T.Milestone
+		if stage > 1 and not RunState.resumed then
 			RunState.addScrap((stage - 1) * T.StartScrapPerStage)
 			notifyAll(("Starting from %.0f km! +%d ⚙ scrap for upgrades"):format(sec.startDist / 1000, (stage - 1) * T.StartScrapPerStage), "good")
 		end
@@ -529,14 +534,82 @@ local function depart()
 	sled.PrimaryPart.Anchored = false
 	RunState.set("Message", "")
 	RunState.set("Biome", sec.biome.Title)
+	-- цель забега: одной строкой при выезде
+	if fromStart then
+		local goal = ("Reach the North Pole: %d snowflakes"):format(Config.Rewards.Finish)
+		RunState.set("Message", goal)
+		task.delay(9, function() if RunState.get("Message") == goal then RunState.set("Message", "") end end)
+	end
 	notifyAll(("Section %d: %s"):format(stage, sec.biome.Title), "stage")
 	task.spawn(buildSection, stage + 1)
 end
 
+---------------------------------------------------------------- свои километры
+local RW = Config.Rewards
+-- сколько метров игрок проехал с санями сам. Не больше, чем проехали сани
+local function ownOf(p: Player): number return math.min(RunState.own[p.UserId] or 0, runDist) end
+local function biomeNow(): string? return RunState.get("Biome") end
+local STEPS = { {1, "1 km"}, {10, "10 km"}, {30, "30 km"}, {50, "50 km"}, {70, "70 km"} }
+-- разовые награды за отметки пути
+local function checkMarks(p: Player)
+	local km = ownOf(p) / 1000
+	for _, s in STEPS do if km >= s[1] then Stats.step(p, s[2]) end end
+	if RunState.tainted then return end
+	for _, m in RW.Marks do
+		if km < m[1] then break end
+		if DataService.takeMark(p, tostring(m[1])) then
+			local got = RunState.give(p, m[2])
+			Remotes.Notify:FireClient(p, ("Your first %d km! +%d ❄"):format(m[1], got), "stage")
+		end
+	end
+end
+-- ближайшая ещё не полученная отметка: показываем в итогах
+local function nextMark(p: Player): {number}?
+	for _, m in RW.Marks do
+		if not DataService.hasMark(p, tostring(m[1])) then return m end
+	end
+	return if DataService.hasMark(p, "Pole") then nil else { T.FinishDistance / 1000, RW.Finish + RW.FirstPole }
+end
+-- сани проехали step метров: их засчитываем тем, кто едет или идёт рядом
+local function addOwn(pos: Vector3, step: number)
+	for _, p in Players:GetPlayers() do
+		local root = rootOf(p)
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if p:GetAttribute("InLobby") or not root or not hum or hum.Health <= 0 or (root.Position - pos).Magnitude > 200 then continue end
+		if not RunState.own[p.UserId] then Stats.step(p, "Departed") end
+		RunState.own[p.UserId] = (RunState.own[p.UserId] or 0) + step
+		checkMarks(p)
+	end
+end
+-- гибель и уход из забега: счётчики, и кто ушёл замёрзшим
+local function inRun(p: Player): boolean
+	local st = RunState.get("State")
+	return (st == "Riding" or st == "Camp") and not p:GetAttribute("InLobby")
+end
+local function died(p: Player, char: Model)
+	if not inRun(p) then return end
+	RunState.deaths[p.UserId] = (RunState.deaths[p.UserId] or 0) + 1
+	local cause = (char:GetAttribute("DeathCause") :: string?) or (if char:GetAttribute("Burning") then "heat" elseif p:GetAttribute("Storm") then "far from the road" else "other")
+	Stats.event(p, "Death", ownOf(p) / 1000, biomeNow(), cause)
+end
+Players.PlayerRemoving:Connect(function(p)
+	local got = RunState.earned[p]
+	if got then Stats.earned(p, got, (p:GetAttribute("Snowflakes") :: number?) or 0, "Run left"); RunState.earned[p] = nil end
+	if not inRun(p) then return end
+	local frozen = p.Character and p.Character:GetAttribute("Frozen") == true
+	if frozen then RunState.cold[p.UserId] = true end
+	if not RunState.tainted then DataService.recordDistance(p, math.floor(ownOf(p))) end
+	Stats.event(p, "LeftRun", ownOf(p) / 1000, biomeNow(), if frozen then "frozen" elseif (RunState.deaths[p.UserId] or 0) > 0 then "after dying" else "alive")
+end)
+
 local function showResults(success: boolean, reason: string?)
 	local stage = RunState.get("Stage") :: number
 	for _, p in Players:GetPlayers() do
+		local mark = if RunState.tainted then nil else nextMark(p)
+		Stats.earned(p, RunState.earned[p] or 0, (p:GetAttribute("Snowflakes") :: number?) or 0, if success then "Run finished" else "Run failed")
+		if inRun(p) or success then Stats.event(p, "RunOver", ownOf(p) / 1000, biomeNow(), if success then "pole" else "froze") end
 		Remotes.RunResult:FireClient(p, {
+			nextKm = mark and mark[1], nextFlakes = mark and mark[2],
 			success = success,
 			reason = reason,
 			stages = (if success then stage else stage - 1) // T.CampEvery,
@@ -546,7 +619,8 @@ local function showResults(success: boolean, reason: string?)
 			time = math.floor(os.clock() - runStart),
 			restartIn = if success then R.RestartDelay - R.FinishShow else 10,
 		})
-		if not showing then DataService.recordDistance(p, math.floor(runDist)) end
+		RunState.earned[p] = nil -- уже посчитано: выход из игры не запишет второй раз
+		if not RunState.tainted then DataService.recordDistance(p, math.floor(ownOf(p))) end
 		DataService.saveNow(p)
 	end
 end
@@ -559,9 +633,9 @@ local function finishRun(stage: number)
 	RunState.set("Message", "You reached the North Pole!")
 	RunState.set("Deadline", 0)
 	for _, p in Players:GetPlayers() do
-		if showing then break end
+		if RunState.tainted then break end
 		DataService.recordStage(p, stage)
-		DataService.recordDistance(p, math.floor(runDist))
+		DataService.recordDistance(p, math.floor(ownOf(p)))
 	end
 	RunState.StageCompleted:Fire(stage)
 	-- сани сами останавливаются, все выходят и гуляют у дома Санты
@@ -589,16 +663,22 @@ local function completeStage(stage: number)
 	local sled = getSled()
 	if sec and sec.final then
 		-- Северный полюс: большая награда и конец забега
-		local fullRun = startStage == 1
-		-- платим за пройденный путь: иначе выгодно стартовать из последнего лагеря ради одного финиша
-		local share = math.clamp(1 - ((RunState.get("StartDist") :: number?) or 0) / T.FinishDistance, 0, 1)
-		local prize = math.floor(Config.Rewards.Finish * share)
-		for _, p in Players:GetPlayers() do
-			RunState.give(p, prize)
-			if fullRun then DataService.recordFinish(p) end
-		end
-		notifyAll(("North Pole reached! +%d snowflakes"):format(prize), "stage")
 		runDist = math.max(runDist, T.FinishDistance)
+		notifyAll("North Pole reached!", "stage")
+		-- платим за свой путь: иначе выгодно приехать к другу ради одного финиша
+		for _, p in Players:GetPlayers() do
+			if p:GetAttribute("InLobby") then continue end
+			local km = ownOf(p) / 1000
+			local prize = math.floor(RW.Finish * (if showing then 1 else math.clamp(km / RW.FullKm, 0, 1)))
+			local first = 0
+			if not RunState.tainted and km >= RW.PoleKm then
+				DataService.recordFinish(p)
+				Stats.step(p, "North Pole")
+				if DataService.takeMark(p, "Pole") then first = RW.FirstPole end
+			end
+			local got = RunState.give(p, prize + first)
+			Remotes.Notify:FireClient(p, if first > 0 then ("Your first North Pole! +%d ❄"):format(got) else ("+%d ❄ for the way to the North Pole"):format(got), "stage")
+		end
 		RunState.set("Distance", math.floor(runDist))
 		finishRun(stage)
 		return
@@ -609,11 +689,24 @@ local function completeStage(stage: number)
 	reward *= T.CampEvery -- за лагерь — сразу за все участки до него
 	for _, p in Players:GetPlayers() do
 		if camp then RunState.give(p, reward) end
-		if showing then continue end
+		if RunState.tainted or p:GetAttribute("InLobby") then continue end
 		DataService.recordStage(p, stage)
-		DataService.recordDistance(p, math.floor(runDist))
+		DataService.recordDistance(p, math.floor(ownOf(p)))
+		if camp and ownOf(p) >= 1000 then
+			Stats.step(p, "First camp")
+			if DataService.takeMark(p, "Camp") then
+				Remotes.Notify:FireClient(p, ("Your first camp! +%d ❄"):format(RunState.give(p, RW.FirstCamp)), "stage")
+			end
+		end
 	end
-	if sec then runDist = math.max(runDist, sec.endDist); RunState.set("Distance", math.floor(runDist)) end
+	if sec then
+		-- конец участка (лагерь, стык) тоже проехан: засчитываем его всем, кто рядом с санями
+		local step = sec.endDist - runDist
+		runDist = math.max(runDist, sec.endDist)
+		RunState.set("Distance", math.floor(runDist))
+		local at = getSled()
+		if at and at.PrimaryPart and step > 0 and step < 400 then addOwn(at.PrimaryPart.Position, step) end
+	end
 	-- сани не останавливаем: просто дальше считаем следующий участок (он начинается на выезде из лагеря)
 	campZone = if sec then (sec :: any).campCF else nil
 	slowSince = nil
@@ -651,6 +744,24 @@ local function failRun(reason: string)
 		if ON_RUN and RunState.BackToLobby:Invoke() then return end
 		reset()
 	end)
+end
+
+-- все замёрзли в первый раз: у саней вспыхивает запасной костёр, забег продолжается
+local function lastFire(sled: Model)
+	RunState.lastFire = true
+	local base = sled.PrimaryPart :: BasePart
+	local skip: {Instance} = {sled}
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
+	local rp = RaycastParams.new(); rp.FilterDescendantsInstances = skip
+	local at = base.CFrame * CFrame.new(11, 0, 0)
+	local hit = workspace:Raycast(at.Position + Vector3.yAxis * 12, Vector3.new(0, -60, 0), rp)
+	RunState.LightFire:Fire(if hit then hit.Position else at.Position - Vector3.yAxis * 2, R.LastFire.Time)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InLobby") then continue end
+		p:SetAttribute("Warmth", R.LastFire.Warmth) -- оттаивание делает WarmthService
+		Stats.event(p, "CrewFroze", ownOf(p) / 1000, biomeNow(), "saved by the fire")
+	end
+	notifyAll("Everyone froze! Your only spare fire saved you. Next time the run is over", "warn")
 end
 
 local function resetToCheckpoint(sled: Model, text: string?, fatal: boolean?, how: string?)
@@ -701,7 +812,9 @@ local function updateDistance(sec: Section, pos: Vector3)
 	if bestAlong and best < 200 then
 		spineIdx = bestK
 		if bestAlong > runDist then
+			local step = bestAlong - runDist
 			runDist = bestAlong
+			if step < 400 then addOwn(pos, step) end -- скачок — перенос саней, а не езда
 			local shown = math.floor(runDist)
 			if shown ~= RunState.get("Distance") then RunState.set("Distance", shown) end
 			if runDist >= nextMilestone then
@@ -852,7 +965,11 @@ local function tick()
 		end
 		if alive > 0 and frozen >= alive then
 			frozenSince = frozenSince or now
-			if now - (frozenSince :: number) > R.FrozenFailTime then failRun("Everyone froze") return end
+			if now - (frozenSince :: number) > R.FrozenFailTime then
+				if RunState.lastFire then failRun("Everyone froze") return end
+				frozenSince = nil
+				lastFire(sled)
+			end
 		else
 			frozenSince = nil
 		end
@@ -887,6 +1004,8 @@ local function onPlayer(p: Player)
 	if not ON_RUN then p:SetAttribute("InLobby", true) end
 	p.CharacterAdded:Connect(function(char)
 		char:WaitForChild("HumanoidRootPart", 5)
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then hum.Died:Once(function() died(p, char) end) end
 		task.wait(0.1)
 		if p:GetAttribute("InLobby") then toLobby(p)
 		elseif RunState.get("State") == "Waiting" then leaveLobby(p) -- только приехал: сначала должен загрузиться снег у саней
@@ -911,9 +1030,11 @@ do
 			if vy > was then falling[p] = vy
 			elseif vy < 25 then
 				falling[p] = nil
-				if was >= R.FallKill then die(p, "fell to their death")
+				local stunt = p:GetAttribute("Class") == "Stuntman" -- каскадёр умеет падать
+				local kill = R.FallKill * (if stunt then Config.ClassBonus.StuntmanFallKill else 1)
+				if was >= kill then die(p, "fell to their death")
 				elseif was >= R.FallHurt then
-					hum:TakeDamage(20 + 70 * (was - R.FallHurt) / (R.FallKill - R.FallHurt))
+					hum:TakeDamage((20 + 70 * math.min(1, (was - R.FallHurt) / (R.FallKill - R.FallHurt))) * (if stunt then Config.ClassBonus.StuntmanFall else 1))
 					if hum.Health <= 0 then notifyAll(("☠ %s fell to their death"):format(p.DisplayName), "bad") end
 				end
 			end
@@ -935,8 +1056,9 @@ end
 -- таблички выбора старта с лагеря больше нет: забег всегда начинается с 0 км
 
 -- сервер забега закрылся, когда все вылетели, а игрок вернулся: начинаем с того участка, где были (RejoinService)
-function RunState.resume(stage: number, biome: string?): boolean
+function RunState.resume(stage: number, biome: string?, meters: number): boolean
 	if RunState.get("State") ~= "Waiting" or launchAt then return false end
+	RunState.resumed = meters
 	if stage ~= startStage then setStart(stage, if biome and TrackGen.BIOMES[biome] then biome else nil) end
 	return true
 end

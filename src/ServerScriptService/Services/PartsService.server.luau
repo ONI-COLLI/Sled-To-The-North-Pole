@@ -1129,7 +1129,7 @@ end
 
 -- какую деталь положить: случайную по весам Find, но не ту, что уже стоит на санях или лежит рядом.
 -- О второй половине пары заботится ensureSecond. prefer: сначала эта (мотор у заправки), если её ещё нет
-local function pickPart(prefer: string?): string?
+local function pickPart(prefer: string?, compact: boolean?): string?
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	local near: {[string]: boolean} = {}
@@ -1150,6 +1150,7 @@ local function pickPart(prefer: string?): string?
 	local candy = sec ~= nil and sec.biome ~= nil and sec.biome.Id == "Candy"
 	local total, list = 0, {} :: {{id: string, w: number}}
 	for _, id in L.LaunchSet do
+		if compact and partDef(id).Slot == "Runners" then continue end -- в комнату полозья не помещаются
 		local w = (L.Find :: {[string]: number})[id] or 1
 		-- детали вулкана и конфетной долины попадаются только там
 		if id == "MagmaEngine" or id == "MagmaMaw" then
@@ -1269,7 +1270,7 @@ local function onPartSpawn(g: Instance)
 	if not g:IsA("BasePart") or g:GetAttribute("Used") or not g:IsDescendantOf(workspace) then return end
 	g:SetAttribute("Used", true)
 	-- Exact: ровно эта деталь (большие места), Prefer: сначала эта, если её ещё нет
-	local id = (g:GetAttribute("Exact") :: string?) or pickPart(g:GetAttribute("Prefer") :: string?)
+	local id = (g:GetAttribute("Exact") :: string?) or pickPart(g:GetAttribute("Prefer") :: string?, g:GetAttribute("Compact") == true)
 	local look = g.CFrame.LookVector
 	if id then spawnLoose(id, g.Position, (g.Parent :: Instance).Parent :: Instance, math.atan2(-look.X, -look.Z)) end
 	g:Destroy()

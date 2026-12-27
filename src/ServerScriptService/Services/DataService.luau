@@ -4,9 +4,10 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Monetization = require(script.Parent.MonetizationService)
+local Stats = require(script.Parent.Stats)
 
 local STORE_NAME = "PlayerData_v1"
-local DEFAULT = { Snowflakes = 0, BestStage = 0, BestDistance = 0, Finishes = 0, LongestFlight = 0, Version = 1, EquippedSkin = "Classic", Class = "Rider", SledRole = "Basic" }
+local DEFAULT = { Snowflakes = 0, BestStage = 0, BestDistance = 0, Finishes = 0, LongestFlight = 0, Version = 2, EquippedSkin = "Classic", Class = "Rider", SledRole = "Basic" }
 -- OwnedSkins: {[skinId] = true}; создаётся для каждого игрока отдельно (не делить одну таблицу)
 
 local function syncSkins(p: Player, data: {[string]: any})
@@ -89,7 +90,16 @@ local function load(p: Player)
 	for slot, id in data.Decor do
 		if type(slot) ~= "string" or type(id) ~= "string" or not data.OwnedDecor[id] then data.Decor[slot] = nil end
 	end
-	profiles[p] = { data = data, loaded = loaded, dirty = false }
+	-- 27.12 цены и награды стали примерно впятеро меньше: старые снежинки пересчитываем один раз
+	local converted = false
+	if loaded and (tonumber(data.Version) or 2) < 2 then
+		data.Snowflakes = math.floor((tonumber(data.Snowflakes) or 0) / 5 + 0.5)
+		data.Version = 2
+		converted = true
+	end
+	-- разовые награды за путь: {["10"] = true, Camp = true, Pole = true}
+	data.Marks = if type(data.Marks) == "table" then table.clone(data.Marks) else {}
+	profiles[p] = { data = data, loaded = loaded, dirty = converted }
 	syncSkins(p, data)
 	makeLeaderstats(p, data)
 	syncLeaderstats(p)
@@ -109,6 +119,7 @@ local function save(p: Player)
 	snapshot.OwnedSledRoles = table.clone(prof.data.OwnedSledRoles)
 	snapshot.OwnedDecor = table.clone(prof.data.OwnedDecor)
 	snapshot.Decor = table.clone(prof.data.Decor)
+	snapshot.Marks = table.clone(prof.data.Marks)
 	local ok, err = pcall(function()
 		(store :: DataStore):UpdateAsync(key(p), function(old)
 			local merged = if type(old) == "table" then old else {}
@@ -131,7 +142,7 @@ end
 function DataService.award(p: Player, amount: number): number
 	local prof = profiles[p]
 	if not prof then return 0 end
-	local final = if Monetization.hasDouble(p) then amount * 2 else amount
+	local final = math.floor((if Monetization.hasDouble(p) then amount * 2 else amount) + 0.5)
 	prof.data.Snowflakes += final
 	prof.dirty = true
 	syncLeaderstats(p)
@@ -158,6 +169,19 @@ end
 function DataService.recordFinish(p: Player)
 	local prof = profiles[p]
 	if prof then prof.data.Finishes += 1; prof.dirty = true end
+end
+
+-- разовая награда: true — игрок получает её впервые. Без загруженных данных не даём: она выдавалась бы каждый раз
+function DataService.hasMark(p: Player, id: string): boolean
+	local prof = profiles[p]
+	return not prof or not prof.loaded or prof.data.Marks[id] == true
+end
+function DataService.takeMark(p: Player, id: string): boolean
+	if DataService.hasMark(p, id) then return false end
+	local prof = profiles[p]
+	prof.data.Marks[id] = true
+	prof.dirty = true
+	return true
 end
 
 function DataService.recordFlight(p: Player, studs: number)
@@ -200,6 +224,7 @@ local function buyItem(p: Player, ownedField: string, equipField: string, id: st
 	prof.data[ownedField][id] = true
 	prof.data[equipField] = id
 	prof.dirty = true
+	Stats.spent(p, price, prof.data.Snowflakes, id)
 	syncLeaderstats(p)
 	syncSkins(p, prof.data)
 	task.spawn(saveWait, p)
@@ -241,6 +266,7 @@ function DataService.buyDecor(p: Player, id: string, slot: string, price: number
 	prof.data.OwnedDecor[id] = true
 	prof.data.Decor[slot] = id
 	prof.dirty = true
+	Stats.spent(p, price, prof.data.Snowflakes, id)
 	syncLeaderstats(p)
 	syncSkins(p, prof.data)
 	task.spawn(saveWait, p)
@@ -259,6 +285,7 @@ end
 Players.PlayerAdded:Connect(load)
 for _, p in Players:GetPlayers() do task.spawn(load, p) end
 Players.PlayerRemoving:Connect(function(p)
+	task.wait() -- RunManager при выходе ещё записывает рекорд: сначала он, потом сохранение
 	saveWait(p)
 	profiles[p] = nil
 end)

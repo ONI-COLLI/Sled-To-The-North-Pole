@@ -30,6 +30,20 @@ local function nearWorkbench(p: Player): boolean
 	return false
 end
 
+-- поставить следующий уровень: после покупки и когда забег продолжается после вылета (RejoinService)
+local function apply(id: string, level: number): boolean
+	local up = (Config.Upgrades :: any)[id]
+	local sled = RunState.sled()
+	if not up or not up.Mul[level] or not sled then return false end
+	RunState.upgrades[id] = level
+	RunState.set("Up_" .. id, level)
+	-- броня: детали получают меньше урона (SledLook.damage)
+	local attr = if id == "Armor" then "PartArmor" elseif id == "Wax" then "SpeedMul" else "SteerMul"
+	sled:SetAttribute(attr, ((sled:GetAttribute(attr) :: number?) or 1) * up.Mul[level])
+	return true
+end
+RunState.setUpgrade = apply
+
 Remotes.RequestUpgrade.OnServerInvoke = function(p: Player, id: any)
 	local now = os.clock()
 	if lastCall[p] and now - lastCall[p] < 0.3 then return false, "Too fast" end
@@ -45,16 +59,7 @@ Remotes.RequestUpgrade.OnServerInvoke = function(p: Player, id: any)
 	local sled = RunState.sled()
 	if not sled then return false, "No sled" end
 	if not RunState.spendScrap(cost) then return false, ("Need %d ⚙ scrap: open the crates in camp"):format(cost) end
-	RunState.upgrades[id] = level
-	RunState.set("Up_" .. id, level)
-	if id == "Armor" then
-		-- броня: детали получают меньше урона (SledLook.damage)
-		sled:SetAttribute("PartArmor", ((sled:GetAttribute("PartArmor") :: number?) or 1) * up.Mul[level])
-	elseif id == "Wax" then
-		sled:SetAttribute("SpeedMul", (sled:GetAttribute("SpeedMul") :: number) * up.Mul[level])
-	elseif id == "Steering" then
-		sled:SetAttribute("SteerMul", (sled:GetAttribute("SteerMul") :: number) * up.Mul[level])
-	end
+	apply(id, level)
 	Remotes.Notify:FireAllClients(("%s upgraded %s to level %d"):format(p.DisplayName, up.Title, level), "good")
 	return true, "Installed"
 end

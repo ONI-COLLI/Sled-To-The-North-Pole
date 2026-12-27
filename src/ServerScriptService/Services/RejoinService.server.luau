@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
@@ -15,7 +16,8 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local KEEP, EVERY = 40 * 60, 25 -- сколько секунд забег ждёт вылетевших
 local CARGO = 16                 -- столько вещей с саней вернём
-type Save = { Host: number?, People: number, Stage: number, Biome: string?, Meters: number, Scrap: number, Parts: {string}, Wear: {[string]: number}?, Fuel: number?, Cargo: {string}, At: number }
+type Save = { Host: number?, People: number, Stage: number, Biome: string?, Meters: number, Scrap: number, Parts: {string}, Wear: {[string]: number}?, Fuel: number?, Cargo: {string}, At: number,
+	Weld: {[string]: number}?, Up: {[string]: number}?, Own: {[string]: number}?, Deaths: {[string]: number}?, Cold: {[string]: boolean}?, LastFire: boolean?, Tainted: boolean? }
 
 local ok, map = pcall(function() return MemoryStoreService:GetHashMap("Runs1") end)
 if not ok then warn("[Rejoin] memory store unavailable: " .. tostring(map)) return end
@@ -29,15 +31,29 @@ local function forget(key: string) pcall(function() (map :: any):RemoveAsync(key
 local remote = Instance.new("RemoteEvent"); remote.Name = "Rejoin"; remote.Parent = Remotes
 
 ---------------------------------------------------------------- что записать о забеге
+-- таблицы по UserId: в записи ключи — строки, иначе JSON их теряет
+local function pack(t: {[number]: any}): {[string]: any}
+	local out = {}
+	for id, v in t do out[tostring(id)] = v end
+	return out
+end
+local function unpackTo(t: {[number]: any}, from: any)
+	if type(from) ~= "table" then return end
+	for id, v in from do
+		local n = tonumber(id)
+		if n then t[n] = v end
+	end
+end
 local function snapshot(people: number): Save
 	local sled = RunState.sled()
 	local parts: {string}, cargo: {string} = {}, {}
-	local wear: {[string]: number} = {}
+	local wear: {[string]: number}, weld: {[string]: number} = {}, {}
 	if sled then
 		for name, v in sled:GetAttributes() do
 			if string.sub(name, 1, 5) == "Slot_" and type(v) == "string" and v ~= "" then
 				table.insert(parts, v)
 				wear[v] = sled:GetAttribute("Wear_" .. string.sub(name, 6)) :: number?
+				weld[v] = sled:GetAttribute("Weld_" .. string.sub(name, 6)) :: number?
 			end
 		end
 		for _, m in CollectionService:GetTagged("Prop") do
@@ -49,11 +65,22 @@ local function snapshot(people: number): Save
 	return { Host = workspace:GetAttribute("PartyHost") :: number?, People = people, Stage = stage,
 		Biome = if RunState.biomeId then RunState.biomeId(stage) else nil,
 		Meters = math.floor((RunState.get("Distance") :: number?) or 0), Scrap = (RunState.get("Scrap") :: number?) or 0, Parts = parts, Wear = wear,
-		Fuel = if sled then sled:GetAttribute("Fuel") :: number? else nil, Cargo = cargo, At = os.time() }
+		Fuel = if sled then sled:GetAttribute("Fuel") :: number? else nil, Cargo = cargo, At = os.time(),
+		Weld = weld, Up = table.clone(RunState.upgrades), Own = pack(RunState.own), Deaths = pack(RunState.deaths), Cold = pack(RunState.cold),
+		LastFire = RunState.lastFire, Tainted = RunState.tainted }
 end
 -- новый сервер вместо закрывшегося: тот же участок, те же детали и груз
 local function restore(p: Player, s: Save)
-	if not RunState.resume(s.Stage, s.Biome) then return end
+	if not RunState.resume(s.Stage, s.Biome, s.Meters) then return end
+	unpackTo(RunState.own, s.Own); unpackTo(RunState.deaths, s.Deaths); unpackTo(RunState.cold, s.Cold)
+	RunState.lastFire, RunState.tainted = s.LastFire == true, s.Tainted == true
+	-- персонаж мог появиться раньше записи
+	for _, q in Players:GetPlayers() do
+		if RunState.cold[q.UserId] and q.Character then
+			RunState.cold[q.UserId] = nil
+			q:SetAttribute("Warmth", Config.Run.ColdBack)
+		end
+	end
 	local t0 = os.clock()
 	while not RunState.sections[s.Stage] and os.clock() - t0 < 90 do task.wait(0.3) end
 	task.wait(2)
@@ -63,9 +90,12 @@ local function restore(p: Player, s: Save)
 	local sled = RunState.sled()
 	if sled then
 		for _, id in s.Parts do
-			pcall(SledLook.install, sled, id, { Wear = s.Wear and s.Wear[id] or 100, Fuel = s.Fuel })
+			pcall(SledLook.install, sled, id, { Wear = s.Wear and s.Wear[id] or 100, Fuel = s.Fuel, Weld = s.Weld and s.Weld[id] })
 			task.wait(0.15)
 		end
+	end
+	for id, level in s.Up or {} do
+		for n = 1, level do if RunState.setUpgrade then RunState.setUpgrade(id, n) end end
 	end
 	RunState.set("Scrap", s.Scrap)
 	local base = sled and sled.PrimaryPart
@@ -105,14 +135,35 @@ if RunState.Kind == "Run" then
 		if not id then return end
 		if over() then forget("R_" .. id) else put("R_" .. id, snapshot(people)) end
 	end
+	-- последние ушли, пока все стояли замёрзшими, а запасной костёр сгорел: это поражение, а не вылет
+	local function lost(leaver: Player): boolean
+		if not RunState.lastFire then return false end
+		for _, q in Players:GetPlayers() do
+			if q ~= leaver then return false end
+		end
+		return RunState.cold[leaver.UserId] == true or (leaver.Character ~= nil and leaver.Character:GetAttribute("Frozen") == true)
+	end
 	Players.PlayerRemoving:Connect(function(p)
 		if over() then forget("P_" .. p.UserId) return end
+		if lost(p) then
+			forget("P_" .. p.UserId)
+			if run then forget("R_" .. run) end
+			return
+		end
+		if run then put("P_" .. p.UserId, run) end -- срок возврата идёт от выхода, а не от приезда
+		if p.Character and p.Character:GetAttribute("Frozen") then RunState.cold[p.UserId] = true end
 		save(#Players:GetPlayers() - (if p.Parent == Players then 1 else 0))
 	end)
 	task.spawn(function()
+		local n = 0
 		while true do
 			task.wait(EVERY)
 			if RunState.get("State") ~= "Waiting" then save(#Players:GetPlayers()) end
+			-- ключи игроков продлеваем раз в пять минут: сервер может закрыться и без выхода
+			n += 1
+			if n % 12 == 0 and run and not over() then
+				for _, p in Players:GetPlayers() do put("P_" .. p.UserId, run) end
+			end
 		end
 	end)
 	return
