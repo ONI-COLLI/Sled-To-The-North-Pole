@@ -561,7 +561,7 @@ local function checkMarks(p: Player)
 	for _, m in RW.Marks do
 		if km < m[1] then break end
 		if DataService.takeMark(p, tostring(m[1])) then
-			local got = RunState.give(p, m[2])
+			local got = RunState.give(p, m[2], true)
 			Remotes.Notify:FireClient(p, ("Your first %d km! +%d ❄"):format(m[1], got), "stage")
 		end
 	end
@@ -688,7 +688,7 @@ local function completeStage(stage: number)
 				Stats.step(p, "North Pole")
 				if DataService.takeMark(p, "Pole") then first = RW.FirstPole end
 			end
-			local got = RunState.give(p, prize + first)
+			local got = RunState.give(p, prize) + RunState.give(p, first, true)
 			if not RunState.tainted and km >= RW.PoleKm and (RunState.deaths[p.UserId] or 0) == 0 then
 				Remotes.Notify:FireClient(p, ("Not a single death: +%d ❄ on top!"):format(RunState.give(p, RW.NoDeath)), "stage")
 			end
@@ -702,15 +702,16 @@ local function completeStage(stage: number)
 	local SR = T.SectionReward
 	local reward = math.min(SR[1] + (stage - 1) * SR[2], SR[3])
 	reward *= T.CampEvery -- за лагерь — сразу за все участки до него
+	local paid: {[Player]: number} = {}
 	for _, p in Players:GetPlayers() do
-		if camp then RunState.give(p, reward) end
+		if camp then paid[p] = RunState.give(p, reward) end
 		if RunState.tainted or p:GetAttribute("InLobby") then continue end
 		DataService.recordStage(p, stage)
 		DataService.recordDistance(p, math.floor(ownOf(p)))
 		if camp and ownOf(p) >= 1000 then
 			Stats.step(p, "First camp")
 			if DataService.takeMark(p, "Camp") then
-				Remotes.Notify:FireClient(p, ("Your first camp! +%d ❄"):format(RunState.give(p, RW.FirstCamp)), "stage")
+				Remotes.Notify:FireClient(p, ("Your first camp! +%d ❄"):format(RunState.give(p, RW.FirstCamp, true)), "stage")
 			end
 		end
 	end
@@ -727,7 +728,10 @@ local function completeStage(stage: number)
 	slowSince = nil
 	RunState.set("Stage", stage + 1)
 	if camp then
-		notifyAll(("Camp %d! +%d snowflakes. %s"):format(stage // T.CampEvery, reward, if runDist < Config.Warmth.FarAt then "Warm up here: it gets colder further north" else "Stop here to warm up and upgrade the sled"), "good")
+		local tip = if runDist < Config.Warmth.FarAt then "Warm up here: it gets colder further north" else "Stop here to warm up and upgrade the sled"
+		for _, p in Players:GetPlayers() do
+			Remotes.Notify:FireClient(p, ("Camp %d! +%d snowflakes. %s"):format(stage // T.CampEvery, paid[p] or reward, tip), "good")
+		end
 	else
 		notifyAll(("%s ahead. The next camp is far"):format(TrackGen.BIOMES[biomeFor(stage + 1)].Title), "stage")
 	end
@@ -854,8 +858,9 @@ local function updateDistance(sec: Section, pos: Vector3)
 			if runDist >= nextMilestone then
 				local km = math.floor(nextMilestone / 1000)
 				nextMilestone += T.Milestone
-				for _, p in Players:GetPlayers() do RunState.give(p, T.MilestoneReward) end
-				notifyAll(("%d km! +%d snowflakes"):format(km, T.MilestoneReward), "stage")
+				for _, p in Players:GetPlayers() do
+					Remotes.Notify:FireClient(p, ("%d km! +%d snowflakes"):format(km, RunState.give(p, T.MilestoneReward)), "stage")
+				end
 			end
 		end
 	end

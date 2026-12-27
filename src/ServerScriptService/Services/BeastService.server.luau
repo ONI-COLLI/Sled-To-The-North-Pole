@@ -503,10 +503,9 @@ local function buried(b: Beast)
 		local chest = Dress.place("Stash", CFrame.lookAlong(at, -away), home)
 		local scrap = rng:NextInteger(B.Fox.Scrap[1], B.Fox.Scrap[2])
 		RunState.addScrap(scrap)
-		for _, q in Players:GetPlayers() do RunState.give(q, B.Fox.Flakes) end
 		local loot = {"Dynamite", "Honey", "Battery", "FuelCan", "FlareGun", "Ammo", "Torch", "EnergyBar"}
 		for k = 1, 2 do drop(loot[rng:NextInteger(1, #loot)], at - away * (2.5 + k), 1) end
-		notifyAll(("%s dug up the fox's stash: +%d scrap, +%d snowflakes"):format(p.DisplayName, scrap, B.Fox.Flakes), "good")
+		RunState.giveAll(("%s dug up the fox's stash: +%d scrap, +{n} snowflakes"):format(p.DisplayName, scrap), B.Fox.Flakes, "good")
 		if b.m.Parent and b.state ~= "flee" then act(b, "bow"); doing(b, "bark"); b.state = "glad"; b.t = time() end
 		if chest then Debris:AddItem(chest, 40) end
 	end)
@@ -826,8 +825,7 @@ local function wound(b: Beast, by: Player, damage: number, dir: Vector3)
 		local D = B.Yeti
 		setPose(b, nil)
 		fall(b, dir); drop("Meat", b.pos - Vector3.yAxis * (b.high - 1.5), D.Meat); RunState.addScrap(D.Scrap)
-		for _, q in Players:GetPlayers() do RunState.give(q, D.Flakes) end
-		notifyAll(("%s beat the yeti: +%d scrap, +%d snowflakes"):format(by.DisplayName, D.Scrap, D.Flakes), "good")
+		RunState.giveAll(("%s beat the yeti: +%d scrap, +{n} snowflakes"):format(by.DisplayName, D.Scrap), D.Flakes, "good")
 		return
 	end
 	if b.kind == "PolarBear" then
@@ -838,11 +836,10 @@ local function wound(b: Beast, by: Player, damage: number, dir: Vector3)
 		local at = b.pos - Vector3.yAxis * b.high
 		remove(b); Remotes.PuzzleFx:FireAllClients("ice", at)
 		RunState.addScrap(D.Scrap)
-		for _, q in Players:GetPlayers() do RunState.give(q, D.Flakes) end
 		-- на месте остаётся кристалл: его добивают киркой
 		local k = Dress.put("GlowCrystal", CFrame.new(at), workspace.Track:FindFirstChild("Section_" .. tostring(RunState.get("Stage"))) or workspace, 0.8)
 		if k then k.Name = "CrystalNode"; k:SetAttribute("HP", Config.Places.CrystalHits); CollectionService:AddTag(k, "CrystalNode") end
-		notifyAll(("%s shattered the golem: +%d scrap, +%d snowflakes"):format(by.DisplayName, D.Scrap, D.Flakes), "good")
+		RunState.giveAll(("%s shattered the golem: +%d scrap, +{n} snowflakes"):format(by.DisplayName, D.Scrap), D.Flakes, "good")
 	else
 		local at = b.pos
 		remove(b); boom(at); RunState.addScrap(B.LavaSlime.Scrap)
@@ -967,8 +964,7 @@ function THINK.BearMother(b, dt, now, list, base, speed)
 			task.delay(1.6, function()
 				if not c.m.Parent then return end
 				drop("Honey", c.pos + b.away * 3, 1); doing(c, "bark")
-				for _, q in Players:GetPlayers() do RunState.give(q, D.Flakes) end
-				notifyAll(("They crossed safely. The cub dug up honey for you: +%d snowflakes"):format(D.Flakes), "good")
+				RunState.giveAll("They crossed safely. The cub dug up honey for you: +{n} snowflakes", D.Flakes, "good")
 			end)
 		end
 	end
@@ -1041,8 +1037,10 @@ function THINK.RaceDog(b, dt, now, _list, base, speed)
 		if not g.done then
 			g.done = true
 			local win = mine > g.dist - 4
-			if win then for _, q in Players:GetPlayers() do RunState.give(q, D.Flakes) end; RunState.addScrap(D.Scrap) end
-			notifyAll(if win then ("You outran the huskies! +%d snowflakes, +%d scrap"):format(D.Flakes, D.Scrap) else "The huskies win this one. Faster next time!", if win then "good" else "info")
+			if win then
+				RunState.addScrap(D.Scrap)
+				RunState.giveAll(("You outran the huskies! +{n} snowflakes, +%d scrap"):format(D.Scrap), D.Flakes, "good")
+			else notifyAll("The huskies win this one. Faster next time!", "info") end
 			for _, d in g.dogs do
 				d.state = "glad"; d.t = now + rng:NextNumber(0, 0.6)
 				act(d, if win then "bow" else "howl"); doing(d, "bark")

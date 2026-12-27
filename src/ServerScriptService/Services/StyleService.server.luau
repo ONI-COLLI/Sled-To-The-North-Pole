@@ -67,11 +67,11 @@ local function award(amount: number, text: string)
 	amount = math.min(amount, left)
 	sectionSpent += amount
 	for _, p in players() do
-		if p.Character and p.Character:FindFirstChildOfClass("Humanoid") then
-			RunState.give(p, amount)
-		end
+		-- сколько дали на самом деле: предел участка мог урезать, геймпасс x2 — удвоить
+		local got = amount
+		if p.Character and p.Character:FindFirstChildOfClass("Humanoid") then got = RunState.give(p, amount) end
+		reward:FireClient(p, text:format(got), got)
 	end
-	reward:FireAllClients(text:format(amount), amount) -- сколько дали на самом деле: предел участка мог урезать
 end
 
 local function resetAir()

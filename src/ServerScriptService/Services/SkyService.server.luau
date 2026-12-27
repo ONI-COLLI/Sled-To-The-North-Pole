@@ -334,10 +334,9 @@ local function dropGift()
 		opened = true
 		local scrap = rng:NextInteger(D.Scrap[1], D.Scrap[2])
 		RunState.addScrap(scrap)
-		for _, x in Players:GetPlayers() do RunState.give(x, D.Flakes) end
 		local id = pick(LOOT)
 		task.spawn(function() RunState.MakeProp:Invoke(id, CFrame.new(to + Vector3.yAxis * 2)) end)
-		notifyAll(("%s caught a gift: +%d scrap, +%d snowflakes"):format(by, scrap, D.Flakes), "good")
+		RunState.giveAll(("%s caught a gift: +%d scrap, +{n} snowflakes"):format(by, scrap), D.Flakes, "good")
 		Remotes.PuzzleFx:FireAllClients("solved", to)
 		puff(to, Color3.fromRGB(255, 210, 90), 40, true)
 		m:Destroy()

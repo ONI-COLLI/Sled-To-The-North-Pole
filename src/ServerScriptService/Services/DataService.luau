@@ -219,10 +219,12 @@ local function saveWait(p: Player, tries: number?)
 	saving[p] = if n > 0 then n else nil
 end
 
-function DataService.award(p: Player, amount: number): number
+-- once — разовая награда: геймпасс x2 её не удваивает
+function DataService.award(p: Player, amount: number, once: boolean?): number
 	local prof = profiles[p]
 	if not prof then return 0 end
-	local final = math.floor((if Monetization.hasDouble(p) then amount * 2 else amount) + 0.5)
+	local final = math.floor((if not once and Monetization.hasDouble(p) then amount * 2 else amount) + 0.5)
+	if not once then Monetization.owe(p, final) end
 	prof.data.Snowflakes += final
 	prof.dirty = true
 	syncLeaderstats(p)

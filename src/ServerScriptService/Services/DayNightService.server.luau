@@ -132,8 +132,8 @@ while true do
 			else
 				warned = false
 				if nightCrew and run then
-					for p in nightCrew do RunState.give(p, DN.SurviveReward) end
-					Remotes.Notify:FireAllClients(("☀ Dawn! You survived the night +%d ❄"):format(DN.SurviveReward), "good")
+					local crew = nightCrew :: any
+					RunState.giveAll("☀ Dawn! You survived the night +{n} ❄", DN.SurviveReward, "good", function(p) return crew[p] == true end)
 				end
 				nightCrew = nil
 			end

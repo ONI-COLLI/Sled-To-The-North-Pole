@@ -648,8 +648,7 @@ local function hitCrystal(p: Player, pos: Vector3): boolean
 	if hp > 0 then notify(p, (if hp == 1 then "⛏ 1 more hit" else ("⛏ %d more hits"):format(hp))) return true end
 	best:Destroy()
 	local n = rng:NextInteger(Config.Places.CrystalFlakes[1], Config.Places.CrystalFlakes[2])
-	for _, q in Players:GetPlayers() do RunState.give(q, n) end
-	Remotes.Notify:FireAllClients(("%s mined an ice crystal! +%d snowflakes"):format(p.DisplayName, n), "good")
+	RunState.giveAll(("%s mined an ice crystal! +{n} snowflakes"):format(p.DisplayName), n, "good")
 	return true
 end
 
@@ -786,8 +785,7 @@ local function mineRock(p: Player, root: BasePart): boolean
 	local what = if t:GetAttribute("Ice") then "the ice" else "a rock"
 	t:Destroy()
 	if rng:NextNumber() < M.CrystalChance then
-		for _, q in Players:GetPlayers() do RunState.give(q, M.CrystalFlakes) end
-		Remotes.Notify:FireAllClients(("%s found a crystal in %s! +%d ❄"):format(p.DisplayName, what, M.CrystalFlakes), "good")
+		RunState.giveAll(("%s found a crystal in %s! +{n} ❄"):format(p.DisplayName, what), M.CrystalFlakes, "good")
 	else
 		local scrap = rng:NextInteger(M.Scrap[1], M.Scrap[2])
 		RunState.addScrap(scrap)

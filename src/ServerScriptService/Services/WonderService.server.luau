@@ -22,7 +22,6 @@ local function make(c: Ctx, list: {string})
 		task.spawn(function() RunState.MakeProp:Invoke(id, c.L * c.drop * CFrame.new(math.cos(a) * 1.7, 0.4 + i * 0.25, math.sin(a) * 1.7)) end)
 	end
 end
-local function flakes(n: number) for _, q in Players:GetPlayers() do RunState.give(q, n) end end
 local function comfort()
 	for _, q in Players:GetPlayers() do
 		local hum = q.Character and q.Character:FindFirstChildOfClass("Humanoid")
@@ -60,8 +59,8 @@ local function spit(c: Ctx, list: {string})
 end
 local GUMBALLS = {"GumBomb", "StickyGum", "FizzBottle", "CottonCandy", "Donut", "GumBlaster"}
 
--- at — где подсказка, drop — куда падает награда; run возвращает текст для всех
-local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> string, Hinge: CFrame? }} = {
+-- at — где подсказка, drop — куда падает награда; run возвращает текст для всех и сколько снежинок дать каждому ({n} в тексте)
+local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> (string, number?), Hinge: CFrame? }} = {
 	Sawmill = { Act = "Start the saw", Name = "Old saw", At = CFrame.new(0, 4.6, -3), Drop = CFrame.new(0, 1.2, -5.6), Sound = "saw",
 		Run = function(c) make(c, {"Firewood", "Firewood"}); return "The saw still works: fresh firewood" end },
 	Lodge = { Act = "Search the table", Name = "Trapper's table", At = CFrame.new(0, 4.2, 4.4), Drop = CFrame.new(0, 1.6, 1), Sound = "door",
@@ -69,19 +68,19 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 	Ship = { Act = "Open the hold", Name = "Ship's hold", At = CFrame.new(8, 3.6, 0.6), Drop = CFrame.new(1, 2.4, 0), Sound = "door",
 		Run = function(c) make(c, {"FuelCan", "FuelCan", "CanFish", "CanPeach"}); return "The hold is full of fuel and cans" end },
 	Mine = { Act = "Break the vein", Name = "Crystal vein", At = CFrame.new(0, 3.6, 10.6), Drop = CFrame.new(0, 1, 6), Sound = "crack",
-		Run = function() RunState.addScrap(W.MineScrap); flakes(W.Flakes); return ("The vein cracked: +%d scrap, +%d snowflakes"):format(W.MineScrap, W.Flakes) end },
+		Run = function() RunState.addScrap(W.MineScrap); return ("The vein cracked: +%d scrap, +{n} snowflakes"):format(W.MineScrap), W.Flakes end },
 	Temple = { Act = "Ring the bell", Name = "Temple bell", At = CFrame.new(0, 7, -1.5), Drop = CFrame.new(), Sound = "bell",
-		Run = function() comfort(); flakes(W.Flakes); return ("The bell warms and heals everyone. +%d snowflakes"):format(W.Flakes) end },
+		Run = function() comfort(); return "The bell warms and heals everyone. +{n} snowflakes", W.Flakes end },
 	Palace = { Act = "Take the crown", Name = "Ice throne", At = CFrame.new(0, 4.4, 4.4), Drop = CFrame.new(), Sound = "ice",
-		Run = function() flakes(W.PalaceFlakes); return ("The frozen crown breaks into snow: +%d snowflakes"):format(W.PalaceFlakes) end },
+		Run = function() return "The frozen crown breaks into snow: +{n} snowflakes", W.PalaceFlakes end },
 	Forge = { Act = "Forge new iron", Name = "Anvil", At = CFrame.new(1, 6, -4.4), Drop = CFrame.new(), Sound = "bell",
 		Run = function() RunState.addScrap(W.ForgeScrap); repair(); return ("Hot iron! Every sled part is like new, +%d scrap"):format(W.ForgeScrap) end },
 	BurntHall = { Act = "Rest by the candles", Name = "Candles", At = CFrame.new(0, 4.6, 3.8), Drop = CFrame.new(0, 1.2, 1.4), Sound = "fire",
 		Run = function(c) comfort(); make(c, {"Bread", "Tea"}); return "The candles still burn. Everyone is warm and healed" end },
 	DigSite = { Act = "Dig", Name = "Mammoth bones", At = CFrame.new(-1, 3, -5), Drop = CFrame.new(), Sound = "rock",
-		Run = function() RunState.addScrap(W.DigScrap); flakes(W.Flakes); return ("Old sled iron under the bones: +%d scrap, +%d snowflakes"):format(W.DigScrap, W.Flakes) end },
+		Run = function() RunState.addScrap(W.DigScrap); return ("Old sled iron under the bones: +%d scrap, +{n} snowflakes"):format(W.DigScrap), W.Flakes end },
 	Bathhouse = { Act = "Dive into the ice tub", Name = "Ice tub", At = CFrame.new(5.4, 4, 0.4), Drop = CFrame.new(), Sound = "ice",
-		Run = function() comfort(); flakes(W.Flakes); return ("Refreshing! Everyone is cool and healed. +%d snowflakes"):format(W.Flakes) end },
+		Run = function() comfort(); return "Refreshing! Everyone is cool and healed. +{n} snowflakes", W.Flakes end },
 	MushHouse = { Act = "Drink the brew", Name = "Bubbling cauldron", At = CFrame.new(0, 5, 2.4), Drop = CFrame.new(), Sound = "solved",
 		Run = function()
 			comfort()
@@ -134,9 +133,9 @@ local function setup(m: Instance)
 			Remotes.PuzzleFx:FireAllClients("lever", lever, L * (def.Hinge :: CFrame))
 			task.wait(0.4) -- рычаг дошёл донизу
 		end
-		local text = def.Run({ m = m, L = L, p = p, drop = def.Drop })
+		local text, n = def.Run({ m = m, L = L, p = p, drop = def.Drop })
 		Remotes.PuzzleFx:FireAllClients(def.Sound, g.Position)
-		Remotes.Notify:FireAllClients(text, "good")
+		if n then RunState.giveAll(text, n, "good") else Remotes.Notify:FireAllClients(text, "good") end
 	end)
 end
 CollectionService:GetInstanceAddedSignal("Wonder"):Connect(setup)

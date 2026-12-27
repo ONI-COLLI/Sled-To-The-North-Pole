@@ -837,7 +837,9 @@ Enemies = {
 		Lanterns  = { Slot = "Lights", Title = "Lanterns", Pair = "Lantern", Half = "One lantern lights its side of the road", Model = "PartLanterns",  Set = { LightRange = 2 },
 			Icon = "💡", Text = "Two lanterns: see further in blizzards" },
 	},
-	Monetization = { DoubleSnowflakesPass = 0, InstantRepairProduct = 0 },
+	-- Геймпасс x2 ❄: DoubleSnowflakesPass = 0 — выключен совсем. С номером, но пока DoubleSnowflakesOpen = false, кнопку видят только
+	-- DoubleSnowflakesTesters (UserId) — для пробной покупки; true — видят все
+	Monetization = { DoubleSnowflakesPass = 0, DoubleSnowflakesOpen = false, DoubleSnowflakesTesters = {} :: {number}, InstantRepairProduct = 0 },
 	Camera = { BaseFov = 70, MaxFov = 92, FovSpeed = 100, ShakeTime = 0.45, ShakeMax = 1.2 },
 
 	-- M2: высота в HUD. Считается из Distance, не из Y.

@@ -60,6 +60,12 @@ local function counter(icon: string, order: number): TextLabel
 end
 local scrapLabel = counter("⚙", 1)
 local flakeLabel = counter("❄", 2)
+-- геймпасс x2: метка у счётчика
+local x2 = label(flakeLabel.Parent :: Instance, "x2", 12, {Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3, TextColor3 = GOLD})
+Ui.ink(x2)
+local function syncX2() x2.Visible = player:GetAttribute("DoubleFlakes") == true end
+syncX2()
+player:GetAttributeChangedSignal("DoubleFlakes"):Connect(syncX2)
 
 -- путь до полюса сверху по центру: только текст, без плашки и полоски
 local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 18), Position = UDim2.new(0.5, 0, 0, -43), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})

@@ -1,19 +1,30 @@
 --!strict
 -- Общее состояние забега. Реплицируется клиентам атрибутами ReplicatedStorage.RunInfo.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 
 local DataService = require(script.Parent.DataService)
+local Monetization = require(script.Parent.MonetizationService)
 
 local RunState = {}
 RunState.earned = {} :: {[Player]: number}
 
--- начислить снежинки и учесть их в итогах забега
-function RunState.give(p: Player, amount: number): number
-	local got = DataService.award(p, amount)
+-- начислить снежинки и учесть их в итогах забега. once — разовая награда, геймпасс x2 её не удваивает
+function RunState.give(p: Player, amount: number, once: boolean?): number
+	local got = DataService.award(p, amount, once)
 	RunState.earned[p] = (RunState.earned[p] or 0) + got
 	return got
 end
+-- награда всем с сообщением: {n} в тексте — сколько получил именно этот игрок (с геймпассом x2 больше).
+-- who — кому платим; сообщение видят все
+function RunState.giveAll(text: string, amount: number, kind: string, who: ((Player) -> boolean)?)
+	for _, p in Players:GetPlayers() do
+		local got = if not who or who(p) then RunState.give(p, amount) else amount
+		ReplicatedStorage.Remotes.Notify:FireClient(p, (text:gsub("{n}", tostring(got))), kind)
+	end
+end
+Monetization.setOwedHandler(function(p, amount) RunState.give(p, amount, true) end)
 RunState.info = info
 -- этот забег: свои метры и гибели игроков (ключ — UserId), кто вышел замёрзшим
 RunState.own = {} :: {[number]: number}

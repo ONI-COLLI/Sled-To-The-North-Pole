@@ -4,6 +4,7 @@
 -- набором деталей (их собирает сервер, ShopLookService). Видит всё это только сам игрок.
 -- Покупка и выбор — RequestSkin (SkinService). Точку сцены ставит LobbyCamp: метка ShopStage, перёд — к камере.
 local CollectionService = game:GetService("CollectionService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -141,6 +142,60 @@ do
 	build()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(build)
 end
+-- геймпасс x2 ❄: справа внизу над счётчиком. Есть, только если сервер разрешил предложить (DoubleFlakes = false) и цена известна;
+-- окно покупки открывается только по нажатию
+local PASS = Config.Monetization.DoubleSnowflakesPass
+local pass = Instance.new("TextButton"); pass.Name = "DoublePass"; pass.AnchorPoint = Vector2.new(1, 1); pass.Position = UDim2.new(1, -16, 1, -40); pass.Size = UDim2.fromOffset(218, 42)
+pass.BackgroundColor3 = C.Dark; pass.BackgroundTransparency = 0.3; pass.BorderSizePixel = 0; pass.Text = ""; pass.Visible = false; pass.Parent = root
+local passPrice = Ui.label(pass, "", 13, { Size = UDim2.fromOffset(70, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right })
+do
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = pass
+	Ui.label(pass, "Double snowflakes", 13, { Size = UDim2.new(1, -80, 0, 18), Position = UDim2.fromOffset(10, 4), TextXAlignment = Enum.TextXAlignment.Left })
+	Ui.label(pass, "Every trip, except first-time rewards", 11, { Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 23), TextColor3 = C.Grey, TextXAlignment = Enum.TextXAlignment.Left })
+	pass.MouseEnter:Connect(function() pass.BackgroundTransparency = 0 end)
+	pass.MouseLeave:Connect(function() pass.BackgroundTransparency = 0.3 end)
+end
+-- на узком экране (телефон) место справа внизу занимает стрелка: кнопка встаёт выше неё
+local function placePass()
+	local s = gui:FindFirstChild("AutoScale")
+	local narrow = root.AbsoluteSize.X / (if s and s:IsA("UIScale") then s.Scale else 1) < 940
+	pass.Position = UDim2.new(1, -16, 1, if narrow then -92 else -40)
+end
+root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePass)
+local function passCap()
+	local old = pass:FindFirstChild("Key")
+	if old then old:Destroy() end
+	if UserInputService.PreferredInput ~= Enum.PreferredInput.Gamepad then return end
+	local cap, w = Controls.cap(pass, "Y", 0.6)
+	cap.Position = UDim2.new(0, -w - 8, 0.5, -9)
+end
+passCap()
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(passCap)
+local paying = false -- открыто окно покупки Roblox: Enter и Space не должны заодно купить вещь за снежинки
+local pricing = false
+local function syncPass()
+	local offer = PASS ~= 0 and player:GetAttribute("DoubleFlakes") == false
+	pass.Visible = offer and passPrice.Text ~= ""
+	if not offer or passPrice.Text ~= "" or pricing or not root.Visible then return end
+	pricing = true
+	task.spawn(function()
+		local ok, data = pcall(function() return MarketplaceService:GetProductInfoAsync(PASS, Enum.InfoType.GamePass) end)
+		pricing = false
+		if ok and data and data.IsForSale and data.PriceInRobux then
+			passPrice.Text = utf8.char(0xE002) .. " " .. data.PriceInRobux -- цена всегда из Roblox: у игрока она может быть своя
+			syncPass()
+		end
+	end)
+end
+player:GetAttributeChangedSignal("DoubleFlakes"):Connect(syncPass)
+root:GetPropertyChangedSignal("Visible"):Connect(function() placePass(); syncPass() end)
+local function offerPass()
+	if not pass.Visible then return end
+	paying = true
+	if not pcall(function() MarketplaceService:PromptGamePassPurchase(player, PASS) end) then paying = false end
+end
+pass.Activated:Connect(offerPass)
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function() task.wait(0.3); paying = false end)
 gui.Parent = player:WaitForChild("PlayerGui")
 -- вещи ролей грузим заранее, иначе при перелистывании рука секунду пустая
 task.spawn(function()
@@ -463,7 +518,7 @@ end
 
 local function press()
 	local it = items[index]
-	if not it or busy then return end
+	if not it or busy or paying then return end
 	if it.on() then return end
 	busy = true
 	local own = it.own()
@@ -481,7 +536,8 @@ local function press()
 		task.delay(1.6, function() act.TextSize = 14; refresh() end)
 	end
 end
-act.Activated:Connect(press)
+-- мышь и палец под окном покупки сюда не попадут: значит, оно закрыто, даже если Roblox об этом не сказал
+act.Activated:Connect(function() paying = false; press() end)
 prevB.Activated:Connect(function() select(index - 1, -1) end)
 nextB.Activated:Connect(function() select(index + 1, 1) end)
 for _, a in { "Finishes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole" } do
@@ -503,6 +559,7 @@ action("Next", { K.Right, K.D, K.DPadRight }, function() select(index + 1, 1) en
 action("TabPrev", { K.Up, K.W, K.ButtonL1 }, function() if #tabs > 1 then setTab((tab - 2) % #tabs + 1) end end)
 action("TabNext", { K.Down, K.S, K.ButtonR1 }, function() if #tabs > 1 then setTab(tab % #tabs + 1) end end)
 action("Buy", { K.Return, K.Space, K.ButtonA }, press)
+action("Pass", { K.ButtonY }, function() if not paying then offerPass() end end)
 action("Exit", { K.E, K.ButtonB }, function() close() end)
 ctx.Parent = player:WaitForChild("PlayerScripts")
 
@@ -544,7 +601,7 @@ local function open(which: string)
 	if not stage or not me then return end
 	kind = which; where = stage.CFrame
 	session += 1
-	asking, busy, drag, finger = false, false, false, nil
+	asking, busy, paying, drag, finger = false, false, false, false, nil
 	table.clear(queue)
 	stageBox = Instance.new("Folder"); (stageBox :: Folder).Name = "ShopScene"; (stageBox :: Folder).Parent = workspace
 	from, fov0, since = camera.CFrame, camera.FieldOfView, os.clock()

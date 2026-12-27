@@ -81,8 +81,7 @@ local function solve(m: Model, text: string, at: Vector3)
 	if m:GetAttribute("Solved") then return end
 	m:SetAttribute("Solved", true)
 	reveal(m)
-	for _, p in Players:GetPlayers() do RunState.give(p, Z.Flakes) end
-	notifyAll(("%s +%d snowflakes"):format(text, Z.Flakes))
+	RunState.giveAll(text .. " +{n} snowflakes", Z.Flakes, "good")
 	sound("solved", at)
 end
 local function heldItem(p: Player): string?
@@ -379,10 +378,9 @@ local function pageAt(spot: Instance)
 		if read >= #J.Pages then notify(p, "The page is blank") return end
 		read += 1
 		RunState.set("Pages", read)
-		for _, q in Players:GetPlayers() do RunState.give(q, J.Flakes) end
 		sound("page", pos)
 		Fx:FireAllClients("journal", read, #J.Pages, J.Pages[read][1], J.Pages[read][2])
-		notifyAll(("%s found page %d/%d: +%d snowflakes"):format(p.DisplayName, read, #J.Pages, J.Flakes))
+		RunState.giveAll(("%s found page %d/%d: +{n} snowflakes"):format(p.DisplayName, read, #J.Pages), J.Flakes, "good")
 	end)
 end
 CollectionService:GetInstanceAddedSignal("JournalSpot"):Connect(function(s) task.defer(pageAt, s) end)
@@ -402,7 +400,6 @@ RunState.info:GetAttributeChangedSignal("State"):Connect(function()
 		then "\"You took your time,\" he said, and hung six coats by the fire. All of us were already there. If you read this, come in. There is a coat for you."
 		else "The ending is torn out. The missing pages are still somewhere on the road.")
 	if all then
-		for _, q in Players:GetPlayers() do RunState.give(q, J.Flakes * 5) end
-		notifyAll(("The whole story is found! +%d snowflakes"):format(J.Flakes * 5))
+		RunState.giveAll("The whole story is found! +{n} snowflakes", J.Flakes * 5, "good")
 	end
 end)

@@ -230,14 +230,12 @@ local function stopEvent(success: boolean?)
 		local escaped = wave ~= nil and not waveHit
 		clearWave()
 		if success and escaped then
-			for _, p in Players:GetPlayers() do RunState.give(p, A.Reward) end
-			Remotes.Notify:FireAllClients(("You outran the avalanche! +%d snowflakes"):format(A.Reward), "good")
+			RunState.giveAll("You outran the avalanche! +{n} snowflakes", A.Reward, "good")
 		end
 	elseif kind == "Blizzard" and success then
 		Remotes.Notify:FireAllClients("The blizzard is over", "info")
 	elseif kind and BRAVE[kind] and success then
-		for _, p in Players:GetPlayers() do RunState.give(p, E.Reward) end
-		Remotes.Notify:FireAllClients(("You made it through! +%d snowflakes"):format(E.Reward), "good")
+		RunState.giveAll("You made it through! +{n} snowflakes", E.Reward, "good")
 	elseif kind == "Aurora" and success then
 		Remotes.Notify:FireAllClients("The northern lights fade away", "info")
 	end

@@ -64,8 +64,7 @@ local function solve(t: Task, text: string, at: Vector3, fx: string?)
 	if t.solved then return end
 	t.solved = true
 	t.m:SetAttribute("Solved", true); t.m:SetAttribute("Progress", nil)
-	for _, p in Players:GetPlayers() do if not p:GetAttribute("InLobby") then RunState.give(p, C.Reward) end end
-	notifyAll(("%s +%d ❄"):format(text, C.Reward))
+	RunState.giveAll(text .. " +{n} ❄", C.Reward, "good", function(p) return not p:GetAttribute("InLobby") end)
 	if fx then Fx:FireAllClients(fx, at, t.gate) end
 end
 -- админка открывает дорогу без труда: атрибут Force = UserId

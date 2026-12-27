@@ -16,6 +16,7 @@ local busy = false
 local lastAt: {[Player]: number} = {}
 
 local function isAdmin(p: Player): boolean return table.find(Config.Party.Admins, p.UserId) ~= nil end
+local sledFar: (Vector3, number) -> boolean
 local function tell(p: Player, text: string, kind: string?) Remotes.Notify:FireClient(p, text, kind or "info") end
 
 local function seat(p: Player)
@@ -164,7 +165,7 @@ local function toPlace(p: Player, sec: any, m: Model, name: string)
 	go(p, sec, spot, if pad then pad.Position + Vector3.new(0, 8, 0) else m:GetPivot().Position)
 end
 -- сани далеко: без них игра сочла бы, что игрок потерялся, и он замёрз бы
-local function sledFar(pos: Vector3, range: number): boolean
+sledFar = function(pos: Vector3, range: number): boolean
 	local sled = RunState.sled()
 	return sled ~= nil and ((sled:GetPivot().Position - pos) * Vector3.new(1, 0, 1)).Magnitude > range
 end
@@ -403,7 +404,7 @@ local TOOL: {[string]: (Player) -> ()} = {
 		tell(p, if n > 0 then ("%d players are here"):format(n) else "Nobody else is on the road", if n > 0 then "good" else "warn")
 	end,
 	scrap = function(p) RunState.addScrap(100); tell(p, "+100 ⚙", "good") end,
-	flakes = function(p) RunState.give(p, 100); tell(p, "+100 ❄", "good") end,
+	flakes = function(p) RunState.give(p, 100, true); tell(p, "+100 ❄", "good") end,
 	fix = function(p)
 		local sled = RunState.sled()
 		if not sled then return end
