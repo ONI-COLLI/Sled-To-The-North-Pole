@@ -87,7 +87,7 @@ local function driving(seat: BasePart): {string}
 	local sled = seat:FindFirstAncestorOfClass("Model")
 	local engine = sled and sled:GetAttribute("Engine")
 	if engine == "Rockets" or engine == "SodaGeyser" or engine == "RunWheel" or (Config :: any).Motors[engine or ""] then table.insert(list, "Boost") end
-	for _, id in { "Horn", "Reset", "Bail" } do table.insert(list, id) end
+	for _, id in { "Horn", "Bail" } do table.insert(list, id) end
 	return list
 end
 

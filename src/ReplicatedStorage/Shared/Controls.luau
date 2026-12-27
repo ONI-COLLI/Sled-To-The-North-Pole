@@ -28,7 +28,6 @@ local ACTS: {[string]: Act} = {
 	Drive = { key = "W S", pad = "Stick", text = "Go, brake" },
 	Steer = { key = "A D", pad = "Stick", text = "Steer" },
 	Boost = { key = "Shift", pad = "LB", text = "Engine boost", hold = true },
-	Reset = { key = "Backspace", pad = "Y", text = "Reset the sled", hold = true },
 	Horn = { key = "H", pad = "D-Pad ↓", text = "Horn" },
 	Run = { key = "Shift", pad = "L3", text = "Run", hold = true },
 	Shop = { key = "E", pad = "X", text = "Open a shop" },
@@ -78,7 +77,7 @@ end
 local GROUPS = {
 	{ "ITEMS", { "Take", "Use", "Put", "Turn", "Drop", "Weld", "Interact" } },
 	{ "WEAPONS", { "Shoot", "Aim", "Reload" } },
-	{ "SLED", { "Sit", "Drive", "Steer", "Lean", "Hop", "Bail", "Boost", "Reset", "Horn" } },
+	{ "SLED", { "Sit", "Drive", "Steer", "Lean", "Hop", "Bail", "Boost", "Horn" } },
 	{ "ON FOOT", { "Run", "Push", "Cursor", "Menu" } },
 }
 -- два столбца: слева первые две группы, справа остальные

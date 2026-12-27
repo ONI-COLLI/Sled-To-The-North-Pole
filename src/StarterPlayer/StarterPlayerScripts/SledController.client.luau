@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(ReplicatedStorage.Shared.Ui)
 local Plow = require(ReplicatedStorage.Shared.Plow)
 local CandySled = require(ReplicatedStorage.Shared:WaitForChild("CandySled"))
+local Upright = require(ReplicatedStorage.Shared:WaitForChild("Upright"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local S = Config.Sled
 local player = Players.LocalPlayer
@@ -25,7 +26,7 @@ local isDriver = false
 local goSent = 0
 local satAt = 0 -- когда сели: тем же нажатием Space, которым запрыгнули, не выпрыгиваем
 local humanoid: Humanoid? = nil
-local lastJump, lastReset = 0, 0
+local lastJump = 0
 local grounded = false
 local lastSled: Model? = nil
 local shakeUntil, shakePower = 0, 0
@@ -115,16 +116,14 @@ popup.TextColor3 = Color3.fromRGB(255, 193, 7); popup.TextStrokeColor3 = Color3.
 popup.Text = ""; popup.Visible = false; popup.Parent = gui
 local popupScale = Instance.new("UIScale"); popupScale.Parent = popup
 
--- сенсорная кнопка сброса (рядом со стандартной кнопкой прыжка); работает через InputAction ResetSled
-local resetBtn = Instance.new("TextButton"); resetBtn.Name = "ResetButton"
-resetBtn.AnchorPoint = Vector2.new(1, 1); resetBtn.Position = UDim2.new(1, -144, 1, -40); resetBtn.Size = UDim2.fromOffset(56, 56)
-resetBtn.BackgroundColor3 = DARK; resetBtn.BackgroundTransparency = 0.25; resetBtn.Font = FONT; resetBtn.TextSize = 15
-resetBtn.TextColor3 = Color3.new(1, 1, 1); resetBtn.TextSize = 12; resetBtn.Text = "RESET"; resetBtn.Visible = false; resetBtn.Parent = gui
-do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = resetBtn end
-do local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Transparency = 0.7; st.Thickness = 1; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = resetBtn end
-
-local boostBtn = resetBtn:Clone(); boostBtn.Name = "BoostButton"; boostBtn.Text = "BOOST"; boostBtn.Position = UDim2.new(1, -144, 1, -104); boostBtn.Parent = gui
-local hopBtn = resetBtn:Clone(); hopBtn.Name = "HopButton"; hopBtn.Text = "HOP"; hopBtn.Position = UDim2.new(1, -144, 1, -168); hopBtn.Parent = gui
+-- сенсорные кнопки рядом со стандартной кнопкой прыжка
+local hopBtn = Instance.new("TextButton"); hopBtn.Name = "HopButton"
+hopBtn.AnchorPoint = Vector2.new(1, 1); hopBtn.Position = UDim2.new(1, -144, 1, -40); hopBtn.Size = UDim2.fromOffset(56, 56)
+hopBtn.BackgroundColor3 = DARK; hopBtn.BackgroundTransparency = 0.25; hopBtn.Font = FONT; hopBtn.TextSize = 12
+hopBtn.TextColor3 = Color3.new(1, 1, 1); hopBtn.Text = "HOP"; hopBtn.Visible = false; hopBtn.Parent = gui
+do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = hopBtn end
+do local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Transparency = 0.7; st.Thickness = 1; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = hopBtn end
+local boostBtn = hopBtn:Clone(); boostBtn.Name = "BoostButton"; boostBtn.Text = "BOOST"; boostBtn.Position = UDim2.new(1, -144, 1, -104); boostBtn.Parent = gui
 
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -372,36 +371,23 @@ UserInputService.JumpRequest:Connect(function()
 	bailRemote:FireServer(if actionDown(leanLAction) then -1 else 1)
 end)
 
-local function resetSled()
-	local b, m = base, sled
-	if not (isDriver and b and m) then return end
-	if time() - lastReset < S.ResetCooldown then return end
-	lastReset = time()
-	local look = b.CFrame.LookVector * Vector3.new(1, 0, 1)
-	if look.Magnitude < 0.1 then look = Vector3.new(0, 0, -1) end
-	look = look.Unit
-	local pos = b.Position + Vector3.yAxis * 4
-	local hit = workspace:Raycast(pos, Vector3.yAxis * -30, rayParams)
-	local up = if hit then hit.Normal else Vector3.yAxis
-	if hit then pos = hit.Position + up * 2 end
-	local right = look:Cross(up).Unit
-	m:PivotTo(CFrame.fromMatrix(pos, right, up))
-	b.AssemblyLinearVelocity = Vector3.zero
-	b.AssemblyAngularVelocity = Vector3.zero
-end
+-- перевернулись: сани сами встают на полозья
+local righting = Upright.new()
+RunService.Heartbeat:Connect(function(dt)
+	local m, b = sled, base
+	if isDriver and m and b then Upright.step(righting, m, b, dt) else Upright.clear(righting) end
+end)
 
--- сброс саней: R / Y на геймпаде / экранная кнопка (Input Action System)
-local resetAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("SledContext"):WaitForChild("ResetSled") :: InputAction
-;(resetAction:WaitForChild("TouchBinding") :: InputBinding).UIButton = resetBtn
-resetAction.Pressed:Connect(resetSled)
-
--- мотор: тянет, пока держат кнопку (Shift / L1 / экранная). Действие делаем по образцу сброса
-local boostAction = resetAction:Clone() :: InputAction
+-- мотор: тянет, пока держат кнопку (Shift / L1 / экранная). Действие-образец ResetSled осталось от кнопки сброса, само оно выключено
+local sample = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("SledContext"):WaitForChild("ResetSled") :: InputAction
+sample:WaitForChild("TouchBinding"); sample:WaitForChild("GamepadBinding"); sample:WaitForChild("KeyboardBinding")
+local boostAction = sample:Clone() :: InputAction
+sample.Enabled = false
 boostAction.Name = "EngineBoost"
 ;(boostAction:FindFirstChild("KeyboardBinding") :: InputBinding).KeyCode = Enum.KeyCode.LeftShift
 ;(boostAction:FindFirstChild("GamepadBinding") :: InputBinding).KeyCode = Enum.KeyCode.ButtonL1
 ;(boostAction:FindFirstChild("TouchBinding") :: InputBinding).UIButton = boostBtn
-boostAction.Parent = resetAction.Parent
+boostAction.Parent = sample.Parent
 local boostHeld, boostSent = false, false
 boostAction.Pressed:Connect(function() boostHeld = true end)
 boostAction.Released:Connect(function() boostHeld = false end)
@@ -445,8 +431,8 @@ RunService.PreRender:Connect(function(dt)
 end)
 
 local HINTS = {
-	[Enum.PreferredInput.KeyboardAndMouse] = "W push · A/D steer · S brake · Ctrl hop · Space bail out · R reset",
-	[Enum.PreferredInput.Gamepad] = "Stick: steer & brake · R1 hop · A bail out · Y reset",
+	[Enum.PreferredInput.KeyboardAndMouse] = "W push · A/D steer · S brake · Ctrl hop · Space bail out",
+	[Enum.PreferredInput.Gamepad] = "Stick: steer & brake · R1 hop · A bail out",
 	[Enum.PreferredInput.Touch] = "Stick: steer · pull back: brake",
 }
 local function driverHint(): string
@@ -559,9 +545,8 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 
 	uiScale.Scale = hudScale()
-	resetBtn.Visible = isDriver and UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	hopBtn.Visible = resetBtn.Visible
-	boostBtn.Visible = resetBtn.Visible and (hasEngine(sled) or engineOf(sled) == "SodaGeyser")
+	hopBtn.Visible = isDriver and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	boostBtn.Visible = hopBtn.Visible and (hasEngine(sled) or engineOf(sled) == "SodaGeyser")
 	local fuel = sled and sled:GetAttribute("Fuel") :: number?
 	local soda = if engineOf(sled) == "SodaGeyser" then ((sled :: Model):GetAttribute("SodaPressure") :: number?) or 0 else nil
 	local runner = if engineOf(sled) == "RunWheel" then ((sled :: Model):GetAttribute("RunEnergy") :: number?) or 100 else nil

@@ -11,6 +11,7 @@ local RunState = require(script.Parent.RunState)
 local DataService = require(script.Parent.DataService)
 local Monetization = require(script.Parent.MonetizationService)
 local SledLook = require(script.Parent.SledLook)
+local Upright = require(ReplicatedStorage.Shared.Upright)
 local C = Config.Crash
 local CB = Config.ClassBonus
 local Remotes = ReplicatedStorage.Remotes
@@ -399,6 +400,7 @@ local function setupSled(sled: Instance)
 	table.insert(conns, RunState.ForceCrash.Event:Connect(function(impact: number, vel: Vector3)
 		if sled.Parent and not sled:GetAttribute("Broken") then crash(impact, vel, true) end
 	end))
+	local righting = Upright.new()
 	table.insert(conns, RunService.Heartbeat:Connect(function(dt: number)
 		local now = time()
 		local v = base.AssemblyLinearVelocity
@@ -410,6 +412,7 @@ local function setupSled(sled: Instance)
 
 		-- без водителя: брошенные на ходу сани катятся сами, стоящие держит стояночный тормоз. Толкнутые руками сами
 		-- не катятся: иначе под уклон они убегали от толкающего
+		if driverSeat.Occupant then Upright.clear(righting) else Upright.step(righting, sled, base, dt) end -- у водителя это делает его клиент
 		if driverSeat.Occupant then coast = false; activeAt = time()
 		else
 			local pushed = sled:GetAttribute("Pushed") == true

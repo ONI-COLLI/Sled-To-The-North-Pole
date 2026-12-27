@@ -21,7 +21,6 @@ return {
 		JumpCooldown = 4,
 		ExitSpeed = 8,
 		GroundRay = 3.2,
-		ResetCooldown = 5,
 		ParkingBrake = 4,
 		-- сани без водителя: на ходу (быстрее CoastStart) катятся сами, через CoastFree секунд начинают вязнуть и встают
 		CoastStart = 9, CoastBail = 5, CoastStop = 2.5, CoastFree = 5, CoastDrag = 0.008, CoastSink = 5,
