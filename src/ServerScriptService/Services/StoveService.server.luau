@@ -73,6 +73,10 @@ local function setupSled(sled: Instance)
 			Remotes.Notify:FireClient(p, "Install a stove on the sled first", "warn")
 			return
 		end
+		if ((sled:GetAttribute("StoveUntil") :: number?) or 0) - os.clock() > S.BurnTime then
+			Remotes.Notify:FireClient(p, "The stove is full. Save the wood for later", "info")
+			return
+		end
 		if not takeFirewood(p) then
 			Remotes.Notify:FireClient(p, "Bring firewood to the stove", "warn")
 			return

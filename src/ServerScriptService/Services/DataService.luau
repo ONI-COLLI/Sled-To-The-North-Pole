@@ -57,6 +57,7 @@ local function syncLeaderstats(p: Player)
 	(ls:FindFirstChild("Best Stage") :: IntValue).Value = prof.data.BestStage;
 	(ls:FindFirstChild("Best m") :: IntValue).Value = prof.data.BestDistance or 0
 	p:SetAttribute("Snowflakes", prof.data.Snowflakes)
+	p:SetAttribute("Finishes", prof.data.Finishes or 0)
 end
 
 local function load(p: Player)
@@ -168,7 +169,7 @@ end
 
 function DataService.recordFinish(p: Player)
 	local prof = profiles[p]
-	if prof then prof.data.Finishes += 1; prof.dirty = true end
+	if prof then prof.data.Finishes += 1; prof.dirty = true; p:SetAttribute("Finishes", prof.data.Finishes) end
 end
 
 -- разовая награда: true — игрок получает её впервые. Без загруженных данных не даём: она выдавалась бы каждый раз

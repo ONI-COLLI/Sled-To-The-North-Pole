@@ -170,7 +170,8 @@ function START.IceWall(t)
 		if melt >= 1 then
 			local plug = part(t, "Plug"); if plug then plug:Destroy() end
 			ice:Destroy()
-			solve(t, "The ice melted, the road is open!", t.gate.Position, "ice")
+			for _, m in CollectionService:GetTagged("Prop") do if m:GetAttribute("TaskWood") then m:Destroy() end end -- запас задачи с собой не увезти
+			solve(t, "The ice melted and all the wood here burned up. The road is open!", t.gate.Position, "ice")
 		end
 	end
 end
@@ -496,6 +497,7 @@ local function stock(t: Task, first: boolean)
 		local m = RunState.MakeProp:Invoke(id, CFrame.new(if hit then hit.Position else g.Position) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0) * CFrame.new(0, 0.3, 0)) :: Model?
 		if m then
 			m.Parent = t.m.Parent
+			if id == "Firewood" then m:SetAttribute("TaskWood", true) end
 			local bcf, size = m:GetBoundingBox()
 			if hit then m:PivotTo(m:GetPivot() + Vector3.yAxis * (hit.Position.Y + 0.05 - bcf.Position.Y + size.Y / 2)) end
 			local h = m.PrimaryPart

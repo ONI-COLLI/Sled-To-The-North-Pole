@@ -37,6 +37,15 @@ local function updateTag(p: Player)
 	end
 	Ui.setText((bb :: BillboardGui):FindFirstChild("Text") :: TextLabel, cls.Icon .. " " .. cls.Title)
 	;(bb :: BillboardGui).Enabled = cls.Id ~= "Rider"
+	-- звезда: дошёл до полюса. Себе не видна, чтобы не мешала
+	if ((p:GetAttribute("Finishes") :: number?) or 0) > 0 and not head:FindFirstChild("PoleStar") then
+		local s = Instance.new("BillboardGui"); s.Name = "PoleStar"; s.Size = UDim2.fromOffset(26, 26)
+		s.StudsOffset = Vector3.new(0, 3.7, 0); s.MaxDistance = 120; s.LightInfluence = 0; s.PlayerToHideFrom = p
+		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1
+		t.Font = Enum.Font.GothamBold; t.TextScaled = true; t.Text = "★"
+		t.TextColor3 = Color3.fromRGB(255, 214, 80); t.TextStrokeTransparency = 0.3; t.Parent = s
+		s.Parent = head
+	end
 end
 
 -- вид саней собирает SledLook: модель скина из ServerStorage.Models.Sled поверх скрытого шаблона
@@ -94,6 +103,7 @@ end
 -- данные игрока загружаются позже появления саней: перекрашиваем, когда скин стал известен
 local function watchPlayer(p: Player)
 	p:GetAttributeChangedSignal("Class"):Connect(function() updateTag(p) end)
+	p:GetAttributeChangedSignal("Finishes"):Connect(function() updateTag(p) end)
 	p.CharacterAdded:Connect(function(c) c:WaitForChild("Head", 5); updateTag(p) end)
 	if p.Character then task.spawn(updateTag, p) end
 	joinSeq += 1
@@ -171,6 +181,7 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 	if not skin then return false, "Unknown skin" end
 	local ok, msg
 	if action == "buy" then
+		if ((p:GetAttribute("Finishes") :: number?) or 0) < (skin.Poles or 0) then return false, ("Reach the North Pole %d times first"):format(skin.Poles) end
 		ok, msg = DataService.buySkin(p, id, skin.Price)
 		if ok then Remotes.Notify:FireAllClients(("%s bought the %s sled!"):format(p.DisplayName, skin.Title), "good") end
 	elseif action == "equip" then

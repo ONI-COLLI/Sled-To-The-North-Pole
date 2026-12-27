@@ -373,7 +373,8 @@ RunService:BindToRenderStep("PropClient", Enum.RenderPriority.Camera.Value + 2, 
 		if m:GetAttribute("Holder") == player.UserId then holding = m break end
 	end
 	if not holding then flyOf = nil end
-	if root and holding and holding:GetAttribute("ItemId") == "Axe" then chop = findTree(root, "ChopTree")
+	-- тупым топором (Chops = 0) дерево не срубить: не подсвечиваем
+	if root and holding and holding:GetAttribute("ItemId") == "Axe" then chop = if ((holding:GetAttribute("Chops") :: number?) or 1) > 0 then findTree(root, "ChopTree") else nil
 	elseif root and holding and holding:GetAttribute("ItemId") == "Pickaxe" then mine = findTree(root, "MineRock") end
 	setSeeThrough(chop)
 	if not root or not char or char:GetAttribute("Ragdolled") then

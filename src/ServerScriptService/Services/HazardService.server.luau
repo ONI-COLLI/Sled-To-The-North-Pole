@@ -225,7 +225,7 @@ while true do
 		if base and sled and not sled:GetAttribute("Broken") and os.clock() > sledAt and inside(box, base.Position, 5) then
 			sledAt = os.clock() + 4
 			if box:GetAttribute("River") then
-				RunState.ReturnSled:Fire("The sled fell into the lava! What is left is back on the road", true, "fell into the lava")
+				RunState.ReturnSled:Fire("The sled fell into the lava! What is left is back on the road.", true, "fell into the lava")
 				continue
 			end
 			local away = (base.Position - box.Position) * Vector3.new(1, 0, 1)

@@ -249,6 +249,7 @@ local function makeProp(id: string, cf: CFrame): Model
 	if def.Gun then m:SetAttribute("Ammo", def.Mag) end
 	if def.Rounds then m:SetAttribute("Rounds", def.Rounds) end
 	if def.Sips then m:SetAttribute("Sips", def.Sips) end
+	if id == "Axe" then m:SetAttribute("Chops", Config.Trees.AxeTrees) end
 	if id == "Torch" then
 		-- факел горит только в руках
 		m:SetAttribute("Burn", def.BurnTime)
@@ -567,7 +568,6 @@ end
 local function breakBarrier(b: Model, who: string)
 	CollectionService:RemoveTag(b, "Barrier")
 	local hint = b:FindFirstChild("Hint"); if hint then hint:Destroy() end
-	local cf = b:GetBoundingBox()
 	for _, p in b:GetChildren() do
 		if p:IsA("BasePart") then
 			p.Anchored = false
@@ -577,17 +577,10 @@ local function breakBarrier(b: Model, who: string)
 		end
 	end
 	Debris:AddItem(b, 2.5)
-	if b:GetAttribute("Kind") == "Boulder" then
-		local scrap = rng:NextInteger(C.BoulderScrap[1], C.BoulderScrap[2])
-		RunState.addScrap(scrap)
-		Remotes.Notify:FireAllClients(("%s smashed the rocks! +%d ⚙ scrap"):format(who, scrap), "good")
-	else
-		local m = makeProp("Firewood", cf + Vector3.new(0, 4, 0))
-		m.Parent = sectionFolder()
-		setLoose(m, true)
-		;(m.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, 20, 0)
-		Remotes.Notify:FireAllClients(who .. " broke the log pile! Free 🔥 firewood", "good")
-	end
+	-- брёвна гнилые: дров с завала нет, иначе топор на дороге — вечное тепло
+	local scrap = rng:NextInteger(C.BoulderScrap[1], C.BoulderScrap[2])
+	RunState.addScrap(scrap)
+	Remotes.Notify:FireAllClients((if b:GetAttribute("Kind") == "Boulder" then "%s smashed the rocks! +%d ⚙ scrap" else "%s cleared the rotten logs! +%d ⚙ scrap"):format(who, scrap), "good")
 end
 
 -- отвал на санях сносит завал на ходу
@@ -736,9 +729,29 @@ local function hitPower(p: Player): number
 	return if p:GetAttribute("Class") == "Lumberjack" then Config.ClassBonus.LumberjackHits else 1
 end
 
-local function chopTree(p: Player, root: BasePart): boolean
+-- рядом живой волк: удар достаётся ему (WolfService), дерево цело и топор не тупится
+local function wolfNear(root: BasePart): boolean
+	local pack = workspace:FindFirstChild("Wolves")
+	if not pack then return false end
+	for _, w in pack:GetChildren() do
+		if w:IsA("Model") and w.PrimaryPart and string.find(w.Name, "Wolf") and not w:GetAttribute("Dead") and (w.PrimaryPart.Position - root.Position).Magnitude < 10 then return true end
+	end
+	return false
+end
+
+local bluntAt: {[Player]: number} = {} -- когда снова можно напомнить про тупой топор
+local function chopTree(p: Player, root: BasePart, axe: Model): boolean
+	if wolfNear(root) then return true end
 	local t = Trees.target(root.Position, root.CFrame.LookVector)
 	if not t then return false end
+	local left = (axe:GetAttribute("Chops") :: number?) or Config.Trees.AxeTrees
+	if left <= 0 then
+		if os.clock() > (bluntAt[p] or 0) then
+			bluntAt[p] = os.clock() + 6
+			notify(p, "This axe is too blunt for trees. Look for a new one in huts and crates", "warn")
+		end
+		return true
+	end
 	local dir = (t:GetPivot().Position - root.Position) * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.5 then dir.Unit else (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	local hp = ((t:GetAttribute("HP") :: number?) or Config.Trees.Hits[Trees.size(t)]) - hitPower(p)
@@ -748,6 +761,8 @@ local function chopTree(p: Player, root: BasePart): boolean
 		GunFx:FireAllClients("chop", t, dir)
 		notify(p, if hp == 1 then "🪓 1 more hit" else ("🪓 %d more hits"):format(hp))
 	else
+		axe:SetAttribute("Chops", left - 1)
+		notify(p, if left > 1 then ("🪓 The axe is getting blunt: trees left %d"):format(left - 1) else "🪓 The axe is blunt now. It still works on log piles and wolves", if left > 1 then "info" else "warn")
 		task.spawn(fellTree, p, t, dir)
 	end
 	return true
@@ -1024,10 +1039,10 @@ local function use(p: Player, arg: any)
 		return
 	elseif def.Breaks then
 		local b = nearestBarrier(root.Position, 9)
-		if id == "Axe" and not (b and b:GetAttribute("Kind") == def.Breaks) and chopTree(p, root) then return end
+		if id == "Axe" and not (b and b:GetAttribute("Kind") == def.Breaks) and chopTree(p, root, m) then return end
 		if id == "Pickaxe" and not (b and b:GetAttribute("Kind") == def.Breaks) and mineRock(p, root) then return end
 		if not b then
-			notify(p, ("%s Walk up to a %s and click to hit it"):format(def.Icon, if def.Breaks == "Boulder" then "rock, ice block or rock pile" else "tree or log pile"))
+			notify(p, ("%s Walk up to a %s and click to hit it"):format(def.Icon, if def.Breaks == "Boulder" then "rock, ice block or rock pile" elseif ((m:GetAttribute("Chops") :: number?) or 1) <= 0 then "log pile" else "tree or log pile"))
 			return
 		end
 		if b:GetAttribute("Kind") ~= def.Breaks then
@@ -1382,8 +1397,9 @@ RunState.RunReset.Event:Connect(function()
 	table.clear(fires)
 end)
 Players.PlayerRemoving:Connect(function(p)
-	release(p)
-	lastUse[p] = nil; lastCall[p] = nil
+	local m = release(p)
+	if m then m:SetAttribute("LeftAt", os.clock()) end -- держал в руках: RejoinService запишет вместе с грузом
+	lastUse[p] = nil; lastCall[p] = nil; bluntAt[p] = nil
 	local f = fires[p]; if f then f:Destroy(); fires[p] = nil end
 end)
 

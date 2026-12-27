@@ -147,9 +147,9 @@ Players.PlayerRemoving:Connect(function(p) warned[p] = nil end)
 local function setupChar(p: Player, char: Model)
 	char:SetAttribute("Frozen", false)
 	-- вышел замёрзшим и вернулся: выход не греет
-	local cold = RunState.cold[p.UserId] and not p:GetAttribute("InLobby")
-	if cold then RunState.cold[p.UserId] = nil end
-	p:SetAttribute("Warmth", if cold then Config.Run.ColdBack else W.Max)
+	local back = if p:GetAttribute("InLobby") then nil else RunState.back[p.UserId]
+	if back then RunState.back[p.UserId] = nil; RunState.cold[p.UserId] = nil end
+	p:SetAttribute("Warmth", back or W.Max)
 	p:SetAttribute("Heat", math.min(heatOf(p), HT.Respawn))
 	local root = char:WaitForChild("HumanoidRootPart", 5)
 	if not root then return end
@@ -170,9 +170,19 @@ local function setupChar(p: Player, char: Model)
 	prompt.Triggered:Connect(function(helper)
 		if helper == p then return end
 		if not char:GetAttribute("Frozen") then return end
-		p:SetAttribute("Warmth", if isFirekeeper(helper) then CB.FirekeeperThawTo else W.ThawTo)
+		-- помощник отдаёт половину своего тепла; замёрзший и погибший не помогают, погибшего не отогреть
+		local hc, hum = helper.Character, char:FindFirstChildOfClass("Humanoid")
+		if p.Character ~= char or not hum or hum.Health <= 0 or not hc or hc:GetAttribute("Frozen") then return end
+		local has = (helper:GetAttribute("Warmth") :: number?) or 0
+		local give = has / 2
+		if give < 5 then
+			Remotes.Notify:FireClient(helper, "You are too cold to share warmth. Light a fire!", "warn")
+			return
+		end
+		helper:SetAttribute("Warmth", has - give * (if isFirekeeper(helper) then CB.FirekeeperShare else 1))
+		p:SetAttribute("Warmth", math.min(W.Max, ((p:GetAttribute("Warmth") :: number?) or 0) + give))
 		setFrozen(char, false)
-		Remotes.Notify:FireAllClients(helper.DisplayName .. " warmed up " .. p.DisplayName, "good")
+		Remotes.Notify:FireAllClients(helper.DisplayName .. " shared warmth with " .. p.DisplayName, "good")
 	end)
 end
 
@@ -192,12 +202,33 @@ RunState.RunReset.Event:Connect(function()
 end)
 
 local DT = 0.25
+local chillAt = -99 -- когда напоминали про замёрзшего на санях
 while true do
 	task.wait(DT)
 	local state = RunState.get("State")
 	local hot = hotNow(state)
 	local shown = if hot > 0 then hot else nil
 	if RunState.get("Hot") ~= shown then RunState.set("Hot", shown) end
+	-- замёрзшие на санях студят остальных: везти их «грузом» и греть одного невыгодно
+	local aboard, awake = 0, 0
+	local sledNow = RunState.sled()
+	for _, q in Players:GetPlayers() do
+		local c = q.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if c and sledNow and h and h.Health > 0 and h.SeatPart and h.SeatPart:IsDescendantOf(sledNow) then
+			aboard += 1
+			if not c:GetAttribute("Frozen") then awake += 1 end
+		end
+	end
+	local share = if awake > 0 then aboard / awake else 1
+	if share > 1 and state == "Riding" and hot <= 0 and os.clock() - chillAt > 25 then
+		chillAt = os.clock()
+		for _, q in Players:GetPlayers() do
+			local c = q.Character
+			local h = c and c:FindFirstChildOfClass("Humanoid")
+			if c and h and h.SeatPart and not c:GetAttribute("Frozen") then Remotes.Notify:FireClient(q, "A frozen friend chills the sled. Warm them up!", "warn") end
+		end
+	end
 	for _, p in Players:GetPlayers() do
 		local char = p.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -229,6 +260,8 @@ while true do
 				delta = HT.WarmBack * hot -- в жару не мёрзнут
 			elseif state == "Riding" then
 				local cold = ((RunState.get("ColdMul") :: number?) or 1) * (if RunState.get("Night") then DN.ColdMul else 1) -- метель и ночь
+				local far = W.FarCold * math.min(1, ((RunState.get("Distance") :: number?) or 0) / W.FarAt)
+				cold += if hum.SeatPart then far else far / 4 -- чем ближе полюс, тем холоднее; пешком не так продувает
 				if cold > 1 and hum.SeatPart then
 					-- под тентом метель слабее
 					local sled = RunState.sled()
@@ -237,7 +270,7 @@ while true do
 				end
 				-- роль саней «Cozy Cabin»: тем, кто сидит, теплее
 				local ride = if hum.SeatPart then RunState.sled() else nil
-				if ride and (hum.SeatPart :: BasePart):IsDescendantOf(ride) then cold *= (ride:GetAttribute("WarmMul") :: number?) or 1 end
+				if ride and (hum.SeatPart :: BasePart):IsDescendantOf(ride) then cold *= ((ride:GetAttribute("WarmMul") :: number?) or 1) * share end
 				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1) * cold
 			end
 			-- мёд: холод тянет тепло слабее, пока действует (PropService)

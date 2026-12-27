@@ -167,7 +167,14 @@ local function tickCarriers()
 	for _, p in Players:GetPlayers() do
 		local m = carried[p]
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-		if m and hum and hum.SeatPart then dropCarried(p); m = nil end
+		if m and hum and (hum.SeatPart or hum.Health <= 0) then
+			dropCarried(p)
+			-- погиб с деталью внизу: она ждёт у саней, иначе без водительского сиденья забегу конец
+			local s = RunState.sled()
+			local b = s and s.PrimaryPart
+			if b and m.Parent and m:GetBoundingBox().Position.Y < b.Position.Y - 25 then placeOnGround(m, b.Position + b.CFrame.RightVector * 9, 0) end
+			m = nil
+		end
 		-- зацепилась за дерево или камень и осталась позади: выпускаем из рук
 		local grab = m and m.PrimaryPart and m.PrimaryPart:FindFirstChild("KitGrab") :: Attachment?
 		local r = rootOf(p)
@@ -1458,7 +1465,7 @@ local function flyOff(m: Model?, base: BasePart)
 		if not m.Parent or m:GetAttribute("Carrier") then return end
 		local pos = m:GetBoundingBox().Position
 		-- улетела под карту или в пропасть: лежит у саней
-		if (fell or pos.Y < base.Position.Y - 25) and base.Parent then pos = base.Position + base.CFrame.RightVector * side * 9 end
+		if (fell or pos.Y < base.Position.Y - 10) and base.Parent then pos = base.Position + base.CFrame.RightVector * side * 9 end
 		for _, d in allParts(m) do
 			local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
 			d.CollisionGroup = "Default"; d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false

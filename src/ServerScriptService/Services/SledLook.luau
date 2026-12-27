@@ -712,6 +712,20 @@ function SledLook.tear(sled: Model, count: number)
 	end
 end
 
+-- пропасть забирает насовсем одну найденную деталь (пару — целиком), приваренную тоже. Полозья и сиденья не трогает
+function SledLook.lose(sled: Model): string?
+	local base = sled.PrimaryPart
+	if not base then return nil end
+	local list = {}
+	for _, c in targets(sled, base) do
+		if c.kind == "Slot" and c.name ~= "Runners" then table.insert(list, c.name) end
+	end
+	if #list == 0 then return nil end
+	local id = SledLook.remove(sled, list[math.random(1, #list)])
+	SledLook.bendAll(sled)
+	return if id then PARTS[id].Title else nil
+end
+
 -- йети срывает одну деталь. Водительское сиденье и полозья не трогает: на санях ещё ехать. Приваренное не оторвать
 function SledLook.steal(sled: Model): boolean
 	local base = sled.PrimaryPart

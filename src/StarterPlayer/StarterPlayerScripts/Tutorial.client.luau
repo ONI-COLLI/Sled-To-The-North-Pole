@@ -198,8 +198,11 @@ local STEPS: {Step} = {
 	end },
 	{ id = "chop", newbieOnly = false, check = function()
 		if info:GetAttribute("State") ~= "Riding" or seat() or heldItem() ~= "Axe" then return nil end
+		for _, m in CollectionService:GetTagged("Prop") do -- тупым топором деревья не рубят
+			if m:GetAttribute("Holder") == player.UserId and ((m:GetAttribute("Chops") :: number?) or 1) <= 0 then return nil end
+		end
 		if not timedStep("chop", 8) then return nil end
-		return ("🪓 Walk up to any tree and %s to chop it. Firewood feeds campfires and the sled stove. Stay out from under it!"):format(keyUse()), nil
+		return ("🪓 Walk up to any tree and %s to chop it. One axe cuts only 2 trees, so save them for the cold. Stay out from under it!"):format(keyUse()), nil
 	end },
 	-- перед стартом: как брать вещи (новые кнопки — всем)
 	{ id = "items", newbieOnly = false, check = function()

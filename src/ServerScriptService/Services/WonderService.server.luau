@@ -63,7 +63,7 @@ local GUMBALLS = {"GumBomb", "StickyGum", "FizzBottle", "CottonCandy", "Donut", 
 -- at — где подсказка, drop — куда падает награда; run возвращает текст для всех
 local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> string, Hinge: CFrame? }} = {
 	Sawmill = { Act = "Start the saw", Name = "Old saw", At = CFrame.new(0, 4.6, -3), Drop = CFrame.new(0, 1.2, -5.6), Sound = "saw",
-		Run = function(c) make(c, {"Firewood", "Firewood", "Firewood", "Firewood"}); return "The saw still works: fresh firewood" end },
+		Run = function(c) make(c, {"Firewood", "Firewood"}); return "The saw still works: fresh firewood" end },
 	Lodge = { Act = "Search the table", Name = "Trapper's table", At = CFrame.new(0, 4.2, 4.4), Drop = CFrame.new(0, 1.6, 1), Sound = "door",
 		Run = function(c) make(c, {"Meat", "Meat", "Meat", "Crossbow"}); return "The trapper left meat and a crossbow" end },
 	Ship = { Act = "Open the hold", Name = "Ship's hold", At = CFrame.new(8, 3.6, 0.6), Drop = CFrame.new(1, 2.4, 0), Sound = "door",

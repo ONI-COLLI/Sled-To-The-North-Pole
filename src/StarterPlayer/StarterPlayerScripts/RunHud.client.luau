@@ -188,18 +188,24 @@ end)
 -- замёрзшему кнопка Reset закрыта: иначе она бесплатно возвращает полное тепло
 do
 	local StarterGui = game:GetService("StarterGui")
+	local was: boolean? = nil
 	local function sync()
 		local c = player.Character
-		local free = not (c and c:GetAttribute("Frozen") == true)
+		-- и озябшему (меньше 40 тепла): гибель возвращает не меньше 30, кнопка грела бы
+		local free = player:GetAttribute("InLobby") == true or (not (c and c:GetAttribute("Frozen") == true) and ((player:GetAttribute("Warmth") :: number?) or 100) >= 40)
+		if free == was then return end
+		was = free
 		task.spawn(function()
 			for _ = 1, 20 do
-				if pcall(function() StarterGui:SetCore("ResetButtonCallback", free) end) then return end
+				if pcall(function() StarterGui:SetCore("ResetButtonCallback", was == true) end) then return end -- пока ждали, могло измениться
 				task.wait(0.5)
 			end
 		end)
 	end
 	local function watch(c: Model) c:GetAttributeChangedSignal("Frozen"):Connect(sync); sync() end
 	player.CharacterAdded:Connect(watch)
+	player:GetAttributeChangedSignal("Warmth"):Connect(sync)
+	player:GetAttributeChangedSignal("InLobby"):Connect(sync)
 	if player.Character then watch(player.Character) end
 end
 

@@ -244,6 +244,8 @@ refresh = function()
 			Ui.setText(b, "Equipped ✓"); b.BackgroundColor3 = GREEN
 		elseif string.find(ownedStr, "," .. skin.Id .. ",", 1, true) or skin.Price == 0 then
 			Ui.setText(b, "Equip"); b.BackgroundColor3 = BLUE
+		elseif ((player:GetAttribute("Finishes") :: number?) or 0) < ((skin :: any).Poles or 0) then
+			Ui.setText(b, ("North Pole %d/%d"):format((player:GetAttribute("Finishes") :: number?) or 0, (skin :: any).Poles)); b.BackgroundColor3 = LOCKED
 		else
 			Ui.setText(b, ("❄ %d"):format(skin.Price))
 			b.BackgroundColor3 = if flakes >= skin.Price then PICK else LOCKED
@@ -283,7 +285,7 @@ refresh = function()
 end
 selectTab("SLEDS")
 showSlot("Paint")
-for _, a in {"Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole", "OwnedDecor", "Decor"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
+for _, a in {"Finishes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole", "OwnedDecor", "Decor"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
 refresh()
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt)

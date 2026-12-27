@@ -118,7 +118,8 @@ return {
 		GainAtFire = 12,
 		FireRadius = 18,
 		ThawTime = 3,           -- сколько держать E, чтобы отогреть товарища
-		ThawTo = 30,
+		ThawTo = 30,            -- с этого тепла замёрзший оттаивает у огня
+		FarCold = 4, FarAt = 40000, -- холод к полюсу: у старта x1, к 40-му км x5 (пешком — четверть прибавки)
 		FlameDamage = 9, FlameReach = 0.9, -- кто стоит в самом костре, теряет столько здоровья в секунду
 	},
 	Loot = {
@@ -134,24 +135,24 @@ return {
 	},
 	UpgradeOrder = {"Armor", "Wax", "Steering"},
 
-	-- скины саней за ❄ (навсегда). Весь путь до полюса — около 1100 ❄, самый дорогой скин — один такой путь (handoff/ECONOMY.md).
+	-- скины саней за ❄ (навсегда). Весь путь до полюса — около 1100 ❄ (первый — до 2067). Poles — сколько раз надо дойти до полюса, прежде чем купить.
 	-- Body: корпус · Trim: окантовка · Metal: полозья · Seat: сиденья · Lamp: фонарь
 	Skins = {
 		{ Id = "Classic", Title = "Classic", Price = 0,
 		  Body = Color3.fromRGB(196, 40, 28), Trim = Color3.fromRGB(218, 133, 65), Metal = Color3.fromRGB(58, 74, 92), Seat = Color3.fromRGB(105, 64, 40), Lamp = Color3.fromRGB(253, 234, 141) },
 		{ Id = "Candy", Title = "Candy Cane", Price = 50,
 		  Body = Color3.fromRGB(245, 245, 245), Trim = Color3.fromRGB(220, 30, 40), Metal = Color3.fromRGB(190, 195, 200), Seat = Color3.fromRGB(220, 30, 40), Lamp = Color3.fromRGB(255, 90, 90) },
-		{ Id = "Pine", Title = "Pine Forest", Price = 100,
+		{ Id = "Pine", Title = "Pine Forest", Price = 120,
 		  Body = Color3.fromRGB(40, 110, 60), Trim = Color3.fromRGB(240, 240, 230), Metal = Color3.fromRGB(90, 60, 40), Seat = Color3.fromRGB(150, 100, 60), Lamp = Color3.fromRGB(255, 220, 120), BodyMaterial = Enum.Material.Wood },
-		{ Id = "Ice", Title = "Ice Crystal", Price = 200,
+		{ Id = "Ice", Title = "Ice Crystal", Price = 250,
 		  Body = Color3.fromRGB(150, 215, 255), Trim = Color3.fromRGB(235, 250, 255), Metal = Color3.fromRGB(200, 230, 255), Seat = Color3.fromRGB(80, 150, 220), Lamp = Color3.fromRGB(120, 230, 255), BodyMaterial = Enum.Material.Ice, TrimMaterial = Enum.Material.Neon },
-		{ Id = "Ginger", Title = "Gingerbread", Price = 300,
+		{ Id = "Ginger", Title = "Gingerbread", Price = 400,
 		  Body = Color3.fromRGB(160, 95, 45), Trim = Color3.fromRGB(255, 250, 240), Metal = Color3.fromRGB(200, 40, 50), Seat = Color3.fromRGB(240, 120, 160), Lamp = Color3.fromRGB(255, 170, 60), BodyMaterial = Enum.Material.Sand },
-		{ Id = "Midnight", Title = "Midnight", Price = 450,
+		{ Id = "Midnight", Title = "Midnight", Price = 700,
 		  Body = Color3.fromRGB(25, 25, 35), Trim = Color3.fromRGB(170, 70, 255), Metal = Color3.fromRGB(60, 60, 75), Seat = Color3.fromRGB(60, 30, 90), Lamp = Color3.fromRGB(190, 110, 255), TrimMaterial = Enum.Material.Neon },
-		{ Id = "Gold", Title = "Golden Sleigh", Price = 700,
+		{ Id = "Gold", Title = "Golden Sleigh", Price = 1200,
 		  Body = Color3.fromRGB(230, 180, 40), Trim = Color3.fromRGB(255, 250, 220), Metal = Color3.fromRGB(150, 30, 40), Seat = Color3.fromRGB(150, 30, 40), Lamp = Color3.fromRGB(255, 230, 120), BodyMaterial = Enum.Material.Foil, TrimMaterial = Enum.Material.Neon },
-		{ Id = "Aurora", Title = "Aurora", Price = 1000,
+		{ Id = "Aurora", Title = "Aurora", Price = 1800, Poles = 2,
 		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
 	},
 	DefaultSkin = "Classic",
@@ -177,7 +178,7 @@ return {
 			{ Id = "RunTube", Slot = "Runners", Title = "Chrome Tube", Price = 180 },
 			{ Id = "RunSkate", Slot = "Runners", Title = "Ice Skates", Price = 150 },
 			{ Id = "SeatSofa", Slot = "Seats", Title = "Plush Sofa", Price = 70 },
-			{ Id = "SeatThrone", Slot = "Seats", Title = "Royal Throne", Price = 280 },
+			{ Id = "SeatThrone", Slot = "Seats", Title = "Royal Throne", Price = 400 },
 			{ Id = "SeatBucket", Slot = "Seats", Title = "Racing Buckets", Price = 140 },
 			{ Id = "SeatBench", Slot = "Seats", Title = "Wooden Benches", Price = 40 },
 			{ Id = "SeatFur", Slot = "Seats", Title = "Fur Pelts", Price = 100 },
@@ -205,13 +206,13 @@ return {
 			{ Id = "RearCanes", Slot = "Rear", Title = "Candy Canes", Price = 50 },
 			{ Id = "SideLights", Slot = "Sides", Title = "Garland Lights", Price = 80 },
 			{ Id = "SideBells", Slot = "Sides", Title = "Jingle Bells", Price = 60 },
-			{ Id = "SideWings", Slot = "Sides", Title = "Angel Wings", Price = 250 },
+			{ Id = "SideWings", Slot = "Sides", Title = "Angel Wings", Price = 350 },
 			{ Id = "SideFlames", Slot = "Sides", Title = "Hot Flames", Price = 140 },
 			{ Id = "SideStripes", Slot = "Sides", Title = "Racing Stripes", Price = 50 },
 			{ Id = "SideFlakes", Slot = "Sides", Title = "Snowflakes", Price = 70 },
 			{ Id = "SideIcicles", Slot = "Sides", Title = "Icicles", Price = 100 },
 			{ Id = "SideGarland", Slot = "Sides", Title = "Pine Garland", Price = 80 },
-			{ Id = "SideGold", Slot = "Sides", Title = "Gold Studs", Price = 220 },
+			{ Id = "SideGold", Slot = "Sides", Title = "Gold Studs", Price = 300 },
 			{ Id = "TopSnowFlag", Slot = "Topper", Title = "Snowflake Flag", Price = 30 },
 			{ Id = "TopChecker", Slot = "Topper", Title = "Checkered Flag", Price = 50 },
 			{ Id = "TopCandyFlag", Slot = "Topper", Title = "Candy Flag", Price = 30 },
@@ -230,7 +231,7 @@ return {
 			{ Id = "PaintSunset", Slot = "Paint", Title = "Sunset", Price = 110, Body = Color3.fromRGB(250, 130, 40), Trim = Color3.fromRGB(150, 50, 170), BodyMaterial = Enum.Material.SmoothPlastic },
 			{ Id = "PaintSnowman", Slot = "Paint", Title = "Snowman", Price = 80, Body = Color3.fromRGB(245, 245, 245), Trim = Color3.fromRGB(35, 35, 40), BodyMaterial = Enum.Material.Snow },
 			{ Id = "PaintElf", Slot = "Paint", Title = "Elf", Price = 60, Body = Color3.fromRGB(40, 150, 60), Trim = Color3.fromRGB(210, 40, 45), BodyMaterial = Enum.Material.SmoothPlastic },
-			{ Id = "PaintChrome", Slot = "Paint", Title = "Chrome", Price = 400, Body = Color3.fromRGB(200, 205, 215), Trim = Color3.fromRGB(40, 42, 48), BodyMaterial = Enum.Material.Foil },
+			{ Id = "PaintChrome", Slot = "Paint", Title = "Chrome", Price = 600, Body = Color3.fromRGB(200, 205, 215), Trim = Color3.fromRGB(40, 42, 48), BodyMaterial = Enum.Material.Foil },
 			{ Id = "PaintCocoa", Slot = "Paint", Title = "Hot Cocoa", Price = 70, Body = Color3.fromRGB(110, 65, 40), Trim = Color3.fromRGB(245, 230, 205), BodyMaterial = Enum.Material.SmoothPlastic },
 		},
 	},
@@ -240,13 +241,13 @@ return {
 	-- Kit — предметы у саней в начале забега, Scrap — ⚙ команде. В сохранениях и атрибутах роль по-прежнему Class
 	Classes = {
 		{ Id = "Rider", Title = "Rider", Icon = "🛷", Price = 0, Text = "No bonus. Pure skill!", Kit = {"Chocolate"} },
-		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 250, Text = "While you ride, crashes hurt the sled 25% less", Kit = {}, Scrap = 30 },
-		{ Id = "Lumberjack", Title = "Lumberjack", Icon = "🪓", Price = 100, Text = "Chop and mine 2x faster, +1 log from every tree", Kit = {"Firewood", "Firewood"} },
+		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Price = 300, Text = "While you ride, crashes hurt the sled 25% less", Kit = {}, Scrap = 30 },
+		{ Id = "Lumberjack", Title = "Lumberjack", Icon = "🪓", Price = 100, Text = "Chop and mine 2x faster, +1 log from every tree", Kit = {"Firewood"} },
 		{ Id = "Scavenger", Title = "Scavenger", Icon = "🎒", Price = 150, Text = "+50% ⚙ scrap from crates you open", Kit = {"Torch"}, Scrap = 20 },
-		{ Id = "Cook", Title = "Cook", Icon = "🍲", Price = 200, Text = "Food warms or cools you 50% more, friends nearby get a share", Kit = {"Tea", "CanStew", "Bread"} },
-		{ Id = "Hunter", Title = "Hunter", Icon = "🔫", Price = 300, Text = "Your shots hurt wolves and beasts 50% more", Kit = {"Pistol", "Ammo"} },
-		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 350, Text = "Warm up 2x faster, freeze and overheat 25% slower, thaw friends to 70%", Kit = {"Firewood", "Firewood", "Torch"} },
-		{ Id = "Scout", Title = "Scout", Icon = "⛸", Price = 300, Text = "You walk and run 15% faster", Kit = {"Coffee", "EnergyBar"} },
+		{ Id = "Cook", Title = "Cook", Icon = "🍲", Price = 250, Text = "Food warms or cools you 50% more, friends nearby get a share", Kit = {"CanStew"} },
+		{ Id = "Hunter", Title = "Hunter", Icon = "🔫", Price = 350, Text = "Your shots hurt wolves and beasts 50% more", Kit = {"Pistol", "Ammo"} },
+		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 500, Text = "Warm up 2x faster, freeze and overheat 15% slower, thawing friends costs you half", Kit = {"Firewood", "Torch"} },
+		{ Id = "Scout", Title = "Scout", Icon = "⛸", Price = 350, Text = "You walk and run 15% faster", Kit = {"Coffee", "EnergyBar"} },
 		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 200, Text = "Your crashes hurt the sled 30% less, falls hurt you 2x less", Kit = {"Dynamite"} },
 	} :: {any},
 	DefaultClass = "Rider",
@@ -257,10 +258,10 @@ return {
 	SledRoles = {
 		{ Id = "Basic", Title = "Basic Sled", Icon = "🛷", Price = 0, Text = "Just a good sled", Mul = {}, Kit = {} },
 		{ Id = "Grip", Title = "Trailblazer", Icon = "⛸", Price = 100, Text = "+35% grip, +10% steering", Model = "RoleGrip", Mul = { GripMul = 1.35, SteerMul = 1.1 }, Kit = {"Shovel"} },
-		{ Id = "Warm", Title = "Cozy Cabin", Icon = "🔥", Price = 250, Text = "Riders freeze 40% slower, overheat 25% slower", Model = "RoleWarm", Mul = { WarmMul = 0.6 }, Kit = {"Cocoa"} },
-		{ Id = "Hauler", Title = "Freighter", Icon = "🎒", Price = 150, Text = "Cargo weighs 60% less and rarely falls off", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
-		{ Id = "Tough", Title = "Ironclad", Icon = "🛡", Price = 300, Text = "Parts take 35% less damage, fewer fly off, 4% slower", Model = "RoleTough", Mul = { PartArmor = 0.65, SpeedMul = 0.96 }, Kit = {} },
-		{ Id = "Swift", Title = "Comet", Icon = "🚀", Price = 350, Text = "+12% top speed, parts take 10% more damage", Model = "RoleSwift", Mul = { SpeedMul = 1.12, PartArmor = 1.1 }, Kit = {} },
+		{ Id = "Warm", Title = "Cozy Cabin", Icon = "🔥", Price = 500, Text = "Riders freeze 15% slower, overheat 25% slower", Model = "RoleWarm", Mul = { WarmMul = 0.85 }, Kit = {"Cocoa"} },
+		{ Id = "Hauler", Title = "Freighter", Icon = "🎒", Price = 200, Text = "Cargo weighs 60% less and rarely falls off", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
+		{ Id = "Tough", Title = "Ironclad", Icon = "🛡", Price = 350, Text = "Parts take 35% less damage, fewer fly off, 4% slower", Model = "RoleTough", Mul = { PartArmor = 0.65, SpeedMul = 0.96 }, Kit = {} },
+		{ Id = "Swift", Title = "Comet", Icon = "🚀", Price = 450, Text = "+12% top speed, parts take 10% more damage", Model = "RoleSwift", Mul = { SpeedMul = 1.12, PartArmor = 1.1 }, Kit = {} },
 	} :: {any},
 	DefaultSledRole = "Basic",
 
@@ -411,7 +412,7 @@ Cargo = {
 	BoulderScrap = {5, 9},
 	Items = {
 		Pickaxe  = { Title = "Pickaxe", Icon = "⛏", Text = "Breaks rock piles", Breaks = "Boulder" },
-		Axe      = { Title = "Axe", Icon = "🪓", Text = "Chops trees and log piles", Breaks = "LogPile" },
+		Axe      = { Title = "Axe", Icon = "🪓", Text = "Cuts 2 trees, then it is blunt: only for log piles and wolves", Breaks = "LogPile" },
 		Food     = { Title = "Hot Soup", Icon = "🍲", Text = "+50 warmth", Warmth = 50 },
 		Fish     = { Title = "Fresh Fish", Icon = "🐟", Text = "+35 warmth", Warmth = 35 },
 		Beans    = { Title = "Canned Beans", Icon = "🍲", Text = "+40 warmth", Warmth = 40 },
@@ -474,7 +475,8 @@ Trees = {
 	Range = 8,             -- от игрока до ствола
 	Heights = {22, 33},
 	Hits = {4, 5, 6},
-	Logs = {1, 2, 3},      -- поленьев с дерева
+	Logs = {1, 1, 2},      -- поленьев с дерева
+	AxeTrees = 2,          -- столько деревьев валит один топор, потом он тупой
 	FallTime = 1.5,
 	SledDamage = 10,       -- дерево упало на сани
 },
@@ -738,7 +740,7 @@ Enemies = {
 },
 	ClassBonus = {
 		ScavengerScrap = 1.5,
-		FirekeeperGain = 2, FirekeeperDrain = 0.75, FirekeeperThawTo = 70,
+		FirekeeperGain = 2, FirekeeperDrain = 0.85, FirekeeperShare = 0.5,
 		StuntmanDamage = 0.7, StuntmanRagdoll = 0.5,
 		StuntmanFall = 0.5, StuntmanFallKill = 1.2, -- падение пешком: урон и скорость, с которой оно убивает
 		CookShare = 0.4, CookRange = 16,            -- повар ест: друзьям рядом достаётся такая доля его тепла
@@ -749,7 +751,7 @@ Enemies = {
 	-- Marks — один раз за всё время: {км, ❄}; FirstCamp — первый лагерь, FirstPole — первый полюс
 	Rewards = { Finish = 300, FullKm = 80, -- со стольких своих км полюс платит всё, меньше — долю
 		PoleKm = 50,                       -- столько своих км, чтобы полюс засчитался
-		FirstPole = 200, FirstCamp = 20,
+		FirstPole = 200, FirstCamp = 20, NoDeath = 150,
 		Marks = { {1, 10}, {10, 20}, {20, 30}, {30, 40}, {40, 50}, {50, 60}, {60, 70}, {70, 80}, {80, 90}, {90, 100} } },
 	Run = {
 		RepairTimeout = 30,     -- сани сломаны и не починены → забег провален
@@ -761,6 +763,7 @@ Enemies = {
 		FinishShow = 7,         -- через столько секунд после финиша показать итоги
 		-- падение пешком: с такой скорости удар о землю бьёт, с такой убивает (studs/с)
 		FallHurt = 108, FallKill = 160,
+		Back = { Max = 50, Min = {30, 20, 15} }, -- гибель: возвращаешься со своим теплом, но не больше Max и не меньше Min (1-я, 2-я, 3-я и дальше за забег)
 		FallTear = 3,           -- сани упали в пропасть: столько деталей оторвёт
 		FarFromSled = 600,
 	},
@@ -812,8 +815,8 @@ Enemies = {
 			Icon = "🚜", Text = "Smashes 3 rock or log piles at speed, then breaks" },
 		WolfGuard = { Slot = "Sides",  Title = "Wolf guards", Pair = "Wolf guard", Half = "One guard stops every second bite", Model = "PartWolfGuard", Set = { WolfProof = true },
 			Icon = "🛡", Text = "Two guards: wolves can't bite riders" },
-		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy", Pack = "PartCanopyPack",    Set = { BlizzardColdMul = 0.5 },
-			Icon = "⛺", Text = "Blizzards are half as cold" },
+		Canopy    = { Slot = "Top",    Title = "Canopy",     Model = "PartCanopy", Pack = "PartCanopyPack",    Set = { BlizzardColdMul = 0.65 },
+			Icon = "⛺", Text = "Riders freeze a third slower at night, in storms and in the far north" },
 		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true },
 			Icon = "🔥", Text = "Add firewood to warm everyone" },
 		Trailer   = { Slot = "Hitch",  Title = "Trailer",    Model = "PartTrailer",   Mul = { SteerMul = 0.85 }, Set = { CargoMul = 2 },

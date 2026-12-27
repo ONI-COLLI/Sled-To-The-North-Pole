@@ -19,6 +19,7 @@ RunState.info = info
 RunState.own = {} :: {[number]: number}
 RunState.deaths = {} :: {[number]: number}
 RunState.cold = {} :: {[number]: boolean}
+RunState.back = {} :: {[number]: number} -- с каким теплом вернётся погибший или вышедший
 RunState.lastFire = false -- запасной костёр уже сгорел
 RunState.tainted = false  -- помогала админка: ни рекордов, ни разовых наград
 RunState.resumed = nil :: number? -- забег продолжен после вылета: с какого метра (RejoinService)
@@ -72,9 +73,16 @@ function RunState.resetValues()
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
-	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.cold)
+	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.cold); table.clear(RunState.back)
 	RunState.lastFire, RunState.tainted, RunState.resumed = false, false, nil
 	for _, id in {"Armor", "Wax", "Steering"} do RunState.set("Up_" .. id, 0) end
+end
+
+-- вышел из забега: вернётся с тем же теплом
+function RunState.keepWarmth(p: Player)
+	local s = RunState.get("State")
+	if p:GetAttribute("InLobby") or s == "Finished" or s == "Failed" or (s == "Waiting" and not RunState.resumed) then return end
+	RunState.back[p.UserId] = RunState.back[p.UserId] or math.max(15, (p:GetAttribute("Warmth") :: number?) or 100)
 end
 
 function RunState.sled(): Model?

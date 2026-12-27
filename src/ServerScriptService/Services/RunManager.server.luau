@@ -506,10 +506,10 @@ local function depart()
 	local stage = RunState.get("Stage") :: number
 	local sec = sections[stage]
 	if not sec then
-		-- участок ещё строится: ждём следующего тика
+		-- участок ещё строится: пробуем снова на следующем тике, пока водитель сидит
 		RunState.set("Message", "Building the road ahead...")
 		task.spawn(buildSection, stage)
-		launchAt = os.clock()
+		wantGo = os.clock()
 		return
 	end
 	local fromStart = RunState.get("State") == "Waiting"
@@ -536,7 +536,7 @@ local function depart()
 	RunState.set("Biome", sec.biome.Title)
 	-- цель забега: одной строкой при выезде
 	if fromStart then
-		local goal = ("Reach the North Pole: %d snowflakes"):format(Config.Rewards.Finish)
+		local goal = ("Reach the North Pole: %d snowflakes, %d more if you never die"):format(Config.Rewards.Finish, Config.Rewards.NoDeath)
 		RunState.set("Message", goal)
 		task.delay(9, function() if RunState.get("Message") == goal then RunState.set("Message", "") end end)
 	end
@@ -588,7 +588,11 @@ local function inRun(p: Player): boolean
 end
 local function died(p: Player, char: Model)
 	if not inRun(p) then return end
-	RunState.deaths[p.UserId] = (RunState.deaths[p.UserId] or 0) + 1
+	local n = (RunState.deaths[p.UserId] or 0) + 1
+	RunState.deaths[p.UserId] = n
+	local back = math.clamp((p:GetAttribute("Warmth") :: number?) or 100, R.Back.Min[math.min(n, #R.Back.Min)], R.Back.Max)
+	RunState.back[p.UserId] = back
+	Remotes.Notify:FireClient(p, ("You will come back cold: %d warmth. Eat or find a fire!"):format(back), "warn")
 	local cause = (char:GetAttribute("DeathCause") :: string?) or (if char:GetAttribute("Burning") then "heat" elseif p:GetAttribute("Storm") then "far from the road" else "other")
 	Stats.event(p, "Death", ownOf(p) / 1000, biomeNow(), cause)
 end
@@ -598,6 +602,7 @@ Players.PlayerRemoving:Connect(function(p)
 	if not inRun(p) then return end
 	local frozen = p.Character and p.Character:GetAttribute("Frozen") == true
 	if frozen then RunState.cold[p.UserId] = true end
+	RunState.keepWarmth(p)
 	if not RunState.tainted then DataService.recordDistance(p, math.floor(ownOf(p))) end
 	Stats.event(p, "LeftRun", ownOf(p) / 1000, biomeNow(), if frozen then "frozen" elseif (RunState.deaths[p.UserId] or 0) > 0 then "after dying" else "alive")
 end)
@@ -677,6 +682,9 @@ local function completeStage(stage: number)
 				if DataService.takeMark(p, "Pole") then first = RW.FirstPole end
 			end
 			local got = RunState.give(p, prize + first)
+			if not RunState.tainted and km >= RW.PoleKm and (RunState.deaths[p.UserId] or 0) == 0 then
+				Remotes.Notify:FireClient(p, ("Not a single death: +%d ❄ on top!"):format(RunState.give(p, RW.NoDeath)), "stage")
+			end
 			Remotes.Notify:FireClient(p, if first > 0 then ("Your first North Pole! +%d ❄"):format(got) else ("+%d ❄ for the way to the North Pole"):format(got), "stage")
 		end
 		RunState.set("Distance", math.floor(runDist))
@@ -712,7 +720,7 @@ local function completeStage(stage: number)
 	slowSince = nil
 	RunState.set("Stage", stage + 1)
 	if camp then
-		notifyAll(("Camp %d! +%d snowflakes. Stop here to warm up and upgrade the sled"):format(stage // T.CampEvery, reward), "good")
+		notifyAll(("Camp %d! +%d snowflakes. %s"):format(stage // T.CampEvery, reward, if runDist < Config.Warmth.FarAt then "Warm up here: it gets colder further north" else "Stop here to warm up and upgrade the sled"), "good")
 	else
 		notifyAll(("%s ahead. The next camp is far"):format(TrackGen.BIOMES[biomeFor(stage + 1)].Title), "stage")
 	end
@@ -783,8 +791,27 @@ local function resetToCheckpoint(sled: Model, text: string?, fatal: boolean?, ho
 	placeSled(sled, cf + Vector3.new(0, -1.3, 0), false)
 	SledLook.damage(sled, Config.Sled.FallPenalty, nil) -- падение бьёт случайную деталь
 	if fatal then
-		SledLook.tear(sled, R.FallTear)
-		notifyAll(text or "The sled fell into the abyss! It is back on the road in pieces", "warn")
+		-- цена пропасти: одна найденная деталь пропала насовсем; голые сани теряют вещь из груза.
+		-- Сорвались снова, не успев отъехать, — второй раз не берём
+		local lost: string? = nil
+		if os.clock() - ((sled:GetAttribute("AbyssAt") :: number?) or -99) > 20 then
+			sled:SetAttribute("AbyssAt", os.clock())
+			lost = SledLook.lose(sled)
+			if not lost then
+				local away = sled:GetAttribute("TrailerHitched") == false -- отцепленный прицеп не падал
+				local cargo = {}
+				for _, m in game:GetService("CollectionService"):GetTagged("Prop") do
+					if m:GetAttribute("Attached") and m:IsDescendantOf(sled) and not (away and m:GetAttribute("OnTrailer")) then table.insert(cargo, m) end
+				end
+				if #cargo > 0 then
+					local m = cargo[math.random(1, #cargo)]
+					lost = (Config.Cargo.Items :: any)[m:GetAttribute("ItemId")].Title
+					m:Destroy()
+				end
+			end
+		end
+		SledLook.tear(sled, R.FallTear - 1)
+		notifyAll((text or "The sled fell into the abyss!") .. (if lost then (" Lost for good: %s"):format(lost) else ""), "bad")
 	else
 		notifyAll(text or "The sled fell off the track!", "warn")
 	end
@@ -848,6 +875,29 @@ local function nearRoad(sec: Section, pos: Vector3): number?
 end
 
 ----------------------------------------------------------------
+-- все замёрзли: запасной костёр или конец забега. true — забег провален
+local function checkFrozen(sled: Model, players: {Player}, now: number): boolean
+	local alive, frozen = 0, 0
+	for _, p in players do
+		local c = p.Character
+		if c and not p:GetAttribute("InLobby") then
+			alive += 1
+			-- кого убивает метель, тот скоро очнётся у саней: это не конец забега.
+			-- Замёрзший погиб (сани унесли его в пропасть): он тоже вот-вот вернётся
+			local hum = c:FindFirstChildOfClass("Humanoid")
+			if c:GetAttribute("Frozen") and not p:GetAttribute("Storm") and not (hum and hum.Health <= 0) then frozen += 1 end
+		end
+	end
+	if alive == 0 or frozen < alive then frozenSince = nil return false end
+	frozenSince = frozenSince or now
+	if now - (frozenSince :: number) > R.FrozenFailTime then
+		if RunState.lastFire then failRun("Everyone froze") return true end
+		frozenSince = nil
+		lastFire(sled)
+	end
+	return false
+end
+
 local function tick()
 	local state = RunState.get("State")
 	local sled = getSled()
@@ -865,6 +915,7 @@ local function tick()
 			RunState.set("Message", "")
 			if sec then notifyAll(("Section %d: %s"):format(RunState.get("Stage"), sec.biome.Title), "stage") end
 		end
+		if checkFrozen(sled, players, now) then return end
 	elseif state == "Waiting" then
 		-- без отсчёта: водитель сел и нажал «вперёд» — едем (StartRun шлёт SledController).
 		-- Нужно только переднее сиденье: без остальных деталей ехать можно, но хуже
@@ -953,26 +1004,7 @@ local function tick()
 			RunState.set("Deadline", 0)
 			RunState.set("Message", "")
 		end
-		-- все замёрзли
-		local alive, frozen = 0, 0
-		for _, p in players do
-			local c = p.Character
-			if c and not p:GetAttribute("InLobby") then
-				alive += 1
-				-- кого убивает метель, тот скоро очнётся у саней: это не конец забега
-				if c:GetAttribute("Frozen") and not p:GetAttribute("Storm") then frozen += 1 end
-			end
-		end
-		if alive > 0 and frozen >= alive then
-			frozenSince = frozenSince or now
-			if now - (frozenSince :: number) > R.FrozenFailTime then
-				if RunState.lastFire then failRun("Everyone froze") return end
-				frozenSince = nil
-				lastFire(sled)
-			end
-		else
-			frozenSince = nil
-		end
+		if checkFrozen(sled, players, now) then return end
 		if #players == 0 then reset() return end
 	end
 

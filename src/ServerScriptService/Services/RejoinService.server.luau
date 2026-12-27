@@ -17,7 +17,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local KEEP, EVERY = 40 * 60, 25 -- сколько секунд забег ждёт вылетевших
 local CARGO = 16                 -- столько вещей с саней вернём
 type Save = { Host: number?, People: number, Stage: number, Biome: string?, Meters: number, Scrap: number, Parts: {string}, Wear: {[string]: number}?, Fuel: number?, Cargo: {string}, At: number,
-	Weld: {[string]: number}?, Up: {[string]: number}?, Own: {[string]: number}?, Deaths: {[string]: number}?, Cold: {[string]: boolean}?, LastFire: boolean?, Tainted: boolean? }
+	Weld: {[string]: number}?, Up: {[string]: number}?, Own: {[string]: number}?, Deaths: {[string]: number}?, Cold: {[string]: boolean}?, LastFire: boolean?, Tainted: boolean?, Back: {[string]: number}? }
 
 local ok, map = pcall(function() return MemoryStoreService:GetHashMap("Runs1") end)
 if not ok then warn("[Rejoin] memory store unavailable: " .. tostring(map)) return end
@@ -58,11 +58,20 @@ local function snapshot(people: number): Save
 		end
 		for _, m in CollectionService:GetTagged("Prop") do
 			local id = m:GetAttribute("ItemId")
-			if #cargo < CARGO and type(id) == "string" and m:GetAttribute("Attached") then table.insert(cargo, id) end
+			-- в руках тоже: и у того, кто сейчас выходит (LeftAt ставит PropService). Дрова задачи не в счёт
+			local mine = m:GetAttribute("Attached") or m:GetAttribute("Holder") or os.clock() - ((m:GetAttribute("LeftAt") :: number?) or -9) < 2
+			if #cargo < CARGO and type(id) == "string" and mine and not m:GetAttribute("TaskWood") then
+				table.insert(cargo, if id == "Axe" then "Axe " .. tostring(m:GetAttribute("Chops") or 0) else id)
+			end
 		end
 	end
+	local back = pack(RunState.back)
+	for _, q in Players:GetPlayers() do
+		local k = tostring(q.UserId)
+		if not q:GetAttribute("InLobby") then back[k] = back[k] or math.max(Config.Run.ColdBack, (q:GetAttribute("Warmth") :: number?) or 100) end
+	end
 	local stage = (RunState.get("Stage") :: number?) or 1
-	return { Host = workspace:GetAttribute("PartyHost") :: number?, People = people, Stage = stage,
+	return { Back = back, Host = workspace:GetAttribute("PartyHost") :: number?, People = people, Stage = stage,
 		Biome = if RunState.biomeId then RunState.biomeId(stage) else nil,
 		Meters = math.floor((RunState.get("Distance") :: number?) or 0), Scrap = (RunState.get("Scrap") :: number?) or 0, Parts = parts, Wear = wear,
 		Fuel = if sled then sled:GetAttribute("Fuel") :: number? else nil, Cargo = cargo, At = os.time(),
@@ -72,13 +81,21 @@ end
 -- новый сервер вместо закрывшегося: тот же участок, те же детали и груз
 local function restore(p: Player, s: Save)
 	if not RunState.resume(s.Stage, s.Biome, s.Meters) then return end
-	unpackTo(RunState.own, s.Own); unpackTo(RunState.deaths, s.Deaths); unpackTo(RunState.cold, s.Cold)
+	-- стартовые вещи новых саней убираем сразу, пока их не разобрали: иначе выход и возврат дают новый топор, суп и полено
+	local new = RunState.sled()
+	if new then
+		for _, m in CollectionService:GetTagged("Prop") do
+			if m:IsA("Model") and (m:GetPivot().Position - new:GetPivot().Position).Magnitude < 40 then m:Destroy() end
+		end
+	end
+	unpackTo(RunState.own, s.Own); unpackTo(RunState.deaths, s.Deaths); unpackTo(RunState.cold, s.Cold); unpackTo(RunState.back, s.Back)
 	RunState.lastFire, RunState.tainted = s.LastFire == true, s.Tainted == true
 	-- персонаж мог появиться раньше записи
 	for _, q in Players:GetPlayers() do
-		if RunState.cold[q.UserId] and q.Character then
-			RunState.cold[q.UserId] = nil
-			q:SetAttribute("Warmth", Config.Run.ColdBack)
+		local back = RunState.back[q.UserId]
+		if back and q.Character then
+			RunState.back[q.UserId] = nil; RunState.cold[q.UserId] = nil
+			q:SetAttribute("Warmth", back)
 		end
 	end
 	local t0 = os.clock()
@@ -100,8 +117,10 @@ local function restore(p: Player, s: Save)
 	RunState.set("Scrap", s.Scrap)
 	local base = sled and sled.PrimaryPart
 	if base then
-		for i, id in s.Cargo do
-			RunState.MakeProp:Invoke(id, base.CFrame * CFrame.new(9 + (i % 4) * 2.5, 2, -6 + (i // 4) * 3))
+		for i, item in s.Cargo do
+			local id, chops = string.match(item, "^(%a+) ?(%d*)$")
+			local m = RunState.MakeProp:Invoke(id, base.CFrame * CFrame.new(9 + (i % 4) * 2.5, 2, -6 + (i // 4) * 3))
+			if m and chops ~= "" then m:SetAttribute("Chops", tonumber(chops)) end
 		end
 	end
 	Remotes.Notify:FireAllClients(("Welcome back! The run goes on from %.1f km, your cargo lies by the sled"):format(s.Meters / 1000), "good")
@@ -152,6 +171,7 @@ if RunState.Kind == "Run" then
 		end
 		if run then put("P_" .. p.UserId, run) end -- срок возврата идёт от выхода, а не от приезда
 		if p.Character and p.Character:GetAttribute("Frozen") then RunState.cold[p.UserId] = true end
+		RunState.keepWarmth(p)
 		save(#Players:GetPlayers() - (if p.Parent == Players then 1 else 0))
 	end)
 	task.spawn(function()
