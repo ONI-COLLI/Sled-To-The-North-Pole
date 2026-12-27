@@ -257,7 +257,7 @@ local STEPS: {Step} = {
 	{ id = "push", newbieOnly = true, check = function()
 		local _, driver = seat()
 		local b = sledBase()
-		if info:GetAttribute("State") ~= "Riding" or not driver or not b then return nil end
+		if (info:GetAttribute("State") ~= "Riding" and info:GetAttribute("State") ~= "Waiting") or not driver or not b then return nil end
 		if b.AssemblyLinearVelocity.Magnitude > 18 then done.push = true return nil end
 		return if touch() then "Push the stick forward to start sliding" elseif gamepad() then "Push the left stick forward to start sliding" else "Press W to push off down the hill", nil
 	end },

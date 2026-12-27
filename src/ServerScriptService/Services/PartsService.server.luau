@@ -2,7 +2,7 @@
 -- M9: запчасти на дороге. Спавн у обочины, подбор, перенос, установка через
 -- SledLook.install и отлёт при сильной аварии. Парные детали (Parts.<id>.Pair: полозья, фонари, решётки) находят
 -- и ставят по одной. Удержание ЛКМ у саней — прикрепить, удержание Z — приварить: приваренную удар не срывает.
--- Если место занято, Z приваривает деталь поверх саней как груз (Strapped): довезти до второй такой же.
+-- Если место занято, деталь встаёт поверх саней как груз (Strapped): довезти до второй такой же.
 -- Слоты и эффекты — в Config.Parts и SledLook (Opus); этот модуль их не дублирует.
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
@@ -16,6 +16,7 @@ local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
 local Settle = require(game:GetService("ServerStorage").Settle)
 local Heft = require(ReplicatedStorage.Shared.Heft)
+local Grip = require(ReplicatedStorage.Shared.Grip)
 
 local PARTS = Config.Parts :: {[string]: any}
 local L = Config.PartsLoot
@@ -23,6 +24,7 @@ if not PARTS.Enabled or not L or not L.Enabled then return end
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local store = ServerStorage:WaitForChild("Models"):WaitForChild("Sled")
+local CargoFit = require(ReplicatedStorage.Shared.CargoFit)
 
 local loose: {[Model]: boolean} = {}
 local carried: {[Player]: Model} = {}
@@ -47,6 +49,8 @@ local function notifyAll(text: string, kind: string?)
 end
 
 -- звуки деталей: взяли, поставили (дерево или металл), сорвало. Играет SledAudio у всех, в точке мира
+local Drag = require(game:GetService("ReplicatedStorage").Shared.Drag)
+local Drag = require(game:GetService("ReplicatedStorage").Shared.Drag)
 local PartSound = Instance.new("RemoteEvent"); PartSound.Name = "PartSound"; PartSound.Parent = Remotes
 local function partSound(kind: string, pos: Vector3, metal: boolean?)
 	if quiet then return end
@@ -55,12 +59,19 @@ end
 -- где игрок нажал ЛКМ на детали (Interact шлёт перед нажатием подсказки): за это место её и берут
 local GrabAt = Instance.new("RemoteEvent"); GrabAt.Name = "GrabAt"; GrabAt.Parent = Remotes
 local grabAt: {[Player]: {m: Model, pos: Vector3, t: number}} = {}
+-- куда игрок смотрит, неся деталь, которой на санях нет места: туда её и привяжут (CargoGhost шлёт точку контура)
+local strapAt: {[Player]: {m: Model, at: Vector3, turn: number, trailer: boolean, t: number}} = {}
 GrabAt.OnServerEvent:Connect(function(p: Player, m: any, pos: any)
 	if typeof(m) == "Instance" and m:IsA("Model") and typeof(pos) == "Vector3" then
 		grabAt[p] = { m = m, pos = pos, t = os.clock() }
+	elseif typeof(m) == "Instance" and m:IsA("Model") and type(pos) == "table" then
+		local at, turn = pos.At, pos.Turn
+		if typeof(at) == "Vector3" and at == at and at.Magnitude < 60 and type(turn) == "number" and turn == turn and math.abs(turn) < 1e4 then
+			strapAt[p] = { m = m, at = at, turn = math.round(turn), trailer = pos.Trailer == true, t = os.clock() }
+		end
 	end
 end)
-Players.PlayerRemoving:Connect(function(p) grabAt[p] = nil end)
+Players.PlayerRemoving:Connect(function(p) grabAt[p] = nil; strapAt[p] = nil end)
 -- бросить деталь из рук: клиент шлёт направление взгляда
 local DropPart = Instance.new("RemoteEvent"); DropPart.Name = "DropPart"; DropPart.Parent = Remotes
 
@@ -116,10 +127,52 @@ local function placeOnGround(m: Model, pos: Vector3, yaw: number)
 	local size = laidSize(m, lay)
 	pos = Settle.spot(pos, {m})
 	local sled = RunState.sled()
-	centerAt(m, Settle.rest(pos, yaw, size, {m}) * CFrame.new(0, size.Y / 2 + 0.04, 0) * lay)
+	local function restAt(at: Vector3): CFrame return Settle.rest(at, yaw, size, {m}) * CFrame.new(0, size.Y / 2 + 0.04, 0) end
+	-- занято другой деталью: сдвигаем вбок, пока не найдётся свободная полоса снега
+	local others = {}
+	for _, o in CollectionService:GetTagged("SledPartLoose") do
+		if o ~= m and o:IsDescendantOf(workspace) and not o:GetAttribute("Carrier") and not o:GetAttribute("Strapped") then table.insert(others, o) end
+	end
+	local function busy(cf: CFrame): boolean
+		if #others == 0 then return false end
+		local op = OverlapParams.new()
+		op.FilterType = Enum.RaycastFilterType.Include; op.FilterDescendantsInstances = others
+		return #workspace:GetPartBoundsInBox(cf, size * Vector3.new(0.96, 1, 0.98), op) > 0
+	end
+	local at = restAt(pos)
+	if busy(at) then
+		local side = CFrame.Angles(0, yaw, 0).RightVector
+		for k = 1, 16 do
+			local off = side * (if k % 2 == 1 then 1 else -1) * math.ceil(k / 2) * math.max(1, size.X * 0.6)
+			local try = Settle.spot(pos + off, {m})
+			if math.abs(try.Y - pos.Y) > 4 then continue end
+			local cf = restAt(try)
+			if not busy(cf) then at = cf; pos = try break end
+		end
+	end
+	centerAt(m, at * lay)
 	-- рядом с санями деталь не плотная: иначе длинная может заклинить сани
 	if sled and (sled:GetPivot().Position - pos).Magnitude < 24 then
 		for _, d in allParts(m) do d.CanCollide = false end
+		return
+	end
+	-- человек стоит прямо в ней: твёрдой станет, когда он отойдёт, иначе его подбросило бы
+	local function stoodIn(): boolean
+		local bb, bs = m:GetBoundingBox()
+		for _, p in Players:GetPlayers() do
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not r then continue end
+			local o = bb:PointToObjectSpace(r.Position)
+			if math.abs(o.X) < bs.X / 2 + 3.2 and math.abs(o.Y) < bs.Y / 2 + 3.2 and math.abs(o.Z) < bs.Z / 2 + 3.2 then return true end
+		end
+		return false
+	end
+	if stoodIn() then
+		for _, d in allParts(m) do d.CanCollide = false end
+		task.spawn(function()
+			repeat task.wait(0.3) until not m.Parent or m:GetAttribute("Carrier") or not stoodIn()
+			if m.Parent and not m:GetAttribute("Carrier") and not m:GetAttribute("Strapped") then for _, d in allParts(m) do d.CanCollide = true end end
+		end)
 	end
 end
 
@@ -207,6 +260,22 @@ local function tickCarriers()
 	end
 end
 
+-- полозья и лыжи только ставят: приварить их нельзя
+local function isRunner(m: Model): boolean
+	local kd = kitDef(m)
+	if kd then return kd.Group == "Runners" end
+	local def = partDef((m:GetAttribute("PartId") :: string?) or "")
+	return def ~= nil and def.Slot == "Runners"
+end
+
+-- полозья и лыжи только ставят: приварить их нельзя
+local function isRunner(m: Model): boolean
+	local kd = kitDef(m)
+	if kd then return kd.Group == "Runners" end
+	local def = partDef((m:GetAttribute("PartId") :: string?) or "")
+	return def ~= nil and def.Slot == "Runners"
+end
+
 local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	local primary = primaryOf(m)
 	if not primary then return end
@@ -217,7 +286,7 @@ local function setPrompts(m: Model, canTake: boolean, canInstall: boolean)
 	local install = installPrompts[m]
 	if install then install.Enabled = canInstall end
 	local weld = weldPrompts[m]
-	if weld then weld.Enabled = canInstall end
+	if weld then weld.Enabled = canInstall and not isRunner(m) end
 	local help = helpPrompts[m]
 	if help then help.Enabled = m:GetAttribute("Carrier") ~= nil and helperOf[m] == nil and #Players:GetPlayers() > 1 end
 end
@@ -493,46 +562,43 @@ end
 local function strap(p: Player, m: Model, sled: Model, base: BasePart)
 	local root = rootOf(p)
 	if not root then return end
-	local _, s = m:GetBoundingBox()
-	local lay = layOf(m)
-	local size = laidSize(m, lay)
-	local at = base.CFrame:PointToObjectSpace(root.Position)
-	local side = if at.X >= 0 then 1 else -1
-	-- длинная — вдоль борта, короткая — туда, где стоит игрок
-	local long = s.Z > 9
-	local x = if long then side * 2.9 else math.clamp(at.X, -1.6, 1.6)
-	local z = if long then 1.5 else math.clamp(at.Z, -6, 12)
-	local solid: {Instance} = {}
-	for _, d in sled:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "PushWall" and d.CanQuery and (d.CanCollide or d:FindFirstChild("StrapWeld")) then table.insert(solid, d) end
-	end
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = solid
-	local from = base.CFrame * CFrame.new(x, 14, z)
-	local hit = workspace:Blockcast(from, size, base.CFrame.UpVector * -20, rp)
-	if not hit then notify(p, "It can't rest there: stand next to the sled", "warn") return end
+	primaryOf(m)
+	-- место считает CargoFit, как у остального груза: на полу, на бортах или на том, что уже лежит, и никогда в воздухе
+	local want = strapAt[p]
+	if want and (want.m ~= m or os.clock() - want.t > 4) then want = nil end
+	local f = if want and want.trailer then CargoFit.trailer(sled, m) else CargoFit.sled(sled, m)
+	local near = base.CFrame:PointToObjectSpace(root.Position)
+	local place = if f then CargoFit.fit(f, CargoFit.item(m, layOf(m)),
+		if want then want.at else Vector3.new(math.clamp(near.X, -2.5, 2.5), f.floor, math.clamp(near.Z, -4, 12)), if want then want.turn else 0, true) else nil
+	if not f or not place then notify(p, "No room on the sled", "warn") return end
+	local to = f.carrier
 	carried[p] = nil
 	helperOf[m] = nil
 	for _, d in allParts(m) do
-		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn", "CarryWeld"} do local o = d:FindFirstChild(n); if o then o:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "HoldWeld", "CarryWeld"} do local o = d:FindFirstChild(n); if o then o:Destroy() end end
 	end
-	centerAt(m, from * CFrame.new(0, -hit.Distance, 0) * lay)
+	local move = to.CFrame * place.at * (primaryOf(m) :: BasePart).CFrame:Inverse()
+	for _, d in allParts(m) do d.CFrame = move * d.CFrame end
 	for _, d in allParts(m) do
-		d.CollisionGroup = "Default"; d.CustomPhysicalProperties = nil
-		d.Massless = true; d.CanCollide = false; d.CanTouch = false; d.CanQuery = true
-		local w = Instance.new("WeldConstraint"); w.Name = "StrapWeld"; w.Part0 = base; w.Part1 = d; w.Parent = d
+		-- твёрдая только для других вещей (группа Cargo, PropService): на неё тоже можно класть
+		d.CollisionGroup = "Cargo"; d.CustomPhysicalProperties = nil
+		d.Massless = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true
+		local w = Instance.new("WeldConstraint"); w.Name = "StrapWeld"; w.Part0 = to; w.Part1 = d; w.Parent = d
 		d.Anchored = false
 	end
 	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil); m:SetAttribute("SolidFor", nil)
+	m:SetAttribute("StrapLay", nil)
+	m:SetAttribute("OnTrailer", if to ~= base then true else nil)
 	m:SetAttribute("Strapped", true)
 	for _, pr in {installPrompts[m] :: any, weldPrompts[m] :: any} do if pr then pr.Parent = primaryOf(m) end end
 	m.Parent = sled
 	partSound("weld", base.Position, true)
-	notifyAll(("%s welded on top as cargo"):format(titleOf(m)), "built")
+	notifyAll(("%s strapped on top as cargo"):format(titleOf(m)), "built")
 end
 
 local function installPart(p: Player, m: Model, weld: boolean?)
 	if carried[p] ~= m then return end
+	if isRunner(m) then weld = nil end
 	local sled = RunState.sled()
 	local base = sled and sled.PrimaryPart
 	local root = rootOf(p)
@@ -546,8 +612,8 @@ local function installPart(p: Player, m: Model, weld: boolean?)
 		notify(p, "Bring it closer to the sled", "warn")
 		return
 	end
-	-- места нет: Z везёт деталь грузом, ЛКМ подсказывает, что снять
-	if weld and not placeFor(sled, id) then strap(p, m, sled, base) return end
+	-- места нет: деталь едет грузом, поставили её или приварили
+	if not placeFor(sled, id) then strap(p, m, sled, base) return end
 	local ok, reason = mountPart(p, id, { Wear = m:GetAttribute("Wear") :: number?, Fuel = m:GetAttribute("Fuel") :: number?, Q = m:GetAttribute("Q") :: number?,
 		Weld = if weld then 1 else nil })
 	if not ok then
@@ -565,11 +631,15 @@ local function throwFlight(m: Model, vel: Vector3, root: BasePart?): boolean
 	local primary = primaryOf(m)
 	if not primary then return false end
 	for _, d in allParts(m) do
-		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "HoldWeld"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
 		-- брошенная сразу после взятия ещё не твёрдая (Lifting): без этого пролетела бы сквозь снег под карту
 		if d.CollisionGroup == "Lifting" then d.CollisionGroup = "Held" end
+		d.CanCollide = true; d.Massless = false -- в руках короткая деталь без коллизии и веса
 	end
 	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil)
+	-- отцепленная от тела остаётся у бросившего: полёт он уже начал у себя
+	local by = root and Players:GetPlayerFromCharacter(root.Parent)
+	if by then pcall(function() primary:SetNetworkOwner(by) end) end
 	-- в полёте деталь остаётся у бросившего: перенос в мир отдал бы физику серверу и сбросил скорость броска
 	m:SetAttribute("Flying", true)
 	-- физикой в полёте по-прежнему владеет бросивший: скорость он задал у себя (Interact), так полёт плавный.
@@ -605,11 +675,11 @@ dropCarried = function(p: Player, throwVel: Vector3?)
 	if root and ((pos - root.Position).Magnitude > 16 or pos.Y < root.Position.Y - 12) then pos = root.Position end
 	for _, d in allParts(m) do
 		local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
-		for _, n in {"KitGrab", "KitHold", "KitDamp", "KitTurn"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
+		for _, n in {"KitGrab", "KitHold", "KitDamp", "HoldWeld"} do local x = d:FindFirstChild(n); if x then x:Destroy() end end
 		d.CollisionGroup = "Default"; d.CustomPhysicalProperties = nil
 		d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
 	end
-	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil); m:SetAttribute("SolidFor", nil)
+	m:SetAttribute("Carrier", nil); m:SetAttribute("CarryLong", nil); m:SetAttribute("SolidFor", nil); m:SetAttribute("StrapLay", nil)
 	local prim = primaryOf(m)
 	for _, pr in {installPrompts[m] :: any, weldPrompts[m] :: any} do if pr and prim then pr.Parent = prim end end
 	m.Parent = workspace.Track
@@ -705,9 +775,9 @@ local function takePart(p: Player, m: Model)
 		if not standing(p) or (s and s.PrimaryPart and s.PrimaryPart.AssemblyLinearVelocity.Magnitude > 4) then notify(p, "Stop the sled first", "warn") return end
 		for _, d in allParts(m) do
 			local w = d:FindFirstChild("StrapWeld"); if w then w:Destroy() end
-			d.Massless = false
+			d.Massless = false; d.CollisionGroup = "Default"
 		end
-		m:SetAttribute("Strapped", nil)
+		m:SetAttribute("Strapped", nil); m:SetAttribute("OnTrailer", nil)
 	end
 	if carried[p] then dropCarried(p) end
 	m:SetAttribute("Carrier", p.UserId)
@@ -727,19 +797,20 @@ local function takePart(p: Player, m: Model)
 			local side = placeFor(sled, id)
 			local src = if not def.Pair then store:FindFirstChild(def.Model) else store:FindFirstChild(def.Model .. (if side == -1 then "OneL" else "One"))
 			local first = src and src:FindFirstChild(primary.Name)
+			m:SetAttribute("StrapLay", if side then nil else layOf(m)) -- места нет: клиент покажет, куда её привязать
 			m:SetAttribute("SlotCF", if side and not def.Pack and first and first:IsA("BasePart") then first.CFrame else nil)
 			-- свёрнутая деталь (тент, колёса): контур — готовый вид из GhostModels, он уже в осях Base
 			m:SetAttribute("GhostName", if side and def.Pack and src then src.Name else nil)
 		end
 	end
-	-- несут по физике, как в жизни: деталь висит на точке хвата у руки, остальное качается и волочится по снегу.
-	-- Хват — ближний к игроку край длинной детали или верх короткой. Деталь твёрдая для всего мира (группа Carried:
-	-- деревья, камни, постройки, сани), но не для людей. Точку у руки двигает клиент несущего (PartsCarry), он владеет физикой
+	-- всё в руках приварено к телу, без веса и столкновений: не крутится в прыжке, не толкает сани и не поднимает игрока.
+	-- Короткую и громоздкую (сиденье, печка, плуг) несут перед собой за бока, длинную (лыжа, полоз, упряжка) волочат за то
+	-- место, где взяли: дальний конец лежит на снегу и обходит препятствия (Shared/Drag считает это у несущего)
 	local parts = allParts(m)
 	local bb, size = m:GetBoundingBox()
 	local lp = bb:PointToObjectSpace(root.Position)
 	-- длинное и громоздкое волочат за край, остальное (сиденье, фонарь) несут перед собой в двух руках за бока
-	local long = math.max(size.X, size.Y, size.Z) > 6
+	local long = math.max(size.X, size.Z) > 10
 	local grabLocal = if long then Vector3.new(0, size.Y / 2 - 0.25, 0) else Vector3.zero
 	-- нажал ЛКМ на деталь — берут ровно за это место
 	local at = grabAt[p]
@@ -788,7 +859,7 @@ local function takePart(p: Player, m: Model)
 		return #workspace:GetPartBoundsInBox(bb, size, op) > 0
 	end)()
 	for _, d in parts do
-		d.Anchored = false; d.CanCollide = true; d.CollisionGroup = if lifting then "Lifting" else "Held"
+		d.Anchored = false; d.CanCollide = false; d.CollisionGroup = if lifting then "Lifting" else "Held"
 		d.CanTouch = false; d.CanQuery = false; d.Massless = false
 		if d ~= primary then
 			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = primary; w.Part1 = d; w.Parent = d
@@ -803,26 +874,18 @@ local function takePart(p: Player, m: Model)
 	local kg = kgOf(m)
 	Heft.apply(parts, kg)
 	m:SetAttribute("Kg", kg)
-	local att = Instance.new("Attachment"); att.Name = "KitGrab"; att.Parent = primary
-	att.WorldPosition = bb * grabLocal
-	local mass = primary.AssemblyMass
-	local ap = Instance.new("AlignPosition"); ap.Name = "KitHold"; ap.Mode = Enum.PositionAlignmentMode.OneAttachment
-	ap.Attachment0 = att; ap.ApplyAtCenterOfMass = false; ap.Responsiveness = Heft.resp(kg); ap.MaxVelocity = Heft.MAX_SPEED
-	ap.MaxForce = Heft.force(kg); ap.Position = root.Position + root.CFrame.LookVector * 3; ap.Parent = primary
-	if long then
-		-- лёгкое трение в воздухе: качается, но не крутится юлой
-		local av = Instance.new("AngularVelocity"); av.Name = "KitDamp"; av.Attachment0 = att; av.RelativeTo = Enum.ActuatorRelativeTo.World
-		av.AngularVelocity = Vector3.zero; av.MaxTorque = mass * 25; av.Parent = primary
-	else
-		-- в двух руках держат ровно; поворот за взглядом задаёт клиент (PartsCarry). Сила ограничена: о стену провернётся
-		local turn = Instance.new("AlignOrientation"); turn.Name = "KitTurn"; turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
-		turn.Attachment0 = att; turn.Responsiveness = 25; turn.MaxTorque = mass * 600; turn.CFrame = primary.CFrame; turn.Parent = primary
-		-- оси детали (как на санях) относительно несущей части: клиент по ним держит её лицом вперёд
-		turn:SetAttribute("Local", bb:ToObjectSpace(primary.CFrame).Rotation)
-	end
+	-- коробка детали (оси — как на санях) относительно несущей части: по ней клиенты ставят деталь и ладони
+	m:SetAttribute("HoldBox", primary.CFrame:ToObjectSpace(bb)); m:SetAttribute("HoldSize", size)
+	m:SetAttribute("HoldGrab", if long then grabLocal else nil)
+	for _, d in parts do d.Massless = true end
+	local w = Instance.new("Weld"); w.Name = "HoldWeld"
+	w.Part0 = root; w.Part1 = primary
+	w.C0 = root.CFrame:ToObjectSpace(primary.CFrame) -- сначала там, где лежала; к рукам подводят клиенты (Hands)
+	w.Parent = primary
+	local rest = (if long then Drag.rest(size, grabLocal) else CFrame.new(Grip.front(size))) * primary.CFrame:ToObjectSpace(bb):Inverse()
+	task.delay(0.35, function() if w.Parent then w.C0 = rest end end)
 	m:SetAttribute("SolidFor", p.UserId) -- твёрдая для саней только у несущего (PartsCarry): толкнуть сани ею нельзя
 	m.Parent = char
-	pcall(function() primary:SetNetworkOwner(p) end)
 	local def = partDef((m:GetAttribute("PartId") :: string?) or "") or {}
 	notify(p, ("%s: bring it to the sled"):format(titleOf(m)), "info")
 	if def.Text then notify(p, def.Icon .. " " .. def.Text, "info") end

@@ -325,6 +325,10 @@ local function setupSled(sled: Instance)
 	roadRay.FilterType = Enum.RaycastFilterType.Include
 	roadRay.FilterDescendantsInstances = { workspace:WaitForChild("Track") }
 	local coastT = 0
+	local groundRay = RaycastParams.new()
+	groundRay.FilterType = Enum.RaycastFilterType.Include
+	groundRay.FilterDescendantsInstances = { workspace.Track, workspace.Terrain }
+	groundRay.RespectCanCollide = true
 	-- когда сани в последний раз вёл водитель или толкали руками: катиться сами могут только после этого.
 	-- Задел телом или запрыгнул — они не разгоняются и не уезжают сами
 	local activeAt = 0
@@ -440,6 +444,10 @@ local function setupSled(sled: Instance)
 					+ look * ((right.Y + tilt) * S.AntiRoll - base.AssemblyAngularVelocity:Dot(look) * S.AntiRollDamping) * 6) * m
 			else
 			local g = Vector3.new(0, -workspace.Gravity, 0)
+			-- уклон — у снега, а не у самих саней: с одним полозом они накренены и на ровном месте, и держащая сила
+			-- тянула их вбок без конца
+			local snow = workspace:Raycast(base.Position + Vector3.yAxis, Vector3.yAxis * -7, groundRay)
+			if snow then up = snow.Normal end
 			local gSlope = if up.Y > 0.9 then g - up * g:Dot(up) else Vector3.zero -- круче ~25° (нос на камне) не держим: съедут сами
 			-- только что вели или толкали — тормозим мягко, без рывка. Стоят давно — держим крепко:
 			-- ни предмет в руках, ни задевший их человек сани не сдвинет

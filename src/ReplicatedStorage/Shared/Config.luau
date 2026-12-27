@@ -67,7 +67,7 @@ return {
 		LandingSpeed = 14.0, LandingSlow = 0.04, LandingWobble = 0.4,
 		-- не хватает полозьев: с одним сани кренятся и их тянет в сторону, без обоих ползут на брюхе — толчок слабый, везёт склон
 		Runners = {
-			[1] = { Push = 0.85, MaxSpeed = 0.75, Grip = 0.65, Steer = 0.7, Resist = 2, Drag = 2, Pull = 0.16 },
+			[1] = { Push = 0.95, MaxSpeed = 0.75, Grip = 0.65, Steer = 0.7, Resist = 0.5, Drag = 2, Pull = 0.08 },
 			[0] = { Push = 0.9, MaxSpeed = 0.4, Grip = 0.22, Steer = 0.35, Resist = 1, Drag = 3.5, Pull = 0 },
 		},
 		RunnerTilt = 0.2, -- крен без одного полоза, рад

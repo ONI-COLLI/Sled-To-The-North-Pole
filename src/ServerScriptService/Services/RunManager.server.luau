@@ -195,7 +195,7 @@ local function placeSled(sled: Model, cf: CFrame, anchored: boolean)
 	if not anchored then
 		sled:SetAttribute("Placing", true)
 		task.delay(0.4, function()
-			if sled.Parent and RunState.get("State") == "Riding" then base.Anchored = false end
+			if sled.Parent and (RunState.get("State") == "Riding" or launchAt) then base.Anchored = false end
 			sled:SetAttribute("Placing", nil)
 		end)
 	end
@@ -329,6 +329,35 @@ end
 
 RunState.biomeId = biomeFor
 local function hasCamp(i: number): boolean return i % T.CampEvery == 0 end
+-- Черта старта: пока сани её не проехали, забег не начался (State = Waiting: не мёрзнут, волков нет, метры не идут).
+-- Просто полоса краски поперёк дороги
+local LINE = 60 -- studs дороги от начала участка
+local function paintLine(sec: any)
+	local wide = sec.biome.width or 40
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { sec.folder }
+	local at = START - Vector3.zAxis * LINE
+	local hit = workspace:Raycast(at + Vector3.yAxis * 30, Vector3.yAxis * -80, rp)
+	if not hit then return end
+	local up = hit.Normal
+	local back = (Vector3.zAxis - up * up.Z).Unit
+	local cf = CFrame.fromMatrix(hit.Position + up * 0.03, up:Cross(back), up, back)
+	local n = math.max(6, math.floor(wide / 4))
+	for k = 1, n do
+		local s = Instance.new("Part"); s.Name = "StartLine"
+		s.Size = Vector3.new(wide / n, 0.08, 4)
+		s.CFrame = cf * CFrame.new((k - 0.5) * wide / n - wide / 2, 0, 0)
+		s.Color = if k % 2 == 0 then Color3.fromRGB(240, 240, 236) else Color3.fromRGB(196, 48, 40)
+		s.Material = Enum.Material.SmoothPlastic; s.Anchored = true; s.CastShadow = false
+		s.CanCollide = false; s.CanQuery = false; s.CanTouch = false
+		s.Parent = sec.folder
+	end
+end
+local function crossedLine(pos: Vector3): boolean
+	return pos.Z < START.Z - LINE or (pos - START).Magnitude > 170 -- съехали мимо дороги: тоже поехали
+end
+
 local function buildSection(i: number)
 	if sections[i] or building[i] then return end
 	local prev = sections[i - 1]
@@ -366,6 +395,7 @@ local function buildSection(i: number)
 	building[i] = nil
 	if not ok then warn("[RunManager] section build failed: " .. tostring(res)) return end
 	sections[i] = res :: any
+	if i == startStage then paintLine(res) end
 	if lm then landmarksDone[lm.Id] = i end
 end
 
@@ -481,6 +511,7 @@ local function reset()
 	spawnSled()
 	lastCp, nextCpIdx, spineIdx, boardStart, brokenSince, frozenSince, prevTriggerZ = nil, 1, 1, nil, nil, nil, nil
 	campZone, slowSince = nil, nil
+	launchAt = nil
 	runDist = 0
 	nextMilestone = T.Milestone
 	for i, p in Players:GetPlayers() do task.delay(0.5, if ON_RUN or (showing and not p:GetAttribute("InLobby")) then teleportNearSled else toLobby, p, i) end
@@ -937,8 +968,9 @@ local function tick()
 		local msg = if not canGo then "Find the front seat and put it on the sled. Runners make it fast!"
 			elseif not built and not (driver and driver.Occupant) then "Find the other parts, or press F to sit and go like this"
 			elseif not (driver and driver.Occupant) then "Press F at the sled to sit down!"
+			elseif launchAt then "Cross the line to start the run"
 			else "Driver: press W to go!"
-		if not launchAt and RunState.get("Message") ~= msg then RunState.set("Message", msg) end
+		if RunState.get("Message") ~= msg then RunState.set("Message", msg) end
 		for _, p in players do
 			if p:GetAttribute("InLobby") then continue end
 			if canGo then Stats.first(p, "Front seat on") end
@@ -946,7 +978,18 @@ local function tick()
 			if hum and hum.SeatPart and hum.SeatPart:IsDescendantOf(sled) then Stats.first(p, "Sat in the sled") end
 		end
 		if canGo and driver and driver.Occupant and wantGo and now - wantGo < 1 and not launchAt then
-			wantGo = nil
+			-- сани отпущены, но забег начнётся только за чертой: сел случайно — ничего не случилось
+			local n = RunState.get("Stage") :: number
+			if sections[n] then
+				wantGo = nil
+				launchAt = now
+				base.Anchored = false
+			else
+				RunState.set("Message", "Building the road ahead...")
+				task.spawn(buildSection, n)
+				wantGo = now
+			end
+		elseif launchAt and crossedLine(base.Position) then
 			depart()
 		end
 

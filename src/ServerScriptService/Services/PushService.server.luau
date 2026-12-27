@@ -65,17 +65,19 @@ local function extents(sled: Model, base: BasePart): (Vector3, Vector3)
 	return lo, hi
 end
 
+local SKIRT = 1.8
 -- упор ставится на стоянке: к тому времени у саней уже есть багажник и украшения
 local function placeWall(sled: Model, base: BasePart, rig: Rig)
 	local lo, hi = extents(sled, base)
 	if lo.X == math.huge then return end
 	rig.lo, rig.hi = lo, hi
 	local wall = rig.wall
-	local cf = base.CFrame * CFrame.new((lo.X + hi.X) / 2, (lo.Y + hi.Y) / 2 + 1, hi.Z - 0.3)
+	-- низ упора выше полозьев: с одним полозом сани накренены, угол упора цеплял снег, и они крутились вокруг него
+	local cf = base.CFrame * CFrame.new((lo.X + hi.X) / 2, (lo.Y + hi.Y) / 2 + 1 + SKIRT / 2, hi.Z - 0.3)
 	if (wall.CFrame.Position - cf.Position).Magnitude < 0.05 and (wall.Size.X - (hi.X - lo.X)) ^ 2 < 0.01 then return end
 	-- сварку на время снимаем: иначе CFrame упора двигает все сани
 	rig.weld.Enabled = false
-	wall.Size = Vector3.new(hi.X - lo.X, hi.Y - lo.Y, 0.6)
+	wall.Size = Vector3.new(hi.X - lo.X, math.max(1, hi.Y - lo.Y - SKIRT), 0.6)
 	wall.CFrame = cf
 	rig.weld.Enabled = true
 end
@@ -101,6 +103,7 @@ local function setupSled(sled: Instance)
 	local wall = Instance.new("Part")
 	wall.Name = "PushWall"
 	wall.Transparency = 1; wall.Massless = true; wall.CanQuery = false; wall.CanTouch = false
+	wall.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0, 0, 100, 1)
 	wall.Size = Vector3.new(1, 1, 0.6)
 	wall.CFrame = base.CFrame
 	wall.Parent = sled
@@ -178,7 +181,7 @@ RunService.Heartbeat:Connect(function()
 			rig.placed = os.clock()
 			placeWall(sled, base, rig)
 		end
-		if (state ~= "Riding" and state ~= "Camp") or base.Anchored then
+		if (state ~= "Riding" and state ~= "Camp" and state ~= "Waiting") or base.Anchored then
 			rig.force.Force = Vector3.zero
 			continue
 		end
@@ -207,7 +210,7 @@ RunService.Heartbeat:Connect(function()
 		count[h.sled] = n
 		-- держат и идут — толкают, даже на пределе скорости (иначе тормоз стоящих саней дёргал бы их)
 		if move.Magnitude >= 0.1 and not base.Anchored then pushed[h.sled] = true end
-		if base.Anchored or (state ~= "Riding" and state ~= "Camp") or move.Magnitude < 0.1 or n > P.MaxPushers
+		if base.Anchored or (state ~= "Riding" and state ~= "Camp" and state ~= "Waiting") or move.Magnitude < 0.1 or n > P.MaxPushers
 			or base.AssemblyLinearVelocity:Dot(move.Unit) > P.MaxSpeed then
 			h.force.Force = Vector3.zero
 		else
