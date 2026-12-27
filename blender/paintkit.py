@@ -271,6 +271,8 @@ def build(outdir, only=None):
         for a in ("L", "W", "PF", "pid", "ch"): me.attributes.remove(me.attributes[a])
         fit = it["meta"].pop("fit", 1)                                               # мелочь лепится крупно, в игровой размер переводится здесь
         if fit != 1: me.transform(Matrix.Scale(fit, 4)); xs, ys, zs = ([q * fit for q in a] for a in (xs, ys, zs))
+        shift = it["meta"].pop("shift", None)                                       # точка опоры не на полу (шапки: макушка головы)
+        if shift: me.transform(Matrix.Translation(Vector(shift)))
         used = float((ID > 0).mean()); info[name] = dict(tris=len(me.polygons), size=[round(max(a) - min(a), 2) for a in (xs, ys, zs)], tex=size, **it["meta"])
         bpy.data.libraries.write(os.path.abspath(os.path.join(outdir, name + ".blend")), {ob}, fake_user=True); json.dump(info[name], open(os.path.join(outdir, name + ".json"), "w", encoding="utf8"), ensure_ascii=False)
         print("PAINTED", name, len(me.polygons), info[name]["size"], f"uv {used:.0%} наложений {over:.2%} {time.time() - t0:.1f}s", flush=True); bpy.data.objects.remove(ob)

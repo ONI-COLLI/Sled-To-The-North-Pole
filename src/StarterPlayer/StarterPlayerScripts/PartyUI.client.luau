@@ -1,9 +1,9 @@
 --!strict
--- Площадка группы в лобби: окно хозяина (сколько мест, кого пускать, GO) и плашка для остальных.
+-- Площадка группы в лобби: панель справа (сцену рисует LobbyScene). У хозяина — сколько мест, кого пускать и GO,
+-- у остальных — кто в санях; у всех — выйти. Пошёл отсчёт — остаётся плашка сверху, у хозяина с отменой.
 -- Состояние — атрибуты зоны (их ставит PartyService), действия — RemoteEvent PartyAction.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -11,74 +11,89 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Ui = require(ReplicatedStorage.Shared:WaitForChild("Ui"))
 local C = Ui.Colors
 local player = Players.LocalPlayer
-local OFF = C.Row
+local LEFT = Enum.TextXAlignment.Left
+local WIDE = 312
 
 local gui = Instance.new("ScreenGui"); gui.Name = "PartyUI"; gui.ResetOnSpawn = false; gui.DisplayOrder = 5
 Ui.autoScale(gui)
-
--- плашка сверху: что с группой, пока окно закрыто
-local pill = Ui.pill(gui, UDim2.fromOffset(300, 28), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
-pill.Visible = false
-local pillText = Ui.label(pill, "", 15, {})
-
-local win = Ui.window(gui, "YOUR GROUP", { Name = "Party", Width = 460, Height = 452 })
-local function caption(text: string, y: number)
-	Ui.label(win, text, 18, { Size = UDim2.new(1, -40, 0, 24), Position = UDim2.fromOffset(20, y), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Grey })
-end
 
 local function remote(): RemoteEvent? return ReplicatedStorage.Remotes:FindFirstChild("PartyAction") :: RemoteEvent? end
 local function send(what: string, value: any?)
 	local r = remote()
 	if r then r:FireServer(what, value) end
 end
+
+-- плашка отсчёта
+local pill = Ui.pill(gui, UDim2.fromOffset(280, 34), UDim2.new(0.5, 0, 0, 12), Vector2.new(0.5, 0)); pill.Visible = false
+local pillText = Ui.label(pill, "", 17, {})
+
+local dock = Ui.pill(gui, UDim2.fromOffset(WIDE, 100), UDim2.new(1, -22, 0.5, 0), Vector2.new(1, 0.5)); dock.Name = "Dock"; dock.Visible = false
+dock.BackgroundTransparency = 0.22
+dock:SetAttribute("NoSkin", true)
+do
+	local c = dock:FindFirstChildOfClass("UICorner")
+	if c then c.CornerRadius = UDim.new(0, 12) end
+end
 -- своя подсветка вместо Ui.button: там цвет запоминается при создании, а здесь он меняется
-local function button(text: string, size: UDim2, pos: UDim2, fn: () -> ()): TextButton
+local function button(parent: Instance, text: string, w: number, h: number, size: number, fn: () -> ()): TextButton
 	local b = Instance.new("TextButton")
-	b.Size = size; b.Position = pos; b.BackgroundColor3 = OFF; b.BorderSizePixel = 0; b.Font = Ui.Font; b.TextSize = 20; b.TextColor3 = C.White; b.Text = text
+	b.Size = UDim2.fromOffset(w, h); b.BackgroundColor3 = C.Row; b.BorderSizePixel = 0; b.Font = Ui.Font; b.TextSize = size; b.TextColor3 = C.White; b.Text = text
+	b.TextTruncate = Enum.TextTruncate.AtEnd
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
-	b.Parent = win
+	b.Parent = parent
 	b.Activated:Connect(fn)
 	return b
 end
+local cancel = button(gui, "Cancel", 110, 34, 16, function() end)
+cancel.AnchorPoint = Vector2.new(0.5, 0); cancel.Position = UDim2.new(0.5, 0, 0, 52); cancel.BackgroundColor3 = C.Red; cancel.Visible = false
 
-caption("How many players", 60)
-local sizes: {TextButton} = {}
+local PAD = 16
+local INNER = WIDE - PAD * 2
+local title = Ui.label(dock, "", 21, { TextXAlignment = LEFT, Size = UDim2.fromOffset(INNER, 26), TextTruncate = Enum.TextTruncate.AtEnd })
+local function caption(text: string): TextLabel
+	return Ui.label(dock, text, 14, { TextXAlignment = LEFT, TextColor3 = C.Grey, Size = UDim2.fromOffset(INNER, 18) })
+end
+local sizeCap = caption("How many players")
 local LIMIT = if table.find(Config.Party.Admins, player.UserId) then Config.Party.AdminMax else Config.Party.Max
-local GAP = if LIMIT > 4 then 8 else 12
-local CELL = (420 - (LIMIT - 1) * GAP) / LIMIT
-for i = 1, LIMIT do
-	sizes[i] = button(tostring(i), UDim2.fromOffset(CELL, 48), UDim2.fromOffset(20 + (i - 1) * (CELL + GAP), 88), function() send("max", i) end)
-end
-caption("Who can join", 146)
+local sizes: {TextButton} = {}
+local CELL = (INNER - (LIMIT - 1) * 6) / LIMIT
+for i = 1, LIMIT do sizes[i] = button(dock, tostring(i), CELL, 38, 17, function() send("max", i) end) end
+local modeCap = caption("Who can join")
 local modes: {[string]: TextButton} = {}
-for i, m in { {"Open", "Everyone"}, {"Friends", "Friends"}, {"Closed", "Nobody"} } do
-	modes[m[1]] = button(m[2], UDim2.fromOffset(132, 48), UDim2.fromOffset(20 + (i - 1) * 144, 174), function() send("mode", m[1]) end)
-end
-caption("In the group", 232)
-local names = Ui.label(win, "", 20, { Size = UDim2.new(1, -40, 0, 100), Position = UDim2.fromOffset(20, 258), TextXAlignment = Enum.TextXAlignment.Left,
-	TextYAlignment = Enum.TextYAlignment.Top })
-local zone: BasePart? = nil
-local go = button("GO!", UDim2.new(1, -40, 0, 60), UDim2.new(0, 20, 1, -78), function()
-	send(if zone and zone:GetAttribute("GoAt") then "cancel" else "go")
-end)
-go.TextSize = 28
--- у хозяина есть поездка в лагере: рядом с новым забегом — «продолжить», едет вся группа
-local keepOn = button("", UDim2.new(0.5, -26, 0, 60), UDim2.new(0.5, 6, 1, -78), function() send("trip") end)
-keepOn.BackgroundColor3 = C.Green; keepOn.Visible = false
-local tripNote = Ui.label(win, "", 15, { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 1, -102),
-	TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Grey, Visible = false })
+local MODES = { {"Open", "Everyone"}, {"Friends", "Friends"}, {"Closed", "Nobody"} }
+for _, m in MODES do modes[m[1]] = button(dock, m[2], (INNER - 12) / 3, 38, 15, function() send("mode", m[1]) end) end
+local names = Ui.label(dock, "", 17, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+local note = Ui.label(dock, "", 14, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Grey, TextWrapped = true })
+-- у хозяина есть поездка в лагере: сначала — продолжить её, едет вся группа
+local keepOn = button(dock, "", INNER, 48, 20, function() send("trip") end); keepOn.BackgroundColor3 = C.Green
+local go = button(dock, "GO!", INNER, 48, 24, function() send("go") end)
+local out = button(dock, "Leave", INNER, 34, 16, function() send("leave") end)
 
+local zone: BasePart? = nil
 local function mine(): boolean return zone ~= nil and zone:GetAttribute("Owner") == player.UserId end
+-- хозяин отменяет отъезд, пассажир выходит
+cancel.Activated:Connect(function() send(if mine() then "cancel" else "leave") end)
 
 local function refresh()
 	local z = zone
-	if not z then win.Visible = false; pill.Visible = false return end
+	local busy = z ~= nil and z:GetAttribute("Busy") == true
+	local goAt = z and z:GetAttribute("GoAt") :: number?
+	dock.Visible = z ~= nil and not busy and not goAt
+	pill.Visible = z ~= nil and (busy or goAt ~= nil)
+	cancel.Visible = z ~= nil and goAt ~= nil
+	cancel.Text = if mine() then "Cancel" else "Leave"
+	if not z then return end
+	if goAt then
+		local left = math.max(1, math.ceil(goAt - workspace:GetServerTimeNow()))
+		local m = z:GetAttribute("TripM") :: number?
+		pillText.Text = ("Leaving in %d"):format(left) .. (if m then ("  ·  from %.1f km"):format(m / 1000) else "")
+	elseif busy then
+		pillText.Text = "Off to the North Pole!"
+	end
+	if not dock.Visible then return end
+
+	local own = mine()
 	local count, max = (z:GetAttribute("Count") :: number?) or 0, (z:GetAttribute("Max") :: number?) or Config.Party.Max
-	local mode, busy = z:GetAttribute("Mode"), z:GetAttribute("Busy") == true
-	local goAt = z:GetAttribute("GoAt") :: number?
-	local left = if goAt then math.max(0, math.ceil(goAt - workspace:GetServerTimeNow())) else 0
-	for i, b in sizes do b.BackgroundColor3 = if i == max then C.Orange elseif i < count then C.Row else C.Blue end
-	for id, b in modes do b.BackgroundColor3 = if id == mode then C.Orange else C.Blue end
 	local list = string.split((z:GetAttribute("Names") :: string?) or "", "\n")
 	-- больше четырёх имён не влезает столбиком: по два в строке
 	if #list > 4 then
@@ -86,61 +101,71 @@ local function refresh()
 		for i = 1, #list, 2 do table.insert(rows, list[i] .. (if list[i + 1] then "  ·  " .. list[i + 1] else "")) end
 		list = rows
 	end
-	names.Text = table.concat(list, "\n")
-	go.BackgroundColor3 = if busy then OFF elseif goAt then C.Red else C.Green
-	go.Text = if busy then "Leaving..." elseif goAt then ("Cancel (%d)"):format(left) else ("GO!  %d / %d"):format(count, max)
-	local meters = player:GetAttribute("TripM") :: number?
-	local saved = meters ~= nil and mine() and not busy and not goAt
-	keepOn.Visible = saved; tripNote.Visible = saved
-	go.Size = if saved then UDim2.new(0.5, -26, 0, 60) else UDim2.new(1, -40, 0, 60)
-	go.TextSize = if saved then 20 else 28
-	if saved then
-		local sure = ((player:GetAttribute("AskNewRun") :: number?) or 0) > workspace:GetServerTimeNow()
-		go.Text = if sure then "Yes, new run" else "New run"
-		go.BackgroundColor3 = if sure then C.Red else C.Blue
-		tripNote.Text = if sure then "Sure? Your saved trip will be gone. Press again" 			elseif count > 1 then "Continue takes everyone here. A new run replaces it"
-			else "A new run replaces your saved trip at its first camp"
-		tripNote.TextColor3 = if sure then C.White else C.Grey
-		keepOn.Text = ("Continue %.1f km"):format((meters :: number) / 1000)
+	local y = PAD - 2
+	local function put(g: GuiObject, h: number, gap: number, x: number?)
+		g.Visible = true
+		g.Position = UDim2.fromOffset(PAD + (x or 0), y)
+		if gap >= 0 then y += h + gap end
 	end
-	if not mine() then win.Visible = false end
-	pill.Visible = not win.Visible
-	pillText.Text = if busy then "Off to the North Pole!"
-		elseif goAt then ("Leaving in %d"):format(left) .. (if z:GetAttribute("TripM") then ("  ·  from %.1f km"):format((z:GetAttribute("TripM") :: number) / 1000) else "")
-		elseif mine() then ("Your group: %d / %d"):format(count, max)
-		else ("%d / %d  ·  waiting for %s to start"):format(count, max, tostring(z:GetAttribute("OwnerName") or "the owner"))
-end
-
--- подсказка «настройки группы» видна только хозяину
-local function setPrompt(z: BasePart?, on: boolean)
-	local spot = z and z.Parent and z.Parent:FindFirstChild("SettingsSpot")
-	local pr = spot and spot:FindFirstChildOfClass("ProximityPrompt")
-	if pr then pr.Enabled = on end
+	title.Text = (if own then "Your sled" else ((z:GetAttribute("OwnerName") :: string?) or "Group") .. "'s sled") .. ("  %d / %d"):format(count, max)
+	put(title, 26, 6)
+	names.Text = table.concat(list, "\n")
+	names.Size = UDim2.fromOffset(INNER, #list * 21)
+	put(names, #list * 21, 12)
+	for _, g in { sizeCap, modeCap, keepOn, go, note } :: {GuiObject} do g.Visible = false end
+	for _, b in sizes do b.Visible = false end
+	for _, b in modes do b.Visible = false end
+	if own then
+		put(sizeCap, 18, 4)
+		for i, b in sizes do
+			b.BackgroundColor3 = if i == max then C.Orange elseif i < count then C.Row else C.Blue
+			put(b, 38, -1, (i - 1) * (CELL + 6))
+		end
+		y += 48
+		put(modeCap, 18, 4)
+		for i, m in MODES do
+			local b = modes[m[1]]
+			b.BackgroundColor3 = if m[1] == z:GetAttribute("Mode") then C.Orange else C.Blue
+			put(b, 38, -1, (i - 1) * ((INNER - 12) / 3 + 6))
+		end
+		y += 52
+		local meters = player:GetAttribute("TripM") :: number?
+		if meters then
+			local sure = ((player:GetAttribute("AskNewRun") :: number?) or 0) > workspace:GetServerTimeNow()
+			keepOn.Text = ("Continue  %.1f km"):format(meters / 1000)
+			put(keepOn, 48, 8)
+			go.Text = if sure then "Yes, new run" else "New run"; go.TextSize = 17; go.Size = UDim2.fromOffset(INNER, 38)
+			go.BackgroundColor3 = if sure then C.Red else C.Blue
+			put(go, 38, 6)
+			note.Text = if sure then "Sure? Your saved trip will be gone. Press again" else "A new run replaces your saved trip at its first camp"
+			note.TextColor3 = if sure then C.White else C.Grey
+			note.Size = UDim2.fromOffset(INNER, 34)
+			put(note, 34, 8)
+		else
+			go.Text = "GO!"; go.TextSize = 24; go.Size = UDim2.fromOffset(INNER, 48); go.BackgroundColor3 = C.Green
+			put(go, 48, 8)
+		end
+	else
+		note.Text = ("Waiting for %s to start"):format(tostring(z:GetAttribute("OwnerName") or "the owner"))
+		note.TextColor3 = C.Grey; note.Size = UDim2.fromOffset(INNER, 34)
+		put(note, 34, 6)
+	end
+	put(out, 34, PAD)
+	dock.Size = UDim2.fromOffset(WIDE, y)
 end
 
 local conn: RBXScriptConnection? = nil
-local wasMine = false
-local function update()
-	refresh()
-	local m = mine()
-	setPrompt(zone, m)
-	-- окно открывается само, когда игрок стал хозяином
-	if m and not wasMine then Ui.openWindow(gui, win); refresh() end
-	wasMine = m
-end
 local function onPad()
 	local index = player:GetAttribute("PartyPad")
-	setPrompt(zone, false)
 	if conn then conn:Disconnect(); conn = nil end
 	zone = nil
-	wasMine = false
 	if index then
 		for _, z in CollectionService:GetTagged("PartyPad") do
 			if z:IsA("BasePart") and z:GetAttribute("Index") == index then zone = z end
 		end
 	end
-	if zone then conn = zone.AttributeChanged:Connect(update) end
-	update()
+	if zone then conn = zone.AttributeChanged:Connect(refresh) end
+	refresh()
 end
 player:GetAttributeChangedSignal("PartyPad"):Connect(onPad)
 player:GetAttributeChangedSignal("TripM"):Connect(refresh)
@@ -148,12 +173,8 @@ player:GetAttributeChangedSignal("AskNewRun"):Connect(function()
 	refresh()
 	task.delay(6.2, refresh)
 end)
-win:GetPropertyChangedSignal("Visible"):Connect(function() if zone then pill.Visible = not win.Visible end end)
-ProximityPromptService.PromptTriggered:Connect(function(pr)
-	if pr:GetAttribute("OpensUI") == "Party" and mine() then Ui.openWindow(gui, win); refresh() end
-end)
 
--- отсчёт на кнопке и плашке
+-- отсчёт на плашке
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
 	acc += dt

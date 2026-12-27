@@ -97,7 +97,8 @@ end
 
 ---------------------------------------------------------------- лобби: площадки
 type Pad = { index: number, zone: BasePart, model: Model, members: {Player}, owner: Player?, max: number, mode: string,
-	goAt: number?, trip: boolean, busy: boolean, sled: Model?, labels: {TextLabel} }
+	goAt: number?, trip: boolean, busy: boolean, sled: Model?, labels: {TextLabel},
+	run: any, seats: {Seat}, home: {[Seat]: CFrame}, seatOf: {[Player]: Seat}, sat: {[Player]: boolean}, tryAt: {[Player]: number} }
 local pads: {Pad} = {}
 local padOf: {[Player]: Pad} = {}
 local MODES = { Open = "OPEN", Friends = "FRIENDS ONLY", Closed = "CLOSED" }
@@ -141,6 +142,8 @@ local function sync(pad: Pad)
 	z:SetAttribute("OwnerName", if pad.owner then pad.owner.DisplayName else nil)
 	z:SetAttribute("Max", pad.max); z:SetAttribute("Mode", pad.mode); z:SetAttribute("Count", #pad.members)
 	z:SetAttribute("Names", table.concat(names, "\n")); z:SetAttribute("GoAt", pad.goAt); z:SetAttribute("Busy", pad.busy)
+	-- когда сани тронулись (по часам сервера): по нему каждый игрок сам ведёт их по склону (LobbyScene). Отменили — nil, сани на месте
+	z:SetAttribute("Slide", if pad.goAt then pad.goAt - P.Countdown elseif pad.busy then z:GetAttribute("Slide") or workspace:GetServerTimeNow() - P.Countdown else nil)
 	z:SetAttribute("TripM", if pad.trip and pad.goAt and pad.owner then pad.owner:GetAttribute("TripM") else nil)
 	local full = #pad.members >= pad.max
 	local head, big, foot = pad.labels[1], pad.labels[2], pad.labels[3]
@@ -167,17 +170,49 @@ end
 local function setOwner(pad: Pad, p: Player?)
 	pad.owner = p
 	pad.goAt, pad.trip = nil, false
-	if pad.sled then pad.sled:Destroy(); pad.sled = nil end
+	local spot = pad.model:FindFirstChild("SledSpot")
+	if spot and spot:IsA("BasePart") then
+		if pad.sled then pad.sled:Destroy() end
+		local m = showSled(spot)
+		pad.sled = m
+		-- пустая площадка: простые сани ждут пассажиров
+		if p then dressSled(m, DataService.equippedSkin(p), DataService.decorOf(p), DataService.sledRole(p))
+		else dressSled(m, Config.DefaultSkin, {}, Config.DefaultSledRole) end
+	end
 	if not p then pad.max, pad.mode = P.Max, "Open" return end
 	-- админ сразу открывает все места; к обычному игроку большая группа переходит без новых мест
 	if #pad.members <= 1 then pad.max = limitOf(p)
 	else pad.max = math.max(math.min(pad.max, limitOf(p)), #pad.members) end
-	local spot = pad.model:FindFirstChild("SledSpot")
-	if spot and spot:IsA("BasePart") then
-		local m = showSled(spot)
-		pad.sled = m
-		dressSled(m, DataService.equippedSkin(p), DataService.decorOf(p), DataService.sledRole(p))
+end
+
+---------------------------------------------------------------- места в санях площадки
+local function humOf(p: Player): Humanoid?
+	local c = p.Character
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
+local function standUp(p: Player)
+	local hum = humOf(p)
+	local s = hum and hum.SeatPart
+	if not hum or not s or not s:GetAttribute("PadSeat") then return end
+	local w = s:FindFirstChild("SeatWeld")
+	if w then w:Destroy() end -- иначе перенос утащил бы за собой сиденье
+	hum.Sit = false
+end
+local function sitDown(p: Player, pad: Pad)
+	local hum = humOf(p)
+	if not hum or hum.Health <= 0 or hum.SeatPart then return end
+	local seat = pad.seatOf[p]
+	if not seat then
+		local used = {}
+		for _, s in pad.seatOf do used[s] = true end
+		for _, s in pad.seats do if not used[s] and not s.Occupant then seat = s break end end
+		if not seat then return end
+		pad.seatOf[p] = seat
 	end
+	-- перенос сидящего (RunManager) мог утащить сиденье за собой
+	local home = pad.home[seat :: Seat]
+	if home and ((seat :: Seat).Position - home.Position).Magnitude > 0.5 then (seat :: Seat).CFrame = home end
+	(seat :: Seat):Sit(hum)
 end
 
 local function leave(p: Player)
@@ -185,10 +220,12 @@ local function leave(p: Player)
 	if not pad then return end
 	padOf[p] = nil
 	p:SetAttribute("PartyPad", nil)
+	standUp(p)
+	pad.seatOf[p], pad.sat[p], pad.tryAt[p] = nil, nil, nil
 	local i = table.find(pad.members, p)
 	if i then table.remove(pad.members, i) end
 	if pad.owner == p then setOwner(pad, pad.members[1]) end -- хозяином становится следующий; отсчёт отменяется
-	if #pad.members == 0 then pad.busy = false end
+	if #pad.members == 0 then pad.busy = false; pad.run = nil end
 	sync(pad)
 end
 
@@ -197,25 +234,43 @@ local function join(p: Player, pad: Pad)
 	table.insert(pad.members, p)
 	if not pad.owner then setOwner(pad, p) end
 	p:SetAttribute("PartyPad", pad.index)
+	sitDown(p, pad) -- вошёл — сразу в санях
+	pad.tryAt[p] = os.clock() + 0.8
 	sync(pad)
 end
 
-local function pushOut(p: Player, pad: Pad, why: string)
+local shoved: {[Player]: number} = {} -- только что вывели: площадка пока не ловит
+local function pushOut(p: Player, pad: Pad, why: string?)
 	local exit = pad.model:FindFirstChild("Exit")
 	local c = p.Character
-	if c and exit and exit:IsA("BasePart") then c:PivotTo(exit.CFrame) end
-	notify(p, why, "warn")
+	if c and exit and exit:IsA("BasePart") then
+		shoved[p] = os.clock() + 1.5
+		c:PivotTo(exit.CFrame)
+		-- сразу после саней место персонажа решает компьютер игрока, и первый перенос может пропасть
+		task.spawn(function()
+			for _ = 1, 8 do
+				task.wait(0.12)
+				if p.Character ~= c or not c.Parent or padOf[p] then return end
+				if (c:GetPivot().Position - exit.Position).Magnitude > 9 then c:PivotTo(exit.CFrame) end
+			end
+		end)
+	end
+	if why then notify(p, why, "warn") end
 end
 
 -- можно ли войти; проверка дружбы ждёт ответа Roblox, поэтому идёт отдельно от цикла
 local asking: {[Player]: boolean} = {}
+local function inside(z: BasePart, pos: Vector3): boolean
+	local lp, h = z.CFrame:PointToObjectSpace(pos), z.Size / 2
+	return math.abs(lp.X) < h.X and math.abs(lp.Y) < h.Y and math.abs(lp.Z) < h.Z
+end
 local going: {[Player]: boolean} = {} -- уезжает в свою поездку или к друзьям: площадки его не ловят
 local asked: {[Player]: number} = {} -- спросили про новый забег вместо поездки
 local tripAt: {[Player]: number} = {}
 local function tryJoin(p: Player, pad: Pad)
-	if asking[p] or going[p] then return end
+	if asking[p] or going[p] or os.clock() < (shoved[p] or 0) then return end
 	if pad.owner == nil then join(p, pad) return end
-	if pad.busy then pushOut(p, pad, "This group is already leaving") return end
+	if pad.busy or pad.goAt then pushOut(p, pad, "This group is already leaving") return end
 	if #pad.members >= pad.max then pushOut(p, pad, "This group is full") return end
 	if pad.mode == "Closed" then pushOut(p, pad, "This group is closed") return end
 	if pad.mode == "Open" then join(p, pad) return end
@@ -225,9 +280,12 @@ local function tryJoin(p: Player, pad: Pad)
 		local ok, yes = pcall(function() return p:IsFriendsWithAsync(owner.UserId) end)
 		asking[p] = nil
 		if p.Parent ~= Players or padOf[p] or going[p] then return end
+		-- прошёл мимо, пока ждали: посадка притянула бы его через всё лобби
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") or not p:GetAttribute("InLobby") or not inside(pad.zone, root.Position) then return end
 		if not ok or not yes then pushOut(p, pad, ("Only friends of %s can join"):format(owner.DisplayName)) return end
 		-- пока ждали ответа, всё могло измениться
-		if pad.owner ~= owner or pad.busy or #pad.members >= pad.max or pad.mode == "Closed" then return end
+		if pad.owner ~= owner or pad.busy or pad.goAt or #pad.members >= pad.max or pad.mode == "Closed" then return end
 		join(p, pad)
 	end)
 end
@@ -249,7 +307,7 @@ RunState.QuitPad.OnInvoke = function(p: Player, on: boolean): boolean
 	local pad = padOf[p]
 	if going[p] or (pad and pad.busy) then return false end
 	going[p] = true
-	if pad then leave(p) end
+	if pad then leave(p); pushOut(p, pad) end -- не вышло уехать — стоит рядом, а не снова в чужих санях
 	return true
 end
 
@@ -288,12 +346,14 @@ local function launch(pad: Pad)
 	local owner = pad.owner
 	if not owner then return end
 	local old = pad.trip
+	local run = {} -- этот отъезд; площадку могла уже занять другая группа
+	pad.run = run
 	pad.busy = true
 	sync(pad)
 	local list = table.clone(pad.members)
 	local function cancel(why: string)
 		for _, p in here(list) do notify(p, why, "warn") end
-		if pad.goAt then return end -- площадку уже занял другой хозяин, и у него идёт отсчёт: его выбор не трогаем
+		if pad.goAt or pad.run ~= run then return end -- площадку уже занял другой хозяин, и у него идёт отсчёт: его выбор не трогаем
 		pad.busy, pad.trip = false, false
 		sync(pad)
 	end
@@ -311,9 +371,11 @@ local function launch(pad: Pad)
 	if RunState.Kind == "Studio" then
 		if RunState.get("State") ~= "Waiting" then cancel("A run is already going on this test server") return end
 		workspace:SetAttribute("PartyHost", owner.UserId); workspace:SetAttribute("TripOwner", owner.UserId)
-		RunState.LeaveLobby:Fire(list)
+		for _, p in list do going[p] = true; leave(p) end -- пока переносим к саням, площадка их не ловит
+		task.wait(0.1)
+		RunState.LeaveLobby:Fire(here(list))
 		if id then RunState.Continue:Fire(owner, id) end
-		for _, p in list do leave(p) end
+		task.delay(6, function() for _, p in list do going[p] = nil end end)
 		return
 	end
 	if not saveAll(list) then cancel("Couldn't save your progress. Try again") return end
@@ -331,6 +393,11 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 	if (lastCall[p] or 0) > now then return end
 	lastCall[p] = now + 0.12
 	local pad = padOf[p]
+	if pad and what == "leave" and not pad.busy then
+		leave(p)
+		pushOut(p, pad)
+		return
+	end
 	if not pad or pad.owner ~= p or pad.busy then return end
 	if what == "max" and type(value) == "number" and value == value then
 		pad.max = math.clamp(math.floor(value), math.max(1, #pad.members), math.max(limitOf(p), #pad.members))
@@ -360,7 +427,7 @@ end)
 Players.PlayerRemoving:Connect(function(p)
 	leave(p)
 	lastCall[p] = nil; asking[p] = nil; retries[p] = nil; going[p] = nil
-	asked[p] = nil; tripAt[p] = nil
+	asked[p] = nil; tripAt[p] = nil; shoved[p] = nil
 end)
 
 ---------------------------------------------------------------- запуск
@@ -371,17 +438,22 @@ local function addPad(z: Instance)
 	local sign = model:WaitForChild("Sign", 10)
 	if not sign or not sign:IsA("BasePart") then return end
 	local pad: Pad = { index = (z:GetAttribute("Index") :: number?) or #pads + 1, zone = z, model = model, members = {}, owner = nil,
-		max = P.Max, mode = "Open", goAt = nil, trip = false, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}) }
+		max = P.Max, mode = "Open", goAt = nil, trip = false, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}),
+		run = nil, seats = {}, home = {}, seatOf = {}, sat = {}, tryAt = {} }
+	local seats = model:WaitForChild("Seats", 10)
+	if seats then
+		for k = 1, #seats:GetChildren() do
+			local s = seats:FindFirstChild("PadSeat" .. k) :: Seat
+			table.insert(pad.seats, s); pad.home[s] = s.CFrame
+		end
+	end
 	table.insert(pads, pad)
+	setOwner(pad, nil)
 	sync(pad)
 end
 CollectionService:GetInstanceAddedSignal("PartyPad"):Connect(addPad)
 for _, z in CollectionService:GetTagged("PartyPad") do addPad(z) end
 
-local function inside(z: BasePart, pos: Vector3): boolean
-	local lp, h = z.CFrame:PointToObjectSpace(pos), z.Size / 2
-	return math.abs(lp.X) < h.X and math.abs(lp.Y) < h.Y and math.abs(lp.Z) < h.Z
-end
 task.spawn(function()
 	while true do
 		task.wait(0.2)
@@ -393,8 +465,19 @@ task.spawn(function()
 				for _, pad in pads do if inside(pad.zone, root.Position) then at = pad break end end
 			end
 			local mine = padOf[p]
+			if mine and mine == at then
+				local hum = humOf(p)
+				if hum and mine.seatOf[p] and hum.SeatPart == mine.seatOf[p] then mine.sat[p] = true
+				elseif mine.sat[p] and not mine.busy and not mine.goAt then leave(p); pushOut(p, mine) -- спрыгнул — вышел из группы
+				elseif os.clock() > (mine.tryAt[p] or 0) then mine.tryAt[p] = os.clock() + 0.8; sitDown(p, mine) end
+				continue
+			end
 			if mine == at then continue end
-			if mine then leave(p) end
+			if mine then
+				local off = mine.goAt ~= nil or mine.busy
+				leave(p)
+				if off and not at then pushOut(p, mine) end -- выпал на ходу: не оставляем на склоне
+			end
 			if at then tryJoin(p, at) end
 		end
 		for _, pad in pads do

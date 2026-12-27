@@ -1,177 +1,34 @@
 --!strict
--- Окно магазина в лобби: скины саней, роли саней, украшения, роли игрока. Прилавок открывает свою вкладку (атрибут Tab подсказки).
+-- Магазин лобби без окон: камера встаёт перед зданием, стрелками листаешь то, что стоит на снегу перед ней.
+-- У лавки ролей это двойник игрока в вещах роли (ReplicatedStorage.RoleGear), у мастерской — настоящие сани с выбранным
+-- скином, ролью или украшением (их собирает сервер, ShopLookService). Видит всё это только сам игрок.
+-- Покупка и выбор — RequestSkin (SkinService). Точку сцены ставит LobbyCamp: метка ShopStage, перёд — к камере.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
-local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Controls = require(Shared:WaitForChild("Controls"))
+local Grip = require(Shared:WaitForChild("Grip"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local Ui = require(Shared:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local RequestSkin = Remotes:WaitForChild("RequestSkin") :: RemoteFunction
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
-
-local FONT = Enum.Font.FredokaOne
-local DARK = Color3.fromRGB(16, 20, 28)
-local CARD = Color3.fromRGB(40, 48, 62)
-local PICK = Color3.fromRGB(232, 150, 40) -- выбрано или по карману
-local WHITE = Color3.new(1, 1, 1)
-local GREY = Color3.fromRGB(176, 190, 197)
-local GREEN = Color3.fromRGB(64, 158, 96)
-local BLUE = Color3.fromRGB(70, 88, 118)
+local C = Ui.Colors
 local LOCKED = Color3.fromRGB(52, 60, 74)
+local GOLD = Color3.fromRGB(255, 226, 140)
 
-local function corner(p: Instance, r: number) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(r, 0); c.Parent = p end
-local function make(class: string, parent: Instance, props: {[string]: any}): any
-	local i = Instance.new(class)
-	for k, v in props do (i :: any)[k] = v end
-	i.Parent = parent
-	return i
-end
-
-local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ui"))
-local gui = make("ScreenGui", player:WaitForChild("PlayerGui"), {Name = "SkinShop", ResetOnSpawn = false, DisplayOrder = 3})
-local scale = make("UIScale", gui, {})
-local win = make("Frame", gui, {Size = UDim2.fromOffset(640, 470), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
-	BackgroundColor3 = DARK, BackgroundTransparency = 0.05, BorderSizePixel = 0, Visible = false})
-corner(win, 0.05)
-win:SetAttribute("Menu", true)
-make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Font = FONT, TextSize = 28, TextColor3 = WHITE, Text = "SHOP"})
-local balance = make("TextLabel", win, {Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 40), BackgroundTransparency = 1, Font = FONT, TextSize = 16, TextColor3 = GREY, Text = ""})
-local close = make("TextButton", win, {Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -54, 0, 6), BackgroundColor3 = Color3.fromRGB(198, 40, 40),
-	Font = FONT, TextSize = 20, TextColor3 = WHITE, Text = "X"})
-corner(close, 1)
-close.Activated:Connect(function() win.Visible = false end)
-
--- вкладки
-local tabs: {[string]: TextButton} = {}
-local pages: {[string]: ScrollingFrame} = {}
-local function selectTab(name: string)
-	for n, b in tabs do
-		b.BackgroundColor3 = if n == name then PICK else CARD
-		pages[n].Visible = n == name
-	end
-end
-for i, name in {"SLEDS", "SLED ROLES", "GARAGE", "ROLES"} do
-	local b = make("TextButton", win, {Size = UDim2.fromOffset(148, 44), Position = UDim2.fromOffset(12 + (i - 1) * 156, 68), BackgroundColor3 = CARD,
-		Font = FONT, TextSize = 20, TextColor3 = WHITE, Text = name})
-	corner(b, 0.3)
-	tabs[name] = b
-	b.Activated:Connect(function() selectTab(name) end)
-end
-
-local list = make("ScrollingFrame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, BorderSizePixel = 0,
-	ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y})
-make("UIGridLayout", list, {CellSize = UDim2.fromOffset(142, 158), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder})
-
-pages.SLEDS = list
-local function rowPage(name: string): ScrollingFrame
-	local f = make("ScrollingFrame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, BorderSizePixel = 0,
-		ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false})
-	make("UIListLayout", f, {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder})
-	pages[name] = f
-	return f
-end
-
-local buttons: {[string]: TextButton} = {}
-local refresh: () -> ()
-
+---------------------------------------------------------------- что продаётся
+local function num(attr: string): number return (player:GetAttribute(attr) :: number?) or 0 end
 local function hasId(attr: string, id: string): boolean
 	return string.find("," .. ((player:GetAttribute(attr) :: string?) or "") .. ",", "," .. id .. ",", 1, true) ~= nil
 end
-local function flash(b: TextButton, msg: string)
-	b.TextSize = 13; Ui.setText(b, msg)
-	task.delay(1.6, function() b.TextSize = 18; refresh() end)
-end
-
--- гараж: украшения саней по слотам, превью модели в ViewportFrame
-local garage = make("Frame", win, {Size = UDim2.new(1, -24, 1, -132), Position = UDim2.fromOffset(12, 122), BackgroundTransparency = 1, Visible = false})
-pages.GARAGE = garage :: any
-local slotBar = make("Frame", garage, {Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1})
-make("UIListLayout", slotBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder})
-local decorList = make("ScrollingFrame", garage, {Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42), BackgroundTransparency = 1, BorderSizePixel = 0,
-	ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y})
-make("UIGridLayout", decorList, {CellSize = UDim2.fromOffset(142, 150), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder})
-local decorButtons: {[string]: TextButton} = {}
-local decorCards: {[string]: Frame} = {}
-local slotButtons: {[string]: TextButton} = {}
-local builtView: {[string]: boolean} = {}
-local currentSlot = "Paint"
-local decorStore = ReplicatedStorage:WaitForChild("SledDecor", 10)
-
-local function fillView(vp: ViewportFrame, id: string)
-	local src = decorStore and decorStore:FindFirstChild(id)
-	if not src or not src:IsA("Model") then return end
-	local m = src:Clone()
-	m:PivotTo(CFrame.identity)
-	m.Parent = vp
-	local cf, size = m:GetBoundingBox()
-	local cam = Instance.new("Camera"); cam.FieldOfView = 30; cam.Parent = vp
-	-- вписать по ширине окна (126x72): длинные вещи смотрим сбоку
-	local span = math.max(size.X, size.Z, size.Y * 1.75)
-	local dir = if size.Z > size.X * 1.5 then Vector3.new(-1, 0.55, -0.4) else Vector3.new(-0.7, 0.45, -1)
-	cam.CFrame = CFrame.lookAt(cf.Position + dir.Unit * (span / 2 / 0.469 * 1.1 + math.min(size.X, size.Z) / 2), cf.Position)
-	vp.CurrentCamera = cam
-end
-
--- снятое с продажи (полозья) видно только тем, у кого оно уже есть
-local NOT_SOLD = Config.Decor.NotSold :: {[string]: boolean}
-local function hidden(slot: string, id: string): boolean
-	return NOT_SOLD[slot] == true and not hasId("OwnedDecor", id)
-end
-local function showSlot(slot: string)
-	currentSlot = slot
-	for id, c in decorCards do
-		local on = c:GetAttribute("Slot") == slot and not hidden(slot, id)
-		c.Visible = on
-		if on and not builtView[id] then
-			builtView[id] = true
-			local vp = c:FindFirstChild("View")
-			if vp then fillView(vp :: ViewportFrame, id) end
-		end
-	end
-	for sid, b in slotButtons do b.BackgroundColor3 = if sid == slot then PICK else CARD end
-end
-
-for i, sl in Config.Decor.Slots do
-	local b = make("TextButton", slotBar, {Size = UDim2.fromOffset(80, 34), BackgroundColor3 = CARD, Font = FONT, TextSize = 16, TextColor3 = WHITE, Text = sl.Title, LayoutOrder = i})
-	corner(b, 0.3)
-	slotButtons[sl.Id] = b
-	b.Activated:Connect(function() showSlot(sl.Id) end)
-end
-for i, it in Config.Decor.Items do
-	local card = make("Frame", decorList, {BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i, Visible = false})
-	card:SetAttribute("Slot", it.Slot)
-	corner(card, 0.1)
-	decorCards[it.Id] = card
-	if it.Slot == "Paint" then
-		local pic = make("Frame", card, {Size = UDim2.fromOffset(110, 56), Position = UDim2.fromOffset(16, 12), BackgroundTransparency = 1})
-		local body = make("Frame", pic, {Size = UDim2.fromOffset(96, 34), Position = UDim2.fromOffset(7, 4), BackgroundColor3 = it.Body, BorderSizePixel = 0}); corner(body, 0.25)
-		make("Frame", body, {Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = it.Trim, BorderSizePixel = 0})
-		local run = make("Frame", pic, {Size = UDim2.fromOffset(110, 8), Position = UDim2.fromOffset(0, 44), BackgroundColor3 = it.Trim, BorderSizePixel = 0}); corner(run, 1)
-	else
-		make("ViewportFrame", card, {Name = "View", Size = UDim2.fromOffset(126, 72), Position = UDim2.fromOffset(8, 4), BackgroundTransparency = 1,
-			Ambient = Color3.fromRGB(170, 170, 180), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, -0.5)})
-	end
-	make("TextLabel", card, {Size = UDim2.new(1, -8, 0, 22), Position = UDim2.fromOffset(4, 76), BackgroundTransparency = 1, Font = FONT, TextSize = 16,
-		TextColor3 = WHITE, Text = it.Title, TextTruncate = Enum.TextTruncate.AtEnd})
-	local b = make("TextButton", card, {Size = UDim2.new(1, -20, 0, 40), Position = UDim2.new(0, 10, 1, -48), Font = FONT, TextSize = 18, TextColor3 = WHITE,
-		BackgroundColor3 = LOCKED, Text = ""})
-	corner(b, 0.25)
-	decorButtons[it.Id] = b
-	b.Activated:Connect(function()
-		local ok, msg = RequestSkin:InvokeServer(if hasId("OwnedDecor", it.Id) then "equipDecor" else "buyDecor", it.Id)
-		if not ok then flash(b, msg) end
-	end)
-end
-
--- роли игрока и саней: одинаковые строки «значок, название, бонус, что даёт на старте, кнопка»
-type RoleSet = { list: {any}, page: string, owned: string, equipped: string, default: string, buy: string, equip: string, buttons: {[string]: TextButton} }
-local ROLESETS: {RoleSet} = {
-	{ list = Config.Classes, page = "ROLES", owned = "OwnedClasses", equipped = "Class", default = Config.DefaultClass, buy = "buyClass", equip = "equipClass", buttons = {} },
-	{ list = Config.SledRoles, page = "SLED ROLES", owned = "OwnedSledRoles", equipped = "SledRole", default = Config.DefaultSledRole, buy = "buySledRole", equip = "equipSledRole", buttons = {} },
-}
 local function kitText(role: any): string
 	local out, count = {}, {}
 	for _, id in role.Kit do count[id] = (count[id] or 0) + 1 end
@@ -185,127 +42,606 @@ local function kitText(role: any): string
 	if role.Scrap then table.insert(out, role.Scrap .. " scrap") end
 	return if #out > 0 then "Starts with: " .. table.concat(out, ", ") else ""
 end
-for _, set in ROLESETS do
-	local page = rowPage(set.page)
-	for i, role in set.list do
-		local row = make("Frame", page, {Size = UDim2.new(1, -12, 0, 90), BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
-		corner(row, 0.15)
-		Ui.icon(row, role.Icon, {Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(10, 18)})
-		local function line(text: string, y: number, h: number, size: number, color: Color3)
-			make("TextLabel", row, {Size = UDim2.new(1, -230, 0, h), Position = UDim2.fromOffset(74, y), BackgroundTransparency = 1, Font = FONT, TextSize = size,
-				TextColor3 = color, Text = text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true})
-		end
-		line(role.Title, 4, 26, 22, WHITE)
-		line(select(2, Ui.split(role.Text)), 30, 32, 15, GREY)
-		line(kitText(role), 62, 24, 14, Color3.fromRGB(255, 226, 140))
-		local b = make("TextButton", row, {Size = UDim2.fromOffset(140, 50), Position = UDim2.new(1, -150, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
-			Font = FONT, TextSize = 18, TextColor3 = WHITE, BackgroundColor3 = LOCKED, Text = ""})
-		corner(b, 0.25)
-		set.buttons[role.Id] = b
-		b.Activated:Connect(function()
-			if player:GetAttribute(set.equipped) == role.Id then return end
-			local owned = role.Price == 0 or hasId(set.owned, role.Id)
-			local ok, msg = RequestSkin:InvokeServer(if owned then set.equip else set.buy, role.Id)
-			if not ok then flash(b, msg) end
-		end)
+-- вещь на витрине: on — выбрана, own — куплена, do — что послать серверу
+type Item = { id: string, title: string, icon: string?, text: string, kit: string, price: number, poles: number, slot: string?,
+	on: () -> boolean, own: () -> boolean, buy: string, equip: string, wear: string, worn: string }
+type Tab = { title: string, list: () -> {Item} }
+
+local function roles(list: {any}, owned: string, equipped: string, default: string, buy: string, equip: string): {Item}
+	local out: {Item} = {}
+	for _, r in list do
+		table.insert(out, { id = r.Id, title = r.Title, icon = r.Icon, text = select(2, Ui.split(r.Text)), kit = kitText(r), price = r.Price, poles = 0,
+			on = function() return (player:GetAttribute(equipped) or default) == r.Id end,
+			own = function() return r.Price == 0 or hasId(owned, r.Id) end,
+			buy = buy, equip = equip, wear = "Choose", worn = "Chosen ✓" })
 	end
+	return out
 end
-for i, skin in Config.Skins do
-	local card = make("Frame", list, {BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i})
-	corner(card, 0.1)
-	-- мини-сани из цветов скина
-	local pic = make("Frame", card, {Size = UDim2.fromOffset(110, 56), Position = UDim2.fromOffset(16, 10), BackgroundTransparency = 1})
-	local body = make("Frame", pic, {Size = UDim2.fromOffset(96, 30), Position = UDim2.fromOffset(7, 4), BackgroundColor3 = skin.Body, BorderSizePixel = 0}); corner(body, 0.25)
-	make("Frame", body, {Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = skin.Trim, BorderSizePixel = 0})
-	make("Frame", pic, {Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(84, 10), BackgroundColor3 = skin.Lamp, BorderSizePixel = 0})
-	local runner = make("Frame", pic, {Size = UDim2.fromOffset(110, 8), Position = UDim2.fromOffset(0, 40), BackgroundColor3 = skin.Metal, BorderSizePixel = 0}); corner(runner, 1)
-	make("TextLabel", card, {Size = UDim2.new(1, -8, 0, 26), Position = UDim2.fromOffset(4, 70), BackgroundTransparency = 1, Font = FONT, TextSize = 18,
-		TextColor3 = WHITE, Text = skin.Title, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd})
-	local b = make("TextButton", card, {Size = UDim2.new(1, -20, 0, 46), Position = UDim2.new(0, 10, 1, -56), Font = FONT, TextSize = 18, TextColor3 = WHITE,
-		BackgroundColor3 = LOCKED, AutoButtonColor = true, Text = ""})
-	corner(b, 0.25)
-	buttons[skin.Id] = b
-	b.Activated:Connect(function()
-		local owned = string.find("," .. (player:GetAttribute("OwnedSkins") or "") .. ",", "," .. skin.Id .. ",", 1, true) ~= nil
-		if player:GetAttribute("EquippedSkin") == skin.Id then return end
-		local ok, msg = RequestSkin:InvokeServer(if owned then "equip" else "buy", skin.Id)
-		if not ok then flash(b, msg) end
+local classItems = roles(Config.Classes, "OwnedClasses", "Class", Config.DefaultClass, "buyClass", "equipClass")
+local sledRoles = roles(Config.SledRoles, "OwnedSledRoles", "SledRole", Config.DefaultSledRole, "buySledRole", "equipSledRole")
+local skins: {Item} = {}
+for _, s in Config.Skins do
+	local poles = (s :: any).Poles or 0
+	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = "", price = s.Price, poles = poles,
+		on = function() return (player:GetAttribute("EquippedSkin") or Config.DefaultSkin) == s.Id end,
+		own = function() return s.Price == 0 or hasId("OwnedSkins", s.Id) end,
+		buy = "buy", equip = "equip", wear = "Equip", worn = "Equipped ✓" })
+end
+local decor: {[string]: {Item}} = {}
+for _, sl in Config.Decor.Slots do decor[sl.Id] = {} end
+for _, it in Config.Decor.Items do
+	table.insert(decor[it.Slot], { id = it.Id, title = it.Title, icon = nil, text = "Decoration", kit = "", price = it.Price, poles = 0, slot = it.Slot,
+		on = function() return hasId("Decor", it.Slot .. ":" .. it.Id) end,
+		own = function() return hasId("OwnedDecor", it.Id) end,
+		buy = "buyDecor", equip = "equipDecor", wear = "Put on", worn = "Take off" })
+end
+-- снятое с продажи (полозья) видно только тем, у кого оно уже есть
+local function slotItems(slot: string): {Item}
+	if not (Config.Decor.NotSold :: {[string]: boolean})[slot] then return decor[slot] end
+	local out = {}
+	for _, it in decor[slot] do if it.own() then table.insert(out, it) end end
+	return out
+end
+
+local TABS: {[string]: {Tab}} = { ROLES = { { title = "Roles", list = function() return classItems end } }, SLEDS = {} }
+table.insert(TABS.SLEDS, { title = "Skins", list = function() return skins end })
+table.insert(TABS.SLEDS, { title = "Sled roles", list = function() return sledRoles end })
+for _, sl in Config.Decor.Slots do table.insert(TABS.SLEDS, { title = sl.Title, list = function() return slotItems(sl.Id) end }) end
+
+-- как смотреть на сани, когда выбирают украшение: поворот, приближение, высота взгляда
+local VIEW: {[string]: {number}} = { Nose = { 24, 0.86, 1.2 }, Rear = { 156, 0.9, 2 }, Sides = { 82, 0.8, 2.6 }, Seats = { 58, 0.72, 3.4 }, Topper = { 128, 0.95, 5 }, Runners = { 70, 0.8, 1.4 }, Paint = { 62, 1, 2.6 } }
+
+---------------------------------------------------------------- надписи и кнопки
+local gui = Instance.new("ScreenGui"); gui.Name = "SkinShop"; gui.ResetOnSpawn = false; gui.DisplayOrder = 7
+gui:SetAttribute("NoSkin", true)
+Ui.autoScale(gui)
+-- прозрачная подложка на весь экран: её тянут, чтобы повернуть; пока она видна, курсор свободен (ViewCamera)
+local root = Instance.new("Frame"); root.Name = "Root"; root.Size = UDim2.fromScale(1, 1); root.BackgroundTransparency = 1; root.Active = true; root.Visible = false
+root:SetAttribute("Menu", true); root.Parent = gui
+
+local tabBar = Instance.new("Frame"); tabBar.BackgroundTransparency = 1; tabBar.AnchorPoint = Vector2.new(0.5, 0); tabBar.Position = UDim2.new(0.5, 0, 0, 14); tabBar.Size = UDim2.fromOffset(1000, 40); tabBar.Parent = root
+do
+	local l = Instance.new("UIListLayout"); l.FillDirection = Enum.FillDirection.Horizontal; l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	l.Padding = UDim.new(0, 6); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = tabBar
+end
+local card = Ui.pill(root, UDim2.fromOffset(430, 150), UDim2.new(0.5, 0, 1, -20), Vector2.new(0.5, 1)); card.BackgroundTransparency = 0.2; card.Active = true
+do
+	local c = card:FindFirstChildOfClass("UICorner")
+	if c then c.CornerRadius = UDim.new(0, 12) end
+end
+local head = Ui.label(card, "", 25, { Size = UDim2.new(1, -32, 0, 30), Position = UDim2.fromOffset(16, 9) })
+local info = Ui.label(card, "", 16, { Size = UDim2.new(1, -32, 0, 20), Position = UDim2.fromOffset(16, 40), TextColor3 = C.Grey, TextWrapped = true })
+local kit = Ui.label(card, "", 14, { Size = UDim2.new(1, -32, 0, 18), Position = UDim2.fromOffset(16, 62), TextColor3 = GOLD, TextTruncate = Enum.TextTruncate.AtEnd })
+local act = Instance.new("TextButton"); act.AnchorPoint = Vector2.new(0.5, 1); act.Position = UDim2.new(0.5, 0, 1, -12); act.Size = UDim2.fromOffset(230, 46)
+act.BorderSizePixel = 0; act.Font = Ui.Font; act.TextSize = 20; act.TextColor3 = C.White; act.Text = ""; act.Parent = card
+do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = act end
+local place = Ui.label(card, "", 14, { Size = UDim2.fromOffset(80, 20), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), TextColor3 = C.Grey, TextXAlignment = Enum.TextXAlignment.Right })
+
+local function arrow(text: string, x: number): TextButton
+	local b = Instance.new("TextButton"); b.AnchorPoint = Vector2.new(0.5, 0.5); b.Position = UDim2.new(0.5, x, 0.5, -20); b.Size = UDim2.fromOffset(66, 66)
+	b.BackgroundColor3 = C.Dark; b.BackgroundTransparency = 0.25; b.BorderSizePixel = 0; b.Font = Ui.Font; b.TextSize = 44; b.TextColor3 = C.White; b.Text = text
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = b
+	b.MouseEnter:Connect(function() b.BackgroundTransparency = 0 end)
+	b.MouseLeave:Connect(function() b.BackgroundTransparency = 0.25 end)
+	b.Parent = root
+	return b
+end
+local prevB, nextB = arrow("‹", -420), arrow("›", 420)
+local exit = Instance.new("TextButton"); exit.AnchorPoint = Vector2.new(0, 1); exit.Position = UDim2.new(0, 20, 1, -20); exit.Size = UDim2.fromOffset(128, 44)
+exit.BackgroundColor3 = C.Dark; exit.BackgroundTransparency = 0.2; exit.BorderSizePixel = 0; exit.Text = ""; exit.Parent = root
+do
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = exit
+	local function build()
+		for _, d in exit:GetChildren() do if not d:IsA("UICorner") then d:Destroy() end end
+		local x = 14
+		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+			local cap, w = Controls.cap(exit, if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "E", 0.85)
+			cap.Position = UDim2.fromOffset(12, 9); x = 12 + w + 10
+		end
+		Ui.label(exit, "Exit", 18, { Size = UDim2.new(1, -x - 8, 1, 0), Position = UDim2.fromOffset(x, 0), TextXAlignment = Enum.TextXAlignment.Left })
+	end
+	build()
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(build)
+end
+gui.Parent = player:WaitForChild("PlayerGui")
+-- вещи ролей грузим заранее, иначе при перелистывании рука секунду пустая
+task.spawn(function()
+	local store = ReplicatedStorage:WaitForChild("RoleGear", 60)
+	if store and player:GetAttribute("InLobby") ~= false then pcall(function() game:GetService("ContentProvider"):PreloadAsync({ store }) end) end
+end)
+
+---------------------------------------------------------------- сцена
+local tabs: {Tab} = {}
+local tabButtons: {TextButton} = {}
+local tab, index = 1, 1
+local items: {Item} = {}
+local where = CFrame.identity -- точка сцены
+local kind = ""
+local from, fov0, since = CFrame.identity, 70, 0
+local stageBox: Folder? = nil
+local session = 0
+
+local yaw, yawTo, drag, dragged = 0, 0, false, -10 -- поворот того, что на сцене; dragged — когда крутили руками
+local zoom, zoomTo, lookY, lookTo = 1, 1, 2.6, 2.6
+local hop = 0 -- подпрыгивает при покупке
+
+-- двойник игрока
+type Rig = { model: Model, hum: Humanoid, root: BasePart, lift: number, gear: {Model}, hold: AnimationTrack?, cheer: AnimationTrack? }
+local rig: Rig? = nil
+local spin = 0 -- оборот при смене роли, 1 → 0
+local swapTo: string? = nil
+
+local function animOf(char: Model, name: string): Animation?
+	local a = char:FindFirstChild("Animate")
+	local f = a and a:FindFirstChild(name)
+	return f and f:FindFirstChildWhichIsA("Animation") :: Animation?
+end
+local function makeRig(): Rig?
+	local char = player.Character
+	if not char or not char:FindFirstChildOfClass("Humanoid") then return nil end
+	local was = char.Archivable
+	char.Archivable = true
+	local m = char:Clone()
+	char.Archivable = was
+	if not m then return nil end
+	m.Name = "Mannequin"
+	for _, d in m:GetDescendants() do
+		if d:IsA("BaseScript") or d:IsA("BillboardGui") or d:IsA("Tool") or d:IsA("ProximityPrompt") or d:IsA("Highlight") or d:IsA("Sound") then d:Destroy() end
+	end
+	for _, d in m:GetChildren() do if d:IsA("Model") then d:Destroy() end end -- вещь, что была в руках
+	for _, t in CollectionService:GetTags(m) do CollectionService:RemoveTag(m, t) end
+	local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local hrp = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then m:Destroy() return nil end
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None; hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.EvaluateStateMachine = false
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then d.Anchored = d == hrp; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.LocalTransparencyModifier = 0
+		elseif d:IsA("Decal") then d.LocalTransparencyModifier = 0 end
+	end
+	-- своя шапка мешала бы шапке роли; причёска остаётся
+	for _, a in m:GetChildren() do
+		if a:IsA("Accessory") then
+			local h = a:FindFirstChild("Handle")
+			if h and h:FindFirstChild("HatAttachment") then a:Destroy() end
+		end
+	end
+	m.Parent = stageBox
+	local animator = hum:FindFirstChildOfClass("Animator")
+	if not animator then animator = Instance.new("Animator"); (animator :: Animator).Parent = hum end
+	local function load(name: string, pr: Enum.AnimationPriority, loop: boolean): AnimationTrack?
+		local a = animOf(char, name)
+		if not a then return nil end
+		local ok, t = pcall(function() return (animator :: Animator):LoadAnimation(a) end)
+		if not ok then return nil end
+		t.Priority = pr; t.Looped = loop
+		return t
+	end
+	for _, t in (animator :: Animator):GetPlayingAnimationTracks() do t:Stop(0) end
+	local idle = load("idle", Enum.AnimationPriority.Idle, true)
+	if idle then idle:Play(0) end
+	return { model = m, hum = hum, root = hrp, lift = hum.HipHeight + hrp.Size.Y / 2, gear = {}, hold = load("toolnone", Enum.AnimationPriority.Action, true), cheer = load("cheer", Enum.AnimationPriority.Action2, false) }
+end
+-- вещи в кулаке: как повернуть модель в ладони (ось ладони смотрит вперёд, по предплечью) и где у неё хват
+local HOLD: {[string]: CFrame} = {
+	Axe = CFrame.new(0, 1, 0), Shovel = CFrame.new(0, 2.2, 0), Torch = CFrame.new(0, 1, 0), Dynamite = CFrame.new(0, 0.7, 0),
+	EnergyBar = CFrame.new(0, 0, 0.6) * CFrame.Angles(-math.pi / 2, 0, 0), Coffee = CFrame.new(0, 0.35, 0),
+	Rifle = CFrame.new(0, 0, 0.6) * CFrame.Angles(-math.pi / 2, 0, 0), RepairKit = CFrame.new(0, 1.45, 0),
+}
+local function wear(r: Rig, role: string)
+	for _, g in r.gear do g:Destroy() end
+	table.clear(r.gear)
+	local store = ReplicatedStorage:FindFirstChild("RoleGear")
+	local set = store and store:FindFirstChild(role)
+	local held = false
+	for _, src in (if set then set:GetChildren() else {}) :: {any} do
+		local part: BasePart?, at: CFrame
+		if src.Name == "Hand" then
+			part, at = Grip.hand(r.model, "Right")
+			held = true
+		else
+			part = r.model:FindFirstChild(if src.Name == "Head" then "Head" else "UpperTorso") :: BasePart?
+			local a = part and part:FindFirstChild(if src.Name == "Head" then "HatAttachment" else "BodyBackAttachment")
+			at = if a and a:IsA("Attachment") then a.CFrame elseif part then (if src.Name == "Head" then CFrame.new(0, part.Size.Y / 2, 0) else CFrame.new(0, 0, part.Size.Z / 2)) else CFrame.identity
+			at = CFrame.new(at.Position)
+		end
+		if not part then continue end
+		local g = src:Clone() :: Model
+		if src.Name == "Head" then g:ScaleTo(math.clamp(part.Size.X / 1.2, 0.8, 1.6))
+		elseif g:GetAttribute("Item") == "EnergyBar" then g:ScaleTo(1.5) end -- в кулаке иначе не разглядеть
+		g:PivotTo(part.CFrame * at * (HOLD[g:GetAttribute("Item") :: string] or CFrame.identity):Inverse())
+		for _, d in g:GetDescendants() do
+			if d:IsA("BasePart") then
+				local w = Instance.new("WeldConstraint"); w.Part0 = part; w.Part1 = d; w.Parent = d
+			end
+		end
+		g.Parent = r.model
+		table.insert(r.gear, g)
+	end
+	-- причёска торчала бы сквозь шапку
+	local hat = set ~= nil and set:FindFirstChild("Head") ~= nil
+	for _, a in r.model:GetChildren() do
+		local h = a:IsA("Accessory") and a:FindFirstChild("Handle")
+		if h and h:IsA("BasePart") and h:FindFirstChild("HairAttachment") then h.LocalTransparencyModifier = if hat then 1 else 0 end
+	end
+	if r.hold then if held then r.hold:Play(0.1) else r.hold:Stop(0.1) end end
+end
+
+-- сани на витрине: каждый вид просим у сервера один раз
+type Shown = { model: Model, x: number, to: number, out: boolean }
+local cache: {[string]: Model} = {}
+local shown: {Shown} = {}
+local wanted = ""
+local asking = false
+local queue: {any} = {}
+local function keyOf(q: any): string return table.concat({ q.skin, tostring(q.plain), q.item or "-", q.role, q.decor or "" }, "|") end
+local function lookFor(it: Item): any
+	local skin = (player:GetAttribute("EquippedSkin") :: string?) or Config.DefaultSkin
+	local role = (player:GetAttribute("SledRole") :: string?) or Config.DefaultSledRole
+	local worn = (player:GetAttribute("Decor") :: string?) or "" -- купили украшение — прежние сани уже не те
+	if it.slot then return { skin = skin, plain = false, item = it.id, role = role, decor = worn } end
+	if it.buy == "buySledRole" then return { skin = skin, plain = false, role = it.id, decor = worn } end
+	return { skin = it.id, plain = true, role = Config.DefaultSledRole }
+end
+local function present(key: string, dir: number)
+	if key ~= wanted or not stageBox then return end
+	local m = cache[key]
+	if not m then return end
+	for _, s in shown do s.out = true; s.to = -dir * 44 end
+	local again = false
+	for _, s in shown do if s.model == m then s.out = false; s.to = 0; again = true end end
+	if again then return end
+	m.Parent = stageBox
+	table.insert(shown, { model = m, x = dir * 44, to = 0, out = false })
+end
+local function pump()
+	if asking then return end
+	asking = true
+	local me = session
+	task.spawn(function()
+		while me == session and #queue > 0 do
+			local q = table.remove(queue, 1)
+			local key = keyOf(q)
+			if not cache[key] then
+				local remote = Remotes:FindFirstChild("ShopLook") :: RemoteFunction?
+				local ok, m
+				for _ = 1, 4 do
+					ok, m = pcall(function() return if remote then remote:InvokeServer(q.skin, q.plain, q.item, q.role) else nil end)
+					if me ~= session or (ok and m) then break end
+					task.wait(0.15) -- слишком часто: сервер просит подождать
+				end
+				if me ~= session then break end
+				if ok and typeof(m) == "Instance" and m:IsA("Model") then cache[key] = m:Clone() end
+			end
+			if q.show then present(key, q.dir) end
+		end
+		if me == session then asking = false end
 	end)
 end
 
-refresh = function()
-	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
-	Ui.setText(balance, ("You have %d ❄  ·  earn more by riding further"):format(flakes))
-	local ownedStr = "," .. ((player:GetAttribute("OwnedSkins") :: string?) or "Classic") .. ","
-	local equipped = player:GetAttribute("EquippedSkin") or Config.DefaultSkin
-	for _, skin in Config.Skins do
-		local b = buttons[skin.Id]
-		if equipped == skin.Id then
-			Ui.setText(b, "Equipped ✓"); b.BackgroundColor3 = GREEN
-		elseif string.find(ownedStr, "," .. skin.Id .. ",", 1, true) or skin.Price == 0 then
-			Ui.setText(b, "Equip"); b.BackgroundColor3 = BLUE
-		elseif ((player:GetAttribute("Finishes") :: number?) or 0) < ((skin :: any).Poles or 0) then
-			Ui.setText(b, ("North Pole %d/%d"):format((player:GetAttribute("Finishes") :: number?) or 0, (skin :: any).Poles)); b.BackgroundColor3 = LOCKED
-		else
-			Ui.setText(b, ("❄ %d"):format(skin.Price))
-			b.BackgroundColor3 = if flakes >= skin.Price then PICK else LOCKED
-		end
-	end
-	local worn = "," .. ((player:GetAttribute("Decor") :: string?) or "") .. ","
-	for slot in NOT_SOLD do
-		local any = false
-		for _, it in Config.Decor.Items do if it.Slot == slot and hasId("OwnedDecor", it.Id) then any = true end end
-		slotButtons[slot].Visible = any
-	end
-	for _, it in Config.Decor.Items do
-		local b = decorButtons[it.Id]
-		if string.find(worn, "," .. it.Slot .. ":" .. it.Id .. ",", 1, true) then
-			Ui.setText(b, "On ✓"); b.BackgroundColor3 = GREEN
-		elseif hasId("OwnedDecor", it.Id) then
-			Ui.setText(b, "Equip"); b.BackgroundColor3 = BLUE
-		else
-			Ui.setText(b, ("❄ %d"):format(it.Price))
-			b.BackgroundColor3 = if flakes >= it.Price then PICK else LOCKED
-		end
-	end
-	for _, set in ROLESETS do
-		local current = player:GetAttribute(set.equipped) or set.default
-		for _, role in set.list do
-			local b = set.buttons[role.Id]
-			if current == role.Id then
-				Ui.setText(b, "Selected ✓"); b.BackgroundColor3 = GREEN
-			elseif role.Price == 0 or hasId(set.owned, role.Id) then
-				Ui.setText(b, "Select"); b.BackgroundColor3 = BLUE
-			else
-				Ui.setText(b, ("❄ %d"):format(role.Price))
-				b.BackgroundColor3 = if flakes >= role.Price then PICK else LOCKED
+---------------------------------------------------------------- кто мешает кадру
+local hiddenParts: {[Instance]: number} = {}
+local hiddenGuis: {[Instance]: boolean} = {}
+local hiddenNames: {[Humanoid]: Enum.HumanoidDisplayDistanceType} = {}
+local function hideTree(m: Instance)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			if (d :: any).LocalTransparencyModifier ~= 1 then
+				if hiddenParts[d] == nil then hiddenParts[d] = (d :: any).LocalTransparencyModifier end
+				(d :: any).LocalTransparencyModifier = 1
 			end
+		elseif (d:IsA("BillboardGui") or d:IsA("SurfaceGui")) and d.Enabled then hiddenGuis[d] = true; d.Enabled = false end
+	end
+end
+local function clearView()
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		if not c then continue end
+		if p ~= player and (c:GetPivot().Position - where.Position).Magnitude > 70 then continue end
+		hideTree(c)
+		local hum = c:FindFirstChildOfClass("Humanoid")
+		if hum and not hiddenNames[hum] then hiddenNames[hum] = hum.DisplayDistanceType; hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+	end
+	-- сани на выставке мастерской загородили бы те, что перед ней
+	if kind == "SLEDS" then
+		for _, s in CollectionService:GetTagged("ShowSled") do
+			hideTree(s)
+			local d = s.Parent and s.Parent:FindFirstChild("DisplaySled")
+			if d then hideTree(d) end
 		end
 	end
 end
-selectTab("SLEDS")
-showSlot("Paint")
-for _, a in {"Finishes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole", "OwnedDecor", "Decor"} do player:GetAttributeChangedSignal(a):Connect(refresh) end
-refresh()
-
-ProximityPromptService.PromptTriggered:Connect(function(prompt)
-	if prompt:GetAttribute("OpensUI") == "Shop" then
-		local tab = prompt:GetAttribute("Tab")
-		if type(tab) == "string" and tabs[tab] then selectTab(tab) end
-		refresh()
-		win.Visible = true
+-- выставочные сани сервер пересобирает каждые 9 секунд: новые детали прячем сразу
+local showConns: {RBXScriptConnection} = {}
+local function watchShow()
+	if kind ~= "SLEDS" then return end
+	for _, s in CollectionService:GetTagged("ShowSled") do
+		local d = s.Parent and s.Parent:FindFirstChild("DisplaySled")
+		if d then
+			table.insert(showConns, d.DescendantAdded:Connect(function(x)
+				if x:IsA("BasePart") or x:IsA("Decal") then hiddenParts[x] = 0; (x :: any).LocalTransparencyModifier = 1 end
+			end))
+		end
 	end
+end
+local function restoreView()
+	for _, c in showConns do c:Disconnect() end
+	table.clear(showConns)
+	for d, was in hiddenParts do (d :: any).LocalTransparencyModifier = was end
+	for g in hiddenGuis do
+		local on = true
+		if g.Name == "ClassTag" then -- пока листали, роль могли сменить: у обычного ездока таблички нет
+			local c = g:FindFirstAncestorOfClass("Model")
+			local p = c and Players:GetPlayerFromCharacter(c)
+			on = p ~= nil and (p:GetAttribute("Class") or Config.DefaultClass) ~= Config.DefaultClass
+		end
+		(g :: any).Enabled = on
+	end
+	for h, was in hiddenNames do h.DisplayDistanceType = was end
+	table.clear(hiddenParts); table.clear(hiddenGuis); table.clear(hiddenNames)
+end
+
+---------------------------------------------------------------- показать и купить
+local busy = false
+local function refresh()
+	local it = items[index]
+	if not it then return end
+	local flakes = num("Snowflakes")
+	local text, color
+	if it.on() then text = it.worn; color = C.Green
+	elseif it.own() then text = it.wear; color = C.Orange
+	elseif num("Finishes") < it.poles then text = ("North Pole %d / %d"):format(num("Finishes"), it.poles); color = LOCKED
+	else text = ("❄ %d"):format(it.price); color = if flakes >= it.price then C.Orange else LOCKED end
+	Ui.setText(act, text); act.BackgroundColor3 = color
+end
+local function view(it: Item)
+	if kind == "ROLES" then
+		-- рюкзак за спиной: к камере вполоборота спиной
+		local store = ReplicatedStorage:FindFirstChild("RoleGear")
+		local set = store and store:FindFirstChild(it.id)
+		yawTo = if set and set:FindFirstChild("Back") then math.rad(142) else 0; zoomTo = 1
+		return
+	end
+	local v = VIEW[it.slot or ""] or { 58, 1, 2.6 }
+	yawTo = math.rad(v[1]); zoomTo = v[2]; lookTo = v[3]
+end
+local function select(i: number, dir: number)
+	if #items == 0 then return end
+	index = (i - 1) % #items + 1
+	local it = items[index]
+	Ui.setText(head, (if it.icon then it.icon .. " " else "") .. it.title)
+	info.Text = it.text; kit.Text = it.kit
+	place.Text = ("%d / %d"):format(index, #items)
+	prevB.Visible = #items > 1; nextB.Visible = #items > 1
+	dragged = -10
+	view(it)
+	refresh()
+	if kind == "ROLES" then
+		if dir == 0 then
+			if rig then wear(rig, it.id) end
+		else swapTo = it.id; spin = 1 end
+	else
+		local q = lookFor(it)
+		wanted = keyOf(q)
+		if cache[wanted] then present(wanted, if dir == 0 then 1 else dir)
+		else
+			table.clear(queue) -- пролистали мимо: то, что не успели спросить, уже не нужно
+			table.insert(queue, { skin = q.skin, plain = q.plain, item = q.item, role = q.role, decor = q.decor, show = true, dir = if dir == 0 then 1 else dir })
+			pump()
+		end
+	end
+end
+local function setTab(i: number)
+	tab = i
+	items = tabs[i].list()
+	for k, b in tabButtons do b.BackgroundColor3 = if k == i then C.Orange else C.Dark; b.BackgroundTransparency = if k == i then 0 else 0.25 end
+	local at = 1
+	for k, it in items do if it.on() then at = k end end
+	select(at, if #shown > 0 then 1 else 0)
+end
+local function buildTabs()
+	for _, b in tabButtons do b:Destroy() end
+	table.clear(tabButtons)
+	tabs = {}
+	for _, t in TABS[kind] do if #t.list() > 0 then table.insert(tabs, t) end end
+	tabBar.Visible = #tabs > 1
+	for i, t in tabs do
+		local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(28 + #t.title * 9, 38); b.LayoutOrder = i; b.BorderSizePixel = 0
+		b.Font = Ui.Font; b.TextSize = 17; b.TextColor3 = C.White; b.Text = t.title
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
+		b.Parent = tabBar
+		tabButtons[i] = b
+		b.Activated:Connect(function() if tab ~= i then setTab(i) end end)
+	end
+end
+
+local function press()
+	local it = items[index]
+	if not it or busy then return end
+	local on = it.on()
+	if on and not it.slot then return end -- украшение второй раз — снять, остальное снять нельзя
+	busy = true
+	local own = it.own()
+	local ok, done, msg = pcall(function() return RequestSkin:InvokeServer(if own then it.equip else it.buy, it.id) end)
+	busy = false
+	if not root.Visible then return end
+	if ok and done then
+		if not own then Sfx.play("Coins", nil, 0.7) end
+		hop = 1
+		if rig and rig.cheer and kind == "ROLES" then rig.cheer:Play(0.15) end
+		refresh()
+	else
+		Ui.setText(act, if ok then tostring(msg) else "Try again")
+		act.TextSize = 15
+		task.delay(1.6, function() act.TextSize = 20; refresh() end)
+	end
+end
+act.Activated:Connect(press)
+prevB.Activated:Connect(function() select(index - 1, -1) end)
+nextB.Activated:Connect(function() select(index + 1, 1) end)
+for _, a in { "Finishes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole", "OwnedDecor", "Decor" } do
+	player:GetAttributeChangedSignal(a):Connect(function() if root.Visible then refresh() end end)
+end
+
+---------------------------------------------------------------- клавиши
+local ctx = Instance.new("InputContext"); ctx.Name = "ShopContext"; ctx.Priority = 3000; ctx.Sink = true; ctx.Enabled = false
+local function action(name: string, keys: {Enum.KeyCode}, fn: () -> ())
+	local a = Instance.new("InputAction"); a.Name = name; a.Type = Enum.InputActionType.Bool
+	for _, k in keys do local b = Instance.new("InputBinding"); b.Name = k.Name; b.KeyCode = k; b.Parent = a end
+	a.Parent = ctx
+	a.Pressed:Connect(function() if root.Visible and os.clock() - since > 0.25 then fn() end end)
+end
+local K = Enum.KeyCode
+local close: () -> ()
+action("Prev", { K.Left, K.A, K.DPadLeft }, function() select(index - 1, -1) end)
+action("Next", { K.Right, K.D, K.DPadRight }, function() select(index + 1, 1) end)
+action("TabPrev", { K.Up, K.W, K.ButtonL1 }, function() if #tabs > 1 then setTab((tab - 2) % #tabs + 1) end end)
+action("TabNext", { K.Down, K.S, K.ButtonR1 }, function() if #tabs > 1 then setTab(tab % #tabs + 1) end end)
+action("Buy", { K.Return, K.Space, K.ButtonA }, press)
+action("Exit", { K.E, K.ButtonB }, function() close() end)
+ctx.Parent = player:WaitForChild("PlayerScripts")
+
+-- повернуть мышью или пальцем
+local lastX: number? = nil
+local finger: InputObject? = nil -- какой палец крутит; второй не мешает
+root.InputBegan:Connect(function(io: InputObject)
+	if io.UserInputType == Enum.UserInputType.Touch then
+		if finger then return end
+		finger = io
+	elseif io.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+	drag = true; lastX = io.Position.X
+end)
+UserInputService.InputEnded:Connect(function(io: InputObject)
+	if io.UserInputType == Enum.UserInputType.MouseButton1 or io == finger then drag = false; finger = nil end
+end)
+UserInputService.InputChanged:Connect(function(io: InputObject)
+	if io.UserInputType ~= Enum.UserInputType.MouseMovement and io.UserInputType ~= Enum.UserInputType.Touch then return end
+	if finger and io ~= finger then return end
+	local x = io.Position.X
+	if drag and lastX and root.Visible then
+		yaw += (x - lastX) * 0.011
+		yawTo = yaw; dragged = os.clock()
+	end
+	lastX = x
 end)
 
--- закрыть, если отошли от лавки
-RunService.Heartbeat:Connect(function()
-	local vp = camera.ViewportSize
-	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
-	if not win.Visible then return end
-	local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local near = false
-	for _, s in CollectionService:GetTagged("SkinShop") do
-		if r and s:IsA("BasePart") and (s.Position - r.Position).Magnitude < 22 then near = true end
+---------------------------------------------------------------- войти и выйти
+local function rootPart(): BasePart?
+	local c = player.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+local function open(which: string)
+	if root.Visible or not TABS[which] or player:GetAttribute("SceneCam") then return end
+	local stage: BasePart? = nil
+	for _, s in CollectionService:GetTagged("ShopStage") do if s:IsA("BasePart") and s:GetAttribute("Tab") == which then stage = s end end
+	local me = rootPart()
+	if not stage or not me then return end
+	kind = which; where = stage.CFrame
+	session += 1
+	asking, busy, drag, finger = false, false, false, nil
+	table.clear(queue)
+	stageBox = Instance.new("Folder"); (stageBox :: Folder).Name = "ShopScene"; (stageBox :: Folder).Parent = workspace
+	from, fov0, since = camera.CFrame, camera.FieldOfView, os.clock()
+	Ui.closeAll()
+	player:SetAttribute("SceneCam", "shop")
+	me.Anchored = true -- стоит на месте, пока листает: стрелки и A/D заняты
+	ProximityPromptService.Enabled = false
+	ctx.Enabled = true
+	if kind == "ROLES" then
+		rig = makeRig()
+		lookY, lookTo = 2.5, 2.5
+	else lookY, lookTo = 2.6, 2.6 end
+	yaw, zoom, spin, hop, swapTo = if kind == "ROLES" then 0 else math.rad(58), 1, 0, 0, nil
+	root.Visible = true
+	buildTabs()
+	setTab(1)
+	clearView()
+	watchShow()
+	Sfx.play("Page", nil, 0.5)
+end
+local shut = true
+close = function()
+	if player:GetAttribute("SceneCam") ~= "shop" then return end
+	session += 1
+	root.Visible = false
+	ctx.Enabled = false
+	ProximityPromptService.Enabled = true
+	restoreView()
+	local me = rootPart()
+	if me then me.Anchored = false end
+	if stageBox then stageBox:Destroy(); stageBox = nil end
+	for _, m in cache do m:Destroy() end
+	table.clear(cache); table.clear(shown)
+	rig = nil
+	camera.FieldOfView = fov0
+	player:SetAttribute("SceneCam", nil)
+end
+exit.Activated:Connect(close)
+root:GetPropertyChangedSignal("Visible"):Connect(function() if not root.Visible then close() end end) -- открыли другое окно
+player.CharacterAdded:Connect(close)
+player:GetAttributeChangedSignal("InLobby"):Connect(function() if player:GetAttribute("InLobby") ~= true then close() end end)
+ProximityPromptService.PromptTriggered:Connect(function(prompt)
+	if prompt:GetAttribute("OpensUI") == "Shop" then open((prompt:GetAttribute("Tab") :: string?) or "SLEDS") end
+end)
+
+local function smooth(t: number): number t = math.clamp(t, 0, 1); return t * t * (3 - 2 * t) end
+local acc = 0
+RunService:BindToRenderStep("ShopScene", Enum.RenderPriority.Camera.Value + 3, function(dt)
+	if player:GetAttribute("SceneCam") ~= "shop" then return end
+	acc += dt
+	if acc > 0.2 then acc = 0; clearView() end
+	local now = os.clock()
+	local k = 1 - math.exp(-dt * 7)
+	zoom += (zoomTo - zoom) * k; lookY += (lookTo - lookY) * k
+	hop = math.max(0, hop - dt * 2.2)
+	local bump = math.sin(hop * math.pi) * (if kind == "ROLES" then 0.5 else 0.9)
+	-- пока не крутят сами: скин и роль саней медленно поворачиваются, остальное покачивается
+	if now - dragged > 4 then
+		local it = items[index]
+		if kind == "SLEDS" and it and not it.slot then
+			if dragged > 0 then dragged = -10; yawTo = yaw end
+			yawTo += dt * 0.22
+			yaw += (yawTo - yaw) * k
+		else
+			if dragged > 0 and it then dragged = -10; view(it) end
+			local d = (yawTo + math.sin(now * 0.7) * 0.22 - yaw + math.pi) % (2 * math.pi) - math.pi
+			yaw += d * k
+		end
 	end
-	if not near then win.Visible = false end
+
+	if kind == "ROLES" then
+		local r = rig
+		if r then
+			if spin > 0 then
+				spin = math.max(0, spin - dt / 0.42)
+				if spin < 0.5 and swapTo then wear(r, swapTo); swapTo = nil end
+			end
+			local e = 1 - spin
+			r.root.CFrame = where * CFrame.new(0, r.lift + bump + math.sin(spin * math.pi) * 0.5, 0) * CFrame.Angles(0, yaw + smooth(e) * 2 * math.pi, 0)
+		end
+	else
+		for i = #shown, 1, -1 do
+			local s = shown[i]
+			s.x += (s.to - s.x) * (1 - math.exp(-dt * (if s.out then 6 else 5)))
+			if s.out and math.abs(s.to - s.x) < 6 then
+				s.model.Parent = nil
+				table.remove(shown, i)
+				continue
+			end
+			-- камера смотрит навстречу, поэтому «вправо» на экране — это -X точки
+			s.model:PivotTo(where * CFrame.new(-s.x, 1.6 + bump, 0) * CFrame.Angles(0, yaw, 0))
+		end
+	end
+
+	local eye, look
+	if kind == "ROLES" then
+		eye = where * Vector3.new(0, 3.9, -11.5); look = where * Vector3.new(0, lookY - 0.3, 0)
+	else
+		eye = where * Vector3.new(0, 4 + 5.5 * zoom, -33 * zoom); look = where * Vector3.new(0, lookY - 1.6 * zoom, 0)
+	end
+	local go = smooth((now - since) / 0.8)
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = from:Lerp(CFrame.lookAt(eye, look), go)
+	camera.FieldOfView = fov0 + (50 - fov0) * go
+	camera.Focus = where
 end)

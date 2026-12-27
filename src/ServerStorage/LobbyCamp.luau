@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Dress = require(script.Parent.Dress)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Hill = require(ReplicatedStorage.Shared.LobbyHill)
 
 local LobbyCamp = {}
 
@@ -15,10 +16,12 @@ local LEFT = CFrame.Angles(0, math.pi / 2, 0)   -- перёд модели см�
 local RIGHT = CFrame.Angles(0, -math.pi / 2, 0) -- перёд модели смотрит в +X
 local BACK = CFrame.Angles(0, math.pi, 0)
 local FIRS = {"FirMidA", "FirMidB", "FirMidC", "FirTallA", "FirTallB", "FirTallC", "FirGiantA", "FirYoungB", "BirchA", "BirchB"}
-local CLEAR = 112      -- радиус ровной поляны
 LobbyCamp.PadSize = Vector3.new(24, 14, 36) -- зона площадки
-LobbyCamp.PadTop = 0.6 -- высота настила
-LobbyCamp.SledUp = 1.6 -- Base саней над землёй
+LobbyCamp.PadTop = Hill.PadTop -- высота настила
+LobbyCamp.SledUp = Hill.SledUp -- Base саней над землёй
+-- места в санях площадки относительно Base: те же, что у настоящих саней (SledTemplate); последние четыре — для больших групп
+local SEATS = { Vector3.new(0, 0.6, -3.9), Vector3.new(0, 0.6, -0.3), Vector3.new(0, 0.6, 3.3), Vector3.new(0, 0.6, 6.9),
+	Vector3.new(-2.75, 1.75, 1.5), Vector3.new(2.75, 1.75, 1.5), Vector3.new(-2.75, 1.75, 5.1), Vector3.new(2.75, 1.75, 5.1) }
 
 local function ghost(name: string, cf: CFrame, parent: Instance, size: Vector3?): BasePart
 	local p = Instance.new("Part"); p.Name = name; p.Size = size or Vector3.one; p.CFrame = cf; p.Transparency = 1
@@ -63,16 +66,71 @@ local function solids(at: CFrame, list: {Solid}, parent: Instance)
 end
 
 ---------------------------------------------------------------- поляна
--- высота снега в точке: ровная поляна на 2 ниже cf, за ней холмы. Считаем, а не ищем лучом: луч видит новую землю только со следующего кадра
-local function height(c: Vector3, x: number, z: number): number
-	local t = math.clamp((math.sqrt((x - c.X) ^ 2 + (z - c.Z) ^ 2) - CLEAR) / 40, 0, 1)
-	return c.Y - 2 + t * t * (3 - 2 * t) * (34 + 16 * math.noise(x / 40, z / 40, 3.3))
+-- высота снега в точке: ровная поляна на 2 ниже cf, за ней холмы и склон. Считаем, а не ищем лучом: луч видит новую землю только со следующего кадра
+local height = Hill.height
+-- склон за площадками: полосами, у каждой своя глубина
+local function slope(cf: CFrame)
+	local c = cf.Position
+	local NX, NZ = 88, 20
+	local x0 = math.floor(c.X / 4) * 4 - NX * 2
+	local zTop = math.floor(c.Z / 4) * 4 - 160 -- здесь кончается земля поляны (ground)
+	for part = 1, math.ceil((Hill.LONG - 160) / (NZ * 4)) do
+		local z0 = zTop - part * NZ * 4
+		local lo, hi = math.huge, -math.huge
+		for i = 0, NX, 2 do
+			for k = 0, NZ, 4 do
+				local h = height(c, x0 + i * 4, z0 + k * 4)
+				lo = math.min(lo, h); hi = math.max(hi, h)
+			end
+		end
+		local y0 = math.floor(lo / 4) * 4 - 16
+		local H = math.ceil((hi + 8 - y0) / 4)
+		local mats, occ = table.create(NX), table.create(NX)
+		for i = 1, NX do
+			mats[i], occ[i] = table.create(H), table.create(H)
+			for y = 1, H do mats[i][y] = table.create(NZ, Enum.Material.Air); occ[i][y] = table.create(NZ, 0) end
+			for k = 1, NZ do
+				local h = height(c, x0 + i * 4 - 2, z0 + k * 4 - 2) - 2
+				for y = 1, H do
+					local f = (h - (y0 + (y - 1) * 4)) / 4
+					if f <= 0 then break end
+					mats[i][y][k] = Enum.Material.Snow; occ[i][y][k] = math.min(f, 1)
+				end
+			end
+		end
+		workspace.Terrain:WriteVoxels(Region3.new(Vector3.new(x0, y0, z0), Vector3.new(x0 + NX * 4, y0 + H * 4, z0 + NZ * 4)), 4, mats :: any, occ :: any)
+	end
+end
+-- гора напротив, полосами по 80
+local function ridge(cf: CFrame)
+	local c = cf.Position
+	local NX, NZ, H = Hill.RidgeHalf / 2, 20, 96
+	local x0, y0 = math.floor(c.X / 4) * 4 - Hill.RidgeHalf, math.floor(c.Y / 4) * 4 - 240
+	local zTop = math.floor(c.Z / 4) * 4 - Hill.RidgeFrom
+	for part = 1, math.ceil((Hill.RidgeTo - Hill.RidgeFrom) / (NZ * 4)) do
+		local z0 = zTop - part * NZ * 4
+		local mats, occ = table.create(NX), table.create(NX)
+		for i = 1, NX do
+			mats[i], occ[i] = table.create(H), table.create(H)
+			for y = 1, H do mats[i][y] = table.create(NZ, Enum.Material.Air); occ[i][y] = table.create(NZ, 0) end
+			for k = 1, NZ do
+				local h = Hill.ridge(c, x0 + i * 4 - 2, z0 + k * 4 - 2) - 2
+				for y = 1, H do
+					local f = (h - (y0 + (y - 1) * 4)) / 4
+					if f <= 0 then break end
+					mats[i][y][k] = Enum.Material.Snow; occ[i][y][k] = math.min(f, 1)
+				end
+			end
+		end
+		workspace.Terrain:WriteVoxels(Region3.new(Vector3.new(x0, y0, z0), Vector3.new(x0 + NX * 4, y0 + H * 4, z0 + NZ * 4)), 4, mats :: any, occ :: any)
+		task.wait()
+	end
 end
 local function ground(cf: CFrame)
 	local N = 80 -- столбиков по 4 studs
 	local c = cf.Position
-	local lo = Vector3.new(math.floor(c.X / 4) * 4 - N * 2, math.floor(c.Y / 4) * 4 - 16, math.floor(c.Z / 4) * 4 - N * 2)
-	local H = 20
+	local lo = Vector3.new(math.floor(c.X / 4) * 4 - N * 2, math.floor(c.Y / 4) * 4 - 52, math.floor(c.Z / 4) * 4 - N * 2)
+	local H = 29
 	local mats, occ = table.create(N), table.create(N)
 	for i = 1, N do
 		mats[i], occ[i] = table.create(H), table.create(H)
@@ -80,7 +138,7 @@ local function ground(cf: CFrame)
 		for k = 1, N do
 			local x, z = lo.X + i * 4 - 2, lo.Z + k * 4 - 2
 			local d = math.sqrt((x - c.X) ^ 2 + (z - c.Z) ^ 2)
-			if d > N * 2 - 2 then continue end
+			if d > N * 2 - 2 and z > c.Z - 60 then continue end -- к склону земля доходит без закругления
 			local h = height(c, x, z) - 2 -- поверхность Terrain выходит на 2 выше записанного (измерено)
 			for y = 1, H do
 				local f = (h - (lo.Y + (y - 1) * 4)) / 4
@@ -127,17 +185,24 @@ local function pad(i: number, at: CFrame, lobby: Instance)
 	ghost("SledSpot", at * CFrame.new(0, LobbyCamp.PadTop + LobbyCamp.SledUp, 0) * BACK, m)
 	ghost("Exit", at * CFrame.new(0, 3.5, -S.Z / 2 - 9) * BACK, m)
 	for _, x in {-1, 1} do light(at * CFrame.new(x * 10.6, 7, -S.Z / 2 + 1), 18, 0.6, m) end
-	-- хозяин открывает отсюда окно группы ещё раз
-	local pr = Instance.new("ProximityPrompt"); pr.Name = "PartyPrompt"; pr.ActionText = "Group settings"; pr.ObjectText = ""
-	pr.HoldDuration = 0; pr.MaxActivationDistance = 14; pr.RequiresLineOfSight = false; pr.Enabled = false
-	pr:SetAttribute("OpensUI", "Party")
-	pr.Parent = ghost("SettingsSpot", at * CFrame.new(-9.5, 4, -S.Z / 2 + 3), m)
+	-- места: сажает PartyService, вместе с санями по склону их везёт LobbyScene
+	local spot = m:FindFirstChild("SledSpot") :: BasePart
+	local seats = Instance.new("Model"); seats.Name = "Seats"; seats.WorldPivot = spot.CFrame
+	for k, v in SEATS do
+		local s = Instance.new("Seat"); s.Name = "PadSeat" .. k; s.Size = if k <= 4 then Vector3.new(2.6, 0.4, 2.6) else Vector3.new(1.4, 0.3, 1)
+		s.CFrame = spot.CFrame * CFrame.new(v); s.Transparency = 1; s.Anchored = true
+		s.CanCollide = false; s.CanTouch = false; s.CanQuery = false; s.CastShadow = false -- без касаний: сажает только сервер
+		s:SetAttribute("PadSeat", k)
+		s.Parent = seats
+	end
+	seats.Parent = m
 	m.Parent = lobby
 end
 
 ---------------------------------------------------------------- лавка
--- counter — место прилавка относительно модели; board — место вывески
-local function shop(model: string, title: string, prompt: string, tab: string, at: CFrame, counter: Vector3, board: Vector3, boardSize: Vector3, walls: {Solid}, lobby: Instance)
+-- counter — место прилавка относительно модели; board — место вывески. Подсказка стоит у самого здания: reach — с какого расстояния видна.
+-- stage — где перед зданием стоит то, что показывают; камеру туда ставит SkinShopUI
+local function shop(model: string, title: string, prompt: string, tab: string, at: CFrame, counter: Vector3, board: Vector3, boardSize: Vector3, reach: number, stage: Vector3, walls: {Solid}, lobby: Instance)
 	local look = Dress.put(model, at, lobby)
 	if look then solids(at, walls, lobby) end
 	local c = ghost("Counter", at * CFrame.new(counter), lobby, Vector3.new(6, 3.4, 2))
@@ -147,10 +212,15 @@ local function shop(model: string, title: string, prompt: string, tab: string, a
 	boardOf(look, at * CFrame.new(board), boardSize, lobby)
 	Dress.text(signFace(at * CFrame.new(board) * CFrame.new(0, 0, -0.5), boardSize * 0.9, lobby), title, WHITE, Enum.NormalId.Front)
 	local pr = Instance.new("ProximityPrompt"); pr.Name = "ShopPrompt"; pr.ActionText = prompt; pr.ObjectText = ""
-	pr.HoldDuration = 0; pr.MaxActivationDistance = 13; pr.RequiresLineOfSight = false
+	pr.HoldDuration = 0; pr.MaxActivationDistance = reach; pr.RequiresLineOfSight = false
 	pr:SetAttribute("OpensUI", "Shop"); pr:SetAttribute("Tab", tab)
-	pr.Parent = c
-	CollectionService:AddTag(c, "SkinShop")
+	local door = ghost("Door", at * CFrame.new(0, 5, board.Z), lobby)
+	door:SetAttribute("Reach", reach)
+	pr.Parent = door
+	CollectionService:AddTag(door, "SkinShop")
+	local show = ghost("Stage", at * CFrame.new(stage), lobby)
+	show:SetAttribute("Tab", tab)
+	CollectionService:AddTag(show, "ShopStage")
 	light(at * CFrame.new(counter + Vector3.new(0, 5, -1)), 22, 0.7, lobby)
 end
 
@@ -158,7 +228,10 @@ end
 function LobbyCamp.build(cf: CFrame): CFrame
 	local lobby = Instance.new("Model"); lobby.Name = "Lobby"
 	lobby.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	lobby:SetAttribute("Center", cf.Position) -- от неё считают склон у игроков (LobbyScene)
 	ground(cf)
+	slope(cf)
+	task.spawn(ridge, cf)
 	local snow = cf * CFrame.new(0, -2, 0) -- поверхность снега (ground: ниже cf на 2)
 
 	-- площадки дугой, вход к костру
@@ -170,14 +243,14 @@ function LobbyCamp.build(cf: CFrame): CFrame
 	end
 
 	-- слева роли игрока, справа мастерская саней с выставочными санями (их меняет PartyService)
-	shop("OutfitterShop", "ROLES", "Choose your role", "ROLES", snow * CFrame.new(-62, 0, 2) * RIGHT, Vector3.new(0, 1.8, -5), Vector3.new(0, 11.4, -6.6), Vector3.new(10, 2.8, 0.4),
+	shop("OutfitterShop", "ROLES", "Choose your role", "ROLES", snow * CFrame.new(-62, 0, 2) * RIGHT, Vector3.new(0, 1.8, -5), Vector3.new(0, 11.4, -6.6), Vector3.new(10, 2.8, 0.4), 18, Vector3.new(0, 0, -13),
 		{ {0, 0.22, 0.8, 18.4, 0.45, 11.4}, {-8.6, 5, 0.8, 0.6, 10, 11}, {8.6, 5, 0.8, 0.6, 10, 11}, {0, 5, 6, 17.6, 10, 0.6}, {0, 1.7, -5, 12.8, 3.4, 2.4} }, lobby)
 	for _, x in {-8.6, 8.6} do -- тёмная подложка в боковых стенах: между досками модели виден просвет
 		local b = block("Backing", snow * CFrame.new(-62, 0, 2) * RIGHT * CFrame.new(x, 5.25, 0.8), Vector3.new(0.08, 9.4, 9.5), Color3.fromRGB(92, 60, 38), Enum.Material.Wood, lobby)
 		b.CanCollide = false
 	end
 	local w = snow * CFrame.new(66, 0, 2) * LEFT
-	shop("SledWorkshop", "SLED WORKSHOP", "Skins and sled roles", "SLEDS", w, Vector3.new(-16, 1.8, -5), Vector3.new(0, 13.6, -9.2), Vector3.new(16, 3, 0.4),
+	shop("SledWorkshop", "SLED WORKSHOP", "Sled workshop", "SLEDS", w, Vector3.new(-16, 1.8, -5), Vector3.new(0, 13.6, -9.2), Vector3.new(16, 3, 0.4), 28, Vector3.new(0, 0, -24),
 		{ {0, 0.25, 0.5, 42.4, 0.5, 18.2}, {-20.5, 5.5, 0.5, 0.7, 11, 17.6}, {20.5, 5.5, 0.5, 0.7, 11, 17.6}, {0, 5.5, 9, 41.6, 11, 0.6}, {-10.6, 5.7, -8, 0.9, 11.4, 0.9},
 			{-15.9, 1.7, -5, 7.8, 3.4, 2.4}, {8, 1.9, 7.4, 18, 3.8, 2.4}, {5, 2.2, 0, 24, 4.4, 6.4} }, lobby)
 	local show = ghost("ShowSled", w * CFrame.new(4, 0.5 + LobbyCamp.SledUp, 0) * LEFT, lobby)
@@ -210,7 +283,18 @@ function LobbyCamp.build(cf: CFrame): CFrame
 		local a = k / 52 * 6.283 + rng:NextNumber(-0.05, 0.05)
 		local r = rng:NextNumber(114, 144)
 		local w3 = cf * Vector3.new(math.sin(a) * r, 0, math.cos(a) * r)
+		if w3.Z < cf.Z - 70 and math.abs(w3.X - cf.X) < 116 then continue end -- там склон
 		Dress.put(FIRS[rng:NextInteger(1, #FIRS)], CFrame.new(w3.X, height(cf.Position, w3.X, w3.Z) - 0.6, w3.Z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), lobby, rng:NextNumber(0.8, 1.25))
+	end
+	-- ели по бокам склона
+	for k = 1, 30 do
+		local x = cf.X + (if k % 2 == 0 then 1 else -1) * rng:NextNumber(118, 162)
+		local z = cf.Z - 128 - k * 8.6 + rng:NextNumber(-5, 5)
+		Dress.put(FIRS[rng:NextInteger(1, #FIRS)], CFrame.new(x, height(cf.Position, x, z) - 0.8, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), lobby, rng:NextNumber(0.9, 1.4))
+	end
+	for _ = 1, 34 do
+		local x, z = cf.X + rng:NextNumber(-250, 250), cf.Z - rng:NextNumber(470, 600)
+		Dress.put(FIRS[rng:NextInteger(1, #FIRS)], CFrame.new(x, Hill.ridge(cf.Position, x, z) - 1.2, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), lobby, rng:NextNumber(1, 1.7))
 	end
 	-- невидимое кольцо: с поляны не уйти
 	for k = 0, 23 do

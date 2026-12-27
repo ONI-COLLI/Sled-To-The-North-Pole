@@ -126,7 +126,7 @@ local function nearShop(p: Player): boolean
 	local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not r then return false end
 	for _, s in CollectionService:GetTagged("SkinShop") do
-		if s:IsA("BasePart") and (s.Position - r.Position).Magnitude < 20 then return true end
+		if s:IsA("BasePart") and (s.Position - r.Position).Magnitude < ((s:GetAttribute("Reach") :: number?) or 14) + 6 then return true end
 	end
 	return false
 end

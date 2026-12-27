@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(ReplicatedStorage.Shared.Ui)
+local Iris = require(ReplicatedStorage.Shared.Iris)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
 
@@ -65,18 +66,38 @@ local function show()
 	end
 	joinIt.Text = if sent and joining then "Leaving..." else "Join"
 	if sent and not joining then go.Text = "Leaving..." end
-	-- на площадке открыто окно группы: «продолжить» есть и в нём
-	box.Visible = lobby and not pad and (back ~= nil or (meters ~= nil and not later))
-	side.Visible = lobby and call ~= nil
+	-- на площадке есть панель группы: «продолжить» есть и в ней. Справа место занято ею — «присоединиться» слева. В магазине не мешаем
+	local shop = player:GetAttribute("SceneCam") == "shop"
+	box.Visible = lobby and not pad and not shop and (back ~= nil or (meters ~= nil and not later))
+	side.Visible = lobby and call ~= nil and not shop
+	side.AnchorPoint = Vector2.new(if pad then 0 else 1, 0.5)
+	side.Position = if pad then UDim2.new(0, 18, 0.5, 0) else UDim2.new(1, -18, 0.5, 0)
 end
-for _, name in { "PartyPad", "TripM", "TripFalls", "TripCrew", "LoaderDone" } do player:GetAttributeChangedSignal(name):Connect(show) end
-player:GetAttributeChangedSignal("InLobby"):Connect(function() later = false; sent = false; show() end)
+-- уезжаем без площадки: экран темнеет так же, как на спуске (LobbyScene)
+local dark = false
+local attempt = 0
+local via: RemoteEvent? = nil -- по какой карточке уезжаем
+local function free()
+	sent = false; via = nil
+	player:SetAttribute("Leaving", nil)
+	if dark then dark = false; if player:GetAttribute("InLobby") == true then Iris.open(0.6) end end
+end
+for _, name in { "SceneCam", "PartyPad", "TripM", "TripFalls", "TripCrew", "LoaderDone" } do player:GetAttributeChangedSignal(name):Connect(show) end
+player:GetAttributeChangedSignal("InLobby"):Connect(function() later = false; free(); show() end)
 
 local function leave(r: RemoteEvent?)
 	if sent or not r then return end
 	sent = true; joining = offer ~= nil and offer.join and r == rejoin; show()
+	via = r
+	attempt += 1
+	local me = attempt
+	player:SetAttribute("Leaving", true)
 	r:FireServer("go")
-	task.delay(40, function() if sent then sent = false; show() end end)
+	dark = true
+	Iris.say("Off to the North Pole", if joining then "Joining " .. (if offer then offer.name else "your friend") else "Back on the road")
+	Iris.carry()
+	Iris.close(1.4)
+	task.delay(40, function() if sent and attempt == me then free(); show() end end)
 end
 local function refuse()
 	offer = nil
@@ -98,7 +119,8 @@ task.spawn(function()
 		if what == "return" or what == "join" then
 			offer = { join = what == "join", meters = meters or 0, people = people or 0, name = name or "A friend" }
 		else
-			sent = false
+			-- пропало чужое приглашение, а уезжаем в свою поездку: экран не трогаем
+			if not (what == "gone" and sent and via ~= rejoin) then free() end
 			if what == "gone" then offer = nil end
 		end
 		show()
@@ -108,6 +130,6 @@ task.spawn(function()
 	local r = Remotes:WaitForChild("Trip", 60) :: RemoteEvent?
 	if not r then return end
 	trip = r
-	r.OnClientEvent:Connect(function() sent = false; show() end) -- уехать не вышло
+	r.OnClientEvent:Connect(function() free(); show() end) -- уехать не вышло
 	show()
 end)

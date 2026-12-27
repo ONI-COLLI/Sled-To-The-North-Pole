@@ -26,9 +26,7 @@ local started = os.clock()
 
 local gui = Instance.new("ScreenGui"); gui.Name = "Loader"; gui.IgnoreGuiInset = true; gui.DisplayOrder = 10000; gui.ResetOnSpawn = false
 gui:SetAttribute("NoSkin", true)
-local back = Instance.new("Frame"); back.Size = UDim2.fromScale(1, 1); back.BackgroundColor3 = Color3.fromRGB(14, 20, 32); back.BorderSizePixel = 0; back.Active = true; back.Parent = gui
-local grad = Instance.new("UIGradient"); grad.Rotation = 90
-grad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 190, 235)); grad.Parent = back
+local back = Instance.new("Frame"); back.Size = UDim2.fromScale(1, 1); back.BackgroundColor3 = Color3.fromRGB(9, 12, 20); back.BorderSizePixel = 0; back.Active = true; back.Parent = gui -- цвет как у Iris
 local snow = Instance.new("Frame"); snow.Size = UDim2.fromScale(1, 1); snow.BackgroundTransparency = 1; snow.Parent = back
 local function text(value: string, size: number, y: number, color: Color3): TextLabel
 	local t = Instance.new("TextLabel"); t.BackgroundTransparency = 1; t.AnchorPoint = Vector2.new(0.5, 0.5); t.Position = UDim2.new(0.5, 0, 0.5, y); t.Size = UDim2.new(1, -40, 0, size * 2.4)
@@ -46,6 +44,11 @@ local skip = Instance.new("TextButton"); skip.AnchorPoint = Vector2.new(1, 1); s
 skip.BackgroundColor3 = Color3.fromRGB(40, 50, 68); skip.BorderSizePixel = 0; skip.Font = Enum.Font.BuilderSansBold; skip.TextSize = 17; skip.TextColor3 = Color3.new(1, 1, 1); skip.Text = "Skip"; skip.Visible = false; skip.Parent = back
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = skip end
 gui.Parent = (player :: Player):WaitForChild("PlayerGui")
+-- приехали с тёмным экраном (Iris.carry): под ним уже этот, такой же
+pcall(function()
+	local g = game:GetService("TeleportService"):GetArrivingTeleportGui()
+	if g then g:Destroy() end
+end)
 
 -- снежинки: просто медленно падают
 local flakes: {{f: Frame, x: number, y: number, v: number, w: number}} = {}
@@ -115,13 +118,29 @@ end)
 while not loaded and not skipped and os.clock() - started < MAX do task.wait(0.1) end
 done = true
 frame:Disconnect()
-local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad)
+local info = TweenInfo.new(0.25, Enum.EasingStyle.Quad)
 back.Active = false
-for _, d in gui:GetDescendants() do
+for _, d in back:GetDescendants() do
 	if d:IsA("TextLabel") or d:IsA("TextButton") then TweenService:Create(d, info, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
 	elseif d:IsA("Frame") then TweenService:Create(d, info, { BackgroundTransparency = 1 }):Play() end
 end
-task.wait(0.55)
+task.wait(0.25)
+-- темнота расходится от середины к углам
+do
+	local ring = Instance.new("Frame"); ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(0.5, 0.5); ring.BackgroundTransparency = 1; ring.Size = UDim2.fromOffset(2, 2)
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = ring
+	local s = Instance.new("UIStroke"); s.Color = back.BackgroundColor3; s.Parent = ring
+	local reach = workspace.CurrentCamera.ViewportSize.Magnitude / 2
+	s.Thickness = reach * 1.15
+	ring.Parent = gui
+	back.Visible = false
+	local t0 = os.clock()
+	while os.clock() - t0 < 0.8 do
+		local e = ((os.clock() - t0) / 0.8) ^ 2
+		ring.Size = UDim2.fromOffset(2 + e * reach * 2.1, 2 + e * reach * 2.1)
+		RunService.RenderStepped:Wait()
+	end
+end
 gui:Destroy()
 ;(player :: Player):SetAttribute("LoaderDone", true)
 
