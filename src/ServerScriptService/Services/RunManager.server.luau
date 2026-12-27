@@ -79,7 +79,8 @@ startRun.OnServerEvent:Connect(function(p: Player)
 	local c = p.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
-	if seat and seat:IsA("VehicleSeat") and seat.Name == "DriverSeat" then wantGo = os.clock() end
+	-- resumed = 0: поездку ещё не открыли (TripService), хозяин в пути. Тронуться сейчас — её уже не восстановить
+	if RunState.resumed ~= 0 and seat and seat:IsA("VehicleSeat") and seat.Name == "DriverSeat" then wantGo = os.clock() end
 end)
 local startStage = 1 -- с какого участка начинается забег (1 или базовый лагерь)
 local lens: {[number]: number} = {}
@@ -673,6 +674,10 @@ local function completeStage(stage: number)
 		-- платим за свой путь: иначе выгодно приехать к другу ради одного финиша
 		for _, p in Players:GetPlayers() do
 			if p:GetAttribute("InLobby") then continue end
+			if RunState.tripId and not RunState.tainted and not DataService.poleOnce(p, RunState.tripId) then
+				Remotes.Notify:FireClient(p, "You already got the North Pole prize for this trip", "info")
+				continue
+			end
 			local km = ownOf(p) / 1000
 			local prize = math.floor(RW.Finish * (if showing then 1 else math.clamp(km / RW.FullKm, 0, 1)))
 			local first = 0

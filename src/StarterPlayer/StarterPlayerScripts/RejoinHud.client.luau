@@ -1,6 +1,7 @@
 --!strict
--- Маленькая плашка сверху в лобби: вылетел из забега — «вернуться к группе» (RejoinService), своя поездка ждёт
--- в лагере — «продолжить» (TripService, атрибут игрока TripM). Плашка одна: сначала группа, она ждёт недолго
+-- Плашки в лобби. Сверху: вылетел из забега — «вернуться к группе» (RejoinService), своя поездка ждёт в лагере —
+-- «продолжить» (TripService, атрибут игрока TripM); она одна, сначала группа. Справа сбоку: хозяин продолжил поездку,
+-- в которой ты ехал, — «присоединиться» (RejoinService)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -8,68 +9,98 @@ local Ui = require(ReplicatedStorage.Shared.Ui)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
 
-local gui = Instance.new("ScreenGui"); gui.Name = "RejoinHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 6; gui.Enabled = false
+local gui = Instance.new("ScreenGui"); gui.Name = "RejoinHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 6
 Ui.autoScale(gui)
-local box = Ui.pill(gui, UDim2.fromOffset(380, 104), UDim2.new(0.5, 0, 0, 84), Vector2.new(0.5, 0))
-local head = Ui.label(box, "Your run is waiting", 20, { Size = UDim2.new(1, -24, 0, 26), Position = UDim2.fromOffset(12, 8), TextXAlignment = Enum.TextXAlignment.Left })
-local info = Ui.label(box, "", 15, { Size = UDim2.new(1, -24, 0, 18), Position = UDim2.fromOffset(12, 32), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Ui.Colors.Grey })
-local go = Ui.button(box, "Return", Ui.Colors.Green, { Size = UDim2.fromOffset(236, 38), Position = UDim2.fromOffset(12, 58), TextSize = 17 })
-local no = Ui.button(box, "Leave it", nil, { Size = UDim2.fromOffset(110, 38), Position = UDim2.fromOffset(258, 58), TextSize = 17 })
+local LEFT = Enum.TextXAlignment.Left
+local function card(width: number, pos: UDim2, anchor: Vector2, yes: string, no: string)
+	local box = Ui.pill(gui, UDim2.fromOffset(width, 104), pos, anchor)
+	box.Visible = false
+	local head = Ui.label(box, "", 20, { Size = UDim2.new(1, -24, 0, 26), Position = UDim2.fromOffset(12, 8), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd })
+	local info = Ui.label(box, "", 15, { Size = UDim2.new(1, -24, 0, 18), Position = UDim2.fromOffset(12, 32), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Ui.Colors.Grey })
+	local a = Ui.button(box, yes, Ui.Colors.Green, { Size = UDim2.fromOffset(width - 144, 38), Position = UDim2.fromOffset(12, 58), TextSize = 17 })
+	local b = Ui.button(box, no, nil, { Size = UDim2.fromOffset(110, 38), Position = UDim2.fromOffset(width - 122, 58), TextSize = 17 })
+	-- на компьютере курсор спрятан (ViewCamera): без подсказки по кнопкам не попасть
+	local hint = Ui.label(box, "Press Alt, then click", 14, { Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 12, 1, 4), TextXAlignment = LEFT })
+	Ui.ink(hint)
+	local input = game:GetService("UserInputService")
+	local function tip() hint.Visible = input.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and not Ui.isMenuOpen() end
+	player:GetAttributeChangedSignal("MenuOpen"):Connect(tip)
+	input:GetPropertyChangedSignal("PreferredInput"):Connect(tip)
+	tip()
+	return box, head, info, a, b
+end
+local box, head, info, go, no = card(380, UDim2.new(0.5, 0, 0, 84), Vector2.new(0.5, 0), "Continue", "Later")
+local side, sideHead, sideInfo, joinIt, notNow = card(300, UDim2.new(1, -18, 0.5, 0), Vector2.new(1, 0.5), "Join", "Later")
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local rejoin: RemoteEvent?, trip: RemoteEvent? = nil, nil
-local group: { meters: number, people: number }? = nil -- забег, в который можно вернуться
+type Offer = { join: boolean, meters: number, people: number, name: string }
+local offer: Offer? = nil -- забег, в который можно вернуться или приехать
 local later = false -- поездку отложили: до следующего захода в лобби не напоминаем
-local sent = false
+local sent, joining = false, false -- joining: нажали «присоединиться», а не верхнюю плашку
 
+local function riders(n: number): string return if n == 1 then "1 player in the sled" else n .. " players in the sled" end
 local function show()
 	local lobby = player:GetAttribute("InLobby") == true and player:GetAttribute("LoaderDone") == true
+	local pad = player:GetAttribute("PartyPad") ~= nil
 	local meters = player:GetAttribute("TripM") :: number?
-	if group then
-		local n = group.people
+	local back = if offer and not offer.join then offer else nil
+	local call = if offer and offer.join then offer else nil
+	if back then
 		head.Text = "Your run is waiting"
-		info.Text = ("%.1f km  ·  %s"):format(group.meters / 1000, if n > 1 then n .. " players in the sled" elseif n == 1 then "1 player in the sled" else "starts where you stopped")
+		info.Text = ("%.1f km  ·  %s"):format(back.meters / 1000, riders(back.people))
 		go.Text, no.Text = "Return", "Leave it"
 	elseif meters then
 		local falls = (player:GetAttribute("TripFalls") :: number?) or 0
 		local left = Config.Trip.Returns - falls
+		local crew = player:GetAttribute("TripCrew") :: string?
 		head.Text = "Your trip is waiting"
-		info.Text = ("%.1f km"):format(meters / 1000) .. (if falls == 0 then "" elseif left > 0 then ("  ·  you left on the road, %d return left"):format(left) else "  ·  don't leave on the road again")
+		info.Text = ("%.1f km"):format(meters / 1000) .. (if falls == 0 then (if crew then "  ·  with " .. crew else "")
+			elseif left > 0 then ("  ·  you left on the road, %d return left"):format(left) else "  ·  don't leave on the road again")
 		go.Text, no.Text = "Continue", "Later"
 	end
-	if sent then go.Text = "Leaving..." end
+	if call then
+		sideHead.Text = call.name
+		sideInfo.Text = ("continues your trip  ·  %.1f km"):format(call.meters / 1000)
+	end
+	joinIt.Text = if sent and joining then "Leaving..." else "Join"
+	if sent and not joining then go.Text = "Leaving..." end
 	-- на площадке открыто окно группы: «продолжить» есть и в нём
-	gui.Enabled = lobby and player:GetAttribute("PartyPad") == nil and (group ~= nil or (meters ~= nil and not later))
+	box.Visible = lobby and not pad and (back ~= nil or (meters ~= nil and not later))
+	side.Visible = lobby and call ~= nil
 end
-player:GetAttributeChangedSignal("PartyPad"):Connect(show)
-player:GetAttributeChangedSignal("TripM"):Connect(show)
-player:GetAttributeChangedSignal("TripFalls"):Connect(show)
-player:GetAttributeChangedSignal("LoaderDone"):Connect(show)
+for _, name in { "PartyPad", "TripM", "TripFalls", "TripCrew", "LoaderDone" } do player:GetAttributeChangedSignal(name):Connect(show) end
 player:GetAttributeChangedSignal("InLobby"):Connect(function() later = false; sent = false; show() end)
 
-go.Activated:Connect(function()
-	local r = if group then rejoin else trip
+local function leave(r: RemoteEvent?)
 	if sent or not r then return end
-	sent = true; show()
+	sent = true; joining = offer ~= nil and offer.join and r == rejoin; show()
 	r:FireServer("go")
-	task.delay(30, function() if sent then sent = false; show() end end)
-end)
-no.Activated:Connect(function()
-	if group then
-		group = nil
-		if rejoin then rejoin:FireServer("no") end
-	else
-		later = true
-	end
+	task.delay(40, function() if sent then sent = false; show() end end)
+end
+local function refuse()
+	offer = nil
+	if rejoin then rejoin:FireServer("no") end
 	show()
+end
+go.Activated:Connect(function() leave(if offer and not offer.join then rejoin else trip) end)
+no.Activated:Connect(function()
+	if sent then return end
+	if offer and not offer.join then refuse() else later = true; show() end
 end)
+joinIt.Activated:Connect(function() if offer and offer.join then leave(rejoin) end end)
+notNow.Activated:Connect(function() if not sent and offer and offer.join then refuse() end end)
 task.spawn(function()
 	local r = Remotes:WaitForChild("Rejoin", 60) :: RemoteEvent?
 	if not r then return end
 	rejoin = r
-	r.OnClientEvent:Connect(function(what: string, meters: number?, people: number?)
-		group = if what == "offer" then { meters = meters or 0, people = people or 0 } else nil
-		sent = false
+	r.OnClientEvent:Connect(function(what: string, meters: number?, people: number?, name: string?)
+		if what == "return" or what == "join" then
+			offer = { join = what == "join", meters = meters or 0, people = people or 0, name = name or "A friend" }
+		else
+			sent = false
+			if what == "gone" then offer = nil end
+		end
 		show()
 	end)
 end)

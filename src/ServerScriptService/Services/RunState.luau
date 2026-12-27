@@ -23,6 +23,9 @@ RunState.back = {} :: {[number]: number} -- с каким теплом верн�
 RunState.lastFire = false -- запасной костёр уже сгорел
 RunState.tainted = false  -- помогала админка: ни рекордов, ни разовых наград
 RunState.resumed = nil :: number? -- забег продолжен (RunSave): самое дальнее место, где сани уже были
+RunState.crew = {} :: {[number]: string} -- попутчики поездки: UserId -> имя (TripService); их зовут, когда хозяин её продолжает
+RunState.tripId = nil :: string? -- какая это поездка: у неё есть запись в лагере (TripService)
+RunState.QuitPad = Instance.new("BindableFunction") -- (player, on): boolean — уезжает к друзьям: снять с площадки (лобби, отвечает PartyService)
 RunState.memo = nil :: (() -> any)? -- что дорога помнит о себе: начало участка, местности, большие места, задачи (ставит RunManager)
 RunState.Resumed = Instance.new("BindableEvent") -- (RunSave.Save): забег продолжен — вернуть часы и страницы дневника
 RunState.StartTrip = Instance.new("BindableFunction") -- (player): boolean — увезти игрока в его поездку (лобби, отвечает PartyService)
@@ -78,6 +81,7 @@ function RunState.resetValues()
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
 	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.cold); table.clear(RunState.back)
+	table.clear(RunState.crew); RunState.tripId = nil
 	RunState.lastFire, RunState.tainted, RunState.resumed = false, false, nil
 	for _, id in {"Armor", "Wax", "Steering"} do RunState.set("Up_" .. id, 0) end
 end

@@ -62,11 +62,8 @@ local go = button("GO!", UDim2.new(1, -40, 0, 60), UDim2.new(0, 20, 1, -78), fun
 	send(if zone and zone:GetAttribute("GoAt") then "cancel" else "go")
 end)
 go.TextSize = 28
--- один на площадке, а поездка ждёт в лагере: рядом с новым забегом — «продолжить» (TripService)
-local keepOn = button("", UDim2.new(0.5, -26, 0, 60), UDim2.new(0.5, 6, 1, -78), function()
-	local r = ReplicatedStorage.Remotes:FindFirstChild("Trip") :: RemoteEvent?
-	if r then r:FireServer("go") end
-end)
+-- у хозяина есть поездка в лагере: рядом с новым забегом — «продолжить», едет вся группа
+local keepOn = button("", UDim2.new(0.5, -26, 0, 60), UDim2.new(0.5, 6, 1, -78), function() send("trip") end)
 keepOn.BackgroundColor3 = C.Green; keepOn.Visible = false
 local tripNote = Ui.label(win, "", 15, { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 1, -102),
 	TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Grey, Visible = false })
@@ -93,22 +90,23 @@ local function refresh()
 	go.BackgroundColor3 = if busy then OFF elseif goAt then C.Red else C.Green
 	go.Text = if busy then "Leaving..." elseif goAt then ("Cancel (%d)"):format(left) else ("GO!  %d / %d"):format(count, max)
 	local meters = player:GetAttribute("TripM") :: number?
-	local alone = meters ~= nil and count == 1 and mine() and not busy and not goAt
-	keepOn.Visible = alone; tripNote.Visible = alone
-	go.Size = if alone then UDim2.new(0.5, -26, 0, 60) else UDim2.new(1, -40, 0, 60)
-	go.TextSize = if alone then 20 else 28
-	if alone then
+	local saved = meters ~= nil and mine() and not busy and not goAt
+	keepOn.Visible = saved; tripNote.Visible = saved
+	go.Size = if saved then UDim2.new(0.5, -26, 0, 60) else UDim2.new(1, -40, 0, 60)
+	go.TextSize = if saved then 20 else 28
+	if saved then
 		local sure = ((player:GetAttribute("AskNewRun") :: number?) or 0) > workspace:GetServerTimeNow()
 		go.Text = if sure then "Yes, new run" else "New run"
 		go.BackgroundColor3 = if sure then C.Red else C.Blue
-		tripNote.Text = if sure then "Sure? Your saved trip will be gone. Press again" else "A new run replaces your saved trip at its first camp"
+		tripNote.Text = if sure then "Sure? Your saved trip will be gone. Press again" 			elseif count > 1 then "Continue takes everyone here. A new run replaces it"
+			else "A new run replaces your saved trip at its first camp"
 		tripNote.TextColor3 = if sure then C.White else C.Grey
 		keepOn.Text = ("Continue %.1f km"):format((meters :: number) / 1000)
 	end
 	if not mine() then win.Visible = false end
 	pill.Visible = not win.Visible
 	pillText.Text = if busy then "Off to the North Pole!"
-		elseif goAt then ("Leaving in %d"):format(left)
+		elseif goAt then ("Leaving in %d"):format(left) .. (if z:GetAttribute("TripM") then ("  ·  from %.1f km"):format((z:GetAttribute("TripM") :: number) / 1000) else "")
 		elseif mine() then ("Your group: %d / %d"):format(count, max)
 		else ("%d / %d  ·  waiting for %s to start"):format(count, max, tostring(z:GetAttribute("OwnerName") or "the owner"))
 end

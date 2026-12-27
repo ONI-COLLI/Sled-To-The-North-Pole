@@ -1,6 +1,5 @@
 --!strict
--- Запись забега и возврат к ней. Одна на два случая: вылетели и вернулись (RejoinService, память Roblox на 40 минут)
--- и поездка одного игрока, которая ждёт в лагере сколько угодно (TripService, профиль игрока).
+-- Запись забега и возврат к ней: поездка ждёт в лагере сколько угодно, лежит в профиле хозяина группы (TripService).
 -- Записывается всё, что иначе терялось или выдавалось заново бесплатно: чем и как собраны сани, износ, полупустые
 -- патроны и еда, настоящие метры, часы, страницы дневника, какие места и задачи уже были.
 local CollectionService = game:GetService("CollectionService")
@@ -29,8 +28,8 @@ export type Save = {
 	Own: {[string]: number}, Deaths: {[string]: number}, Cold: {[string]: boolean}, Back: {[string]: number},
 	LastFire: boolean, Tainted: boolean, Clock: number, Pages: number,
 	Bio: {string}?, Done: {string}?, Tasks: {string}?, Last: number?,
-	Host: number?, People: number?, -- только для возврата после вылета
-	Id: string?, Falls: number?,    -- только у поездки: чья запись и сколько раз из неё вышли в дороге
+	Crew: {[string]: string}?,   -- попутчики: UserId -> имя
+	Id: string?, Falls: number?, -- какая поездка и сколько раз из неё вышли в дороге
 }
 
 -- у вещи не больше одного такого числа: удары топора, патроны, глотки, сколько гореть
@@ -135,7 +134,7 @@ function RunSave.snapshot(): Save
 		Start = memo.Start or meters, Meters = meters, Far = math.max(memo.Far or meters, RunState.resumed or 0),
 		Scrap = num(RunState.get("Scrap")) or 0,
 		Parts = if sled and base then partsOf(sled, base) else {}, Cargo = if sled and base then cargoOf(sled, base) else {},
-		Up = table.clone(RunState.upgrades), Own = pack(RunState.own), Deaths = pack(RunState.deaths), Cold = pack(RunState.cold), Back = back,
+		Up = table.clone(RunState.upgrades), Own = pack(RunState.own), Deaths = pack(RunState.deaths), Cold = pack(RunState.cold), Back = back, Crew = pack(RunState.crew),
 		LastFire = RunState.lastFire, Tainted = RunState.tainted, Clock = num(clock()) or 9, Pages = num(RunState.get("Pages")) or 0,
 		Bio = memo.Bio, Done = memo.Done, Tasks = memo.Tasks, Last = memo.Last }
 end
@@ -248,7 +247,7 @@ function RunSave.merge(was: Save, now: Save): Save
 	out.Far = math.max(was.Far, now.Far)
 	out.Scrap = math.min(was.Scrap, now.Scrap)
 	out.Parts, out.Cargo = mergeParts(was.Parts, now.Parts), mergeCargo(was.Cargo, now.Cargo)
-	out.Deaths, out.Cold, out.Back = now.Deaths, now.Cold, now.Back
+	out.Deaths, out.Cold, out.Back, out.Crew = now.Deaths, now.Cold, now.Back, now.Crew
 	out.LastFire = was.LastFire or now.LastFire
 	out.Clock, out.Pages = now.Clock, math.max(was.Pages, now.Pages)
 	return out
@@ -266,6 +265,7 @@ function RunSave.restore(p: Player, s: Save): boolean
 		end
 	end
 	unpackTo(RunState.own, s.Own); unpackTo(RunState.deaths, s.Deaths); unpackTo(RunState.cold, s.Cold); unpackTo(RunState.back, s.Back)
+	unpackTo(RunState.crew, s.Crew)
 	RunState.lastFire, RunState.tainted = s.LastFire == true, s.Tainted == true
 	RunState.set("Scrap", s.Scrap)
 	RunState.Resumed:Fire(s) -- часы (DayNightService) и дневник (PuzzleService)

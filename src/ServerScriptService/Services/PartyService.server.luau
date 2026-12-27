@@ -87,14 +87,17 @@ if RunState.Kind == "Run" then
 			for _, p in list do notify(p, "Couldn't save your progress, so the group stays here", "warn") end
 			return false
 		end
-		return send(list, nil)
+		if not send(list, nil) then return false end
+		-- пока группа уезжала, мог приехать опоздавший: ему здесь тоже делать нечего
+		local late = Players:GetPlayers()
+		return #late == 0 or (saveAll(late) and send(late, nil))
 	end
 	return
 end
 
 ---------------------------------------------------------------- лобби: площадки
 type Pad = { index: number, zone: BasePart, model: Model, members: {Player}, owner: Player?, max: number, mode: string,
-	goAt: number?, busy: boolean, sled: Model?, labels: {TextLabel} }
+	goAt: number?, trip: boolean, busy: boolean, sled: Model?, labels: {TextLabel} }
 local pads: {Pad} = {}
 local padOf: {[Player]: Pad} = {}
 local MODES = { Open = "OPEN", Friends = "FRIENDS ONLY", Closed = "CLOSED" }
@@ -138,6 +141,7 @@ local function sync(pad: Pad)
 	z:SetAttribute("OwnerName", if pad.owner then pad.owner.DisplayName else nil)
 	z:SetAttribute("Max", pad.max); z:SetAttribute("Mode", pad.mode); z:SetAttribute("Count", #pad.members)
 	z:SetAttribute("Names", table.concat(names, "\n")); z:SetAttribute("GoAt", pad.goAt); z:SetAttribute("Busy", pad.busy)
+	z:SetAttribute("TripM", if pad.trip and pad.goAt and pad.owner then pad.owner:GetAttribute("TripM") else nil)
 	local full = #pad.members >= pad.max
 	local head, big, foot = pad.labels[1], pad.labels[2], pad.labels[3]
 	local color = COLOR.Idle
@@ -162,7 +166,7 @@ end
 
 local function setOwner(pad: Pad, p: Player?)
 	pad.owner = p
-	pad.goAt = nil
+	pad.goAt, pad.trip = nil, false
 	if pad.sled then pad.sled:Destroy(); pad.sled = nil end
 	if not p then pad.max, pad.mode = P.Max, "Open" return end
 	-- админ сразу открывает все места; к обычному игроку большая группа переходит без новых мест
@@ -205,8 +209,8 @@ end
 
 -- можно ли войти; проверка дружбы ждёт ответа Roblox, поэтому идёт отдельно от цикла
 local asking: {[Player]: boolean} = {}
-local going: {[Player]: boolean} = {} -- уезжает продолжать свою поездку
-local asked: {[Player]: number}, fresh: {[Player]: boolean} = {}, {} -- спросили про новый забег вместо поездки; согласился
+local going: {[Player]: boolean} = {} -- уезжает в свою поездку или к друзьям: площадки его не ловят
+local asked: {[Player]: number} = {} -- спросили про новый забег вместо поездки
 local tripAt: {[Player]: number} = {}
 local function tryJoin(p: Player, pad: Pad)
 	if asking[p] or going[p] then return end
@@ -229,14 +233,29 @@ local function tryJoin(p: Player, pad: Pad)
 end
 
 ---------------------------------------------------------------- отъезд
--- Чью поездку записывать в лагерях: только того, кто едет один. Правило для группы ещё не выбрано
-local function tripOwner(list: {Player}, host: Player): number?
-	return if #list == 1 then host.UserId else nil
+-- Поездку записывают в лагерях тому, кто собрал группу (Owner). Trip — её номер, если продолжают старую.
+-- Shut — хозяин закрыл группу: попутчиков из лобби не зовём; Pals — зовём только его друзей (RejoinService)
+local function runOptions(host: Player, trip: string?, mode: string): TeleportOptions
+	local options = Instance.new("TeleportOptions")
+	local run = HttpService:GenerateGUID(false)
+	options.ReservedServerId = run
+	options:SetTeleportData({ Host = host.UserId, Run = run, Owner = host.UserId, Trip = trip, Shut = mode == "Closed", Pals = mode == "Friends", At = os.time() })
+	return options
 end
 
--- продолжить поездку: из плашки в лобби или с площадки, если игрок на ней один
+-- игрок уезжает к друзьям (RejoinService). false — его группа уже отправляется
+RunState.QuitPad.OnInvoke = function(p: Player, on: boolean): boolean
+	if not on then going[p] = nil return true end
+	local pad = padOf[p]
+	if going[p] or (pad and pad.busy) then return false end
+	going[p] = true
+	if pad then leave(p) end
+	return true
+end
+
+-- продолжить поездку одному, без площадки: из плашки в лобби. Друзья приедут следом
 RunState.StartTrip.OnInvoke = function(p: Player): boolean
-	if going[p] or p.Parent ~= Players or os.clock() < (tripAt[p] or 0) then return false end
+	if going[p] or p.Parent ~= Players or not DataService.trip(p) or os.clock() < (tripAt[p] or 0) then return false end
 	tripAt[p] = os.clock() + 3 -- каждый вызов — запрос в хранилище
 	local pad = padOf[p]
 	if pad and pad.busy then return false end
@@ -259,11 +278,7 @@ RunState.StartTrip.OnInvoke = function(p: Player): boolean
 		return true
 	end
 	if not saveAll({p}) then return stay("Couldn't save your progress. Try again") end
-	local options = Instance.new("TeleportOptions")
-	local run = HttpService:GenerateGUID(false)
-	options.ReservedServerId = run
-	options:SetTeleportData({ Host = p.UserId, Run = run, Owner = p.UserId, Trip = trip.Id })
-	if not send({p}, options) then return stay("Couldn't start the trip. Try again") end
+	if not send({p}, runOptions(p, trip.Id, "Open")) then return stay("Couldn't start the trip. Try again") end
 	going[p] = nil
 	return true
 end
@@ -272,37 +287,41 @@ local function launch(pad: Pad)
 	pad.goAt = nil
 	local owner = pad.owner
 	if not owner then return end
-	-- друг ушёл во время отсчёта: один поехал бы в новый забег вместо своей поездки
-	local function left(list: {Player}, host: Player): boolean
-		return #list == 1 and DataService.trip(host) ~= nil and not fresh[host]
-	end
-	local ALONE = "You are alone now. Choose: new run or continue your trip"
-	if left(pad.members, owner) then notify(owner, ALONE, "warn"); sync(pad) return end
+	local old = pad.trip
 	pad.busy = true
 	sync(pad)
 	local list = table.clone(pad.members)
 	local function cancel(why: string)
 		for _, p in here(list) do notify(p, why, "warn") end
-		pad.busy = false
+		if pad.goAt then return end -- площадку уже занял другой хозяин, и у него идёт отсчёт: его выбор не трогаем
+		pad.busy, pad.trip = false, false
 		sync(pad)
+	end
+	local id: string? = nil
+	if old then
+		if RunState.Kind == "Studio" and RunState.get("State") ~= "Waiting" then cancel("A run is already going on this test server") return end
+		local ok, trip = DataService.claimTrip(owner)
+		if not ok then cancel("Couldn't open the trip. Try again") return end
+		if not trip then cancel("That trip is already over") return end
+		id = trip.Id
+		-- пока открывали, хозяин ушёл: чужую поездку без него не начинаем
+		if pad.owner ~= owner then cancel("The group owner left") return end
+		list = table.clone(pad.members)
 	end
 	if RunState.Kind == "Studio" then
 		if RunState.get("State") ~= "Waiting" then cancel("A run is already going on this test server") return end
-		workspace:SetAttribute("PartyHost", owner.UserId); workspace:SetAttribute("TripOwner", tripOwner(list, owner))
+		workspace:SetAttribute("PartyHost", owner.UserId); workspace:SetAttribute("TripOwner", owner.UserId)
 		RunState.LeaveLobby:Fire(list)
+		if id then RunState.Continue:Fire(owner, id) end
 		for _, p in list do leave(p) end
 		return
 	end
 	if not saveAll(list) then cancel("Couldn't save your progress. Try again") return end
 	list = table.clone(pad.members) -- кто-то мог выйти, пока сохраняли
 	if #list == 0 then return end
-	local host = pad.owner or list[1]
-	if left(list, host) then cancel(ALONE) return end
-	local options = Instance.new("TeleportOptions")
-	local run = HttpService:GenerateGUID(false)
-	options.ReservedServerId = run
-	options:SetTeleportData({ Host = host.UserId, Run = run, Owner = tripOwner(list, host) }) -- Run нужен RejoinService: вылетевшего вернут на этот же сервер
-	if not send(list, options) then cancel("Couldn't start the run. Try again") end
+	-- новый хозяин мог бы так потерять свою поездку: его про новый забег не спрашивали
+	if pad.owner ~= owner then cancel("The group owner left") return end
+	if not send(list, runOptions(owner, id, pad.mode)) then cancel("Couldn't start the run. Try again") end
 end
 
 local lastCall: {[Player]: number} = {}
@@ -318,18 +337,20 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 	elseif what == "mode" and type(value) == "string" and (MODES :: any)[value] then
 		pad.mode = value
 	elseif what == "go" and not pad.goAt then
-		-- один, а поездка ждёт: новый забег её сменит, поэтому переспрашиваем
-		local old = if #pad.members == 1 then DataService.trip(p) else nil
-		if old and now > (asked[p] or 0) then
+		-- своя поездка ждёт: новый забег её сменит, поэтому переспрашиваем
+		if DataService.trip(p) and now > (asked[p] or 0) then
 			asked[p] = now + 6
 			p:SetAttribute("AskNewRun", workspace:GetServerTimeNow() + 6) -- кнопка в PartyUI
 			return
 		end
 		asked[p] = nil
-		fresh[p] = old ~= nil
+		pad.trip = false
+		pad.goAt = workspace:GetServerTimeNow() + P.Countdown
+	elseif what == "trip" and not pad.goAt and DataService.trip(p) then
+		pad.trip = true -- продолжить поездку хозяина всей группой
 		pad.goAt = workspace:GetServerTimeNow() + P.Countdown
 	elseif what == "cancel" then
-		pad.goAt = nil
+		pad.goAt, pad.trip = nil, false
 	else
 		return
 	end
@@ -339,7 +360,7 @@ end)
 Players.PlayerRemoving:Connect(function(p)
 	leave(p)
 	lastCall[p] = nil; asking[p] = nil; retries[p] = nil; going[p] = nil
-	asked[p] = nil; fresh[p] = nil; tripAt[p] = nil
+	asked[p] = nil; tripAt[p] = nil
 end)
 
 ---------------------------------------------------------------- запуск
@@ -350,7 +371,7 @@ local function addPad(z: Instance)
 	local sign = model:WaitForChild("Sign", 10)
 	if not sign or not sign:IsA("BasePart") then return end
 	local pad: Pad = { index = (z:GetAttribute("Index") :: number?) or #pads + 1, zone = z, model = model, members = {}, owner = nil,
-		max = P.Max, mode = "Open", goAt = nil, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}) }
+		max = P.Max, mode = "Open", goAt = nil, trip = false, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}) }
 	table.insert(pads, pad)
 	sync(pad)
 end

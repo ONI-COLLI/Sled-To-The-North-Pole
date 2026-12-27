@@ -69,6 +69,12 @@ local function syncTrip(p: Player, data: {[string]: any})
 	local t = goodTrip(data.Trip)
 	p:SetAttribute("TripFalls", t and (t.Falls or 0))
 	p:SetAttribute("TripM", t and t.Meters)
+	local names = {}
+	for id, name in if t and type(t.Crew) == "table" then t.Crew else {} do
+		if id ~= tostring(p.UserId) then table.insert(names, tostring(name)) end
+	end
+	table.sort(names)
+	p:SetAttribute("TripCrew", if #names > 0 then table.concat(names, ", ") else nil)
 end
 
 local function load(p: Player)
@@ -206,6 +212,20 @@ function DataService.takeMark(p: Player, id: string): boolean
 	if DataService.hasMark(p, id) then return false end
 	local prof = profiles[p]
 	prof.data.Marks[id] = true
+	prof.dirty = true
+	return true
+end
+
+-- полюс за одну поездку — один раз: хозяин мог выйти в лагере, друзья доехать без него, а потом приехать снова с ним.
+-- Таблицу меняем только целиком: save копирует профиль неглубоко
+function DataService.poleOnce(p: Player, trip: string): boolean
+	local prof = profiles[p]
+	if not prof then return false end
+	local list: {string} = if type(prof.data.PoleTrips) == "table" then table.clone(prof.data.PoleTrips) else {}
+	if table.find(list, trip) then return false end
+	table.insert(list, trip)
+	while #list > 10 do table.remove(list, 1) end
+	prof.data.PoleTrips = list
 	prof.dirty = true
 	return true
 end
