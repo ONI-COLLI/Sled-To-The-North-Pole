@@ -303,10 +303,9 @@ function TrackGen.new(seed: number)
 		m.PrimaryPart = anchor
 		local bb = Instance.new("BillboardGui"); bb.Name = "Hint"; bb.Size = UDim2.fromOffset(150, 40); bb.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
 		bb.MaxDistance = 160; bb.AlwaysOnTop = false; bb.LightInfluence = 0; bb.Adornee = anchor; bb.Parent = m
-		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundColor3 = Color3.fromRGB(30, 42, 56); t.BackgroundTransparency = 0.2
+		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.TextStrokeColor3 = Color3.fromRGB(12, 18, 30); t.TextStrokeTransparency = 0.3
 		t.Font = Enum.Font.FredokaOne; t.TextSize = 18; t.TextColor3 = Color3.new(1, 1, 1)
 		t.Text = if kind == "Boulder" then "⛏ break with Pickaxe" else "🪓 chop with Axe"; t.Parent = bb
-		local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.3, 0); uc.Parent = t
 		Dress.flatten(m)
 		tag(m, "Barrier")
 		m.Parent = parent

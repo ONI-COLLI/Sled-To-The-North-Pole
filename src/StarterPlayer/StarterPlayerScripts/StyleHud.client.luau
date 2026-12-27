@@ -24,10 +24,10 @@ local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0, 0.5) -- у левого края: центр экрана свободен для обзора
 label.Position = UDim2.new(0, 18, 0.58, 0)
 label.TextXAlignment = Enum.TextXAlignment.Left
-label.Size = UDim2.fromOffset(420, 22)
+label.Size = UDim2.fromOffset(420, 26)
 label.BackgroundTransparency = 1
 label.Font = Enum.Font.FredokaOne
-label.TextSize = 16
+label.TextSize = 21
 label.TextColor3 = Color3.fromRGB(255, 193, 7)
 label.TextStrokeColor3 = Color3.fromRGB(30, 42, 56)
 label.TextStrokeTransparency = 0
@@ -49,7 +49,7 @@ local function show(text: string)
 	label.Visible = true
 	label.TextTransparency = 0
 	label.TextStrokeTransparency = 0
-	scale.Scale = 0.55
+	scale.Scale = 0.75
 	TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 	task.delay(1.5, function()
 		if my ~= token then return end

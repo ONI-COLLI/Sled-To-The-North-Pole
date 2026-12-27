@@ -22,7 +22,7 @@ local RequestSkin = Remotes:WaitForChild("RequestSkin") :: RemoteFunction
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local C = Ui.Colors
-local LOCKED = Color3.fromRGB(52, 60, 74)
+local LOCKED = Ui.Colors.Row -- тихое серое слово
 local GOLD = Color3.fromRGB(255, 226, 140)
 
 ---------------------------------------------------------------- что продаётся
@@ -76,7 +76,6 @@ local SLED_AT = CFrame.new(1.6, 0, 0) * CFrame.Angles(0, math.rad(55), 0) -- с�
 
 ---------------------------------------------------------------- надписи и кнопки
 local gui = Instance.new("ScreenGui"); gui.Name = "SkinShop"; gui.ResetOnSpawn = false; gui.DisplayOrder = 7
-gui:SetAttribute("NoSkin", true)
 Ui.autoScale(gui, true)
 -- прозрачная подложка на весь экран: её тянут, чтобы повернуть; пока она видна, курсор свободен (ViewCamera)
 local root = Instance.new("Frame"); root.Name = "Root"; root.Size = UDim2.fromScale(1, 1); root.BackgroundTransparency = 1; root.Active = true; root.Visible = false
@@ -85,26 +84,21 @@ root:SetAttribute("Menu", true); root.Parent = gui
 local tabBar = Instance.new("Frame"); tabBar.BackgroundTransparency = 1; tabBar.AnchorPoint = Vector2.new(0.5, 0); tabBar.Position = UDim2.new(0.5, 0, 0, 4); tabBar.Size = UDim2.fromOffset(1000, 34); tabBar.Parent = root
 do
 	local l = Instance.new("UIListLayout"); l.FillDirection = Enum.FillDirection.Horizontal; l.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	l.Padding = UDim.new(0, 4); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = tabBar
+	l.Padding = UDim.new(0, 18); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = tabBar
 end
 -- карточка внизу: название, что даёт, кнопка; стрелки по бокам от неё, вид на сани и двойника свободен
 local TOUCH = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-local WIDE, BTN = 320, if TOUCH then 40 else 28
-local card = Ui.pill(root, UDim2.fromOffset(WIDE, 100), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1)); card.BackgroundTransparency = 0.3; card.Active = true
-do
-	local c = card:FindFirstChildOfClass("UICorner")
-	if c then c.CornerRadius = UDim.new(0, 10) end
-end
-local head = Ui.label(card, "", 16, { Size = UDim2.new(1, -70, 0, 20), Position = UDim2.fromOffset(12, 7), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
-local place = Ui.label(card, "", 12, { Size = UDim2.fromOffset(50, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 7), TextColor3 = C.Grey, TextXAlignment = Enum.TextXAlignment.Right })
-local info = Ui.label(card, "", 12, { Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextColor3 = C.Grey, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
-local kit = Ui.label(card, "", 12, { Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextColor3 = GOLD, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
-local act = Instance.new("TextButton"); act.Size = UDim2.new(1, -24, 0, BTN)
-act.BorderSizePixel = 0; act.Font = Ui.Font; act.TextSize = 14; act.TextColor3 = C.White; act.Text = ""
-do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = act end
+local WIDE, BTN = 400, if TOUCH then 40 else 32
+local card = Ui.pill(root, UDim2.fromOffset(WIDE, 100), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1)); card.Active = true
+local head = Ui.label(card, "", 28, { Size = UDim2.new(1, 0, 0, 32), TextTruncate = Enum.TextTruncate.AtEnd })
+local place = Ui.label(card, "", 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, -18), TextColor3 = Color3.fromRGB(206, 216, 228) })
+local info = Ui.label(card, "", 16, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true })
+local kit = Ui.label(card, "", 15, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextColor3 = GOLD, TextWrapped = true })
+local act = Instance.new("TextButton"); act.Size = UDim2.new(1, 0, 0, BTN)
+act.BorderSizePixel = 0; act.Font = Ui.Font; act.TextSize = 24; act.TextColor3 = C.White; act.Text = ""
 do
 	-- строки одна под другой; пустая места не занимает
-	local body = Instance.new("Frame"); body.BackgroundTransparency = 1; body.Position = UDim2.fromOffset(12, 28); body.Size = UDim2.new(1, 0, 0, 0); body.AutomaticSize = Enum.AutomaticSize.Y; body.Parent = card
+	local body = Instance.new("Frame"); body.BackgroundTransparency = 1; body.Position = UDim2.fromOffset(0, 34); body.Size = UDim2.new(1, 0, 0, 0); body.AutomaticSize = Enum.AutomaticSize.Y; body.Parent = card
 	local l = Instance.new("UIListLayout"); l.Padding = UDim.new(0, 5); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = body
 	for i, g in { info, kit, act } :: {any} do g.LayoutOrder = i; g.Parent = body end
 	for _, t in { info, kit } do
@@ -112,32 +106,28 @@ do
 		t:GetPropertyChangedSignal("Text"):Connect(function() t.Visible = t.Text ~= "" end)
 	end
 	card.Size = UDim2.fromOffset(WIDE, 0); card.AutomaticSize = Enum.AutomaticSize.Y
-	local pad = Instance.new("UIPadding"); pad.PaddingBottom = UDim.new(0, 10); pad.Parent = card
+	local pad = Instance.new("UIPadding"); pad.PaddingBottom = UDim.new(0, 2); pad.Parent = card
 end
 
 local function arrow(text: string, side: number): TextButton
-	local size = if TOUCH then 48 else 36
+	local size = if TOUCH then 48 else 44
 	local b = Instance.new("TextButton"); b.AnchorPoint = Vector2.new(0.5, 0.5); b.Position = UDim2.new(0.5, side * (WIDE / 2 + size / 2 + 8), 1, -58); b.Size = UDim2.fromOffset(size, size)
-	b.BackgroundColor3 = C.Dark; b.BackgroundTransparency = 0.3; b.BorderSizePixel = 0; b.Font = Ui.Font; b.TextSize = 26; b.TextColor3 = C.White; b.Text = text
-	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = b
-	b.MouseEnter:Connect(function() b.BackgroundTransparency = 0 end)
-	b.MouseLeave:Connect(function() b.BackgroundTransparency = 0.3 end)
+	b.BackgroundColor3 = C.Dark; b.BorderSizePixel = 0; b.Font = Ui.Font; b.TextSize = 56; b.TextColor3 = C.White; b.Text = text
 	b.Parent = root
 	return b
 end
 local prevB, nextB = arrow("‹", -1), arrow("›", 1)
-local exit = Instance.new("TextButton"); exit.AnchorPoint = Vector2.new(0, 1); exit.Position = UDim2.new(0, 16, 1, -14); exit.Size = UDim2.fromOffset(if TOUCH then 64 else 72, if TOUCH then 40 else 28)
-exit.BackgroundColor3 = C.Dark; exit.BackgroundTransparency = 0.2; exit.BorderSizePixel = 0; exit.Text = ""; exit.Parent = root
+local exit = Instance.new("TextButton"); exit.AnchorPoint = Vector2.new(0, 1); exit.Position = UDim2.new(0, 16, 1, -14); exit.Size = UDim2.fromOffset(if TOUCH then 64 else 76, if TOUCH then 40 else 28)
+exit.BackgroundColor3 = C.Dark; exit.BorderSizePixel = 0; exit.Text = ""; exit.Parent = root
 do
-	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = exit
 	local function build()
-		for _, d in exit:GetChildren() do if not d:IsA("UICorner") then d:Destroy() end end
-		local x = 16
+		for _, d in exit:GetChildren() do if not d:IsA("UIScale") then d:Destroy() end end
+		local x = 0
 		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
-			local cap, w = Controls.cap(exit, if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "E", 0.6)
-			cap.Position = UDim2.fromOffset(8, 5); x = 8 + w + 7
+			local cap, w = Controls.cap(exit, if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "E", 0.68)
+			cap.Position = UDim2.fromOffset(0, 4); x = w + 8
 		end
-		Ui.label(exit, "Exit", 13, { Size = UDim2.new(1, -x - 8, 1, 0), Position = UDim2.fromOffset(x, 0), TextXAlignment = Enum.TextXAlignment.Left })
+		Ui.label(exit, "Exit", 20, { Size = UDim2.new(1, -x, 1, 0), Position = UDim2.fromOffset(x, 0), TextXAlignment = Enum.TextXAlignment.Left })
 	end
 	build()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(build)
@@ -145,20 +135,15 @@ end
 -- геймпасс x2 ❄: справа внизу над счётчиком. Есть, только если сервер разрешил предложить (DoubleFlakes = false) и цена известна;
 -- окно покупки открывается только по нажатию
 local PASS = Config.Monetization.DoubleSnowflakesPass
-local pass = Instance.new("TextButton"); pass.Name = "DoublePass"; pass.AnchorPoint = Vector2.new(1, 1); pass.Position = UDim2.new(1, -16, 1, -40); pass.Size = UDim2.fromOffset(218, 42)
-pass.BackgroundColor3 = C.Dark; pass.BackgroundTransparency = 0.3; pass.BorderSizePixel = 0; pass.Text = ""; pass.Visible = false; pass.Parent = root
-local passPrice = Ui.label(pass, "", 13, { Size = UDim2.fromOffset(70, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right })
-do
-	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = pass
-	Ui.label(pass, "Double snowflakes", 13, { Size = UDim2.new(1, -80, 0, 18), Position = UDim2.fromOffset(10, 4), TextXAlignment = Enum.TextXAlignment.Left })
-	Ui.label(pass, "Every trip, except first-time rewards", 11, { Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 23), TextColor3 = C.Grey, TextXAlignment = Enum.TextXAlignment.Left })
-	pass.MouseEnter:Connect(function() pass.BackgroundTransparency = 0 end)
-	pass.MouseLeave:Connect(function() pass.BackgroundTransparency = 0.3 end)
-end
+local pass = Instance.new("TextButton"); pass.Name = "DoublePass"; pass.AnchorPoint = Vector2.new(1, 1); pass.Position = UDim2.new(1, -16, 1, -40); pass.Size = UDim2.fromOffset(250, 42)
+pass.BackgroundColor3 = C.Dark; pass.BorderSizePixel = 0; pass.Text = ""; pass.Visible = false; pass.Parent = root
+local passPrice = Ui.label(pass, "", 17, { Size = UDim2.fromOffset(74, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right })
+Ui.label(pass, "Double snowflakes", 17, { Size = UDim2.new(1, -78, 0, 20), Position = UDim2.fromOffset(0, 2), TextXAlignment = Enum.TextXAlignment.Right })
+Ui.label(pass, "Every trip, except first-time rewards", 13, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 23), TextColor3 = Color3.fromRGB(206, 216, 228), TextXAlignment = Enum.TextXAlignment.Right })
 -- на узком экране (телефон) место справа внизу занимает стрелка: кнопка встаёт выше неё
 local function placePass()
 	local s = gui:FindFirstChild("AutoScale")
-	local narrow = root.AbsoluteSize.X / (if s and s:IsA("UIScale") then s.Scale else 1) < 940
+	local narrow = root.AbsoluteSize.X / (if s and s:IsA("UIScale") then s.Scale else 1) < 1040
 	pass.Position = UDim2.new(1, -16, 1, if narrow then -92 else -40)
 end
 root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePass)
@@ -473,6 +458,7 @@ local function select(i: number, dir: number)
 	Ui.setText(head, (if it.icon then it.icon .. " " else "") .. it.title)
 	info.Text = it.text; kit.Text = it.kit
 	place.Text = ("%d / %d"):format(index, #items)
+	if dir ~= 0 then Ui.pop(head, 0.85) end
 	prevB.Visible = #items > 1; nextB.Visible = #items > 1
 	dragged = -10
 	view(it)
@@ -495,7 +481,7 @@ end
 local function setTab(i: number)
 	tab = i
 	items = tabs[i].list()
-	for k, b in tabButtons do b.BackgroundColor3 = if k == i then C.Orange else C.Dark; b.BackgroundTransparency = if k == i then 0 else 0.25 end
+	for k, b in tabButtons do b.BackgroundColor3 = if k == i then C.Orange else C.Row end
 	local at = 1
 	for k, it in items do if it.on() then at = k end end
 	select(at, if onStage then 1 else 0)
@@ -507,9 +493,8 @@ local function buildTabs()
 	for _, t in TABS[kind] do if #t.list() > 0 then table.insert(tabs, t) end end
 	tabBar.Visible = #tabs > 1
 	for i, t in tabs do
-		local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(20 + #t.title * 7, if TOUCH then 34 else 24); b.LayoutOrder = i; b.BorderSizePixel = 0
-		b.Font = Ui.Font; b.TextSize = 12; b.TextColor3 = C.White; b.Text = t.title
-		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
+		local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(20 + #t.title * 12, if TOUCH then 34 else 28); b.LayoutOrder = i; b.BorderSizePixel = 0
+		b.Font = Ui.Font; b.TextSize = 21; b.TextColor3 = C.White; b.Text = t.title
 		b.Parent = tabBar
 		tabButtons[i] = b
 		b.Activated:Connect(function() if tab ~= i then setTab(i) end end)
@@ -532,8 +517,8 @@ local function press()
 		refresh()
 	else
 		Ui.setText(act, if ok then tostring(msg) else "Try again")
-		act.TextSize = 12
-		task.delay(1.6, function() act.TextSize = 14; refresh() end)
+		act.TextSize = 18
+		task.delay(1.6, function() act.TextSize = 24; refresh() end)
 	end
 end
 -- мышь и палец под окном покупки сюда не попадут: значит, оно закрыто, даже если Roblox об этом не сказал

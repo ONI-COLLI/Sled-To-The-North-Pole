@@ -29,17 +29,11 @@ local GOLD = Color3.fromRGB(255, 193, 7)
 local gui = Instance.new("ScreenGui"); gui.Name = "Tutorial"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4
 local scale = Instance.new("UIScale"); scale.Parent = gui
 local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0, 1); banner.Position = UDim2.new(0, 16, 1, -96) -- слева внизу, над шкалами
-banner.Size = UDim2.fromOffset(230, 0); banner.AutomaticSize = Enum.AutomaticSize.Y; banner.BackgroundColor3 = Ui.Colors.Dark; banner.BackgroundTransparency = 0.3
+banner.Size = UDim2.fromOffset(270, 0); banner.AutomaticSize = Enum.AutomaticSize.Y; banner.BackgroundTransparency = 1
 banner.Visible = false; banner.Parent = gui
-do
-	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.3, 0); c.Parent = banner
-	banner.ClipsDescendants = true
-	local pad = Instance.new("UIPadding"); pad.PaddingTop = UDim.new(0, 5); pad.PaddingBottom = UDim.new(0, 5); pad.Parent = banner
-end
-local chip = Instance.new("Frame"); chip.Size = UDim2.new(0, 2, 1, 10); chip.Position = UDim2.fromOffset(0, -5); chip.BackgroundColor3 = GOLD; chip.BorderSizePixel = 0; chip.Parent = banner -- золотая полоска: это совет
-local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, -20, 0, 14); text.AutomaticSize = Enum.AutomaticSize.Y; text.Position = UDim2.fromOffset(11, 0)
-text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 12; text.TextColor3 = Color3.new(1, 1, 1)
-text.TextXAlignment = Enum.TextXAlignment.Left; text.TextWrapped = true; text.Parent = banner
+local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, 0, 0, 18); text.AutomaticSize = Enum.AutomaticSize.Y
+text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 16; text.TextColor3 = Color3.new(1, 1, 1)
+text.TextXAlignment = Enum.TextXAlignment.Left; text.TextWrapped = true; text.LineHeight = 1.12; text.Parent = banner
 local bannerScale = Instance.new("UIScale"); bannerScale.Parent = banner
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -65,12 +59,12 @@ local shownText = ""
 local function show(msg: string?, target: BasePart?)
 	if msg then
 		if msg ~= shownText then
-			shownText = msg; Ui.setText(text, msg); banner.Visible = true
+			shownText = msg; Ui.setText(text, msg); Ui.show(banner, true)
 			bannerScale.Scale = 0.94
 			TweenService:Create(bannerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), {Scale = 1}):Play()
 		end
 	else
-		shownText = ""; banner.Visible = false
+		shownText = ""; Ui.show(banner, false)
 	end
 	beacon.Adornee = target
 	beacon.Enabled = target ~= nil
@@ -81,7 +75,7 @@ local function touch(): boolean return UserInputService.PreferredInput == Enum.P
 local function gamepad(): boolean return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad end
 local function holdE(): string return if touch() then "tap the button" elseif gamepad() then "hold X" else "hold E" end
 local function keyUse(): string return if gamepad() then "RT" elseif touch() then "tap" else "LMB" end
-local function keyAttach(): string return if gamepad() then "X" else "Z" end
+local function keyAttach(): string return if gamepad() then "hold RT" elseif touch() then "tap" else "hold LMB" end
 local function keyDrop(): string return if gamepad() then "B" else "G" end
 
 -- предметы: что держит игрок и что валяется рядом
@@ -196,7 +190,7 @@ local STEPS: {Step} = {
 		local prop = nearestLooseProp(70)
 		if not prop or os.clock() - crashedAt > 25 then return nil end
 		if not timedStep("spill", 10) then return nil end
-		return ("Cargo fell off! Walk up and %s to pick it up, then bring it to the sled and press %s"):format(keyUse(), keyAttach()), prop
+		return ("Cargo fell off! Walk up and %s to pick it up, then look at the sled and %s to put it down"):format(keyUse(), keyAttach()), prop
 	end },
 	{ id = "barrier", newbieOnly = false, check = function()
 		if info:GetAttribute("State") ~= "Riding" then return nil end
@@ -239,7 +233,7 @@ local STEPS: {Step} = {
 		if not b or not r or (b.Position - r.Position).Magnitude > 40 then return nil end
 		if heldItem() then done.items = true return nil end
 		if not timedStep("items", 10) then return nil end
-		return ("Your gear rides on the sled. Aim and %s to take it, %s to attach, %s to throw"):format(keyUse(), keyAttach(), keyDrop()), nil
+		return ("Your gear rides on the sled. Aim and %s to take it, %s to put it back, %s to throw"):format(keyUse(), keyAttach(), keyDrop()), nil
 	end },
 	-- открыт старт с базового лагеря
 	{ id = "startpick", newbieOnly = false, check = function()
@@ -338,6 +332,7 @@ local STEPS: {Step} = {
 		local cheapest = math.huge
 		for _, s in Config.Skins do if s.Price > 0 then cheapest = math.min(cheapest, s.Price) end end
 		if ((player:GetAttribute("Snowflakes") :: number?) or 0) < cheapest then return nil end
+		if player:GetAttribute("LobbyCard") then return nil end -- на этом месте карточка поездки (RejoinHud)
 		if not timedStep("shop", 10) then return nil end
 		return "You have enough ❄ for a new sled! Visit the SLED WORKSHOP", nearest("SkinShop", nil, 1000)
 	end },

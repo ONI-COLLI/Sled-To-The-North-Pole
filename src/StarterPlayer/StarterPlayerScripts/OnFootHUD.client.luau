@@ -58,13 +58,14 @@ local waitLabel = Ui.top(40) -- кого ждём; строка общей ст�
 local arrow = Instance.new("TextLabel")
 arrow.AnchorPoint = Vector2.new(0.5, 1)
 arrow.Position = UDim2.new(0.5, 0, 1, -16) -- на месте скорости: пешком её нет
-arrow.Size = UDim2.fromOffset(200, 16)
+arrow.Size = UDim2.fromOffset(200, 20)
 arrow.BackgroundTransparency = 1
 arrow.Font = Ui.Font
-arrow.TextSize = 13
+arrow.TextSize = 17
 arrow.TextColor3 = Color3.new(1, 1, 1)
 arrow.Text = ""
 arrow.Visible = false
+Ui.soft(arrow)
 arrow.Parent = gui
 
 local fade = Instance.new("Frame")

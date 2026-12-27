@@ -25,7 +25,7 @@ local function text(size: number, y: number, parent: Instance): TextLabel
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.new(1, 0, 0, size + 6)
 	t.Position = UDim2.fromOffset(0, y)
-	t.Font = Enum.Font.BuilderSansBold
+	t.Font = Enum.Font.FredokaOne
 	t.TextSize = size
 	t.TextColor3 = ORANGE
 	t.TextStrokeColor3 = Color3.fromRGB(10, 22, 44)
@@ -46,8 +46,8 @@ local function add(m: Model)
 	g.AlwaysOnTop = true
 	g.MaxDistance = RANGE
 	g.ResetOnSpawn = false
-	text(15, 6, g).Text = titleOf(m)
-	local d = text(12, 24, g)
+	text(18, 4, g).Text = titleOf(m)
+	local d = text(15, 26, g)
 	d.TextColor3 = Color3.new(1, 1, 1)
 	g.Parent = player:WaitForChild("PlayerGui")
 	local o = Outline.new()

@@ -50,10 +50,9 @@ local function showMark(mark: BasePart, meters: number, row: number)
 	local bb = Instance.new("BillboardGui"); bb.Name = "Spotted"; bb.Size = UDim2.fromOffset(170, 44)
 	bb.SizeOffset = Vector2.new(0, 0.5 + row * 1.1)
 	bb.AlwaysOnTop = true; bb.LightInfluence = 0; bb.Parent = mark
-	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundColor3 = Color3.fromRGB(30, 42, 56); t.BackgroundTransparency = 0.25
-	t.Font = Enum.Font.FredokaOne; t.TextSize = 17; t.TextColor3 = Color3.new(1, 1, 1)
+	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.TextStrokeColor3 = Color3.fromRGB(12, 18, 30); t.TextStrokeTransparency = 0.3
+	t.Font = Enum.Font.FredokaOne; t.TextSize = 19; t.TextColor3 = Color3.new(1, 1, 1)
 	t.Text = ("%s\n%d m"):format(mark:GetAttribute("Title") :: string, meters); t.Parent = bb
-	local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.3, 0); uc.Parent = t
 	task.delay(P.LookTime, function() bb:Destroy() end)
 end
 

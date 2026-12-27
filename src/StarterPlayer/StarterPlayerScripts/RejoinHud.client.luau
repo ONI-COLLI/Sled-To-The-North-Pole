@@ -15,10 +15,10 @@ local gui = Instance.new("ScreenGui"); gui.Name = "RejoinHud"; gui.ResetOnSpawn 
 Ui.autoScale(gui, true)
 local LEFT = Enum.TextXAlignment.Left
 local input = game:GetService("UserInputService")
-local WIDE = 208
+local WIDE = 270
 local pile = Instance.new("Frame"); pile.BackgroundTransparency = 1; pile.Size = UDim2.fromOffset(WIDE, 0); pile.AutomaticSize = Enum.AutomaticSize.Y; pile.Parent = gui
 do
-	local l = Instance.new("UIListLayout"); l.Padding = UDim.new(0, 6); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = pile
+	local l = Instance.new("UIListLayout"); l.Padding = UDim.new(0, 12); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = pile
 	local function place()
 		local touch = input.PreferredInput == Enum.PreferredInput.Touch
 		pile.AnchorPoint = Vector2.new(0, if touch then 0.5 else 1)
@@ -30,28 +30,28 @@ end
 local function card(order: number, yes: string, no: string)
 	local box = Ui.pill(pile, UDim2.fromOffset(WIDE, 60)); box.LayoutOrder = order
 	box.Visible = false
-	local head = Ui.label(box, "", 14, { Size = UDim2.new(1, -20, 0, 16), Position = UDim2.fromOffset(10, 6), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd })
-	local info = Ui.label(box, "", 11, { Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 22), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Ui.Colors.Grey })
-	local a = Ui.button(box, yes, Ui.Colors.Green, { Size = UDim2.fromOffset(WIDE - 86, 24), Position = UDim2.fromOffset(10, 28), TextSize = 13 })
-	local b = Ui.button(box, no, nil, { Size = UDim2.fromOffset(60, 24), Position = UDim2.fromOffset(WIDE - 70, 28), TextSize = 13 })
+	local head = Ui.label(box, "", 19, { Size = UDim2.new(1, 0, 0, 22), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd })
+	local info = Ui.label(box, "", 14, { Size = UDim2.new(1, 0, 0, 17), Position = UDim2.fromOffset(0, 23), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(206, 216, 228) })
+	local a = Ui.button(box, yes, Ui.Colors.Green, { Size = UDim2.fromOffset(104, 28), TextSize = 22, TextXAlignment = LEFT })
+	local b = Ui.button(box, no, Ui.Colors.Row, { Size = UDim2.fromOffset(74, 28), TextSize = 18, TextXAlignment = LEFT })
 	-- на компьютере курсор спрятан (ViewCamera): без подсказки по кнопкам не попасть
-	local hint = Instance.new("Frame"); hint.BackgroundTransparency = 1; hint.AnchorPoint = Vector2.new(1, 0); hint.Size = UDim2.fromOffset(58, 16); hint.Position = UDim2.new(1, -8, 0, 6); hint.Parent = box
-	local cap, w = Controls.cap(hint, "Alt", 0.5)
+	local hint = Instance.new("Frame"); hint.BackgroundTransparency = 1; hint.AnchorPoint = Vector2.new(1, 0); hint.Size = UDim2.fromOffset(84, 18); hint.Position = UDim2.new(1, 0, 0, 2); hint.Parent = box
+	local cap, w = Controls.cap(hint, "Alt", 0.6)
 	cap.Position = UDim2.fromOffset(0, 0)
-	Ui.label(hint, "+ click", 11, { Size = UDim2.new(1, -w - 3, 1, 0), Position = UDim2.fromOffset(w + 3, 0), TextXAlignment = LEFT, TextColor3 = Ui.Colors.Grey })
+	Ui.label(hint, "+ click", 14, { Size = UDim2.new(1, -w - 5, 1, 0), Position = UDim2.fromOffset(w + 5, 0), TextXAlignment = LEFT })
 	local function tip()
 		hint.Visible = input.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and not Ui.isMenuOpen()
-		head.Size = UDim2.new(1, if hint.Visible then -80 else -20, 0, 16)
+		head.Size = UDim2.new(1, if hint.Visible then -92 else 0, 0, 22)
 	end
 	player:GetAttributeChangedSignal("MenuOpen"):Connect(tip)
 	input:GetPropertyChangedSignal("PreferredInput"):Connect(tip)
 	tip()
 	-- пустая вторая строка места не занимает
 	local function fit()
-		local y = if info.Text ~= "" then 40 else 27
+		local y = if info.Text ~= "" then 42 else 25
 		local h = a.Size.Y.Offset
-		a.Position = UDim2.fromOffset(10, y); b.Position = UDim2.fromOffset(WIDE - 70, y)
-		box.Size = UDim2.fromOffset(WIDE, y + h + 9)
+		a.Position = UDim2.fromOffset(0, y); b.Position = UDim2.fromOffset(120, y)
+		box.Size = UDim2.fromOffset(WIDE, y + h)
 	end
 	info:GetPropertyChangedSignal("Text"):Connect(fit)
 	fit()
@@ -95,8 +95,10 @@ local function show()
 	if sent and not joining then go.Text = "Leaving..." end
 	-- на площадке «продолжить» есть и в панели группы. В магазине не мешаем
 	local shop = player:GetAttribute("SceneCam") == "shop"
-	box.Visible = lobby and not pad and not shop and (back ~= nil or (meters ~= nil and not later))
-	side.Visible = lobby and call ~= nil and not shop
+	local mine, theirs = lobby and not pad and not shop and (back ~= nil or (meters ~= nil and not later)), lobby and call ~= nil and not shop
+	Ui.show(box, mine)
+	Ui.show(side, theirs)
+	player:SetAttribute("LobbyCard", if mine or theirs then true else nil) -- совет новичку ждёт (Tutorial)
 
 end
 -- уезжаем без площадки: экран темнеет так же, как на спуске (LobbyScene)

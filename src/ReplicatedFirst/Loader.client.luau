@@ -30,7 +30,7 @@ local back = Instance.new("Frame"); back.Size = UDim2.fromScale(1, 1); back.Back
 local snow = Instance.new("Frame"); snow.Size = UDim2.fromScale(1, 1); snow.BackgroundTransparency = 1; snow.Parent = back
 local function text(value: string, size: number, y: number, color: Color3): TextLabel
 	local t = Instance.new("TextLabel"); t.BackgroundTransparency = 1; t.AnchorPoint = Vector2.new(0.5, 0.5); t.Position = UDim2.new(0.5, 0, 0.5, y); t.Size = UDim2.new(1, -40, 0, size * 2.4)
-	t.Font = Enum.Font.BuilderSansBold; t.TextSize = size; t.TextColor3 = color; t.Text = value; t.TextWrapped = true; t.Parent = back
+	t.Font = Enum.Font.FredokaOne; t.TextSize = size; t.TextColor3 = color; t.Text = value; t.TextWrapped = true; t.Parent = back
 	return t
 end
 local title = text("Sled to the North Pole", 34, -46, Color3.new(1, 1, 1))
@@ -41,7 +41,7 @@ line.BackgroundColor3 = Color3.fromRGB(44, 56, 76); line.BorderSizePixel = 0; li
 local fill = Instance.new("Frame"); fill.Size = UDim2.fromScale(0, 1); fill.BackgroundColor3 = Color3.fromRGB(150, 205, 255); fill.BorderSizePixel = 0; fill.Parent = line
 for _, f in { line, fill } do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f end
 local skip = Instance.new("TextButton"); skip.AnchorPoint = Vector2.new(1, 1); skip.Position = UDim2.new(1, -24, 1, -24); skip.Size = UDim2.fromOffset(110, 44)
-skip.BackgroundColor3 = Color3.fromRGB(40, 50, 68); skip.BorderSizePixel = 0; skip.Font = Enum.Font.BuilderSansBold; skip.TextSize = 17; skip.TextColor3 = Color3.new(1, 1, 1); skip.Text = "Skip"; skip.Visible = false; skip.Parent = back
+skip.BackgroundColor3 = Color3.fromRGB(40, 50, 68); skip.BackgroundTransparency = 1; skip.BorderSizePixel = 0; skip.Font = Enum.Font.FredokaOne; skip.TextSize = 20; skip.TextColor3 = Color3.new(1, 1, 1); skip.Text = "Skip"; skip.Visible = false; skip.Parent = back
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = skip end
 gui.Parent = (player :: Player):WaitForChild("PlayerGui")
 -- приехали с тёмным экраном (Iris.carry): под ним уже этот, такой же

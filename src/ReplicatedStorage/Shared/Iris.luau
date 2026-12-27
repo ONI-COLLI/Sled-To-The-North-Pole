@@ -22,7 +22,7 @@ for i = 0, SOFT do
 end
 local function text(size: number, y: number, color: Color3): TextLabel
 	local t = Instance.new("TextLabel"); t.BackgroundTransparency = 1; t.AnchorPoint = Vector2.new(0.5, 0.5); t.Position = UDim2.new(0.5, 0, 0.5, y); t.Size = UDim2.new(1, -40, 0, size * 1.6)
-	t.Font = Enum.Font.BuilderSansBold; t.TextSize = size; t.TextColor3 = color; t.TextWrapped = true; t.Parent = full
+	t.Font = Enum.Font.FredokaOne; t.TextSize = size; t.TextColor3 = color; t.TextWrapped = true; t.Parent = full
 	return t
 end
 local head = text(30, 74, Color3.new(1, 1, 1))

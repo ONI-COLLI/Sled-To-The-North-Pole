@@ -1,7 +1,7 @@
 --!strict
 -- Взаимодействие без стандартных плашек Roblox: всё, с чем можно что-то сделать рядом, обведено контуром.
--- У предмета, на который смотрит прицел, — подсветка и подсказка простым текстом прямо над ним
--- (клавиша и действие, по строке на каждую подсказку).
+-- Предмет, на который смотрит прицел, ещё и подсвечен. Что берут мышью, текста не требует; у остального — клавиша и
+-- одно слово действия. Удержание показывает кольцо у прицела (RingHud).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,7 +11,9 @@ local CollectionService = game:GetService("CollectionService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ui = require(Shared:WaitForChild("Ui"))
+local Controls = require(Shared:WaitForChild("Controls"))
 local Outline = require(Shared:WaitForChild("Outline"))
+local RingHud = require(Shared:WaitForChild("RingHud"))
 local player = Players.LocalPlayer
 
 -- стандартную плашку прячет стиль Custom; сама подсказка продолжает работать
@@ -45,7 +47,7 @@ layout.Parent = list
 type Row = { outline: Outline.Outline, target: Instance?, holdAt: number? }
 local rows: {[ProximityPrompt]: Row} = {}
 -- строки подсказки у предмета под прицелом
-type Line = { label: TextLabel | TextButton, bar: Frame, fill: Frame }
+type Line = { label: TextLabel | TextButton }
 local lines: {[ProximityPrompt]: Line} = {}
 local focusKey: Instance? = nil
 local focusList = ""
@@ -134,50 +136,45 @@ local function hide(pr: ProximityPrompt)
 	if lines[pr] then focusList = "" end -- строки перестроятся в следующем кадре
 end
 
--- текст строки: клавиша белым, действие и предмет жёлтым
+-- текст строки: действие и предмет; клавиша стоит слева рисунком (makeLine)
 local function lineText(pr: ProximityPrompt): string
+	-- взять и поставить мышью: хватает обводки
+	if pr:GetAttribute("Mouse") and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then return "" end
 	local what = pr.ActionText
-	if pr.ObjectText ~= "" then what ..= " " .. pr.ObjectText end
-	local hold = if pr.HoldDuration > 0 then "hold " else ""
-	return ('<font color="#FFFFFF">%s%s</font>  %s'):format(hold, keyText(pr), what)
+	-- название предмета видно и так; оставляем, только если в нём есть число (топливо генератора, цена)
+	if pr.ObjectText:find("%d") then what ..= " " .. pr.ObjectText end
+	return what
 end
 
-local function makeLine(pr: ProximityPrompt, order: number): Line
+local function makeLine(pr: ProximityPrompt, order: number, fresh: boolean): Line
 	-- кнопка нужна только пальцу: для мыши это просто текст, иначе клик по нему не доходил до «поставить деталь»
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local b: any = Instance.new(if touch then "TextButton" else "TextLabel")
 	b.LayoutOrder = order
-	b.Size = UDim2.fromOffset(0, if touch then 30 else 17)
+	b.Size = UDim2.fromOffset(0, if touch then 30 else 24)
 	b.AutomaticSize = Enum.AutomaticSize.X
 	b.BackgroundTransparency = 1
 	if touch then b.AutoButtonColor = false end
 	b.RichText = true
-	b.Font = Enum.Font.BuilderSansBold
-	b.TextSize = 14
+	b.Font = Ui.Font
+	b.TextSize = 17
 	b.TextColor3 = Color3.fromRGB(255, 226, 140)
-	b.TextStrokeColor3 = Color3.fromRGB(10, 22, 44)
-	b.TextStrokeTransparency = 0.2
+	Ui.ink(b)
+	-- у того же предмета сменился только текст (отсчёт секунд): не мигаем
+	if fresh then
+		b.TextTransparency = 1
+		game:GetService("TweenService"):Create(b, TweenInfo.new(0.16), {TextTransparency = 0}):Play()
+	end
 	b.Text = lineText(pr)
+	b.Visible = b.Text ~= ""
 	b:SetAttribute("NoSkin", true)
+	if not touch and b.Visible then
+		local cap, w = Controls.cap(b, (keyText(pr):gsub("^Button", "")), 0.72)
+		cap.AnchorPoint = Vector2.new(0, 0.5); cap.Position = UDim2.new(0, -w - 7, 0.5, 0)
+		local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, w + 7); pad.Parent = b
+	end
 	b.Parent = list
-	-- полоска удержания под строкой
-	local bar = Instance.new("Frame")
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 1, 0)
-	bar.Size = UDim2.new(1, 0, 0, 4)
-	bar.BackgroundColor3 = Color3.fromRGB(10, 22, 44)
-	bar.BackgroundTransparency = 0.3
-	bar.BorderSizePixel = 0
-	bar.Visible = false
-	bar:SetAttribute("NoSkin", true)
-	bar.Parent = b
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 196, 0)
-	fill.BorderSizePixel = 0
-	fill:SetAttribute("NoSkin", true)
-	fill.Parent = bar
-	if not touch then return { label = b, bar = bar, fill = fill } end
+	if not touch then return { label = b } end
 	-- касание: нажать на строку
 	b.InputBegan:Connect(function(io: InputObject)
 		if io.UserInputType == Enum.UserInputType.Touch then pr:InputHoldBegin() end
@@ -185,7 +182,7 @@ local function makeLine(pr: ProximityPrompt, order: number): Line
 	b.InputEnded:Connect(function(io: InputObject)
 		if io.UserInputType == Enum.UserInputType.Touch then pr:InputHoldEnd() end
 	end)
-	return { label = b, bar = bar, fill = fill }
+	return { label = b }
 end
 
 -- где у предмета верх (туда ставится подсказка) и его середина (по ней ищется предмет под прицелом)
@@ -240,7 +237,7 @@ end)
 -- Предмет в руках или под прицелом — ЛКМ его (PropClient, атрибут PropBusy).
 local grabAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext"):WaitForChild("GrabUse") :: InputAction
 local mouseHeld: ProximityPrompt? = nil
--- деталь саней в руках: короткий клик ЛКМ — бросить, удержание у саней — поставить
+-- деталь саней в руках: удержание ЛКМ у саней — поставить, G — бросить, как и любую вещь
 local function carriedPart(): Model?
 	local c = player.Character
 	if not c then return nil end
@@ -249,12 +246,9 @@ local function carriedPart(): Model?
 	end
 	return nil
 end
-local THROW_CLICK = 0.3
-local carryPress: number? = nil
 grabAction.Pressed:Connect(function()
 	if player:GetAttribute("MenuOpen") then return end
 	local carryingPart = carriedPart() ~= nil
-	carryPress = if carryingPart then os.clock() else nil
 	if player:GetAttribute("PropBusy") and not carryingPart then return end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then return end -- у геймпада свои кнопки подсказок
 	local cam = workspace.CurrentCamera
@@ -283,6 +277,7 @@ grabAction.Pressed:Connect(function()
 			local rp = RaycastParams.new()
 			rp.FilterType = Enum.RaycastFilterType.Include
 			rp.FilterDescendantsInstances = { m }
+			if m:GetAttribute("Strapped") then rp.CollisionGroup = "Loose" end -- привязана грузом (группа Cargo): обычный луч её не видит
 			local ray = cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
 			local hit = workspace:Raycast(ray.Origin, ray.Direction * 40, rp)
 				or workspace:Spherecast(ray.Origin, 0.8, ray.Direction * 40, rp)
@@ -295,19 +290,20 @@ grabAction.Released:Connect(function()
 	local pr = mouseHeld
 	mouseHeld = nil
 	if pr then pr:InputHoldEnd() end
-	local at = carryPress
-	carryPress = nil
+end)
+;(ReplicatedStorage.Inputs.PlayerContext:WaitForChild("DropItem") :: InputAction).Pressed:Connect(function()
 	local part = carriedPart()
-	if at and os.clock() - at < THROW_CLICK and part then
+	if part and not player:GetAttribute("MenuOpen") then
 		local drop = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("DropPart") :: RemoteEvent?
 		local prim = part.PrimaryPart
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if drop and prim and root then
 			-- физика детали у нас: отпускаем и бросаем сразу, не дожидаясь сервера. Тяжёлое летит ближе
-			for _, n in {"KitHold", "KitDamp", "KitTurn"} do
-				local c = prim:FindFirstChild(n) :: Constraint?
+			for _, n in {"KitHold", "KitDamp", "HoldWeld"} do
+				local c = prim:FindFirstChild(n) :: any
 				if c then c.Enabled = false end
 			end
+			for _, d in part:GetDescendants() do if d:IsA("BasePart") then d.CanCollide = true end end
 			local kg = (part:GetAttribute("Kg") :: number?) or 10
 			local look = workspace.CurrentCamera.CFrame.LookVector
 			local vel = (look * 24 + Vector3.new(0, 8, 0)) * math.clamp(16 / (kg + 6), 0.3, 1) + root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
@@ -360,6 +356,7 @@ RunService.RenderStepped:Connect(function()
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Include
 		rp.FilterDescendantsInstances = { key }
+		if key:GetAttribute("Strapped") then rp.CollisionGroup = "Loose" end
 		local ray = cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
 		local hit = workspace:Raycast(ray.Origin, ray.Direction * 40, rp)
 			or workspace:Spherecast(ray.Origin, 0.8, ray.Direction * 40, rp) -- тонкие полозья луч проскакивает
@@ -385,23 +382,23 @@ RunService.RenderStepped:Connect(function()
 		table.sort(group, function(a, b) return a.Name < b.Name end)
 	end
 	local sig = ""
-	for _, pr in group do sig ..= pr:GetFullName() .. lineText(pr) .. "|" end
+	for _, pr in group do sig ..= pr:GetFullName() .. keyText(pr) .. lineText(pr) .. "|" end
 	if key ~= focusKey or sig ~= focusList then
+		local fresh = key ~= focusKey
 		focusKey, focusList = key, sig
 		clearLines()
-		for i, pr in group do lines[pr] = makeLine(pr, i) end
+		for i, pr in group do lines[pr] = makeLine(pr, i, fresh) end
 		local t = key and (key:IsA("Model") or key:IsA("BasePart")) and key or nil
 		focusOutline:set(t)
 	end
-	local sp, onScreen = Vector3.zero, false
-	if top then sp, onScreen = cam:WorldToViewportPoint(top) end
-	tag.Enabled = key ~= nil and onScreen
-	for pr, l in lines do
+	-- строка стоит под прицелом, поэтому верх предмета может быть и за краем экрана: вплотную к прилавку она пропадала
+	tag.Enabled = key ~= nil and top ~= nil
+	local held: number? = nil
+	for pr in lines do
 		local row = rows[pr]
-		local k = if row and row.holdAt and pr.HoldDuration > 0 then math.clamp((os.clock() - row.holdAt) / pr.HoldDuration, 0, 1) else 0
-		l.bar.Visible = k > 0
-		l.fill.Size = UDim2.fromScale(k, 1)
+		if row and row.holdAt and pr.HoldDuration > 0 then held = math.clamp((os.clock() - row.holdAt) / pr.HoldDuration, 0, 1) end
 	end
+	RingHud.hold("prompt", held)
 	for pr in rows do if not pr.Parent then hide(pr) end end
 	-- точка прицела подрастает, когда есть с чем взаимодействовать
 	player:SetAttribute("CanInteract", next(rows) ~= nil)

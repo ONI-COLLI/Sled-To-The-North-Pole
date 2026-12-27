@@ -16,11 +16,12 @@ local SNOW, ICE = Color3.fromRGB(240, 246, 253), Color3.fromRGB(170, 222, 250)
 ---------------------------------------------------------------- строка задачи
 local gui = Instance.new("ScreenGui"); gui.Name = "TaskHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 3; gui.Enabled = false
 local fit = Ui.autoScale(gui, true)
-local WIDE = 210
+local WIDE = 240
 -- справа, под уведомлениями (RunHud): слева сверху у Roblox чат
-local box = Ui.pill(gui, UDim2.fromOffset(WIDE, 40), UDim2.new(1, -16, 0, 80), Vector2.new(1, 0))
-local text = Ui.label(box, "", 12, { Size = UDim2.new(1, -20, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(10, 6), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
-local back, fill = Ui.bar(box, { Size = UDim2.new(1, -20, 0, 3), Position = UDim2.new(0, 10, 1, -8) })
+local box = Ui.pill(gui, UDim2.fromOffset(WIDE, 40), UDim2.new(1, -16, 0, 84), Vector2.new(1, 0))
+Ui.soft(box)
+local text = Ui.label(box, "", 15, { Size = UDim2.new(1, 0, 0, 17), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(0, 6), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Top })
+local back, fill = Ui.bar(box, { Size = UDim2.new(0, 120, 0, 4), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, -6) })
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function here(): Vector3?
@@ -48,7 +49,7 @@ local function refresh()
 	text.Text = best:GetAttribute("Line") :: string
 	local k = best:GetAttribute("Progress") :: number?
 	back.Visible = k ~= nil
-	fill.Size = UDim2.fromScale(k or 0, 1)
+	game:GetService("TweenService"):Create(fill, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.fromScale(k or 0, 1)}):Play()
 	box.Size = UDim2.fromOffset(WIDE, text.AbsoluteSize.Y / math.max(fit.Scale, 0.01) + 12 + (if k then 7 else 0))
 end
 

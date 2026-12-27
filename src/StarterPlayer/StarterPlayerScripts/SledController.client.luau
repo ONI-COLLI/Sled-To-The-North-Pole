@@ -57,9 +57,9 @@ local function hudScale(): number
 end
 
 -- скорость — просто число снизу по центру, топливо мотора — мелко справа от неё
-local speedPill = Ui.label(gui, "0", 20, { Size = UDim2.fromOffset(60, 20), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1) })
+local speedPill = Ui.label(gui, "0", 28, { Size = UDim2.fromOffset(80, 28), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1) })
 local speedLabel = speedPill
-local fuelPill = Ui.label(gui, "", 12, { Size = UDim2.fromOffset(90, 16), Position = UDim2.new(0.5, 28, 1, -13), AnchorPoint = Vector2.new(0, 1), TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
+local fuelPill = Ui.label(gui, "", 15, { Size = UDim2.fromOffset(90, 18), Position = UDim2.new(0.5, 38, 1, -15), AnchorPoint = Vector2.new(0, 1), TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
 local fuelLabel = fuelPill
 local hpPill, hpFill = Ui.meter(gui, "❄", Color3.fromRGB(120, 200, 255))
 hpPill.Visible = false
@@ -110,7 +110,7 @@ hint.Size = UDim2.fromOffset(640, 28); hint.BackgroundTransparency = 1; hint.Fon
 hint.TextColor3 = Color3.new(1, 1, 1); hint.TextStrokeTransparency = 0.5; hint.Text = ""; hint.Parent = gui
 
 local popup = Instance.new("TextLabel"); popup.AnchorPoint = Vector2.new(0, 0.5); popup.Position = UDim2.new(0, 18, 0.5, 0); popup.TextXAlignment = Enum.TextXAlignment.Left
-popup.Size = UDim2.fromOffset(420, 22); popup.BackgroundTransparency = 1; popup.Font = FONT; popup.TextSize = 16
+popup.Size = UDim2.fromOffset(420, 22); popup.BackgroundTransparency = 1; popup.Font = FONT; popup.TextSize = 21
 popup.TextColor3 = Color3.fromRGB(255, 193, 7); popup.TextStrokeColor3 = Color3.fromRGB(74, 45, 0); popup.TextStrokeTransparency = 0
 popup.Text = ""; popup.Visible = false; popup.Parent = gui
 local popupScale = Instance.new("UIScale"); popupScale.Parent = popup
@@ -130,7 +130,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local function showPopup(text: string)
 	popup.Text = text; popup.Visible = true; popup.TextTransparency = 0; popup.TextStrokeTransparency = 0
-	popupScale.Scale = 0.4
+	popupScale.Scale = 0.7
 	TweenService:Create(popupScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 	task.delay(1.8, function()
 		if popup.Text ~= text then return end

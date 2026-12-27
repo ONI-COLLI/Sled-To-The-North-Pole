@@ -10,8 +10,8 @@ local HINT, DANGER = Color3.fromRGB(255, 193, 7), Color3.fromRGB(255, 95, 85)
 
 -- одна строка общей стопки сверху (Ui.top), слева от неё крутится стрелка
 local title = Ui.top(10)
-title.TextSize = 14; title.TextTruncate = Enum.TextTruncate.None
-title.AutomaticSize = Enum.AutomaticSize.X; title.Size = UDim2.fromOffset(0, 18)
+title.TextSize = 17; title.TextTruncate = Enum.TextTruncate.None
+title.AutomaticSize = Enum.AutomaticSize.X; title.Size = UDim2.fromOffset(0, 21)
 local arrow = Ui.label(title, "▲", 14, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, -14, 0.5, 0), Size = UDim2.fromOffset(16, 16) })
 Ui.ink(arrow)
 
