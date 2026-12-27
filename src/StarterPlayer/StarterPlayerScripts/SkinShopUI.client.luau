@@ -226,7 +226,9 @@ end
 local HOLD: {[string]: CFrame} = {
 	Axe = CFrame.new(0, 1, 0), Shovel = CFrame.new(0, 2.2, 0), Torch = CFrame.new(0, 1, 0), Dynamite = CFrame.new(0, 0.7, 0),
 	EnergyBar = CFrame.new(0, 0, 0.6) * CFrame.Angles(-math.pi / 2, 0, 0), Coffee = CFrame.new(0, 0.35, 0),
-	Rifle = CFrame.new(0, 0, 0.6) * CFrame.Angles(-math.pi / 2, 0, 0), RepairKit = CFrame.new(0, 1.45, 0),
+	Rifle = CFrame.new(0, 0, 0.6) * CFrame.Angles(0, 0, 1.2) * CFrame.Angles(-math.pi / 2, 0, 0), RepairKit = CFrame.new(0, 1.45, 0),
+	GearWrench = CFrame.new(0, 0, 0.35) * CFrame.Angles(0, 0, 1.2) * CFrame.Angles(-math.pi / 2, 0, 0), -- губками вверх, боком к зрителю
+	Soup = CFrame.new(0, 0.35, 0),
 }
 local function wear(r: Rig, role: string)
 	for _, g in r.gear do g:Destroy() end
