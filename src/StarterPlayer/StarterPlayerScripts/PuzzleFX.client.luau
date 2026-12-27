@@ -26,6 +26,7 @@ local gui = Instance.new("ScreenGui"); gui.Name = "Journal"; gui.ResetOnSpawn = 
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 local INK = Color3.fromRGB(74, 54, 42)
 local page = Instance.new("Frame"); page.Size = UDim2.fromOffset(380, 290); page.AnchorPoint = Vector2.new(0, 0.5)
+do local s = Instance.new("UIScale"); s.Scale = 0.75; s.Parent = page end
 page.BackgroundColor3 = Color3.fromRGB(244, 230, 192); page.BorderSizePixel = 0; page.Visible = false; page:SetAttribute("NoSkin", true); page.Parent = gui
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 6); c.Parent = page
 	local s = Instance.new("UIStroke"); s.Color = Color3.fromRGB(168, 138, 96); s.Thickness = 3; s.Parent = page

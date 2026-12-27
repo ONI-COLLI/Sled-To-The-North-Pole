@@ -24,10 +24,10 @@ local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0, 0.5) -- у левого края: центр экрана свободен для обзора
 label.Position = UDim2.new(0, 18, 0.58, 0)
 label.TextXAlignment = Enum.TextXAlignment.Left
-label.Size = UDim2.fromOffset(420, 36)
+label.Size = UDim2.fromOffset(420, 22)
 label.BackgroundTransparency = 1
 label.Font = Enum.Font.FredokaOne
-label.TextSize = 24
+label.TextSize = 16
 label.TextColor3 = Color3.fromRGB(255, 193, 7)
 label.TextStrokeColor3 = Color3.fromRGB(30, 42, 56)
 label.TextStrokeTransparency = 0
@@ -62,8 +62,7 @@ local function show(text: string)
 end
 
 local function fit()
-	local vp = camera.ViewportSize
-	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	scale.Scale = Ui.hudScale()
 end
 fit()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)

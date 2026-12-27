@@ -76,51 +76,67 @@ local SLED_AT = CFrame.new(1.6, 0, 0) * CFrame.Angles(0, math.rad(55), 0) -- с�
 ---------------------------------------------------------------- надписи и кнопки
 local gui = Instance.new("ScreenGui"); gui.Name = "SkinShop"; gui.ResetOnSpawn = false; gui.DisplayOrder = 7
 gui:SetAttribute("NoSkin", true)
-Ui.autoScale(gui)
+Ui.autoScale(gui, true)
 -- прозрачная подложка на весь экран: её тянут, чтобы повернуть; пока она видна, курсор свободен (ViewCamera)
 local root = Instance.new("Frame"); root.Name = "Root"; root.Size = UDim2.fromScale(1, 1); root.BackgroundTransparency = 1; root.Active = true; root.Visible = false
 root:SetAttribute("Menu", true); root.Parent = gui
 
-local tabBar = Instance.new("Frame"); tabBar.BackgroundTransparency = 1; tabBar.AnchorPoint = Vector2.new(0.5, 0); tabBar.Position = UDim2.new(0.5, 0, 0, 14); tabBar.Size = UDim2.fromOffset(1000, 40); tabBar.Parent = root
+local tabBar = Instance.new("Frame"); tabBar.BackgroundTransparency = 1; tabBar.AnchorPoint = Vector2.new(0.5, 0); tabBar.Position = UDim2.new(0.5, 0, 0, 4); tabBar.Size = UDim2.fromOffset(1000, 34); tabBar.Parent = root
 do
 	local l = Instance.new("UIListLayout"); l.FillDirection = Enum.FillDirection.Horizontal; l.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	l.Padding = UDim.new(0, 6); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = tabBar
+	l.Padding = UDim.new(0, 4); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = tabBar
 end
-local card = Ui.pill(root, UDim2.fromOffset(430, 150), UDim2.new(0.5, 0, 1, -20), Vector2.new(0.5, 1)); card.BackgroundTransparency = 0.2; card.Active = true
+-- карточка внизу: название, что даёт, кнопка; стрелки по бокам от неё, вид на сани и двойника свободен
+local TOUCH = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+local WIDE, BTN = 320, if TOUCH then 40 else 28
+local card = Ui.pill(root, UDim2.fromOffset(WIDE, 100), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1)); card.BackgroundTransparency = 0.3; card.Active = true
 do
 	local c = card:FindFirstChildOfClass("UICorner")
-	if c then c.CornerRadius = UDim.new(0, 12) end
+	if c then c.CornerRadius = UDim.new(0, 10) end
 end
-local head = Ui.label(card, "", 25, { Size = UDim2.new(1, -32, 0, 30), Position = UDim2.fromOffset(16, 9) })
-local info = Ui.label(card, "", 16, { Size = UDim2.new(1, -32, 0, 20), Position = UDim2.fromOffset(16, 40), TextColor3 = C.Grey, TextWrapped = true })
-local kit = Ui.label(card, "", 14, { Size = UDim2.new(1, -32, 0, 18), Position = UDim2.fromOffset(16, 62), TextColor3 = GOLD, TextTruncate = Enum.TextTruncate.AtEnd })
-local act = Instance.new("TextButton"); act.AnchorPoint = Vector2.new(0.5, 1); act.Position = UDim2.new(0.5, 0, 1, -12); act.Size = UDim2.fromOffset(230, 46)
-act.BorderSizePixel = 0; act.Font = Ui.Font; act.TextSize = 20; act.TextColor3 = C.White; act.Text = ""; act.Parent = card
+local head = Ui.label(card, "", 16, { Size = UDim2.new(1, -70, 0, 20), Position = UDim2.fromOffset(12, 7), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+local place = Ui.label(card, "", 12, { Size = UDim2.fromOffset(50, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 7), TextColor3 = C.Grey, TextXAlignment = Enum.TextXAlignment.Right })
+local info = Ui.label(card, "", 12, { Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextColor3 = C.Grey, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
+local kit = Ui.label(card, "", 12, { Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextColor3 = GOLD, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
+local act = Instance.new("TextButton"); act.Size = UDim2.new(1, -24, 0, BTN)
+act.BorderSizePixel = 0; act.Font = Ui.Font; act.TextSize = 14; act.TextColor3 = C.White; act.Text = ""
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = act end
-local place = Ui.label(card, "", 14, { Size = UDim2.fromOffset(80, 20), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), TextColor3 = C.Grey, TextXAlignment = Enum.TextXAlignment.Right })
+do
+	-- строки одна под другой; пустая места не занимает
+	local body = Instance.new("Frame"); body.BackgroundTransparency = 1; body.Position = UDim2.fromOffset(12, 28); body.Size = UDim2.new(1, 0, 0, 0); body.AutomaticSize = Enum.AutomaticSize.Y; body.Parent = card
+	local l = Instance.new("UIListLayout"); l.Padding = UDim.new(0, 5); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = body
+	for i, g in { info, kit, act } :: {any} do g.LayoutOrder = i; g.Parent = body end
+	for _, t in { info, kit } do
+		t.Visible = false
+		t:GetPropertyChangedSignal("Text"):Connect(function() t.Visible = t.Text ~= "" end)
+	end
+	card.Size = UDim2.fromOffset(WIDE, 0); card.AutomaticSize = Enum.AutomaticSize.Y
+	local pad = Instance.new("UIPadding"); pad.PaddingBottom = UDim.new(0, 10); pad.Parent = card
+end
 
-local function arrow(text: string, x: number): TextButton
-	local b = Instance.new("TextButton"); b.AnchorPoint = Vector2.new(0.5, 0.5); b.Position = UDim2.new(0.5, x, 0.5, -20); b.Size = UDim2.fromOffset(66, 66)
-	b.BackgroundColor3 = C.Dark; b.BackgroundTransparency = 0.25; b.BorderSizePixel = 0; b.Font = Ui.Font; b.TextSize = 44; b.TextColor3 = C.White; b.Text = text
+local function arrow(text: string, side: number): TextButton
+	local size = if TOUCH then 48 else 36
+	local b = Instance.new("TextButton"); b.AnchorPoint = Vector2.new(0.5, 0.5); b.Position = UDim2.new(0.5, side * (WIDE / 2 + size / 2 + 8), 1, -58); b.Size = UDim2.fromOffset(size, size)
+	b.BackgroundColor3 = C.Dark; b.BackgroundTransparency = 0.3; b.BorderSizePixel = 0; b.Font = Ui.Font; b.TextSize = 26; b.TextColor3 = C.White; b.Text = text
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = b
 	b.MouseEnter:Connect(function() b.BackgroundTransparency = 0 end)
-	b.MouseLeave:Connect(function() b.BackgroundTransparency = 0.25 end)
+	b.MouseLeave:Connect(function() b.BackgroundTransparency = 0.3 end)
 	b.Parent = root
 	return b
 end
-local prevB, nextB = arrow("‹", -420), arrow("›", 420)
-local exit = Instance.new("TextButton"); exit.AnchorPoint = Vector2.new(0, 1); exit.Position = UDim2.new(0, 20, 1, -20); exit.Size = UDim2.fromOffset(128, 44)
+local prevB, nextB = arrow("‹", -1), arrow("›", 1)
+local exit = Instance.new("TextButton"); exit.AnchorPoint = Vector2.new(0, 1); exit.Position = UDim2.new(0, 16, 1, -14); exit.Size = UDim2.fromOffset(if TOUCH then 64 else 72, if TOUCH then 40 else 28)
 exit.BackgroundColor3 = C.Dark; exit.BackgroundTransparency = 0.2; exit.BorderSizePixel = 0; exit.Text = ""; exit.Parent = root
 do
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = exit
 	local function build()
 		for _, d in exit:GetChildren() do if not d:IsA("UICorner") then d:Destroy() end end
-		local x = 14
+		local x = 16
 		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
-			local cap, w = Controls.cap(exit, if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "E", 0.85)
-			cap.Position = UDim2.fromOffset(12, 9); x = 12 + w + 10
+			local cap, w = Controls.cap(exit, if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "E", 0.6)
+			cap.Position = UDim2.fromOffset(8, 5); x = 8 + w + 7
 		end
-		Ui.label(exit, "Exit", 18, { Size = UDim2.new(1, -x - 8, 1, 0), Position = UDim2.fromOffset(x, 0), TextXAlignment = Enum.TextXAlignment.Left })
+		Ui.label(exit, "Exit", 13, { Size = UDim2.new(1, -x - 8, 1, 0), Position = UDim2.fromOffset(x, 0), TextXAlignment = Enum.TextXAlignment.Left })
 	end
 	build()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(build)
@@ -436,8 +452,8 @@ local function buildTabs()
 	for _, t in TABS[kind] do if #t.list() > 0 then table.insert(tabs, t) end end
 	tabBar.Visible = #tabs > 1
 	for i, t in tabs do
-		local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(28 + #t.title * 9, 38); b.LayoutOrder = i; b.BorderSizePixel = 0
-		b.Font = Ui.Font; b.TextSize = 17; b.TextColor3 = C.White; b.Text = t.title
+		local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(20 + #t.title * 7, if TOUCH then 34 else 24); b.LayoutOrder = i; b.BorderSizePixel = 0
+		b.Font = Ui.Font; b.TextSize = 12; b.TextColor3 = C.White; b.Text = t.title
 		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
 		b.Parent = tabBar
 		tabButtons[i] = b
@@ -461,8 +477,8 @@ local function press()
 		refresh()
 	else
 		Ui.setText(act, if ok then tostring(msg) else "Try again")
-		act.TextSize = 15
-		task.delay(1.6, function() act.TextSize = 20; refresh() end)
+		act.TextSize = 12
+		task.delay(1.6, function() act.TextSize = 14; refresh() end)
 	end
 end
 act.Activated:Connect(press)

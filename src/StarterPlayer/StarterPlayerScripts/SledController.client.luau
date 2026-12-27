@@ -53,21 +53,20 @@ gui.Name = "SledHud"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = false
 -- тот же масштаб, что и у RunHud, чтобы полоски не наезжали друг на друга на маленьких экранах
 local uiScale = Instance.new("UIScale"); uiScale.Parent = gui
 local function hudScale(): number
-	local vp = camera.ViewportSize
-	return math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	return Ui.hudScale()
 end
 
 -- скорость — просто число снизу по центру, топливо мотора — мелко справа от неё
-local speedPill = Ui.label(gui, "0", 28, { Size = UDim2.fromOffset(90, 28), Position = UDim2.new(0.5, 0, 1, -14), AnchorPoint = Vector2.new(0.5, 1) })
+local speedPill = Ui.label(gui, "0", 20, { Size = UDim2.fromOffset(60, 20), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1) })
 local speedLabel = speedPill
-local fuelPill = Ui.label(gui, "", 15, { Size = UDim2.fromOffset(110, 20), Position = UDim2.new(0.5, 38, 1, -16), AnchorPoint = Vector2.new(0, 1), TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
+local fuelPill = Ui.label(gui, "", 12, { Size = UDim2.fromOffset(90, 16), Position = UDim2.new(0.5, 28, 1, -13), AnchorPoint = Vector2.new(0, 1), TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
 local fuelLabel = fuelPill
 local hpPill, hpFill = Ui.meter(gui, "❄", Color3.fromRGB(120, 200, 255))
 hpPill.Visible = false
 
 -- у саней HP нет: снежинка — шкала наледи на полозьях, видна, пока лёд есть.
 -- Какие детали стоят на санях: значки над шкалами
-local partsRow = Instance.new("Frame"); partsRow.Name = "PartsRow"; partsRow.AnchorPoint = Vector2.new(0, 1); partsRow.Size = UDim2.fromOffset(190, 20)
+local partsRow = Instance.new("Frame"); partsRow.Name = "PartsRow"; partsRow.AnchorPoint = Vector2.new(0, 1); partsRow.Size = UDim2.fromOffset(190, 16)
 partsRow.BackgroundTransparency = 1; partsRow.Parent = gui
 local partsList = Instance.new("UIListLayout"); partsList.FillDirection = Enum.FillDirection.Horizontal; partsList.VerticalAlignment = Enum.VerticalAlignment.Center
 partsList.SortOrder = Enum.SortOrder.LayoutOrder; partsList.Padding = UDim.new(0, 2); partsList.Parent = partsRow
@@ -78,7 +77,7 @@ local function showParts(icons: string)
 	for _, c in partsRow:GetChildren() do if c:IsA("ImageLabel") then c:Destroy() end end
 	for i, cp in utf8.codes(icons) do
 		local e = utf8.char(cp)
-		local size = if e == "❌" or e == "⚠" then 11 else 20 -- отметка поломки рядом с деталью
+		local size = if e == "❌" or e == "⚠" then 9 else 16 -- отметка поломки рядом с деталью
 		if e ~= " " and cp ~= 0xFE0F then Ui.icon(partsRow, e, {Size = UDim2.fromOffset(size, size), LayoutOrder = i}) end
 	end
 end
@@ -111,21 +110,21 @@ hint.Size = UDim2.fromOffset(640, 28); hint.BackgroundTransparency = 1; hint.Fon
 hint.TextColor3 = Color3.new(1, 1, 1); hint.TextStrokeTransparency = 0.5; hint.Text = ""; hint.Parent = gui
 
 local popup = Instance.new("TextLabel"); popup.AnchorPoint = Vector2.new(0, 0.5); popup.Position = UDim2.new(0, 18, 0.5, 0); popup.TextXAlignment = Enum.TextXAlignment.Left
-popup.Size = UDim2.fromOffset(420, 34); popup.BackgroundTransparency = 1; popup.Font = FONT; popup.TextSize = 24
+popup.Size = UDim2.fromOffset(420, 22); popup.BackgroundTransparency = 1; popup.Font = FONT; popup.TextSize = 16
 popup.TextColor3 = Color3.fromRGB(255, 193, 7); popup.TextStrokeColor3 = Color3.fromRGB(74, 45, 0); popup.TextStrokeTransparency = 0
 popup.Text = ""; popup.Visible = false; popup.Parent = gui
 local popupScale = Instance.new("UIScale"); popupScale.Parent = popup
 
 -- сенсорная кнопка сброса (рядом со стандартной кнопкой прыжка); работает через InputAction ResetSled
 local resetBtn = Instance.new("TextButton"); resetBtn.Name = "ResetButton"
-resetBtn.AnchorPoint = Vector2.new(1, 1); resetBtn.Position = UDim2.new(1, -190, 1, -50); resetBtn.Size = UDim2.fromOffset(72, 72)
+resetBtn.AnchorPoint = Vector2.new(1, 1); resetBtn.Position = UDim2.new(1, -144, 1, -40); resetBtn.Size = UDim2.fromOffset(56, 56)
 resetBtn.BackgroundColor3 = DARK; resetBtn.BackgroundTransparency = 0.25; resetBtn.Font = FONT; resetBtn.TextSize = 15
-resetBtn.TextColor3 = Color3.new(1, 1, 1); resetBtn.TextSize = 14; resetBtn.Text = "RESET"; resetBtn.Visible = false; resetBtn.Parent = gui
+resetBtn.TextColor3 = Color3.new(1, 1, 1); resetBtn.TextSize = 12; resetBtn.Text = "RESET"; resetBtn.Visible = false; resetBtn.Parent = gui
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = resetBtn end
 do local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Transparency = 0.7; st.Thickness = 1; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = resetBtn end
 
-local boostBtn = resetBtn:Clone(); boostBtn.Name = "BoostButton"; boostBtn.Text = "BOOST"; boostBtn.Position = UDim2.new(1, -190, 1, -132); boostBtn.Parent = gui
-local hopBtn = resetBtn:Clone(); hopBtn.Name = "HopButton"; hopBtn.Text = "HOP"; hopBtn.Position = UDim2.new(1, -190, 1, -214); hopBtn.Parent = gui
+local boostBtn = resetBtn:Clone(); boostBtn.Name = "BoostButton"; boostBtn.Text = "BOOST"; boostBtn.Position = UDim2.new(1, -144, 1, -104); boostBtn.Parent = gui
+local hopBtn = resetBtn:Clone(); hopBtn.Name = "HopButton"; hopBtn.Text = "HOP"; hopBtn.Position = UDim2.new(1, -144, 1, -168); hopBtn.Parent = gui
 
 gui.Parent = player:WaitForChild("PlayerGui")
 

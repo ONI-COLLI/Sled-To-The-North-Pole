@@ -23,8 +23,8 @@ action.Released:Connect(function() remote:FireServer(false) end)
 
 -- полоска снизу по центру: видна, только пока выносливость не полная
 local gui = Instance.new("ScreenGui"); gui.Name = "StaminaHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 2
-local back = Instance.new("Frame"); back.AnchorPoint = Vector2.new(0.5, 1); back.Position = UDim2.new(0.5, 0, 1, -12)
-back.Size = UDim2.fromOffset(120, 4); back.BorderSizePixel = 0; back.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+local back = Instance.new("Frame"); back.AnchorPoint = Vector2.new(0.5, 1); back.Position = UDim2.new(0.5, 0, 1, -9)
+back.Size = UDim2.fromOffset(84, 3); back.BorderSizePixel = 0; back.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
 back:SetAttribute("NoSkin", true); back.Parent = gui
 local c1 = Instance.new("UICorner"); c1.CornerRadius = UDim.new(1, 0); c1.Parent = back
 local fill = Instance.new("Frame"); fill.BorderSizePixel = 0; fill.Size = UDim2.fromScale(1, 1); fill.Parent = back

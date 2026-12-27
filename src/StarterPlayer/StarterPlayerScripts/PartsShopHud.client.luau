@@ -39,7 +39,7 @@ for _, id in L.ShopOrder do if (L.ShopCost :: {[string]: number})[id] then table
 
 local panel = Instance.new("Frame"); panel.Name = "PartsShop"
 panel.AnchorPoint = Vector2.new(0.5, 0.5); panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(480, 112 + #ids * 66)
+panel.Size = UDim2.fromOffset(480, 112 + #ids * 66); panel:SetAttribute("Compact", 0.78)
 panel.BackgroundColor3 = Color3.fromRGB(30, 42, 56); panel.BackgroundTransparency = 0.05; panel.BorderSizePixel = 0
 panel.Visible = false
 panel:SetAttribute("Menu", true) -- освобождает курсор (ViewCamera)
@@ -77,7 +77,8 @@ for i, id in ids do
 	corner(row, 10); row.Parent = panel
 	Ui.icon(row, def.Icon, {Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 8)})
 	titles[id] = label(row, def.Pair or def.Title, 20, WHITE, UDim2.fromOffset(58, 5), UDim2.new(1, -190, 0, 26), true)
-	label(row, def.Text, 14, GREY, UDim2.fromOffset(58, 31), UDim2.new(1, -190, 0, 20), true)
+	local about = label(row, def.Text, 12, GREY, UDim2.fromOffset(58, 28), UDim2.new(1, -194, 0, 28), true)
+	about.TextWrapped = true
 	local b = button(row, "", ORANGE, UDim2.new(1, -124, 0.5, -22), UDim2.fromOffset(114, 44))
 	buttons[id] = b
 	b.Activated:Connect(function()

@@ -53,27 +53,15 @@ gui.IgnoreGuiInset = false -- как RunHud
 local scale = Instance.new("UIScale")
 scale.Parent = gui
 
-local waitLabel = Instance.new("TextLabel")
-waitLabel.AnchorPoint = Vector2.new(0.5, 0)
-waitLabel.Position = UDim2.new(0.5, 0, 0, 36)
-waitLabel.Size = UDim2.fromOffset(520, 20)
-waitLabel.BackgroundTransparency = 1
-waitLabel.Font = Enum.Font.FredokaOne
-waitLabel.TextSize = 15
-waitLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
-waitLabel.TextStrokeColor3 = Color3.fromRGB(30, 42, 56)
-waitLabel.TextStrokeTransparency = 0.4
-waitLabel.Text = ""
-waitLabel.Visible = false
-waitLabel.Parent = gui
+local waitLabel = Ui.top(40) -- кого ждём; строка общей стопки сверху
 
 local arrow = Instance.new("TextLabel")
 arrow.AnchorPoint = Vector2.new(0.5, 1)
-arrow.Position = UDim2.new(0.5, 0, 1, -22) -- на месте скорости: пешком её нет
-arrow.Size = UDim2.fromOffset(200, 22)
+arrow.Position = UDim2.new(0.5, 0, 1, -16) -- на месте скорости: пешком её нет
+arrow.Size = UDim2.fromOffset(200, 16)
 arrow.BackgroundTransparency = 1
 arrow.Font = Ui.Font
-arrow.TextSize = 16
+arrow.TextSize = 13
 arrow.TextColor3 = Color3.new(1, 1, 1)
 arrow.Text = ""
 arrow.Visible = false
@@ -89,8 +77,7 @@ fade.Parent = gui
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function fit()
-	local vp = camera.ViewportSize
-	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	scale.Scale = Ui.hudScale()
 end
 fit()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)

@@ -170,11 +170,7 @@ end
 -- левый Alt: показать курсор, ещё раз — убрать. Нужен для кнопок самого Roblox (микрофон, окно с аватаром):
 -- меню по Esc их закрывает. Пока курсор на экране, игра считает, что открыто окно, и клики в мир не проходят
 local cursorFree = false
-local cursorGui = Instance.new("ScreenGui")
-cursorGui.Name = "CursorHint"; cursorGui.ResetOnSpawn = false; cursorGui.DisplayOrder = 5; cursorGui.Enabled = false
-local cursorPill = Ui.pill(cursorGui, UDim2.fromOffset(170, 26), UDim2.new(0.5, 0, 1, -52), Vector2.new(0.5, 1))
-Ui.label(cursorPill, "Alt: back to the game", 14, {})
-cursorGui.Parent = playerGui
+local cursorLine = Ui.top(5); cursorLine.Text = "Alt: back to the game"
 local cursorAction = Instance.new("InputAction")
 cursorAction.Name = "FreeCursor"; cursorAction.Type = Enum.InputActionType.Bool
 local cursorKey = Instance.new("InputBinding")
@@ -190,7 +186,7 @@ RunService:BindToRenderStep("MenuCursor", Enum.RenderPriority.Last.Value, functi
 		menuAcc = 0
 		local window = menuOpen()
 		isMenu = window or cursorFree or scene() ~= nil
-		cursorGui.Enabled = cursorFree and not window and not scene()
+		cursorLine.Visible = cursorFree and not window and not scene()
 		player:SetAttribute("MenuOpen", isMenu)
 	end
 	if scene() == "pad" and player.Character then showBody(player.Character) end

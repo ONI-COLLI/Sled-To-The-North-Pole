@@ -15,10 +15,12 @@ local SNOW, ICE = Color3.fromRGB(240, 246, 253), Color3.fromRGB(170, 222, 250)
 
 ---------------------------------------------------------------- строка задачи
 local gui = Instance.new("ScreenGui"); gui.Name = "TaskHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 3; gui.Enabled = false
-Ui.autoScale(gui)
-local box = Ui.pill(gui, UDim2.fromOffset(280, 56), UDim2.fromOffset(16, 66))
-local text = Ui.label(box, "", 14, { Size = UDim2.new(1, -24, 1, -16), Position = UDim2.fromOffset(12, 8), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
-local back, fill = Ui.bar(box, { Size = UDim2.new(1, -24, 0, 4), Position = UDim2.new(0, 12, 1, -11) })
+local fit = Ui.autoScale(gui, true)
+local WIDE = 210
+-- справа, под уведомлениями (RunHud): слева сверху у Roblox чат
+local box = Ui.pill(gui, UDim2.fromOffset(WIDE, 40), UDim2.new(1, -16, 0, 80), Vector2.new(1, 0))
+local text = Ui.label(box, "", 12, { Size = UDim2.new(1, -20, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(10, 6), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
+local back, fill = Ui.bar(box, { Size = UDim2.new(1, -20, 0, 3), Position = UDim2.new(0, 10, 1, -8) })
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function here(): Vector3?
@@ -47,8 +49,7 @@ local function refresh()
 	local k = best:GetAttribute("Progress") :: number?
 	back.Visible = k ~= nil
 	fill.Size = UDim2.fromScale(k or 0, 1)
-	local lines = math.max(1, math.ceil(text.TextBounds.Y / math.max(text.TextSize, 1) - 0.3))
-	box.Size = UDim2.fromOffset(280, lines * 15 + 18 + (if k then 8 else 0))
+	box.Size = UDim2.fromOffset(WIDE, text.AbsoluteSize.Y / math.max(fit.Scale, 0.01) + 12 + (if k then 7 else 0))
 end
 
 ---------------------------------------------------------------- ветер на тропе

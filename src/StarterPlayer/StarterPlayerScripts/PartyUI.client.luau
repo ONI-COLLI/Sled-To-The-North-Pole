@@ -6,16 +6,17 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Ui = require(ReplicatedStorage.Shared:WaitForChild("Ui"))
 local C = Ui.Colors
 local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
-local WIDE = 312
+local WIDE = 208
 
 local gui = Instance.new("ScreenGui"); gui.Name = "PartyUI"; gui.ResetOnSpawn = false; gui.DisplayOrder = 5
-Ui.autoScale(gui)
+Ui.autoScale(gui, true)
 
 local function remote(): RemoteEvent? return ReplicatedStorage.Remotes:FindFirstChild("PartyAction") :: RemoteEvent? end
 local function send(what: string, value: any?)
@@ -24,15 +25,15 @@ local function send(what: string, value: any?)
 end
 
 -- плашка отсчёта
-local pill = Ui.pill(gui, UDim2.fromOffset(280, 34), UDim2.new(0.5, 0, 0, 12), Vector2.new(0.5, 0)); pill.Visible = false
-local pillText = Ui.label(pill, "", 17, {})
+local pill = Ui.pill(gui, UDim2.fromOffset(180, 28), UDim2.new(0.5, 0, 0, 4), Vector2.new(0.5, 0)); pill.Visible = false
+local pillText = Ui.label(pill, "", 14, {})
 
-local dock = Ui.pill(gui, UDim2.fromOffset(WIDE, 100), UDim2.new(1, -22, 0.5, 0), Vector2.new(1, 0.5)); dock.Name = "Dock"; dock.Visible = false
+local dock = Ui.pill(gui, UDim2.fromOffset(WIDE, 100), UDim2.new(1, -16, 0.5, 0), Vector2.new(1, 0.5)); dock.Name = "Dock"; dock.Visible = false
 dock.BackgroundTransparency = 0.22
 dock:SetAttribute("NoSkin", true)
 do
 	local c = dock:FindFirstChildOfClass("UICorner")
-	if c then c.CornerRadius = UDim.new(0, 12) end
+	if c then c.CornerRadius = UDim.new(0, 10) end
 end
 -- своя подсветка вместо Ui.button: там цвет запоминается при создании, а здесь он меняется
 local function button(parent: Instance, text: string, w: number, h: number, size: number, fn: () -> ()): TextButton
@@ -44,30 +45,38 @@ local function button(parent: Instance, text: string, w: number, h: number, size
 	b.Activated:Connect(fn)
 	return b
 end
-local cancel = button(gui, "Cancel", 110, 34, 16, function() end)
-cancel.AnchorPoint = Vector2.new(0.5, 0); cancel.Position = UDim2.new(0.5, 0, 0, 52); cancel.BackgroundColor3 = C.Red; cancel.Visible = false
+local cancel = button(pill, "Cancel", 62, 20, 12, function() end) -- в самой плашке, справа
+cancel.AnchorPoint = Vector2.new(1, 0.5); cancel.Position = UDim2.new(1, -4, 0.5, 0); cancel.BackgroundColor3 = C.Red; cancel.Visible = false
 
-local PAD = 16
+local PAD = 10
 local INNER = WIDE - PAD * 2
-local title = Ui.label(dock, "", 21, { TextXAlignment = LEFT, Size = UDim2.fromOffset(INNER, 26), TextTruncate = Enum.TextTruncate.AtEnd })
-local function caption(text: string): TextLabel
-	return Ui.label(dock, text, 14, { TextXAlignment = LEFT, TextColor3 = C.Grey, Size = UDim2.fromOffset(INNER, 18) })
-end
-local sizeCap = caption("How many players")
+local title = Ui.label(dock, "", 15, { TextXAlignment = LEFT, Size = UDim2.fromOffset(INNER, 18), TextTruncate = Enum.TextTruncate.AtEnd })
 local LIMIT = if table.find(Config.Party.Admins, player.UserId) then Config.Party.AdminMax else Config.Party.Max
-local sizes: {TextButton} = {}
-local CELL = (INNER - (LIMIT - 1) * 6) / LIMIT
-for i = 1, LIMIT do sizes[i] = button(dock, tostring(i), CELL, 38, 17, function() send("max", i) end) end
-local modeCap = caption("Who can join")
-local modes: {[string]: TextButton} = {}
+-- строка «название  ‹ значение ›»
+type Step = { row: Frame, value: TextLabel, prev: TextButton, next: TextButton }
+local STEP, VALUE = 28, 66
+local function stepper(text: string, fn: (dir: number) -> ()): Step
+	local row = Instance.new("Frame"); row.BackgroundTransparency = 1; row.Size = UDim2.fromOffset(INNER, 24); row.Parent = dock
+	Ui.label(row, text, 13, { TextXAlignment = LEFT, TextColor3 = C.Grey })
+	local prev = button(row, "‹", STEP, 24, 17, function() fn(-1) end); prev.AnchorPoint = Vector2.new(1, 0); prev.Position = UDim2.new(1, -STEP - VALUE, 0, 0)
+	local value = Ui.label(row, "", 13, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -STEP, 0, 0), Size = UDim2.new(0, VALUE, 1, 0) })
+	local nextB = button(row, "›", STEP, 24, 17, function() fn(1) end); nextB.AnchorPoint = Vector2.new(1, 0); nextB.Position = UDim2.new(1, 0, 0, 0)
+	for _, b in { prev, nextB } do b.BackgroundColor3 = C.Blue; b.Size = UDim2.new(0, STEP, 1, 0) end
+	return { row = row, value = value, prev = prev, next = nextB }
+end
 local MODES = { {"Open", "Everyone"}, {"Friends", "Friends"}, {"Closed", "Nobody"} }
-for _, m in MODES do modes[m[1]] = button(dock, m[2], (INNER - 12) / 3, 38, 15, function() send("mode", m[1]) end) end
-local names = Ui.label(dock, "", 17, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
-local note = Ui.label(dock, "", 14, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Grey, TextWrapped = true })
+local least, most, modeAt = 1, 1, 1 -- сколько уже в санях, сколько мест, кого пускаем (номер в MODES)
+local sizeStep = stepper("Players", function(dir)
+	local v = math.clamp(most + dir, math.max(1, least), LIMIT)
+	if v ~= most then send("max", v) end
+end)
+local modeStep = stepper("Join", function(dir) send("mode", MODES[(modeAt - 1 + dir) % #MODES + 1][1]) end)
+local names = Ui.label(dock, "", 13, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Grey, TextTruncate = Enum.TextTruncate.AtEnd })
+local note = Ui.label(dock, "", 11, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Grey, TextWrapped = true })
 -- у хозяина есть поездка в лагере: сначала — продолжить её, едет вся группа
-local keepOn = button(dock, "", INNER, 48, 20, function() send("trip") end); keepOn.BackgroundColor3 = C.Green
-local go = button(dock, "GO!", INNER, 48, 24, function() send("go") end)
-local out = button(dock, "Leave", INNER, 34, 16, function() send("leave") end)
+local keepOn = button(dock, "", INNER, 32, 15, function() send("trip") end); keepOn.BackgroundColor3 = C.Green
+local go = button(dock, "GO!", INNER, 32, 16, function() send("go") end)
+local out = button(dock, "Leave", INNER, 26, 13, function() send("leave") end)
 
 local zone: BasePart? = nil
 local function mine(): boolean return zone ~= nil and zone:GetAttribute("Owner") == player.UserId end
@@ -83,12 +92,17 @@ local function refresh()
 	cancel.Visible = z ~= nil and goAt ~= nil
 	cancel.Text = if mine() then "Cancel" else "Leave"
 	if not z then return end
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch -- пальцу нужны кнопки выше
 	if goAt then
 		local left = math.max(1, math.ceil(goAt - workspace:GetServerTimeNow()))
 		local m = z:GetAttribute("TripM") :: number?
-		pillText.Text = ("Leaving in %d"):format(left) .. (if m then ("  ·  from %.1f km"):format(m / 1000) else "")
+		pillText.Text = ("Leaving in %d"):format(left) .. (if m then ("  ·  %.1f km"):format(m / 1000) else "")
+		pill.Size = UDim2.fromOffset(if m then 230 else 180, if touch then 40 else 28)
+		cancel.Size = UDim2.fromOffset(62, if touch then 32 else 20)
+		pillText.Size = UDim2.new(1, -66, 1, 0)
 	elseif busy then
 		pillText.Text = "Off to the North Pole!"
+		pill.Size = UDim2.fromOffset(180, 28); pillText.Size = UDim2.fromScale(1, 1)
 	end
 	if not dock.Visible then return end
 
@@ -107,50 +121,54 @@ local function refresh()
 		g.Position = UDim2.fromOffset(PAD + (x or 0), y)
 		if gap >= 0 then y += h + gap end
 	end
-	title.Text = (if own then "Your sled" else ((z:GetAttribute("OwnerName") :: string?) or "Group") .. "'s sled") .. ("  %d / %d"):format(count, max)
-	put(title, 26, 6)
+	title.Text = (if own then "Your sled" else ((z:GetAttribute("OwnerName") :: string?) or "Group") .. "'s sled") .. ("  %d/%d"):format(count, max)
+	put(title, 18, 2)
 	names.Text = table.concat(list, "\n")
-	names.Size = UDim2.fromOffset(INNER, #list * 21)
-	put(names, #list * 21, 12)
-	for _, g in { sizeCap, modeCap, keepOn, go, note } :: {GuiObject} do g.Visible = false end
-	for _, b in sizes do b.Visible = false end
-	for _, b in modes do b.Visible = false end
+	names.Size = UDim2.fromOffset(INNER, #list * 16)
+	put(names, #list * 16, 8)
+	for _, g in { sizeStep.row, modeStep.row, keepOn, go, note } :: {GuiObject} do g.Visible = false end
+	local low = if touch then 36 else 24
+	local high = if touch then 40 else 32
+	local half = (INNER - 6) / 2
 	if own then
-		put(sizeCap, 18, 4)
-		for i, b in sizes do
-			b.BackgroundColor3 = if i == max then C.Orange elseif i < count then C.Row else C.Blue
-			put(b, 38, -1, (i - 1) * (CELL + 6))
-		end
-		y += 48
-		put(modeCap, 18, 4)
-		for i, m in MODES do
-			local b = modes[m[1]]
-			b.BackgroundColor3 = if m[1] == z:GetAttribute("Mode") then C.Orange else C.Blue
-			put(b, 38, -1, (i - 1) * ((INNER - 12) / 3 + 6))
-		end
-		y += 52
+		least, most = count, max
+		sizeStep.value.Text = tostring(max)
+		sizeStep.prev.TextTransparency = if max <= math.max(1, count) then 0.7 else 0
+		sizeStep.next.TextTransparency = if max >= LIMIT then 0.7 else 0
+		sizeStep.row.Size = UDim2.fromOffset(INNER, low)
+		put(sizeStep.row, low, 4)
+		for i, m in MODES do if m[1] == z:GetAttribute("Mode") then modeAt = i end end
+		modeStep.value.Text = MODES[modeAt][2]
+		modeStep.row.Size = UDim2.fromOffset(INNER, low)
+		put(modeStep.row, low, 10)
 		local meters = player:GetAttribute("TripM") :: number?
 		if meters then
 			local sure = ((player:GetAttribute("AskNewRun") :: number?) or 0) > workspace:GetServerTimeNow()
 			keepOn.Text = ("Continue  %.1f km"):format(meters / 1000)
-			put(keepOn, 48, 8)
-			go.Text = if sure then "Yes, new run" else "New run"; go.TextSize = 17; go.Size = UDim2.fromOffset(INNER, 38)
+			keepOn.Size = UDim2.fromOffset(INNER, high)
+			put(keepOn, high, 6)
+			go.Text = if sure then "Yes, new" else "New run"; go.TextSize = 13; go.Size = UDim2.fromOffset(half, low + 2)
 			go.BackgroundColor3 = if sure then C.Red else C.Blue
-			put(go, 38, 6)
-			note.Text = if sure then "Sure? Your saved trip will be gone. Press again" else "A new run replaces your saved trip at its first camp"
+			put(go, low + 2, -1)
+			out.Size = UDim2.fromOffset(half, low + 2)
+			put(out, low + 2, 5, half + 6)
+			note.Text = if sure then "Your saved trip will be gone. Press again" else "New run replaces your saved trip"
 			note.TextColor3 = if sure then C.White else C.Grey
-			note.Size = UDim2.fromOffset(INNER, 34)
-			put(note, 34, 8)
+			note.Size = UDim2.fromOffset(INNER, 13)
+			put(note, 13, PAD - 2)
 		else
-			go.Text = "GO!"; go.TextSize = 24; go.Size = UDim2.fromOffset(INNER, 48); go.BackgroundColor3 = C.Green
-			put(go, 48, 8)
+			go.Text = "GO!"; go.TextSize = 16; go.Size = UDim2.fromOffset(INNER, high); go.BackgroundColor3 = C.Green
+			put(go, high, 6)
 		end
 	else
 		note.Text = ("Waiting for %s to start"):format(tostring(z:GetAttribute("OwnerName") or "the owner"))
-		note.TextColor3 = C.Grey; note.Size = UDim2.fromOffset(INNER, 34)
-		put(note, 34, 6)
+		note.TextColor3 = C.Grey; note.Size = UDim2.fromOffset(INNER, 26)
+		put(note, 26, 6)
 	end
-	put(out, 34, PAD)
+	if not (own and player:GetAttribute("TripM")) then
+		out.Size = UDim2.fromOffset(INNER, low + 2)
+		put(out, low + 2, PAD)
+	end
 	dock.Size = UDim2.fromOffset(WIDE, y)
 end
 

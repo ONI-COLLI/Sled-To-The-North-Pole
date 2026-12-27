@@ -28,23 +28,36 @@ local FONT = Ui.Font
 local GOLD = Color3.fromRGB(255, 193, 7)
 local gui = Instance.new("ScreenGui"); gui.Name = "Tutorial"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4
 local scale = Instance.new("UIScale"); scale.Parent = gui
-local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0, 1); banner.Position = UDim2.new(0, 18, 1, -118) -- слева внизу, над шкалами
-banner.Size = UDim2.fromOffset(300, 0); banner.AutomaticSize = Enum.AutomaticSize.Y; banner.BackgroundColor3 = Ui.Colors.Dark; banner.BackgroundTransparency = 0.3
+local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0, 1); banner.Position = UDim2.new(0, 16, 1, -96) -- слева внизу, над шкалами
+banner.Size = UDim2.fromOffset(230, 0); banner.AutomaticSize = Enum.AutomaticSize.Y; banner.BackgroundColor3 = Ui.Colors.Dark; banner.BackgroundTransparency = 0.3
 banner.Visible = false; banner.Parent = gui
 do
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.3, 0); c.Parent = banner
 	banner.ClipsDescendants = true
+	local pad = Instance.new("UIPadding"); pad.PaddingTop = UDim.new(0, 5); pad.PaddingBottom = UDim.new(0, 5); pad.Parent = banner
 end
-local chip = Instance.new("Frame"); chip.Size = UDim2.new(0, 3, 1, 0); chip.BackgroundColor3 = GOLD; chip.BorderSizePixel = 0; chip.Parent = banner -- золотая полоска: это совет
-local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, -28, 0, 34); text.AutomaticSize = Enum.AutomaticSize.Y; text.Position = UDim2.fromOffset(16, 0)
-text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 14; text.TextColor3 = Color3.new(1, 1, 1)
+local chip = Instance.new("Frame"); chip.Size = UDim2.new(0, 2, 1, 10); chip.Position = UDim2.fromOffset(0, -5); chip.BackgroundColor3 = GOLD; chip.BorderSizePixel = 0; chip.Parent = banner -- золотая полоска: это совет
+local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, -20, 0, 14); text.AutomaticSize = Enum.AutomaticSize.Y; text.Position = UDim2.fromOffset(11, 0)
+text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 12; text.TextColor3 = Color3.new(1, 1, 1)
 text.TextXAlignment = Enum.TextXAlignment.Left; text.TextWrapped = true; text.Parent = banner
 local bannerScale = Instance.new("UIScale"); bannerScale.Parent = banner
 gui.Parent = player:WaitForChild("PlayerGui")
 
+-- на телефоне слева внизу джойстик: совет стоит выше него
+do
+	local input = game:GetService("UserInputService")
+	local function put()
+		local touch = input.PreferredInput == Enum.PreferredInput.Touch
+		banner.AnchorPoint = Vector2.new(0, if touch then 0.5 else 1)
+		banner.Position = if touch then UDim2.new(0, 16, 0.36, 0) else UDim2.new(0, 16, 1, -96)
+	end
+	put()
+	input:GetPropertyChangedSignal("PreferredInput"):Connect(put)
+end
+
 -- стрелка над целью
 local beacon = Instance.new("BillboardGui"); beacon.Name = "TutorialBeacon"; beacon.AlwaysOnTop = true
-beacon.Size = UDim2.fromOffset(36, 36); beacon.LightInfluence = 0; beacon.Enabled = false; beacon.Parent = gui
+beacon.Size = UDim2.fromOffset(24, 24); beacon.LightInfluence = 0; beacon.Enabled = false; beacon.Parent = gui
 local arrow = Instance.new("TextLabel"); arrow.Size = UDim2.fromScale(1, 1); arrow.BackgroundTransparency = 1
 arrow.Font = FONT; arrow.TextScaled = true; arrow.TextColor3 = GOLD; arrow.TextStrokeTransparency = 0; arrow.Text = "▼"; arrow.Parent = beacon
 
@@ -319,8 +332,7 @@ local STEPS: {Step} = {
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
 	gui.Enabled = not Ui.isMenuOpen() -- подсказка закрывала кнопки окна
-	local vp = camera.ViewportSize
-	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	scale.Scale = Ui.hudScale()
 	beacon.StudsOffset = Vector3.new(0, 6 + math.sin(os.clock() * 4) * 0.6, 0)
 	acc += dt
 	if acc < 0.2 then return end

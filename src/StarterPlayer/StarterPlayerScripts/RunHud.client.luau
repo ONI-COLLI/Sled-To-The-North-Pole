@@ -45,59 +45,61 @@ local heatPill, heatFill = Ui.meter(gui, "☀", GOLD)
 heatPill.Name = "Heat"; heatPill.Position = Ui.vitalAt(1); heatPill.Visible = false
 
 -- деньги снизу справа в ряд: число и значок, без плашек
-local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -18, 1, -14), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1})
+local res = frame(gui, {Name = "Money", Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -16, 1, -12), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1})
 res:SetAttribute("NoSkin", true)
 local row = Instance.new("UIListLayout"); row.FillDirection = Enum.FillDirection.Horizontal; row.HorizontalAlignment = Enum.HorizontalAlignment.Right
-row.VerticalAlignment = Enum.VerticalAlignment.Center; row.SortOrder = Enum.SortOrder.LayoutOrder; row.Padding = UDim.new(0, 14); row.Parent = res
+row.VerticalAlignment = Enum.VerticalAlignment.Center; row.SortOrder = Enum.SortOrder.LayoutOrder; row.Padding = UDim.new(0, 10); row.Parent = res
 local function counter(icon: string, order: number): TextLabel
-	local cell = frame(res, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, LayoutOrder = order})
+	local cell = frame(res, {Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, LayoutOrder = order})
 	local cl = Instance.new("UIListLayout"); cl.FillDirection = Enum.FillDirection.Horizontal; cl.VerticalAlignment = Enum.VerticalAlignment.Center
-	cl.SortOrder = Enum.SortOrder.LayoutOrder; cl.Padding = UDim.new(0, 5); cl.Parent = cell
-	local l = label(cell, "0", 18, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1})
+	cl.SortOrder = Enum.SortOrder.LayoutOrder; cl.Padding = UDim.new(0, 4); cl.Parent = cell
+	local l = label(cell, "0", 14, {Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1})
 	Ui.ink(l)
-	Ui.icon(cell, icon, {Size = UDim2.fromOffset(20, 20), LayoutOrder = 2})
+	Ui.icon(cell, icon, {Size = UDim2.fromOffset(16, 16), LayoutOrder = 2})
 	return l
 end
 local scrapLabel = counter("⚙", 1)
 local flakeLabel = counter("❄", 2)
 
 -- путь до полюса сверху по центру: только текст, без плашки и полоски
-local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 20), Position = UDim2.new(0.5, 0, 0, -44), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})
+local stagePill = frame(gui, {Size = UDim2.fromOffset(420, 18), Position = UDim2.new(0.5, 0, 0, -43), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1})
 stagePill:SetAttribute("NoSkin", true)
-local stageLabel = label(stagePill, "", 17)
+local stageLabel = label(stagePill, "", 15)
 Ui.ink(stageLabel)
 -- затемнение при переезде из лагеря на следующий участок
 local fade = frame(gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, ZIndex = 50})
 local fadeText = label(fade, "", 22, {ZIndex = 51, TextTransparency = 1})
-local msgLabel = label(gui, "", 15, {Size = UDim2.fromOffset(640, 20), Position = UDim2.new(0.5, 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0)})
-local timerLabel = label(gui, "", 26, {Size = UDim2.fromOffset(200, 30), Position = UDim2.new(0.5, 0, 0, 28), AnchorPoint = Vector2.new(0.5, 0), TextColor3 = GOLD})
+-- таймер и сообщение забега — строки общей стопки сверху. Сообщение гаснет через MSG_SHOW секунд: дальше оно только мешает
+local timerLabel = Ui.top(30); timerLabel.TextSize = 17; timerLabel.TextColor3 = GOLD
+local msgLabel = Ui.top(50)
+local MSG_SHOW, msgAt = 12, 0
 
 -- лента уведомлений
-local feed = frame(gui, {Size = UDim2.fromOffset(360, 200), Position = UDim2.new(1, -18, 0, 8), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
-local feedList = Instance.new("UIListLayout"); feedList.Padding = UDim.new(0, 4); feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+local feed = frame(gui, {Size = UDim2.fromOffset(320, 80), Position = UDim2.new(1, -16, 0, 4), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1})
+local feedList = Instance.new("UIListLayout"); feedList.Padding = UDim.new(0, 3); feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 feedList.SortOrder = Enum.SortOrder.LayoutOrder; feedList.Parent = feed
 local KIND_COLOR = { good = Color3.fromRGB(67, 160, 71), built = Color3.fromRGB(67, 160, 71), warn = Color3.fromRGB(245, 124, 0), bad = Color3.fromRGB(198, 40, 40), stage = Color3.fromRGB(90, 170, 255), info = Color3.fromRGB(160, 172, 186) }
 local order = 0
 local function notify(text: string, kind: string?)
 	order += 1
 	-- короткая строка по ширине текста; о чём она, говорит цветная точка
-	local f = frame(feed, {Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0.3, LayoutOrder = order})
+	local f = frame(feed, {Size = UDim2.fromOffset(0, 21), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0.3, LayoutOrder = order})
 	corner(f, 0.3)
-	local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 10); pad.PaddingRight = UDim.new(0, 10); pad.Parent = f
+	local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 8); pad.PaddingRight = UDim.new(0, 8); pad.Parent = f
 	local fl = Instance.new("UIListLayout"); fl.FillDirection = Enum.FillDirection.Horizontal; fl.VerticalAlignment = Enum.VerticalAlignment.Center
-	fl.SortOrder = Enum.SortOrder.LayoutOrder; fl.Padding = UDim.new(0, 8); fl.Parent = f
-	local dot = frame(f, {Size = UDim2.fromOffset(6, 6), BackgroundColor3 = KIND_COLOR[kind or "info"] or KIND_COLOR.info, BackgroundTransparency = 0, LayoutOrder = 1})
+	fl.SortOrder = Enum.SortOrder.LayoutOrder; fl.Padding = UDim.new(0, 6); fl.Parent = f
+	local dot = frame(f, {Size = UDim2.fromOffset(5, 5), BackgroundColor3 = KIND_COLOR[kind or "info"] or KIND_COLOR.info, BackgroundTransparency = 0, LayoutOrder = 1})
 	corner(dot); dot:SetAttribute("NoSkin", true)
-	local l = label(f, "", 14, {Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2})
+	local l = label(f, "", 12, {Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2})
 	local icon = Ui.setText(l, text)
 	local kids = 0
 	for _, c in feed:GetChildren() do if c:IsA("Frame") then kids += 1 end end
-	if kids > 5 then
+	if kids > 3 then
 		local oldest, oo = nil, math.huge
 		for _, c in feed:GetChildren() do if c:IsA("Frame") and c.LayoutOrder < oo then oldest, oo = c, c.LayoutOrder end end
 		if oldest then oldest:Destroy() end
 	end
-	task.delay(5, function()
+	task.delay(4, function()
 		if not f.Parent then return end
 		TweenService:Create(f, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
 		TweenService:Create(dot, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
@@ -112,6 +114,7 @@ Remotes.Notify.OnClientEvent:Connect(notify)
 local wbWin = frame(gui, {Size = UDim2.fromOffset(420, 384), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.05})
 corner(wbWin, 0.06)
 wbWin.Name = "Workbench" -- кнопку магазина деталей добавляет PartsShopHud
+wbWin:SetAttribute("Compact", 0.78)
 wbWin:SetAttribute("Menu", true) -- от первого лица освобождает курсор (ViewCamera)
 label(wbWin, "WORKBENCH", 26, {Size = UDim2.new(1, 0, 0, 44)})
 local wbScrap = label(wbWin, "", 16, {Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 40), TextColor3 = Color3.fromRGB(176, 190, 197)})
@@ -167,6 +170,7 @@ local function fmtNum(n: number): string
 end
 local result = frame(gui, {Size = UDim2.fromOffset(460, 360), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.05})
 corner(result, 0.06)
+result:SetAttribute("Compact", 0.78)
 result:SetAttribute("Menu", true)
 local rTitle = label(result, "", 36, {Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 14)})
 local rReason = label(result, "", 18, {Size = UDim2.new(1, -30, 0, 26), Position = UDim2.fromOffset(15, 70), TextColor3 = Color3.fromRGB(176, 190, 197)})
@@ -235,7 +239,8 @@ local function refresh()
 	local inLobby = player:GetAttribute("InLobby") == true
 	warmPill.Visible = not inLobby
 	stagePill.Visible = not inLobby
-	msgLabel.Text = if inLobby then "" else (info:GetAttribute("Message") or "")
+	local msg = if inLobby then "" else ((info:GetAttribute("Message") :: string?) or "")
+	if msg ~= msgLabel.Text then msgLabel.Text = msg; msgAt = os.clock() end
 	scrapLabel.Text = tostring(info:GetAttribute("Scrap") or 0)
 	if state == "Waiting" or state == "Camp" or state == "Riding" then result.Visible = false end
 	if state ~= "Camp" then wbWin.Visible = false end
@@ -246,9 +251,7 @@ player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
 refresh()
 
 RunService.Heartbeat:Connect(function()
-	msgLabel.Visible = not Ui.isMenuOpen()
-	local vp = camera.ViewportSize
-	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	scale.Scale = Ui.hudScale()
 	local w = (player:GetAttribute("Warmth") :: number?) or 100
 	warmFill.Size = UDim2.fromScale(math.clamp(w / Config.Warmth.Max, 0, 1), 1)
 	warmFill.BackgroundColor3 = if w < 25 then CHILL else WARM
@@ -262,12 +265,9 @@ RunService.Heartbeat:Connect(function()
 	local flakes = (player:GetAttribute("Snowflakes") :: number?) or 0
 	flakeLabel.Text = if flakes < 100000 then tostring(flakes) else ("%dk"):format(flakes // 1000)
 	local deadline = info:GetAttribute("Deadline") or 0
-	-- сообщение и таймер уходят ниже строки погоды (8), строки «Waiting for» (36) и подсказки о дороге (62)
-	local top = 8
-	if player:GetAttribute("RoadPoint") then top = 112
-	elseif (info:GetAttribute("Event") or "") ~= "" or (deadline > 0 and info:GetAttribute("State") == "Riding") then top = 62 end
-	msgLabel.Position = UDim2.new(0.5, 0, 0, top)
-	timerLabel.Position = UDim2.new(0.5, 0, 0, top + 20)
+	timerLabel.Visible = deadline > 0
+	-- заблудившемуся важнее дорога (OffRoadHUD); пока идёт таймер, сообщение говорит, что успеть
+	msgLabel.Visible = msgLabel.Text ~= "" and not Ui.isMenuOpen() and not player:GetAttribute("RoadPoint") and (deadline > 0 or os.clock() - msgAt < MSG_SHOW)
 	if deadline > 0 then
 		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
 		timerLabel.Text = tostring(left)

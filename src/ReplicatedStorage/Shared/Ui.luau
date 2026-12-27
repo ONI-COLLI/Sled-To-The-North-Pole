@@ -53,7 +53,16 @@ function Ui.openWindow(gui: ScreenGui, win: GuiObject)
 	win.Visible = true
 end
 
-function Ui.autoScale(gui: ScreenGui): UIScale
+-- масштаб игровых надписей. На телефоне не мельче 0.8: сами надписи маленькие, иначе их не прочесть
+local HUD_MIN = 0.8
+function Ui.hudScale(): number
+	local camera = Workspace.CurrentCamera
+	local vp = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	return math.clamp(math.min(vp.X / 1280, vp.Y / 720), HUD_MIN, 1.2)
+end
+
+-- hud: игровой экран (масштаб как у Ui.hudScale), а не окно
+function Ui.autoScale(gui: ScreenGui, hud: boolean?): UIScale
 	local existing = gui:FindFirstChild("AutoScale")
 	local scale = if existing and existing:IsA("UIScale") then existing else Instance.new("UIScale")
 	scale.Name = "AutoScale"
@@ -62,7 +71,7 @@ function Ui.autoScale(gui: ScreenGui): UIScale
 	local function fit()
 		if not camera then return end
 		local vp = camera.ViewportSize
-		scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+		scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), if hud then HUD_MIN else 0.6, 1.2)
 	end
 	fit()
 	if camera and not gui:GetAttribute("AutoScaleBound") then
@@ -214,9 +223,9 @@ function Ui.meter(parent: Instance, emoji: string, color: Color3): (Frame, Frame
 	local f = Instance.new("Frame")
 	f.BackgroundTransparency = 1
 	f.AnchorPoint = Vector2.new(0, 1)
-	f.Size = UDim2.fromOffset(150, 18)
-	Ui.icon(f, emoji, {Size = UDim2.fromOffset(18, 18)})
-	local back, fill = Ui.bar(f, {Size = UDim2.fromOffset(120, 6), Position = UDim2.fromOffset(26, 6)})
+	f.Size = UDim2.fromOffset(110, 14)
+	Ui.icon(f, emoji, {Size = UDim2.fromOffset(14, 14)})
+	local back, fill = Ui.bar(f, {Size = UDim2.fromOffset(84, 4), Position = UDim2.fromOffset(20, 5)})
 	back:SetAttribute("NoSkin", true)
 	back.BackgroundColor3 = C.Dark
 	back.BackgroundTransparency = 0.45
@@ -227,7 +236,28 @@ end
 
 -- стопка слева внизу: 0 — нижняя строка (тепло), дальше вверх жара, наледь, значки деталей
 function Ui.vitalAt(n: number): UDim2
-	return UDim2.new(0, 18, 1, -16 - n * 24)
+	return UDim2.new(0, 16, 1, -14 - n * 19)
+end
+
+-- строка сверху по центру, под «North Pole»: погода, дорога, ожидание, таймер, сообщение забега. Все строки стоят
+-- в одной стопке и не наезжают друг на друга, скрытая (Visible = false) места не занимает. order — чем меньше, тем выше
+local topBox: Frame? = nil
+function Ui.top(order: number): TextLabel
+	local box = topBox
+	if not box then
+		local g = Instance.new("ScreenGui"); g.Name = "TopLine"; g.ResetOnSpawn = false; g.DisplayOrder = 3
+		g:SetAttribute("NoSkin", true)
+		Ui.autoScale(g, true)
+		local b = Instance.new("Frame"); b.BackgroundTransparency = 1; b.AnchorPoint = Vector2.new(0.5, 0)
+		b.Position = UDim2.new(0.5, 0, 0, -24); b.Size = UDim2.new(1, 0, 0, 90); b.Parent = g
+		local list = Instance.new("UIListLayout"); list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		list.SortOrder = Enum.SortOrder.LayoutOrder; list.Padding = UDim.new(0, 1); list.Parent = b
+		topBox = b; box = b
+		g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	end
+	local l = Ui.label(box :: Frame, "", 13, { Name = "Line", Size = UDim2.new(1, -24, 0, 17), LayoutOrder = order, Visible = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	Ui.ink(l)
+	return l
 end
 
 function Ui.bar(parent: Instance, props: {[string]: any}?): (Frame, Frame)
@@ -421,7 +451,7 @@ local function skinOne(obj: Instance)
 				st.Color = C.White; st.Thickness = 1; st.Transparency = 0.88; st.Parent = g
 			end
 			if not g:FindFirstChildOfClass("UIScale") and game:GetService("UserInputService").PreferredInput ~= Enum.PreferredInput.Touch then
-				local sc = Instance.new("UIScale"); sc.Name = "Compact"; sc.Scale = COMPACT; sc.Parent = g
+				local sc = Instance.new("UIScale"); sc.Name = "Compact"; sc.Scale = (g:GetAttribute("Compact") :: number?) or COMPACT; sc.Parent = g
 			end
 		end
 	end

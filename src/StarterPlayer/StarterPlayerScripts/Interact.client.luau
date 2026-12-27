@@ -31,7 +31,7 @@ tag.Enabled = false
 tag.Parent = player:WaitForChild("PlayerGui")
 local list = Instance.new("Frame")
 list.AnchorPoint = Vector2.new(0.5, 0) -- под прицелом по центру экрана; предмет отмечен обводкой
-list.Position = UDim2.new(0.5, 0, 0.5, 34)
+list.Position = UDim2.new(0.5, 0, 0.5, 24)
 list.Size = UDim2.fromOffset(420, 120)
 list.BackgroundTransparency = 1
 list.Parent = tag
@@ -147,13 +147,13 @@ local function makeLine(pr: ProximityPrompt, order: number): Line
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local b: any = Instance.new(if touch then "TextButton" else "TextLabel")
 	b.LayoutOrder = order
-	b.Size = UDim2.fromOffset(0, if touch then 30 else 20)
+	b.Size = UDim2.fromOffset(0, if touch then 30 else 17)
 	b.AutomaticSize = Enum.AutomaticSize.X
 	b.BackgroundTransparency = 1
 	if touch then b.AutoButtonColor = false end
 	b.RichText = true
 	b.Font = Enum.Font.BuilderSansBold
-	b.TextSize = 16
+	b.TextSize = 14
 	b.TextColor3 = Color3.fromRGB(255, 226, 140)
 	b.TextStrokeColor3 = Color3.fromRGB(10, 22, 44)
 	b.TextStrokeTransparency = 0.2

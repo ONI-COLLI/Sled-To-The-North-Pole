@@ -1,37 +1,64 @@
 --!strict
--- Плашки в лобби. Сверху: вылетел из забега — «вернуться к группе» (RejoinService), своя поездка ждёт в лагере —
--- «продолжить» (TripService, атрибут игрока TripM); она одна, сначала группа. Справа сбоку: хозяин продолжил поездку,
+-- Плашки в лобби, маленькие, стопкой слева внизу (на телефоне — слева посередине: внизу джойстик). Вылетел из забега — «вернуться к группе» (RejoinService), своя поездка ждёт в лагере —
+-- «продолжить» (TripService, атрибут игрока TripM); она одна, сначала группа. Над ней: хозяин продолжил поездку,
 -- в которой ты ехал, — «присоединиться» (RejoinService)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(ReplicatedStorage.Shared.Ui)
+local Controls = require(ReplicatedStorage.Shared.Controls)
 local Iris = require(ReplicatedStorage.Shared.Iris)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
 
 local gui = Instance.new("ScreenGui"); gui.Name = "RejoinHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 6
-Ui.autoScale(gui)
+Ui.autoScale(gui, true)
 local LEFT = Enum.TextXAlignment.Left
-local function card(width: number, pos: UDim2, anchor: Vector2, yes: string, no: string)
-	local box = Ui.pill(gui, UDim2.fromOffset(width, 104), pos, anchor)
+local input = game:GetService("UserInputService")
+local WIDE = 208
+local pile = Instance.new("Frame"); pile.BackgroundTransparency = 1; pile.Size = UDim2.fromOffset(WIDE, 0); pile.AutomaticSize = Enum.AutomaticSize.Y; pile.Parent = gui
+do
+	local l = Instance.new("UIListLayout"); l.Padding = UDim.new(0, 6); l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = pile
+	local function place()
+		local touch = input.PreferredInput == Enum.PreferredInput.Touch
+		pile.AnchorPoint = Vector2.new(0, if touch then 0.5 else 1)
+		pile.Position = if touch then UDim2.new(0, 16, 0.42, 0) else UDim2.new(0, 16, 1, -14)
+	end
+	place()
+	input:GetPropertyChangedSignal("PreferredInput"):Connect(place)
+end
+local function card(order: number, yes: string, no: string)
+	local box = Ui.pill(pile, UDim2.fromOffset(WIDE, 60)); box.LayoutOrder = order
 	box.Visible = false
-	local head = Ui.label(box, "", 20, { Size = UDim2.new(1, -24, 0, 26), Position = UDim2.fromOffset(12, 8), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd })
-	local info = Ui.label(box, "", 15, { Size = UDim2.new(1, -24, 0, 18), Position = UDim2.fromOffset(12, 32), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Ui.Colors.Grey })
-	local a = Ui.button(box, yes, Ui.Colors.Green, { Size = UDim2.fromOffset(width - 144, 38), Position = UDim2.fromOffset(12, 58), TextSize = 17 })
-	local b = Ui.button(box, no, nil, { Size = UDim2.fromOffset(110, 38), Position = UDim2.fromOffset(width - 122, 58), TextSize = 17 })
+	local head = Ui.label(box, "", 14, { Size = UDim2.new(1, -20, 0, 16), Position = UDim2.fromOffset(10, 6), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd })
+	local info = Ui.label(box, "", 11, { Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 22), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Ui.Colors.Grey })
+	local a = Ui.button(box, yes, Ui.Colors.Green, { Size = UDim2.fromOffset(WIDE - 86, 24), Position = UDim2.fromOffset(10, 28), TextSize = 13 })
+	local b = Ui.button(box, no, nil, { Size = UDim2.fromOffset(60, 24), Position = UDim2.fromOffset(WIDE - 70, 28), TextSize = 13 })
 	-- на компьютере курсор спрятан (ViewCamera): без подсказки по кнопкам не попасть
-	local hint = Ui.label(box, "Press Alt, then click", 14, { Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 12, 1, 4), TextXAlignment = LEFT })
-	Ui.ink(hint)
-	local input = game:GetService("UserInputService")
-	local function tip() hint.Visible = input.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and not Ui.isMenuOpen() end
+	local hint = Instance.new("Frame"); hint.BackgroundTransparency = 1; hint.AnchorPoint = Vector2.new(1, 0); hint.Size = UDim2.fromOffset(58, 16); hint.Position = UDim2.new(1, -8, 0, 6); hint.Parent = box
+	local cap, w = Controls.cap(hint, "Alt", 0.5)
+	cap.Position = UDim2.fromOffset(0, 0)
+	Ui.label(hint, "+ click", 11, { Size = UDim2.new(1, -w - 3, 1, 0), Position = UDim2.fromOffset(w + 3, 0), TextXAlignment = LEFT, TextColor3 = Ui.Colors.Grey })
+	local function tip()
+		hint.Visible = input.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and not Ui.isMenuOpen()
+		head.Size = UDim2.new(1, if hint.Visible then -80 else -20, 0, 16)
+	end
 	player:GetAttributeChangedSignal("MenuOpen"):Connect(tip)
 	input:GetPropertyChangedSignal("PreferredInput"):Connect(tip)
 	tip()
+	-- пустая вторая строка места не занимает
+	local function fit()
+		local y = if info.Text ~= "" then 40 else 27
+		local h = a.Size.Y.Offset
+		a.Position = UDim2.fromOffset(10, y); b.Position = UDim2.fromOffset(WIDE - 70, y)
+		box.Size = UDim2.fromOffset(WIDE, y + h + 9)
+	end
+	info:GetPropertyChangedSignal("Text"):Connect(fit)
+	fit()
 	return box, head, info, a, b
 end
-local box, head, info, go, no = card(380, UDim2.new(0.5, 0, 0, 84), Vector2.new(0.5, 0), "Continue", "Later")
-local side, sideHead, sideInfo, joinIt, notNow = card(300, UDim2.new(1, -18, 0.5, 0), Vector2.new(1, 0.5), "Join", "Later")
+local side, sideHead, sideInfo, joinIt, notNow = card(1, "Join", "Later")
+local box, head, info, go, no = card(2, "Continue", "Later")
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local rejoin: RemoteEvent?, trip: RemoteEvent? = nil, nil
@@ -48,16 +75,16 @@ local function show()
 	local back = if offer and not offer.join then offer else nil
 	local call = if offer and offer.join then offer else nil
 	if back then
-		head.Text = "Your run is waiting"
-		info.Text = ("%.1f km  ·  %s"):format(back.meters / 1000, riders(back.people))
+		head.Text = ("Your run  ·  %.1f km"):format(back.meters / 1000)
+		info.Text = riders(back.people)
 		go.Text, no.Text = "Return", "Leave it"
 	elseif meters then
 		local falls = (player:GetAttribute("TripFalls") :: number?) or 0
 		local left = Config.Trip.Returns - falls
 		local crew = player:GetAttribute("TripCrew") :: string?
-		head.Text = "Your trip is waiting"
-		info.Text = ("%.1f km"):format(meters / 1000) .. (if falls == 0 then (if crew then "  ·  with " .. crew else "")
-			elseif left > 0 then ("  ·  you left on the road, %d return left"):format(left) else "  ·  don't leave on the road again")
+		head.Text = ("Your trip  ·  %.1f km"):format(meters / 1000)
+		info.Text = if falls == 0 then (if crew then "with " .. crew else "")
+			elseif left > 0 then ("You left on the road, %d return left"):format(left) else "Don't leave on the road again"
 		go.Text, no.Text = "Continue", "Later"
 	end
 	if call then
@@ -66,12 +93,11 @@ local function show()
 	end
 	joinIt.Text = if sent and joining then "Leaving..." else "Join"
 	if sent and not joining then go.Text = "Leaving..." end
-	-- на площадке есть панель группы: «продолжить» есть и в ней. Справа место занято ею — «присоединиться» слева. В магазине не мешаем
+	-- на площадке «продолжить» есть и в панели группы. В магазине не мешаем
 	local shop = player:GetAttribute("SceneCam") == "shop"
 	box.Visible = lobby and not pad and not shop and (back ~= nil or (meters ~= nil and not later))
 	side.Visible = lobby and call ~= nil and not shop
-	side.AnchorPoint = Vector2.new(if pad then 0 else 1, 0.5)
-	side.Position = if pad then UDim2.new(0, 18, 0.5, 0) else UDim2.new(1, -18, 0.5, 0)
+
 end
 -- уезжаем без площадки: экран темнеет так же, как на спуске (LobbyScene)
 local dark = false

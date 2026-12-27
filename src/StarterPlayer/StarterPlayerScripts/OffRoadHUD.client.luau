@@ -8,37 +8,23 @@ local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):W
 local player = Players.LocalPlayer
 local HINT, DANGER = Color3.fromRGB(255, 193, 7), Color3.fromRGB(255, 95, 85)
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "OffRoadHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 3; gui.Enabled = false
-local scale = Instance.new("UIScale"); scale.Parent = gui
-local box = Instance.new("Frame")
-box.AnchorPoint = Vector2.new(0.5, 0); box.Position = UDim2.new(0.5, 0, 0, 62); box.Size = UDim2.fromOffset(300, 44)
-box.BackgroundColor3 = Color3.fromRGB(30, 42, 56); box.BackgroundTransparency = 0.15; box.Parent = gui
-local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 14); corner.Parent = box
-local arrow = Instance.new("TextLabel")
-arrow.AnchorPoint = Vector2.new(0.5, 0.5); arrow.Position = UDim2.fromOffset(24, 22); arrow.Size = UDim2.fromOffset(28, 28)
-arrow.BackgroundTransparency = 1; arrow.Font = Enum.Font.FredokaOne; arrow.TextSize = 22; arrow.Text = "▲"; arrow.Parent = box
-local function label(y: number, size: number): TextLabel
-	local t = Instance.new("TextLabel")
-	t.Position = UDim2.fromOffset(48, y); t.Size = UDim2.new(1, -56, 0, 18); t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne; t.TextSize = size; t.TextXAlignment = Enum.TextXAlignment.Left; t.Parent = box
-	return t
-end
-local title, sub = label(5, 15), label(22, 13)
-sub.TextColor3 = Color3.new(1, 1, 1)
-gui.Parent = player:WaitForChild("PlayerGui")
+-- одна строка общей стопки сверху (Ui.top), слева от неё крутится стрелка
+local title = Ui.top(10)
+title.TextSize = 14; title.TextTruncate = Enum.TextTruncate.None
+title.AutomaticSize = Enum.AutomaticSize.X; title.Size = UDim2.fromOffset(0, 18)
+local arrow = Ui.label(title, "▲", 14, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, -14, 0.5, 0), Size = UDim2.fromOffset(16, 16) })
+Ui.ink(arrow)
 
 RunService.PreRender:Connect(function()
 	local point = player:GetAttribute("RoadPoint") :: Vector3?
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not point or not root or not hum or hum.Health <= 0 then gui.Enabled = false return end
+	if not point or not root or not hum or hum.Health <= 0 then title.Visible = false return end
 	-- под открытым окном остаётся только предупреждение о смертельной метели
-	if Ui.isMenuOpen() and not player:GetAttribute("Storm") then gui.Enabled = false return end
-	gui.Enabled = true
+	if Ui.isMenuOpen() and not player:GetAttribute("Storm") then title.Visible = false return end
+	title.Visible = true
 	local cam = workspace.CurrentCamera
-	scale.Scale = math.clamp(math.min(cam.ViewportSize.X / 1280, cam.ViewportSize.Y / 720), 0.6, 1.2)
 	local to = (point - root.Position) * Vector3.new(1, 0, 1)
 	local look = cam.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local right = cam.CFrame.RightVector
@@ -47,7 +33,6 @@ RunService.PreRender:Connect(function()
 	local color = if storm then DANGER else HINT
 	if storm and os.clock() % 0.8 < 0.25 then color = Color3.new(1, 1, 1) end
 	local hot = game:GetService("ReplicatedStorage").RunInfo:GetAttribute("Hot") ~= nil
-	Ui.setText(title, if storm then (if hot then "🔥 SCORCHING WIND! Turn back!" else "❄ DEADLY BLIZZARD! Turn back!") else "⚠ You are far from the road")
-	sub.Text = (if storm then (if hot then "You are burning up  ·  road %d m" else "You are freezing to death  ·  road %d m") else "Follow the arrow back  ·  road %d m"):format(math.floor(to.Magnitude + 0.5))
+	title.Text = (if storm then (if hot then "SCORCHING WIND, turn back!  ·  road %d m" else "DEADLY BLIZZARD, turn back!  ·  road %d m") else "Far from the road  ·  %d m"):format(math.floor(to.Magnitude + 0.5))
 	title.TextColor3 = color; arrow.TextColor3 = color
 end)

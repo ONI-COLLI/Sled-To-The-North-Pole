@@ -24,19 +24,15 @@ gui.IgnoreGuiInset = false -- как RunHud: иначе панель наезж�
 local scale = Instance.new("UIScale")
 scale.Parent = gui
 
--- высота — маленькой строкой под «North Pole» (RunHud), без плашки и полосы пути
-local altitude = Ui.label(gui, "8848 m", 13, {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -23), Size = UDim2.fromOffset(200, 16), TextTransparency = 0.15,
-})
-
+-- постоянной строки с высотой нет: она появляется раз в 1000 м, вехой
 local milestone = Instance.new("TextLabel")
 milestone.AnchorPoint = Vector2.new(0, 0.5) -- у левого края: центр экрана свободен для обзора
 milestone.Position = UDim2.new(0, 18, 0.66, 0)
 milestone.TextXAlignment = Enum.TextXAlignment.Left
-milestone.Size = UDim2.fromOffset(640, 56)
+milestone.Size = UDim2.fromOffset(400, 22)
 milestone.BackgroundTransparency = 1
 milestone.Font = Enum.Font.FredokaOne
-milestone.TextSize = 22
+milestone.TextSize = 16
 milestone.TextColor3 = Color3.fromRGB(255, 193, 7)
 milestone.TextStrokeColor3 = Color3.fromRGB(30, 42, 56)
 milestone.TextStrokeTransparency = 0
@@ -72,8 +68,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local Sfx = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sfx"))
 
 local function fit()
-	local vp = camera.ViewportSize
-	scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
+	scale.Scale = Ui.hudScale()
 end
 fit()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
@@ -120,7 +115,6 @@ RunService.Heartbeat:Connect(function()
 	local startD = (info:GetAttribute("StartDist") :: number?) or 0
 	if d < startD then d = startD end
 	local alt = altitudeFor(d)
-	altitude.Text = ("altitude %d m"):format(math.floor(alt + 0.5))
 
 	if nextMilestone == nil then
 		nextMilestone = math.floor(alt / A.Milestone) * A.Milestone
