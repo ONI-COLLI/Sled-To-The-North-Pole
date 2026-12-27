@@ -266,8 +266,8 @@ RunService.Heartbeat:Connect(function()
 	flakeLabel.Text = if flakes < 100000 then tostring(flakes) else ("%dk"):format(flakes // 1000)
 	local deadline = info:GetAttribute("Deadline") or 0
 	timerLabel.Visible = deadline > 0
-	-- заблудившемуся важнее дорога (OffRoadHUD); пока идёт таймер, сообщение говорит, что успеть
-	msgLabel.Visible = msgLabel.Text ~= "" and not Ui.isMenuOpen() and not player:GetAttribute("RoadPoint") and (deadline > 0 or os.clock() - msgAt < MSG_SHOW)
+	-- заблудившемуся важнее дорога (OffRoadHUD); пока идёт таймер, сообщение говорит, что успеть, а до выезда — чего не хватает
+	msgLabel.Visible = msgLabel.Text ~= "" and not Ui.isMenuOpen() and not player:GetAttribute("RoadPoint") and (deadline > 0 or info:GetAttribute("State") == "Waiting" or os.clock() - msgAt < MSG_SHOW)
 	if deadline > 0 then
 		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
 		timerLabel.Text = tostring(left)

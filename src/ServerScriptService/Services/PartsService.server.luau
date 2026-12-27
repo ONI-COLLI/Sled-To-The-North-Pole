@@ -690,7 +690,7 @@ local function takePart(p: Player, m: Model)
 	local char = p.Character
 	local root = rootOf(p)
 	local primary = primaryOf(m)
-	if not char or not root or not primary then return end
+	if not char or not root or not primary or p:GetAttribute("InLobby") then return end
 	if char:GetAttribute("Frozen") or char:GetAttribute("Ragdolled") then return end
 	if m:GetAttribute("Carrier") then return end
 	if m:GetAttribute("Flying") then return end
@@ -1363,7 +1363,7 @@ local function takeOff(p: Player, pr: ProximityPrompt)
 	local base = sled and sled.PrimaryPart
 	local root = standing(p)
 	local what, name = pr:GetAttribute("What"), pr:GetAttribute("Part") :: string
-	if not sled or not base or not root or carried[p] or not pr:IsDescendantOf(sled) then return end
+	if not sled or not base or not root or carried[p] or p:GetAttribute("InLobby") or not pr:IsDescendantOf(sled) then return end
 	if (root.Position - (pr.Parent :: Attachment).WorldPosition).Magnitude > L.OffRange + 5 then return end
 	if base.AssemblyLinearVelocity.Magnitude > 4 then notify(p, "Stop the sled first", "warn") return end
 	local pos = root.Position

@@ -30,7 +30,17 @@ if not bailRemote then
 end
 -- F у саней: сесть или встать (клиент — SledController)
 local sitRemote = Instance.new("RemoteEvent"); sitRemote.Name = "SitSled"; sitRemote.Parent = Remotes
+-- Подскок пассажира качает сани, поэтому счёт подскоков ведёт сервер: не чаще одного за HOP_GAP и не больше RIDE_MAX сообщений в секунду
+local HOP_GAP, RIDE_MAX = 0.4, 15
+local rides: {[number]: { t: number, n: number, last: number, seen: number, hop: number, hopAt: number }} = {}
 rideRemote.OnServerEvent:Connect(function(p: Player, lean: any, hop: any)
+	if type(lean) ~= "number" or type(hop) ~= "number" or lean ~= lean or hop ~= hop then return end
+	local now = os.clock()
+	local r = rides[p.UserId]
+	if not r then r = { t = now, n = 0, last = -10, seen = 0, hop = 0, hopAt = -10 }; rides[p.UserId] = r end
+	if now - r.t >= 1 then r.t, r.n = now, 0 end
+	r.n += 1
+	if r.n > RIDE_MAX then return end
 	local char = p.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local sp = hum and hum.SeatPart
@@ -41,9 +51,14 @@ rideRemote.OnServerEvent:Connect(function(p: Player, lean: any, hop: any)
 	if not driverId or driverId == p.UserId then return end
 	local driver = Players:GetPlayerByUserId(driverId)
 	if not driver then return end
-	local l = math.clamp(tonumber(lean) or 0, -1, 1)
-	local h = math.max(0, math.floor(tonumber(hop) or 0))
-	rideRemote:FireClient(driver, p.UserId, l, h)
+	-- сидящий пишет четыре раза в секунду. Была пауза — он только сел: пробелы, нажатые раньше, не подскоки
+	if now - r.last > 1 then r.seen = hop end
+	r.last = now
+	if hop > r.seen then
+		r.seen = hop
+		if now - r.hopAt >= HOP_GAP then r.hopAt = now; r.hop += 1 end
+	end
+	rideRemote:FireClient(driver, p.UserId, math.clamp(lean, -1, 1), r.hop)
 end)
 
 local function classOf(p: Player?): string
@@ -225,6 +240,7 @@ local function setupSled(sled: Instance)
 		return best
 	end
 	table.insert(conns, sitRemote.OnServerEvent:Connect(function(p: Player, eye: any, dir: any)
+		if p:GetAttribute("InLobby") then return end
 		local c = p.Character
 		local hum = c and c:FindFirstChildOfClass("Humanoid")
 		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?

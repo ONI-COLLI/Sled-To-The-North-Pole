@@ -119,6 +119,10 @@ local function sledBase(): BasePart?
 	local s = workspace:FindFirstChild("Sled")
 	return s and (s :: Model).PrimaryPart
 end
+local function noFrontSeat(): boolean
+	local s = workspace:FindFirstChild("Sled")
+	return Config.Kit.Enabled and s ~= nil and s:GetAttribute("Built") ~= true and s:GetAttribute("KitIn_Seat1") ~= true
+end
 local function seat(): (boolean, boolean)
 	local c = player.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
@@ -217,6 +221,16 @@ local STEPS: {Step} = {
 		if not timedStep("chop", 8) then return nil end
 		return ("🪓 Walk up to any tree and %s to chop it. One axe cuts only 2 trees, so save them for the cold. Stay out from under it!"):format(keyUse()), nil
 	end },
+	-- без переднего сиденья ехать нельзя, а оно лежит где-то во дворе старта: сначала найти его
+	{ id = "frontseat", newbieOnly = true, check = function()
+		if info:GetAttribute("State") ~= "Waiting" or player:GetAttribute("InLobby") or not noFrontSeat() then return nil end
+		local c = player.Character
+		for _, m in if c then c:GetChildren() else {} do
+			if m:IsA("Model") and m:GetAttribute("KitPart") then 				return ("Carry it to the sled and %s to put it on"):format(if touch() then "hold the button" elseif gamepad() then "hold X" else "hold LMB"), nil
+			end
+		end
+		return "The sled has no front seat! Look in the buildings and tents, around them and behind the nearest trees", nil
+	end },
 	-- перед стартом: как брать вещи (новые кнопки — всем)
 	{ id = "items", newbieOnly = false, check = function()
 		if info:GetAttribute("State") ~= "Waiting" or seat() then return nil end
@@ -241,7 +255,7 @@ local STEPS: {Step} = {
 		return ("You can skip ahead! Use the START sign (%s) to start from a camp you reached"):format(holdE():gsub("hold ", "press ")), sign
 	end },
 	{ id = "sit", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Waiting" or player:GetAttribute("InLobby") then return nil end
+		if info:GetAttribute("State") ~= "Waiting" or player:GetAttribute("InLobby") or noFrontSeat() then return nil end
 		local seated = seat()
 		if seated then done.sit = true return nil end
 		return "Press F at the sled to sit down. Friends can sit in the back!", sledBase()

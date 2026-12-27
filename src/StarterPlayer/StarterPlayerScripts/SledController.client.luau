@@ -171,6 +171,7 @@ local function onSeated()
 		ride.sliding = false; ride.pushHeld = false; ride.lastKick = -99; ride.rhythm = 0
 		ride.lastBump = -99; ride.wasGrounded = true; ride.lastUpVel = 0
 		coopWindowUntil = 0; coopPending = 0
+		table.clear(passengerHopSeq) -- пока вёл другой, пассажиры могли прыгать
 	end
 end
 
@@ -322,10 +323,11 @@ rideInput.OnClientEvent:Connect(function(uid: number, lean: number, hop: number)
 	local id = tonumber(uid) or 0
 	passengerLean[id] = math.clamp(tonumber(lean) or 0, -1, 1)
 	local h = tonumber(hop) or 0
-	if h > (passengerHopSeq[id] or 0) then
-		passengerHopSeq[id] = h
-		passengerHopAt[id] = os.clock()
-		local now = os.clock()
+	local now = os.clock()
+	local seen = passengerHopSeq[id] or h -- только сел за руль: прошлые подскоки не считаем
+	passengerHopSeq[id] = math.max(seen, h)
+	if h > seen and now - (passengerHopAt[id] or -999) > 0.3 then
+		passengerHopAt[id] = now
 		if coopWindowUntil > now and coopPending > 0 and base and not base.Anchored then
 			coopPending -= 1
 			base:ApplyImpulse(base.CFrame.UpVector * base.AssemblyMass * S.JumpPower * R.CoopHopBonus)

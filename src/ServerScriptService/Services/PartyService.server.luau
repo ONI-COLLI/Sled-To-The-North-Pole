@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
+local Stats = require(script.Parent.Stats)
 local P = Config.Party
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
@@ -98,7 +99,8 @@ end
 ---------------------------------------------------------------- лобби: площадки
 type Pad = { index: number, zone: BasePart, model: Model, members: {Player}, owner: Player?, max: number, mode: string,
 	goAt: number?, trip: boolean, busy: boolean, sled: Model?, labels: {TextLabel},
-	run: any, seats: {Seat}, home: {[Seat]: CFrame}, seatOf: {[Player]: Seat}, sat: {[Player]: boolean}, tryAt: {[Player]: number} }
+	run: any, seats: {Seat}, home: {[Seat]: CFrame}, seatOf: {[Player]: Seat}, sat: {[Player]: boolean}, tryAt: {[Player]: number},
+	idle: number } -- idle: сколько секунд хозяин ничего не делает, пока его ждут
 local pads: {Pad} = {}
 local padOf: {[Player]: Pad} = {}
 local MODES = { Open = "OPEN", Friends = "FRIENDS ONLY", Closed = "CLOSED" }
@@ -169,7 +171,7 @@ end
 
 local function setOwner(pad: Pad, p: Player?)
 	pad.owner = p
-	pad.goAt, pad.trip = nil, false
+	pad.goAt, pad.trip, pad.idle = nil, false, 0
 	local spot = pad.model:FindFirstChild("SledSpot")
 	if spot and spot:IsA("BasePart") then
 		if pad.sled then pad.sled:Destroy() end
@@ -232,7 +234,9 @@ end
 local function join(p: Player, pad: Pad)
 	padOf[p] = pad
 	table.insert(pad.members, p)
+	pad.idle = 0
 	if not pad.owner then setOwner(pad, p) end
+	Stats.first(p, "Stepped on a pad")
 	p:SetAttribute("PartyPad", pad.index)
 	sitDown(p, pad) -- вошёл — сразу в санях
 	pad.tryAt[p] = os.clock() + 0.8
@@ -399,11 +403,14 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 		return
 	end
 	if not pad or pad.owner ~= p or pad.busy then return end
+	pad.idle = 0
 	if what == "max" and type(value) == "number" and value == value then
 		pad.max = math.clamp(math.floor(value), math.max(1, #pad.members), math.max(limitOf(p), #pad.members))
 	elseif what == "mode" and type(value) == "string" and (MODES :: any)[value] then
 		pad.mode = value
 	elseif what == "go" and not pad.goAt then
+		-- запись не прочиталась: в ней может ждать поездка, и новый забег молча стёр бы её. DataService пробует ещё
+		if RunState.Kind ~= "Studio" and not DataService.isLoaded(p) then notify(p, "Your progress is still loading. Try again in a moment", "warn") return end
 		-- своя поездка ждёт: новый забег её сменит, поэтому переспрашиваем
 		if DataService.trip(p) and now > (asked[p] or 0) then
 			asked[p] = now + 6
@@ -413,6 +420,7 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 		asked[p] = nil
 		pad.trip = false
 		pad.goAt = workspace:GetServerTimeNow() + P.Countdown
+		for _, q in pad.members do Stats.first(q, "Pressed GO") end
 	elseif what == "trip" and not pad.goAt and DataService.trip(p) then
 		pad.trip = true -- продолжить поездку хозяина всей группой
 		pad.goAt = workspace:GetServerTimeNow() + P.Countdown
@@ -439,7 +447,7 @@ local function addPad(z: Instance)
 	if not sign or not sign:IsA("BasePart") then return end
 	local pad: Pad = { index = (z:GetAttribute("Index") :: number?) or #pads + 1, zone = z, model = model, members = {}, owner = nil,
 		max = P.Max, mode = "Open", goAt = nil, trip = false, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}),
-		run = nil, seats = {}, home = {}, seatOf = {}, sat = {}, tryAt = {} }
+		run = nil, seats = {}, home = {}, seatOf = {}, sat = {}, tryAt = {}, idle = 0 }
 	local seats = model:WaitForChild("Seats", 10)
 	if seats then
 		for k = 1, #seats:GetChildren() do
@@ -454,9 +462,33 @@ end
 CollectionService:GetInstanceAddedSignal("PartyPad"):Connect(addPad)
 for _, z in CollectionService:GetTagged("PartyPad") do addPad(z) end
 
+-- Хозяин отошёл от компьютера, а его ждут — попутчики в санях или те, кому не хватило площадки: место хозяина переходит дальше.
+-- Одного на площадке, пока никто не ждёт, не трогаем: он может ждать друга
+local function idleOwners(dt: number)
+	local full = #pads > 0
+	for _, pad in pads do if not pad.owner then full = false break end end
+	if full then
+		full = false
+		for _, q in Players:GetPlayers() do if q:GetAttribute("InLobby") and not padOf[q] and not going[q] then full = true break end end
+	end
+	for _, pad in pads do
+		local p = pad.owner
+		if not p or pad.busy or pad.goAt or not (full or #pad.members > 1) then pad.idle = 0 continue end
+		local was = pad.idle
+		pad.idle += dt
+		if pad.idle >= P.IdleOut then
+			leave(p)
+			pushOut(p, pad, "You didn't press GO, so your place went to the others")
+			full = false -- одной площадки хватит
+		elseif was < P.IdleWarn and pad.idle >= P.IdleWarn then
+			notify(p, ("Others are waiting: press GO in %d seconds or lose your place"):format(P.IdleOut - P.IdleWarn), "warn")
+		end
+	end
+end
+
 task.spawn(function()
 	while true do
-		task.wait(0.2)
+		idleOwners(task.wait(0.2))
 		for _, p in Players:GetPlayers() do
 			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 			local at: Pad? = nil

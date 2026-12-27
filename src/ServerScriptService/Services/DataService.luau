@@ -77,22 +77,23 @@ local function syncTrip(p: Player, data: {[string]: any})
 	p:SetAttribute("TripCrew", if #names > 0 then table.concat(names, ", ") else nil)
 end
 
-local function load(p: Player)
-	local data = table.clone(DEFAULT)
-	local loaded = false
-	if store then
-		for attempt = 1, 5 do
-			local ok, res = pcall(function() return (store :: DataStore):GetAsync(key(p)) end)
-			if ok then
-				if type(res) == "table" then for k, v in res do data[k] = v end end
-				loaded = true
-				break
-			end
-			warn(("[DataService] load attempt %d failed for %d: %s"):format(attempt, p.UserId, tostring(res)))
-			task.wait(1.5 * attempt)
+-- запись игрока из хранилища поверх обычных значений; nil — хранилище не ответило
+local function fetch(p: Player, tries: number): {[string]: any}?
+	if not store then return nil end
+	for attempt = 1, tries do
+		local ok, res = pcall(function() return (store :: DataStore):GetAsync(key(p)) end)
+		if ok then
+			local data: {[string]: any} = table.clone(DEFAULT)
+			if type(res) == "table" then for k, v in res do data[k] = v end end
+			return data
 		end
+		warn(("[DataService] load attempt %d failed for %d: %s"):format(attempt, p.UserId, tostring(res)))
+		if attempt < tries then task.wait(1.5 * attempt) end
 	end
-	if not p.Parent then return end
+	return nil
+end
+-- привести запись в порядок. true — её пересчитали, и это надо сохранить
+local function tidy(data: {[string]: any}, loaded: boolean): boolean
 	data.OwnedSkins = if type(data.OwnedSkins) == "table" then table.clone(data.OwnedSkins) else {}
 	data.OwnedSkins.Classic = true
 	if type(data.EquippedSkin) ~= "string" or not data.OwnedSkins[data.EquippedSkin] then data.EquippedSkin = "Classic" end
@@ -117,6 +118,52 @@ local function load(p: Player)
 	end
 	-- разовые награды за путь: {["10"] = true, Camp = true, Pole = true}
 	data.Marks = if type(data.Marks) == "table" then table.clone(data.Marks) else {}
+	return converted
+end
+
+local RETRY = 20
+-- хранилище не ответило при входе. Пробуем прочитать запись ещё раз; заработанное за это время добавляем к ней. true — вышло
+local function merge(p: Player): boolean
+	local prof = profiles[p]
+	if not prof or prof.loaded then return false end
+	local data = fetch(p, 1)
+	-- пока ждали ответа, запись мог прочитать другой вызов: второй раз не складываем
+	if not data or profiles[p] ~= prof or prof.loaded then return false end
+	tidy(data, true)
+	local was = prof.data
+	data.Snowflakes += was.Snowflakes
+	data.Finishes = (data.Finishes or 0) + (was.Finishes or 0)
+	for _, k in { "BestStage", "BestDistance", "LongestFlight" } do data[k] = math.max(data[k] or 0, was[k] or 0) end
+	if type(was.PoleTrips) == "table" then
+		local list = if type(data.PoleTrips) == "table" then table.clone(data.PoleTrips) else {}
+		for _, id in was.PoleTrips do if not table.find(list, id) then table.insert(list, id) end end
+		while #list > 10 do table.remove(list, 1) end
+		data.PoleTrips = list
+	end
+	prof.data, prof.loaded, prof.dirty = data, true, true
+	syncSkins(p, data)
+	syncLeaderstats(p)
+	syncTrip(p, data)
+	p:SetAttribute("DataLoaded", true)
+	return true
+end
+local function reload(p: Player)
+	local prof = profiles[p]
+	while true do
+		task.wait(RETRY)
+		if not p.Parent or profiles[p] ~= prof or prof.loaded then return end
+		if merge(p) then
+			ReplicatedStorage.Remotes.Notify:FireClient(p, "Your progress is loaded", "good")
+			return
+		end
+	end
+end
+local function load(p: Player)
+	local got = fetch(p, 5)
+	if not p.Parent then return end
+	local loaded = got ~= nil
+	local data: {[string]: any} = got or table.clone(DEFAULT)
+	local converted = tidy(data, loaded)
 	profiles[p] = { data = data, loaded = loaded, dirty = converted }
 	syncSkins(p, data)
 	makeLeaderstats(p, data)
@@ -124,7 +171,8 @@ local function load(p: Player)
 	syncTrip(p, data)
 	p:SetAttribute("DataLoaded", loaded)
 	if not loaded then
-		ReplicatedStorage.Remotes.Notify:FireClient(p, "Progress can't be saved right now", "warn")
+		ReplicatedStorage.Remotes.Notify:FireClient(p, "Your progress didn't load yet. We keep trying", "warn")
+		if store then task.spawn(reload, p) end
 	end
 end
 
@@ -241,6 +289,7 @@ function DataService.saveNow(p: Player) task.spawn(saveWait, p) end
 -- false — записать не вышло, уезжать нельзя: потерялись бы покупки
 function DataService.flush(p: Player): boolean
 	local prof = profiles[p]
+	if prof and prof.dirty and not prof.loaded then merge(p) end -- заработал, пока хранилище молчало: последняя попытка
 	if not prof or not prof.loaded or not store then return true end -- сохранять нечего или нечем
 	for _ = 1, 3 do
 		while saving[p] do task.wait(0.1) end
@@ -372,16 +421,26 @@ function DataService.equipDecor(p: Player, id: string?, slot: string): (boolean,
 	return true, if id then "Equipped" else "Removed"
 end
 
+-- игрок уходит или сервер закрывается. saving держим и на время чтения: BindToClose ждёт по нему
+local function saveLast(p: Player)
+	saving[p] = (saving[p] or 0) + 1
+	local prof = profiles[p]
+	if prof and prof.dirty and not prof.loaded then merge(p) end
+	saveWait(p, 4)
+	local n = (saving[p] or 1) - 1
+	saving[p] = if n > 0 then n else nil
+end
+
 Players.PlayerAdded:Connect(load)
 for _, p in Players:GetPlayers() do task.spawn(load, p) end
 Players.PlayerRemoving:Connect(function(p)
 	task.wait() -- RunManager при выходе ещё записывает рекорд: сначала он, потом сохранение
-	saveWait(p, 4) -- игрок уходит: второй попытки потом не будет, а здесь запись поездки
+	saveLast(p) -- второй попытки потом не будет, а здесь запись поездки
 	profiles[p] = nil
 end)
 game:BindToClose(function()
 	local t0 = os.clock()
-	for p in profiles do task.spawn(saveWait, p, 4) end
+	for p in profiles do task.spawn(saveLast, p) end
 	task.wait(1) -- PlayerRemoving начинает свои записи
 	while next(saving) and os.clock() - t0 < 26 do task.wait(0.1) end -- Roblox даёт 30 секунд
 end)

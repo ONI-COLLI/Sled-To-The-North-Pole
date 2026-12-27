@@ -1177,6 +1177,8 @@ end
 local givenRole: {[number]: boolean} = {}
 local givenSled = false
 local hostWait = 0
+local LATE = 50 -- столько секунд ждём запись игрока, если она не прочиталась сразу; потом даём набор обычной роли
+local lateFor: {[number]: number} = {}
 local ROLE: {[string]: any}, SLEDROLE: {[string]: any} = {}, {}
 for _, c in Config.Classes do ROLE[c.Id] = c end
 for _, r in Config.SledRoles do SLEDROLE[r.Id] = r end
@@ -1210,10 +1212,12 @@ task.spawn(function()
 			for _, p in Players:GetPlayers() do if ready(p) then here = true break end end
 			local hostId = workspace:GetAttribute("PartyHost")
 			local host = if type(hostId) == "number" then Players:GetPlayerByUserId(hostId) else nil
-			local known = type(hostId) ~= "number" or (host ~= nil and host:GetAttribute("DataLoaded") ~= nil)
+			local known = type(hostId) ~= "number" or (host ~= nil and host:GetAttribute("DataLoaded") == true)
+			-- запись не прочиталась: DataService пробует ещё раз через 20 секунд, тогда и узнаем роль
+			local limit = if host and host:GetAttribute("DataLoaded") == false then LATE else 20
 			local seat = sled:FindFirstChild("DriverSeat") :: VehicleSeat?
 			if here and not known then hostWait += 1 end
-			if here and (known or hostWait >= 20 or (seat ~= nil and seat.Occupant ~= nil)) then
+			if here and (known or hostWait >= limit or (seat ~= nil and seat.Occupant ~= nil)) then
 				givenSled = true
 				local sr = SLEDROLE[(sled:GetAttribute("Role") :: string?) or ""]
 				if sr then giveKit(sr.Kit) end
@@ -1221,6 +1225,10 @@ task.spawn(function()
 		end
 		for _, p in Players:GetPlayers() do
 			if givenRole[p.UserId] or not ready(p) then continue end
+			if p:GetAttribute("DataLoaded") == false then
+				lateFor[p.UserId] = (lateFor[p.UserId] or 0) + 1
+				if lateFor[p.UserId] < LATE then continue end
+			end
 			givenRole[p.UserId] = true
 			local role = ROLE[(p:GetAttribute("Class") :: string?) or Config.DefaultClass]
 			if not role then continue end

@@ -258,7 +258,7 @@ while true do
 				delta = W.GainAtFire * (if fk then CB.FirekeeperGain else 1) * (if RunState.get("Night") then DN.FireGainMul else 1)
 			elseif hot > 0 and not lobby then
 				delta = HT.WarmBack * hot -- в жару не мёрзнут
-			elseif state == "Riding" then
+			elseif state == "Riding" and not lobby then
 				local cold = ((RunState.get("ColdMul") :: number?) or 1) * (if RunState.get("Night") then DN.ColdMul else 1) -- метель и ночь
 				local far = W.FarCold * math.min(1, ((RunState.get("Distance") :: number?) or 0) / W.FarAt)
 				cold += if hum.SeatPart then far else far / 4 -- чем ближе полюс, тем холоднее; пешком не так продувает

@@ -67,7 +67,7 @@ while true do
 		local char = p.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if not active then clear(p) continue end
+		if not active or p:GetAttribute("InLobby") then clear(p) continue end
 		if not root or not hum or hum.Health <= 0 then continue end -- у погибшего метель видна до возрождения
 		local d, point = nearestRoad(root.Position)
 		local storm = math.max(stormAt(d), pitAt(root.Position, point))

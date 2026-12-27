@@ -41,8 +41,25 @@ function Stats.step(p: Player, name: string)
 	if not set then set = {}; passed[p] = set end
 	if set[name] or not STEP[name] then return end
 	set[name] = true
+	Stats.first(p, name)
 	send(("step %s %s"):format(p.Name, name), function()
 		AnalyticsService:LogFunnelStepEvent(p, "Run", Stats.runId .. p.UserId, STEP[name], name)
+	end)
+end
+
+-- первые минуты новичка: на каком шаге бросают игру. Шаги идут через два сервера, лобби и забег; повторы Roblox сам не считает
+local ONBOARD = { "Joined the lobby", "Stepped on a pad", "Pressed GO", "Arrived", "Front seat on", "Sat in the sled", "Departed", "1 km", "First camp" }
+local FIRST: {[string]: number} = {}
+for i, name in ONBOARD do FIRST[name] = i end
+local begun: {[Player]: {[string]: boolean}} = {}
+game:GetService("Players").PlayerRemoving:Connect(function(p) task.defer(function() begun[p] = nil end) end)
+function Stats.first(p: Player, name: string)
+	local set = begun[p]
+	if not set then set = {}; begun[p] = set end
+	if set[name] or not FIRST[name] then return end
+	set[name] = true
+	send(("first %s %s"):format(p.Name, name), function()
+		AnalyticsService:LogOnboardingFunnelStepEvent(p, FIRST[name], name)
 	end)
 end
 

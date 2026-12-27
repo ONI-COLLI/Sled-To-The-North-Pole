@@ -255,7 +255,7 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 	end
 end
 
--- без саней (лобби): только бег
+-- в лобби и без саней: только бег. Забег рядом его не касается — ни холод, ни возврат к саням
 local function lobbyOne(p: Player, now: number, dt: number)
 	local char = p.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -275,7 +275,8 @@ RunService.Heartbeat:Connect(function(dt)
 	local sled = RunState.sled()
 	local now = os.clock()
 	for _, p in Players:GetPlayers() do
-		if sled and sled.PrimaryPart then updateOne(p, sled, now, step) else lobbyOne(p, now, step) end
+		if p:GetAttribute("InLobby") then p:SetAttribute("InWild", nil); lobbyOne(p, now, step)
+		elseif sled and sled.PrimaryPart then updateOne(p, sled, now, step) else lobbyOne(p, now, step) end
 	end
 end)
 

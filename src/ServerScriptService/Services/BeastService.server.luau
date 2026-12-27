@@ -156,6 +156,7 @@ type Walker = { p: Player, char: Model, root: BasePart, riding: boolean }
 local function people(): {Walker}
 	local list: {Walker} = {}
 	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InLobby") then continue end
 		local c = p.Character
 		local hum, r = c and c:FindFirstChildOfClass("Humanoid"), c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if c and hum and r and hum.Health > 0 and not c:GetAttribute("Ragdolled") and not c:GetAttribute("Frozen") then

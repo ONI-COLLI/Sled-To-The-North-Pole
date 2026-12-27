@@ -76,6 +76,7 @@ local launchAt: number? = nil
 local wantGo: number? = nil
 local startRun = Instance.new("RemoteEvent"); startRun.Name = "StartRun"; startRun.Parent = Remotes
 startRun.OnServerEvent:Connect(function(p: Player)
+	if p:GetAttribute("InLobby") then return end -- из лобби забег не начинают: его двор старта стоит на том же сервере
 	local c = p.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
@@ -161,6 +162,7 @@ local function leaveLobby(p: Player, i: number?)
 		end
 		p:SetAttribute("InLobby", nil)
 		teleportNearSled(p, i)
+		Stats.first(p, "Arrived")
 		leaving[p] = nil
 	end)
 end
@@ -927,11 +929,17 @@ local function tick()
 		local built = not Config.Kit.Enabled or sled:GetAttribute("Built") == true
 		local canGo = built or sled:GetAttribute("KitIn_Seat1") == true
 		local driver = sled:FindFirstChild("DriverSeat") :: VehicleSeat?
-		local msg = if not canGo then "Put the front seat on the sled. Runners make it fast!"
+		local msg = if not canGo then "Find the front seat and put it on the sled. Runners make it fast!"
 			elseif not built and not (driver and driver.Occupant) then "Find the other parts, or press F to sit and go like this"
 			elseif not (driver and driver.Occupant) then "Press F at the sled to sit down!"
 			else "Driver: press W to go!"
 		if not launchAt and RunState.get("Message") ~= msg then RunState.set("Message", msg) end
+		for _, p in players do
+			if p:GetAttribute("InLobby") then continue end
+			if canGo then Stats.first(p, "Front seat on") end
+			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.SeatPart and hum.SeatPart:IsDescendantOf(sled) then Stats.first(p, "Sat in the sled") end
+		end
 		if canGo and driver and driver.Occupant and wantGo and now - wantGo < 1 and not launchAt then
 			wantGo = nil
 			depart()
@@ -1038,7 +1046,7 @@ end
 
 ----------------------------------------------------------------
 local function onPlayer(p: Player)
-	if not ON_RUN then p:SetAttribute("InLobby", true) end
+	if not ON_RUN then p:SetAttribute("InLobby", true); Stats.first(p, "Joined the lobby") end
 	p.CharacterAdded:Connect(function(char)
 		char:WaitForChild("HumanoidRootPart", 5)
 		local hum = char:FindFirstChildOfClass("Humanoid")

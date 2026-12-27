@@ -274,6 +274,7 @@ return {
 		Admins = { 11691010253 }, AdminMax = 8, -- UserId тех, кто может собрать группу больше обычной
 		Countdown = 5,        -- секунд от нажатия GO до отъезда
 		TeleportTimeout = 25, -- не уехали за столько — площадка снова свободна
+		IdleWarn = 60, IdleOut = 90, -- хозяин не жмёт GO, а его ждут: через столько секунд напомнить и высадить
 	},
 	-- поездка, которая ждёт в лагере того, кто собрал группу (TripService)
 	Trip = {
@@ -792,7 +793,7 @@ Enemies = {
 		Skis         = { Slot = "Runners", Title = "Wide skis", Pair = "Wide ski", Model = "PartSkis",         Set = { DeepSnowProof = true },
 			Icon = "🎿", Text = "Half the drag in deep snow, easier uphill" },
 		Spikes       = { Slot = "Runners", Title = "Spiked runners", Pair = "Spiked runner", Model = "PartSpikes", Lay = CFrame.Angles(0, 0, math.pi / 2),       Mul = { SpeedMul = 0.95 }, Set = { IceGrip = true },
-			Icon = "🦔", Text = "No sliding on ice. -5% speed" },
+			Icon = "🦔", Text = "Much better grip on ice. -5% speed" },
 		Tracks       = { Slot = "Runners", Title = "Tracks", Pair = "Track", Model = "PartTracks",       Mul = { SpeedMul = 0.85 }, Set = { DeepSnowProof = true, DriftProof = true },
 			Icon = "🚜", Text = "Drive through snow-blocked passes and deep snow. -15% speed" },
 		Hover        = { Slot = "Runners", Title = "Hover cushion", Model = "PartHover",        Mul = { SpeedMul = 1.1, SteerMul = 0.75 }, Set = { Hover = true, DeepSnowProof = true, DriftProof = true },
@@ -832,7 +833,7 @@ Enemies = {
 		Stove     = { Slot = "Rear",   Title = "Stove",      Model = "PartStove",     Set = { HasStove = true },
 			Icon = "🔥", Text = "Add firewood to warm everyone" },
 		Trailer   = { Slot = "Hitch",  Title = "Trailer",    Model = "PartTrailer",   Mul = { SteerMul = 0.85 }, Set = { CargoMul = 2 },
-			Icon = "🔗", Text = "Twice the cargo. Can break loose" },
+			Icon = "🔗", Text = "More room for cargo, turns slower. Can break loose" },
 		Lanterns  = { Slot = "Lights", Title = "Lanterns", Pair = "Lantern", Half = "One lantern lights its side of the road", Model = "PartLanterns",  Set = { LightRange = 2 },
 			Icon = "💡", Text = "Two lanterns: see further in blizzards" },
 	},

@@ -164,7 +164,7 @@ local function build(sled: Model)
 			return
 		end
 		if sled:GetAttribute("Broke_Hitch") then
-			Remotes.Notify:FireClient(p, "The hitch is broken: fix it first (H at the trailer)", "warn")
+			Remotes.Notify:FireClient(p, "The hitch is worn out. Put a new trailer on", "warn")
 			return
 		end
 		-- подтягиваем к крюку плавно: шарнир на расстоянии дёрнул бы сани
@@ -215,7 +215,8 @@ local function detach(r: Rig)
 			end
 		end
 	end
-	Remotes.Notify:FireAllClients(("🔗 The trailer broke loose!%s Back up to it and hold T at the hitch"):format(if spilled > 0 then (" %d items flew out."):format(spilled) else ""), "warn")
+	Remotes.Notify:FireAllClients(("🔗 The trailer broke loose!%s %s"):format(if spilled > 0 then (" %d items flew out."):format(spilled) else "",
+		if r.sled:GetAttribute("Broke_Hitch") then "The hitch is worn out: you need a new trailer" else "Back up to it and hold T at the hitch"), "warn")
 end
 
 ---------------------------------------------------------------- события
