@@ -867,4 +867,10 @@ function SledLook.install(sled: Model, id: string, state: State?): (boolean, str
 	return true, def.Title
 end
 
+-- сани на витрине лобби: полный набор деталей, фары не светят
+function SledLook.showKit(sled: Model)
+	for _, id in Config.Showcase do SledLook.install(sled, id) end
+	setLights(sled, "Lights", false)
+end
+
 return SledLook

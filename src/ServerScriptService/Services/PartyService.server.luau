@@ -104,10 +104,10 @@ local padOf: {[Player]: Pad} = {}
 local MODES = { Open = "OPEN", Friends = "FRIENDS ONLY", Closed = "CLOSED" }
 local COLOR = { Idle = Color3.fromRGB(255, 235, 190), Open = Color3.fromRGB(90, 220, 110), Friends = Color3.fromRGB(70, 170, 255), Closed = Color3.fromRGB(240, 70, 60) }
 
--- сани-витрина: вид, украшения и роль, без физики
-local function dressSled(m: Model, skin: string, decor: {[string]: string}, role: string)
+-- сани-витрина: вид и роль, без физики; kit — с полным набором деталей
+local function dressSled(m: Model, skin: string, role: string, kit: boolean?)
 	SledLook.setSkin(m, skin)
-	SledLook.setDecor(m, decor)
+	if kit then SledLook.showKit(m) end
 	SledLook.setRole(m, role)
 	for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true end end
 end
@@ -176,8 +176,8 @@ local function setOwner(pad: Pad, p: Player?)
 		local m = showSled(spot)
 		pad.sled = m
 		-- пустая площадка: простые сани ждут пассажиров
-		if p then dressSled(m, DataService.equippedSkin(p), DataService.decorOf(p), DataService.sledRole(p))
-		else dressSled(m, Config.DefaultSkin, {}, Config.DefaultSledRole) end
+		if p then dressSled(m, DataService.equippedSkin(p), DataService.sledRole(p))
+		else dressSled(m, Config.DefaultSkin, Config.DefaultSledRole) end
 	end
 	if not p then pad.max, pad.mode = P.Max, "Open" return end
 	-- админ сразу открывает все места; к обычному игроку большая группа переходит без новых мест
@@ -496,7 +496,7 @@ local function runShow(at: Instance)
 	while at:IsDescendantOf(workspace) do
 		local role = Config.SledRoles[i % #Config.SledRoles + 1]
 		local skin = Config.Skins[i % #Config.Skins + 1]
-		dressSled(m, skin.Id, {}, role.Id)
+		dressSled(m, skin.Id, role.Id, true)
 		if label then label.Text = role.Title .. ": " .. role.Text end
 		i += 1
 		task.wait(9)

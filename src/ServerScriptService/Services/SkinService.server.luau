@@ -13,8 +13,6 @@ local Remotes = ReplicatedStorage.Remotes
 
 local SKINS: {[string]: any} = {}
 for _, s in Config.Skins do SKINS[s.Id] = s end
-local DECOR: {[string]: any} = {}
-for _, it in Config.Decor.Items do DECOR[it.Id] = it end
 local CLASSES: {[string]: any} = {}
 for _, c in Config.Classes do CLASSES[c.Id] = c end
 local ROLES: {[string]: any} = {}
@@ -87,7 +85,6 @@ local function refreshSled()
 	local who = hostOf()
 	workspace:SetAttribute("GroupOwner", if who then who.UserId else nil)
 	applySkin(sled, if who then DataService.equippedSkin(who) else Config.DefaultSkin)
-	SledLook.setDecor(sled, if who then DataService.decorOf(who) else {})
 	-- роль саней действует весь забег: после выезда её не меняем, даже если хозяин вышел
 	if RunState.get("State") == "Waiting" or sled:GetAttribute("Role") == nil then
 		SledLook.setRole(sled, if who then DataService.sledRole(who) else Config.DefaultSledRole)
@@ -112,7 +109,6 @@ local function watchPlayer(p: Player)
 		if hostOf() == p then refreshSled() end
 	end
 	p:GetAttributeChangedSignal("EquippedSkin"):Connect(changed)
-	p:GetAttributeChangedSignal("Decor"):Connect(changed)
 	p:GetAttributeChangedSignal("SledRole"):Connect(changed)
 end
 workspace:GetAttributeChangedSignal("PartyHost"):Connect(function() refreshSled() end)
@@ -160,21 +156,6 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 		if action == "equipSledRole" then return DataService.equipSledRole(p, id) end
 		local ok, msg = DataService.buySledRole(p, id, role.Price)
 		if ok then Remotes.Notify:FireAllClients(("%s turned the sled into %s %s!"):format(p.DisplayName, role.Icon, role.Title), "good") end
-		return ok, msg
-	end
-	-- украшения саней: покупка надевает; equip на надетом — снять
-	if action == "buyDecor" or action == "equipDecor" then
-		local def = DECOR[id]
-		if not def then return false, "Unknown item" end
-		local ok, msg
-		if action == "buyDecor" then
-			if (Config.Decor.NotSold :: {[string]: boolean})[def.Slot] then return false, "Runners are not for sale: find them on the road" end
-			ok, msg = DataService.buyDecor(p, id, def.Slot, def.Price)
-		else
-			local on = DataService.decorOf(p)[def.Slot] == id
-			ok, msg = DataService.equipDecor(p, if on then nil else id, def.Slot)
-		end
-		if ok and hostOf() == p then refreshSled() end
 		return ok, msg
 	end
 	local skin = SKINS[id]

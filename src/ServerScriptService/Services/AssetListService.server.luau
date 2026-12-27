@@ -35,6 +35,18 @@ for _, name in FIRST do
 	early[name] = true
 	for _, id in collect(models:FindFirstChild(name), a) do table.insert(first, id) end
 end
+-- кузова скинов качаем вместе с формой: выставка в мастерской меняет скин каждые 9 секунд, и без этого новый кузов появлялся позже деталей
+local shapes: {[string]: boolean} = {}
+local sleds = models:FindFirstChild("Sled")
+for _, m in (if sleds then sleds:GetChildren() else {}) do
+	if not string.find(m.Name, "^Sleigh") or string.find(m.Name, "Bent$") then continue end
+	for _, d in m:GetChildren() do
+		if d:IsA("MeshPart") and not shapes[d.MeshId] then
+			shapes[d.MeshId] = true
+			local c = d:Clone(); c.Parent = a
+		end
+	end
+end
 publish("First", first, box)
 local later: {string} = {}
 for _, m in models:GetChildren() do

@@ -1,6 +1,6 @@
 --!strict
 -- Лобби: поляна далеко от трассы, где все появляются. Посередине костёр, по бокам две лавки
--- (роли игрока; мастерская саней: скины, украшения, роли саней), впереди площадки для групп (PartyService).
+-- (роли игрока; мастерская саней: виды саней и скины), впереди площадки для групп (PartyService).
 -- Модели — ServerStorage.Models.LobbyHub (blender/hq_lobby.py). Пока модели нет в месте, её заменяют простые детали.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -201,10 +201,16 @@ end
 
 ---------------------------------------------------------------- лавка
 -- counter — место прилавка относительно модели; board — место вывески. Подсказка стоит у самого здания: reach — с какого расстояния видна.
--- stage — где перед зданием стоит то, что показывают; камеру туда ставит SkinShopUI
-local function shop(model: string, title: string, prompt: string, tab: string, at: CFrame, counter: Vector3, board: Vector3, boardSize: Vector3, reach: number, stage: Vector3, walls: {Solid}, lobby: Instance)
-	local look = Dress.put(model, at, lobby)
-	if look then solids(at, walls, lobby) end
+-- stage — где стоит то, что показывают; камеру туда ставит SkinShopUI. k — во сколько раз здание крупнее модели: counter, board и walls заданы
+-- в размерах модели, stage и reach — в настоящих
+local function shop(model: string, title: string, prompt: string, tab: string, at: CFrame, counter: Vector3, board: Vector3, boardSize: Vector3, reach: number, stage: Vector3, walls: {Solid}, lobby: Instance, k: number)
+	counter *= k; board *= k; boardSize *= k
+	local look = Dress.put(model, at, lobby, k)
+	if look then
+		local big: {Solid} = {}
+		for _, s in walls do table.insert(big, { s[1] * k, s[2] * k, s[3] * k, s[4] * k, s[5] * k, s[6] * k }) end
+		solids(at, big, lobby)
+	end
 	local c = ghost("Counter", at * CFrame.new(counter), lobby, Vector3.new(6, 3.4, 2))
 	if not look then
 		c.Transparency = 0; c.Color = Color3.fromRGB(150, 98, 60); c.Material = Enum.Material.Wood; c.CanCollide = true
@@ -244,19 +250,21 @@ function LobbyCamp.build(cf: CFrame): CFrame
 
 	-- слева роли игрока, справа мастерская саней с выставочными санями (их меняет PartyService)
 	shop("OutfitterShop", "ROLES", "Choose your role", "ROLES", snow * CFrame.new(-62, 0, 2) * RIGHT, Vector3.new(0, 1.8, -5), Vector3.new(0, 11.4, -6.6), Vector3.new(10, 2.8, 0.4), 18, Vector3.new(0, 0, -13),
-		{ {0, 0.22, 0.8, 18.4, 0.45, 11.4}, {-8.6, 5, 0.8, 0.6, 10, 11}, {8.6, 5, 0.8, 0.6, 10, 11}, {0, 5, 6, 17.6, 10, 0.6}, {0, 1.7, -5, 12.8, 3.4, 2.4} }, lobby)
+		{ {0, 0.22, 0.8, 18.4, 0.45, 11.4}, {-8.6, 5, 0.8, 0.6, 10, 11}, {8.6, 5, 0.8, 0.6, 10, 11}, {0, 5, 6, 17.6, 10, 0.6}, {0, 1.7, -5, 12.8, 3.4, 2.4} }, lobby, 1)
 	for _, x in {-8.6, 8.6} do -- тёмная подложка в боковых стенах: между досками модели виден просвет
 		local b = block("Backing", snow * CFrame.new(-62, 0, 2) * RIGHT * CFrame.new(x, 5.25, 0.8), Vector3.new(0.08, 9.4, 9.5), Color3.fromRGB(92, 60, 38), Enum.Material.Wood, lobby)
 		b.CanCollide = false
 	end
-	local w = snow * CFrame.new(66, 0, 2) * LEFT
-	shop("SledWorkshop", "SLED WORKSHOP", "Sled workshop", "SLEDS", w, Vector3.new(-16, 1.8, -5), Vector3.new(0, 13.6, -9.2), Vector3.new(16, 3, 0.4), 28, Vector3.new(0, 0, -24),
+	local k = 1.4
+	local w = snow * CFrame.new(73, 0, 6) * LEFT
+	shop("SledWorkshop", "SLED WORKSHOP", "Sled workshop", "SLEDS", w, Vector3.new(-16, 1.8, -5), Vector3.new(0, 13.6, -9.2), Vector3.new(16, 3, 0.4), 34, Vector3.new(6.7, 0.5 * k, -1.5),
 		{ {0, 0.25, 0.5, 42.4, 0.5, 18.2}, {-20.5, 5.5, 0.5, 0.7, 11, 17.6}, {20.5, 5.5, 0.5, 0.7, 11, 17.6}, {0, 5.5, 9, 41.6, 11, 0.6}, {-10.6, 5.7, -8, 0.9, 11.4, 0.9},
-			{-15.9, 1.7, -5, 7.8, 3.4, 2.4}, {8, 1.9, 7.4, 18, 3.8, 2.4}, {5, 2.2, 0, 24, 4.4, 6.4} }, lobby)
-	local show = ghost("ShowSled", w * CFrame.new(4, 0.5 + LobbyCamp.SledUp, 0) * LEFT, lobby)
+			{-15.9, 1.7, -5, 7.8, 3.4, 2.4}, {8, 1.9, 7.4, 18, 3.8, 2.4}, {4.7, 2.2, -1.1, 23, 4.4, 6} }, lobby, k)
+	-- у саней с деталями нос на 14,7 впереди Base, печка на 17 позади
+	local show = ghost("ShowSled", w * CFrame.new(5.5, 0.5 * k + LobbyCamp.SledUp, -1.5) * LEFT, lobby)
 	CollectionService:AddTag(show, "ShowSled")
-	signFace(w * CFrame.new(4, 9.6, -8.4), Vector3.new(14, 1.8, 0), show)
-	light(w * CFrame.new(4, 9, -4), 34, 0.8, lobby)
+	signFace(w * CFrame.new(4 * k, 9.6 * k, -8.4 * k), Vector3.new(14, 1.8, 0) * k, show)
+	light(w * CFrame.new(6.7, 12.5, -7), 44, 1, lobby)
 
 	-- костёр посередине
 	local fireAt = snow

@@ -156,7 +156,10 @@ return {
 		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
 	},
 	DefaultSkin = "Classic",
-	-- украшения саней (гараж в магазине): у каждого слота одно украшение; Paint перекрашивает корпус и окантовку
+	-- с какими деталями сани показывают в мастерской лобби: на них видно и цвета скина
+	Showcase = { "Spikes", "Canopy", "WolfGuard", "Lanterns", "Plow", "Propeller", "Stove" },
+	-- украшения саней. Сняты с игры 27.12.2026: их нигде не купить и не надеть, на санях их нет. Купленное лежит в сохранениях игроков.
+	-- Описания и модели оставлены: они нужны SledLook и заданиям (TaskGen)
 	Decor = {
 		Slots = {
 			{ Id = "Paint", Title = "Paint" }, { Id = "Runners", Title = "Runners" }, { Id = "Seats", Title = "Seats" },

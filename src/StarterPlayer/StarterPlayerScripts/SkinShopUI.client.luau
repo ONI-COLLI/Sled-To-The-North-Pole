@@ -1,7 +1,7 @@
 --!strict
--- Магазин лобби без окон: камера встаёт перед зданием, стрелками листаешь то, что стоит на снегу перед ней.
--- У лавки ролей это двойник игрока в вещах роли (ReplicatedStorage.RoleGear), у мастерской — настоящие сани с выбранным
--- скином, ролью или украшением (их собирает сервер, ShopLookService). Видит всё это только сам игрок.
+-- Магазин лобби без окон: камера встаёт перед зданием, стрелками листаешь то, что перед ней.
+-- У лавки ролей это двойник игрока в вещах роли (ReplicatedStorage.RoleGear), у мастерской — настоящие сани внутри гаража, с полным
+-- набором деталей (их собирает сервер, ShopLookService). Видит всё это только сам игрок.
 -- Покупка и выбор — RequestSkin (SkinService). Точку сцены ставит LobbyCamp: метка ShopStage, перёд — к камере.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -43,7 +43,7 @@ local function kitText(role: any): string
 	return if #out > 0 then "Starts with: " .. table.concat(out, ", ") else ""
 end
 -- вещь на витрине: on — выбрана, own — куплена, do — что послать серверу
-type Item = { id: string, title: string, icon: string?, text: string, kit: string, price: number, poles: number, slot: string?,
+type Item = { id: string, title: string, icon: string?, text: string, kit: string, price: number, poles: number,
 	on: () -> boolean, own: () -> boolean, buy: string, equip: string, wear: string, worn: string }
 type Tab = { title: string, list: () -> {Item} }
 
@@ -67,29 +67,11 @@ for _, s in Config.Skins do
 		own = function() return s.Price == 0 or hasId("OwnedSkins", s.Id) end,
 		buy = "buy", equip = "equip", wear = "Equip", worn = "Equipped ✓" })
 end
-local decor: {[string]: {Item}} = {}
-for _, sl in Config.Decor.Slots do decor[sl.Id] = {} end
-for _, it in Config.Decor.Items do
-	table.insert(decor[it.Slot], { id = it.Id, title = it.Title, icon = nil, text = "Decoration", kit = "", price = it.Price, poles = 0, slot = it.Slot,
-		on = function() return hasId("Decor", it.Slot .. ":" .. it.Id) end,
-		own = function() return hasId("OwnedDecor", it.Id) end,
-		buy = "buyDecor", equip = "equipDecor", wear = "Put on", worn = "Take off" })
-end
--- снятое с продажи (полозья) видно только тем, у кого оно уже есть
-local function slotItems(slot: string): {Item}
-	if not (Config.Decor.NotSold :: {[string]: boolean})[slot] then return decor[slot] end
-	local out = {}
-	for _, it in decor[slot] do if it.own() then table.insert(out, it) end end
-	return out
-end
-
-local TABS: {[string]: {Tab}} = { ROLES = { { title = "Roles", list = function() return classItems end } }, SLEDS = {} }
-table.insert(TABS.SLEDS, { title = "Skins", list = function() return skins end })
-table.insert(TABS.SLEDS, { title = "Sled roles", list = function() return sledRoles end })
-for _, sl in Config.Decor.Slots do table.insert(TABS.SLEDS, { title = sl.Title, list = function() return slotItems(sl.Id) end }) end
-
--- как смотреть на сани, когда выбирают украшение: поворот, приближение, высота взгляда
-local VIEW: {[string]: {number}} = { Nose = { 24, 0.86, 1.2 }, Rear = { 156, 0.9, 2 }, Sides = { 82, 0.8, 2.6 }, Seats = { 58, 0.72, 3.4 }, Topper = { 128, 0.95, 5 }, Runners = { 70, 0.8, 1.4 }, Paint = { 62, 1, 2.6 } }
+local TABS: {[string]: {Tab}} = {
+	ROLES = { { title = "Roles", list = function() return classItems end } },
+	SLEDS = { { title = "Sleds", list = function() return sledRoles end }, { title = "Skins", list = function() return skins end } },
+}
+local SLED_YAW = math.rad(66) -- сани стоят в гараже боком, нос чуть к зрителю
 
 ---------------------------------------------------------------- надписи и кнопки
 local gui = Instance.new("ScreenGui"); gui.Name = "SkinShop"; gui.ResetOnSpawn = false; gui.DisplayOrder = 7
@@ -162,7 +144,6 @@ local stageBox: Folder? = nil
 local session = 0
 
 local yaw, yawTo, drag, dragged = 0, 0, false, -10 -- поворот того, что на сцене; dragged — когда крутили руками
-local zoom, zoomTo, lookY, lookTo = 1, 1, 2.6, 2.6
 local hop = 0 -- подпрыгивает при покупке
 
 -- двойник игрока
@@ -270,31 +251,42 @@ local function wear(r: Rig, role: string)
 end
 
 -- сани на витрине: каждый вид просим у сервера один раз
-type Shown = { model: Model, x: number, to: number, out: boolean }
 local cache: {[string]: Model} = {}
-local shown: {Shown} = {}
+local onStage: Model? = nil
+local drop = 0 -- новые сани опускаются на место, 1 → 0
+local puff: ParticleEmitter? = nil
 local wanted = ""
 local asking = false
 local queue: {any} = {}
-local function keyOf(q: any): string return table.concat({ q.skin, tostring(q.plain), q.item or "-", q.role, q.decor or "" }, "|") end
+local function keyOf(q: any): string return q.skin .. "|" .. q.role end
+-- вид саней показываем в своём скине, скин — на своём виде саней
 local function lookFor(it: Item): any
-	local skin = (player:GetAttribute("EquippedSkin") :: string?) or Config.DefaultSkin
-	local role = (player:GetAttribute("SledRole") :: string?) or Config.DefaultSledRole
-	local worn = (player:GetAttribute("Decor") :: string?) or "" -- купили украшение — прежние сани уже не те
-	if it.slot then return { skin = skin, plain = false, item = it.id, role = role, decor = worn } end
-	if it.buy == "buySledRole" then return { skin = skin, plain = false, role = it.id, decor = worn } end
-	return { skin = it.id, plain = true, role = Config.DefaultSledRole }
+	if it.buy == "buySledRole" then return { skin = (player:GetAttribute("EquippedSkin") :: string?) or Config.DefaultSkin, role = it.id } end
+	return { skin = it.id, role = (player:GetAttribute("SledRole") :: string?) or Config.DefaultSledRole }
 end
 local function present(key: string, dir: number)
 	if key ~= wanted or not stageBox then return end
 	local m = cache[key]
-	if not m then return end
-	for _, s in shown do s.out = true; s.to = -dir * 44 end
-	local again = false
-	for _, s in shown do if s.model == m then s.out = false; s.to = 0; again = true end end
-	if again then return end
+	if not m or m == onStage then return end
+	if onStage then
+		(onStage :: Model).Parent = nil
+		yaw -= dir * 0.45
+		if puff then (puff :: ParticleEmitter):Emit(26) end
+	end
+	onStage = m; drop = 1
 	m.Parent = stageBox
-	table.insert(shown, { model = m, x = dir * 44, to = 0, out = false })
+end
+-- снежная пыль под санями, когда их меняют
+local function makePuff()
+	local p = Instance.new("Part"); p.Name = "Puff"; p.Size = Vector3.new(26, 0.2, 9); p.Transparency = 1; p.Anchored = true
+	p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CFrame = where * CFrame.new(0, 0.2, 0); p.Parent = stageBox
+	local e = Instance.new("ParticleEmitter"); e.Enabled = false; e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(240, 246, 255)); e.LightInfluence = 0.6
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 4) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(0.5, 0.9); e.Speed = NumberRange.new(2, 6); e.SpreadAngle = Vector2.new(70, 70); e.RotSpeed = NumberRange.new(-60, 60); e.Rotation = NumberRange.new(0, 360)
+	e.Parent = p
+	puff = e
 end
 local function pump()
 	if asking then return end
@@ -308,7 +300,7 @@ local function pump()
 				local remote = Remotes:FindFirstChild("ShopLook") :: RemoteFunction?
 				local ok, m
 				for _ = 1, 4 do
-					ok, m = pcall(function() return if remote then remote:InvokeServer(q.skin, q.plain, q.item, q.role) else nil end)
+					ok, m = pcall(function() return if remote then remote:InvokeServer(q.skin, q.role) else nil end)
 					if me ~= session or (ok and m) then break end
 					task.wait(0.15) -- слишком часто: сервер просит подождать
 				end
@@ -332,7 +324,7 @@ local function hideTree(m: Instance)
 				if hiddenParts[d] == nil then hiddenParts[d] = (d :: any).LocalTransparencyModifier end
 				(d :: any).LocalTransparencyModifier = 1
 			end
-		elseif (d:IsA("BillboardGui") or d:IsA("SurfaceGui")) and d.Enabled then hiddenGuis[d] = true; d.Enabled = false end
+		elseif (d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Light")) and d.Enabled then hiddenGuis[d] = true; d.Enabled = false end
 	end
 end
 local function clearView()
@@ -344,7 +336,7 @@ local function clearView()
 		local hum = c:FindFirstChildOfClass("Humanoid")
 		if hum and not hiddenNames[hum] then hiddenNames[hum] = hum.DisplayDistanceType; hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
 	end
-	-- сани на выставке мастерской загородили бы те, что перед ней
+	-- сани на выставке стоят на том же месте
 	if kind == "SLEDS" then
 		for _, s in CollectionService:GetTagged("ShowSled") do
 			hideTree(s)
@@ -361,7 +353,8 @@ local function watchShow()
 		local d = s.Parent and s.Parent:FindFirstChild("DisplaySled")
 		if d then
 			table.insert(showConns, d.DescendantAdded:Connect(function(x)
-				if x:IsA("BasePart") or x:IsA("Decal") then hiddenParts[x] = 0; (x :: any).LocalTransparencyModifier = 1 end
+				if x:IsA("BasePart") or x:IsA("Decal") then hiddenParts[x] = 0; (x :: any).LocalTransparencyModifier = 1
+				elseif x:IsA("Light") and x.Enabled then hiddenGuis[x] = true; x.Enabled = false end
 			end))
 		end
 	end
@@ -401,11 +394,8 @@ local function view(it: Item)
 		-- рюкзак за спиной: к камере вполоборота спиной
 		local store = ReplicatedStorage:FindFirstChild("RoleGear")
 		local set = store and store:FindFirstChild(it.id)
-		yawTo = if set and set:FindFirstChild("Back") then math.rad(142) else 0; zoomTo = 1
-		return
-	end
-	local v = VIEW[it.slot or ""] or { 58, 1, 2.6 }
-	yawTo = math.rad(v[1]); zoomTo = v[2]; lookTo = v[3]
+		yawTo = if set and set:FindFirstChild("Back") then math.rad(142) else 0
+	else yawTo = SLED_YAW end
 end
 local function select(i: number, dir: number)
 	if #items == 0 then return end
@@ -428,7 +418,7 @@ local function select(i: number, dir: number)
 		if cache[wanted] then present(wanted, if dir == 0 then 1 else dir)
 		else
 			table.clear(queue) -- пролистали мимо: то, что не успели спросить, уже не нужно
-			table.insert(queue, { skin = q.skin, plain = q.plain, item = q.item, role = q.role, decor = q.decor, show = true, dir = if dir == 0 then 1 else dir })
+			table.insert(queue, { skin = q.skin, role = q.role, show = true, dir = if dir == 0 then 1 else dir })
 			pump()
 		end
 	end
@@ -439,7 +429,7 @@ local function setTab(i: number)
 	for k, b in tabButtons do b.BackgroundColor3 = if k == i then C.Orange else C.Dark; b.BackgroundTransparency = if k == i then 0 else 0.25 end
 	local at = 1
 	for k, it in items do if it.on() then at = k end end
-	select(at, if #shown > 0 then 1 else 0)
+	select(at, if onStage then 1 else 0)
 end
 local function buildTabs()
 	for _, b in tabButtons do b:Destroy() end
@@ -460,8 +450,7 @@ end
 local function press()
 	local it = items[index]
 	if not it or busy then return end
-	local on = it.on()
-	if on and not it.slot then return end -- украшение второй раз — снять, остальное снять нельзя
+	if it.on() then return end
 	busy = true
 	local own = it.own()
 	local ok, done, msg = pcall(function() return RequestSkin:InvokeServer(if own then it.equip else it.buy, it.id) end)
@@ -481,7 +470,7 @@ end
 act.Activated:Connect(press)
 prevB.Activated:Connect(function() select(index - 1, -1) end)
 nextB.Activated:Connect(function() select(index + 1, 1) end)
-for _, a in { "Finishes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole", "OwnedDecor", "Decor" } do
+for _, a in { "Finishes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole" } do
 	player:GetAttributeChangedSignal(a):Connect(function() if root.Visible then refresh() end end)
 end
 
@@ -549,11 +538,8 @@ local function open(which: string)
 	me.Anchored = true -- стоит на месте, пока листает: стрелки и A/D заняты
 	ProximityPromptService.Enabled = false
 	ctx.Enabled = true
-	if kind == "ROLES" then
-		rig = makeRig()
-		lookY, lookTo = 2.5, 2.5
-	else lookY, lookTo = 2.6, 2.6 end
-	yaw, zoom, spin, hop, swapTo = if kind == "ROLES" then 0 else math.rad(58), 1, 0, 0, nil
+	if kind == "ROLES" then rig = makeRig() else makePuff() end
+	yaw, spin, hop, drop, swapTo = if kind == "ROLES" then 0 else SLED_YAW, 0, 0, 0, nil
 	root.Visible = true
 	buildTabs()
 	setTab(1)
@@ -573,7 +559,8 @@ close = function()
 	if me then me.Anchored = false end
 	if stageBox then stageBox:Destroy(); stageBox = nil end
 	for _, m in cache do m:Destroy() end
-	table.clear(cache); table.clear(shown)
+	table.clear(cache)
+	onStage, puff = nil, nil
 	rig = nil
 	camera.FieldOfView = fov0
 	player:SetAttribute("SceneCam", nil)
@@ -594,21 +581,14 @@ RunService:BindToRenderStep("ShopScene", Enum.RenderPriority.Camera.Value + 3, f
 	if acc > 0.2 then acc = 0; clearView() end
 	local now = os.clock()
 	local k = 1 - math.exp(-dt * 7)
-	zoom += (zoomTo - zoom) * k; lookY += (lookTo - lookY) * k
 	hop = math.max(0, hop - dt * 2.2)
 	local bump = math.sin(hop * math.pi) * (if kind == "ROLES" then 0.5 else 0.9)
-	-- пока не крутят сами: скин и роль саней медленно поворачиваются, остальное покачивается
+	-- пока не крутят сами, покачивается
 	if now - dragged > 4 then
 		local it = items[index]
-		if kind == "SLEDS" and it and not it.slot then
-			if dragged > 0 then dragged = -10; yawTo = yaw end
-			yawTo += dt * 0.22
-			yaw += (yawTo - yaw) * k
-		else
-			if dragged > 0 and it then dragged = -10; view(it) end
-			local d = (yawTo + math.sin(now * 0.7) * 0.22 - yaw + math.pi) % (2 * math.pi) - math.pi
-			yaw += d * k
-		end
+		if dragged > 0 and it then dragged = -10; view(it) end
+		local d = (yawTo + math.sin(now * 0.7) * 0.22 - yaw + math.pi) % (2 * math.pi) - math.pi
+		yaw += d * (if kind == "ROLES" then k else 1 - math.exp(-dt * 4))
 	end
 
 	if kind == "ROLES" then
@@ -621,25 +601,19 @@ RunService:BindToRenderStep("ShopScene", Enum.RenderPriority.Camera.Value + 3, f
 			local e = 1 - spin
 			r.root.CFrame = where * CFrame.new(0, r.lift + bump + math.sin(spin * math.pi) * 0.5, 0) * CFrame.Angles(0, yaw + smooth(e) * 2 * math.pi, 0)
 		end
-	else
-		for i = #shown, 1, -1 do
-			local s = shown[i]
-			s.x += (s.to - s.x) * (1 - math.exp(-dt * (if s.out then 6 else 5)))
-			if s.out and math.abs(s.to - s.x) < 6 then
-				s.model.Parent = nil
-				table.remove(shown, i)
-				continue
-			end
-			-- камера смотрит навстречу, поэтому «вправо» на экране — это -X точки
-			s.model:PivotTo(where * CFrame.new(-s.x, 1.6 + bump, 0) * CFrame.Angles(0, yaw, 0))
-		end
+	elseif onStage then
+		drop = math.max(0, drop - dt / 0.3)
+		-- повернули кормой или носом к задней стене — отодвигаемся от верстака к выходу
+		local c, s = math.cos(yaw), math.abs(math.sin(yaw))
+		local back = (if c > 0 then 17 * c else -14.7 * c) + 4.7 * s
+		onStage:PivotTo(where * CFrame.new(0, 1.6 + bump + drop * drop * 2.2, -math.max(0, back - 9.8)) * CFrame.Angles(0, yaw, 0))
 	end
 
 	local eye, look
 	if kind == "ROLES" then
-		eye = where * Vector3.new(0, 3.9, -11.5); look = where * Vector3.new(0, lookY - 0.3, 0)
+		eye = where * Vector3.new(0, 3.9, -11.5); look = where * Vector3.new(0, 2.2, 0)
 	else
-		eye = where * Vector3.new(0, 4 + 5.5 * zoom, -33 * zoom); look = where * Vector3.new(0, lookY - 1.6 * zoom, 0)
+		eye = where * Vector3.new(0, 8.5, -38); look = where * Vector3.new(0, 2.4, 0)
 	end
 	local go = smooth((now - since) / 0.8)
 	camera.CameraType = Enum.CameraType.Scriptable

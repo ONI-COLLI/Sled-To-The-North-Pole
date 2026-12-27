@@ -6,13 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local DataService = require(script.Parent.DataService)
 local SledLook = require(script.Parent.SledLook)
 
-local SKINS: {[string]: any}, ROLES: {[string]: any}, DECOR: {[string]: any} = {}, {}, {}
+local SKINS: {[string]: any}, ROLES: {[string]: any} = {}, {}
 for _, s in Config.Skins do SKINS[s.Id] = s end
 for _, r in Config.SledRoles do ROLES[r.Id] = r end
-for _, d in Config.Decor.Items do DECOR[d.Id] = d end
 
 ---------------------------------------------------------------- вещи ролей
 -- {место, модель, запасная модель}: первой может не быть, пока её не загрузили
@@ -58,26 +56,23 @@ local ask = Instance.new("RemoteFunction"); ask.Name = "ShopLook"; ask.Parent = 
 local nextAt: {[Player]: number} = {}
 Players.PlayerRemoving:Connect(function(p) nextAt[p] = nil end)
 
--- skin — вид саней; plain — без своих украшений; item — примерить украшение; role — роль саней
-ask.OnServerInvoke = function(p: Player, skin: any, plain: any, item: any, role: any): Model?
+-- skin — вид саней, role — роль саней; детали на них — Config.Showcase
+ask.OnServerInvoke = function(p: Player, skin: any, role: any): Model?
 	local now = os.clock()
 	if now < (nextAt[p] or 0) then return nil end -- чаще не собираем; витрина переспросит сама
 	nextAt[p] = now + 0.1
 	if p:GetAttribute("InLobby") ~= true or type(skin) ~= "string" or not SKINS[skin] then return nil end
 	local gui = p:FindFirstChildOfClass("PlayerGui")
 	if not gui then return nil end
-	local decor = if plain == true then {} else table.clone(DataService.decorOf(p))
-	local def = type(item) == "string" and DECOR[item] or nil
-	if def then decor[def.Slot] = def.Id end
 	local m = Instance.new("Model"); m.Name = "ShopSled"
 	local b = Instance.new("Part"); b.Name = "Base"; b.Size = Vector3.one; b.Transparency = 1; b.Anchored = true; b.CFrame = CFrame.identity
 	b.CanCollide = false; b.CanQuery = false; b.CanTouch = false; b.Parent = m
 	m.PrimaryPart = b
 	SledLook.setSkin(m, skin)
-	SledLook.setDecor(m, decor)
+	SledLook.showKit(m)
 	SledLook.setRole(m, if type(role) == "string" and ROLES[role] then role else Config.DefaultSledRole)
 	for _, d in m:GetDescendants() do
-		if d.Name == "Bent" and d:IsA("Folder") or d:IsA("WeldConstraint") then d:Destroy()
+		if d.Name == "Bent" and d:IsA("Folder") or d:IsA("WeldConstraint") or d:IsA("JointInstance") then d:Destroy()
 		elseif d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false end
 	end
 	local box = gui:FindFirstChild("ShopLook")
