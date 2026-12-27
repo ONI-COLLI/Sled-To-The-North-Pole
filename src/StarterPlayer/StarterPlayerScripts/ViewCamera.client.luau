@@ -188,6 +188,7 @@ RunService:BindToRenderStep("MenuCursor", Enum.RenderPriority.Last.Value, functi
 		isMenu = window or cursorFree or scene() ~= nil
 		cursorLine.Visible = cursorFree and not window and not scene()
 		player:SetAttribute("MenuOpen", isMenu)
+		player:SetAttribute("CursorFree", if cursorLine.Visible then true else nil) -- окна нет, только курсор: клавиши сбоку остаются
 	end
 	if scene() == "pad" and player.Character then showBody(player.Character) end
 	if isMenu then
