@@ -71,7 +71,7 @@ local TABS: {[string]: {Tab}} = {
 	ROLES = { { title = "Roles", list = function() return classItems end } },
 	SLEDS = { { title = "Sleds", list = function() return sledRoles end }, { title = "Skins", list = function() return skins end } },
 }
-local SLED_YAW = math.rad(66) -- сани стоят в гараже боком, нос чуть к зрителю
+local SLED_AT = CFrame.new(1.6, 0, 0) * CFrame.Angles(0, math.rad(55), 0) -- сани стоят в гараже неподвижно: боком, нос чуть к зрителю
 
 ---------------------------------------------------------------- надписи и кнопки
 local gui = Instance.new("ScreenGui"); gui.Name = "SkinShop"; gui.ResetOnSpawn = false; gui.DisplayOrder = 7
@@ -143,7 +143,7 @@ local from, fov0, since = CFrame.identity, 70, 0
 local stageBox: Folder? = nil
 local session = 0
 
-local yaw, yawTo, drag, dragged = 0, 0, false, -10 -- поворот того, что на сцене; dragged — когда крутили руками
+local yaw, yawTo, drag, dragged = 0, 0, false, -10 -- поворот двойника у лавки ролей (сани не крутятся); dragged — когда крутили руками
 local hop = 0 -- подпрыгивает при покупке
 
 -- двойник игрока
@@ -270,7 +270,6 @@ local function present(key: string, dir: number)
 	if not m or m == onStage then return end
 	if onStage then
 		(onStage :: Model).Parent = nil
-		yaw -= dir * 0.45
 		if puff then (puff :: ParticleEmitter):Emit(26) end
 	end
 	onStage = m; drop = 1
@@ -390,12 +389,11 @@ local function refresh()
 	Ui.setText(act, text); act.BackgroundColor3 = color
 end
 local function view(it: Item)
-	if kind == "ROLES" then
-		-- рюкзак за спиной: к камере вполоборота спиной
-		local store = ReplicatedStorage:FindFirstChild("RoleGear")
-		local set = store and store:FindFirstChild(it.id)
-		yawTo = if set and set:FindFirstChild("Back") then math.rad(142) else 0
-	else yawTo = SLED_YAW end
+	if kind ~= "ROLES" then return end
+	-- рюкзак за спиной: к камере вполоборота спиной
+	local store = ReplicatedStorage:FindFirstChild("RoleGear")
+	local set = store and store:FindFirstChild(it.id)
+	yawTo = if set and set:FindFirstChild("Back") then math.rad(142) else 0
 end
 local function select(i: number, dir: number)
 	if #items == 0 then return end
@@ -492,10 +490,11 @@ action("Buy", { K.Return, K.Space, K.ButtonA }, press)
 action("Exit", { K.E, K.ButtonB }, function() close() end)
 ctx.Parent = player:WaitForChild("PlayerScripts")
 
--- повернуть мышью или пальцем
+-- повернуть двойника мышью или пальцем
 local lastX: number? = nil
 local finger: InputObject? = nil -- какой палец крутит; второй не мешает
 root.InputBegan:Connect(function(io: InputObject)
+	if kind ~= "ROLES" then return end
 	if io.UserInputType == Enum.UserInputType.Touch then
 		if finger then return end
 		finger = io
@@ -539,7 +538,7 @@ local function open(which: string)
 	ProximityPromptService.Enabled = false
 	ctx.Enabled = true
 	if kind == "ROLES" then rig = makeRig() else makePuff() end
-	yaw, spin, hop, drop, swapTo = if kind == "ROLES" then 0 else SLED_YAW, 0, 0, 0, nil
+	yaw, spin, hop, drop, swapTo = 0, 0, 0, 0, nil
 	root.Visible = true
 	buildTabs()
 	setTab(1)
@@ -583,12 +582,12 @@ RunService:BindToRenderStep("ShopScene", Enum.RenderPriority.Camera.Value + 3, f
 	local k = 1 - math.exp(-dt * 7)
 	hop = math.max(0, hop - dt * 2.2)
 	local bump = math.sin(hop * math.pi) * (if kind == "ROLES" then 0.5 else 0.9)
-	-- пока не крутят сами, покачивается
-	if now - dragged > 4 then
+	-- двойник, пока его не крутят, покачивается
+	if kind == "ROLES" and now - dragged > 4 then
 		local it = items[index]
 		if dragged > 0 and it then dragged = -10; view(it) end
 		local d = (yawTo + math.sin(now * 0.7) * 0.22 - yaw + math.pi) % (2 * math.pi) - math.pi
-		yaw += d * (if kind == "ROLES" then k else 1 - math.exp(-dt * 4))
+		yaw += d * k
 	end
 
 	if kind == "ROLES" then
@@ -603,17 +602,14 @@ RunService:BindToRenderStep("ShopScene", Enum.RenderPriority.Camera.Value + 3, f
 		end
 	elseif onStage then
 		drop = math.max(0, drop - dt / 0.3)
-		-- повернули кормой или носом к задней стене — отодвигаемся от верстака к выходу
-		local c, s = math.cos(yaw), math.abs(math.sin(yaw))
-		local back = (if c > 0 then 17 * c else -14.7 * c) + 4.7 * s
-		onStage:PivotTo(where * CFrame.new(0, 1.6 + bump + drop * drop * 2.2, -math.max(0, back - 9.8)) * CFrame.Angles(0, yaw, 0))
+		onStage:PivotTo(where * CFrame.new(0, 1.6 + bump + drop * drop * 2.2, 0) * SLED_AT)
 	end
 
 	local eye, look
 	if kind == "ROLES" then
 		eye = where * Vector3.new(0, 3.9, -11.5); look = where * Vector3.new(0, 2.2, 0)
 	else
-		eye = where * Vector3.new(0, 8.5, -38); look = where * Vector3.new(0, 2.4, 0)
+		eye = where * Vector3.new(0, 13, -29); look = where * Vector3.new(0, 1.2, 0) -- под навесом, взгляд вниз на сани
 	end
 	local go = smooth((now - since) / 0.8)
 	camera.CameraType = Enum.CameraType.Scriptable
