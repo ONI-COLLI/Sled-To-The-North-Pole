@@ -35,17 +35,21 @@ local helperOf: {[Model]: Player} = {}
 local lastSection: any = nil
 local spawnClock = 0
 
+local quiet = false -- сани собирает запись забега (FitSled), а не игрок: без сообщений и звуков
 local function notify(p: Player, text: string, kind: string?)
+	if quiet then return end
 	Remotes.Notify:FireClient(p, text, kind or "info")
 end
 
 local function notifyAll(text: string, kind: string?)
+	if quiet then return end
 	Remotes.Notify:FireAllClients(text, kind or "good")
 end
 
 -- звуки деталей: взяли, поставили (дерево или металл), сорвало. Играет SledAudio у всех, в точке мира
 local PartSound = Instance.new("RemoteEvent"); PartSound.Name = "PartSound"; PartSound.Parent = Remotes
 local function partSound(kind: string, pos: Vector3, metal: boolean?)
+	if quiet then return end
 	PartSound:FireAllClients(kind, pos, metal == true)
 end
 -- где игрок нажал ЛКМ на детали (Interact шлёт перед нажатием подсказки): за это место её и берут
@@ -1584,6 +1588,72 @@ land.OnInvoke = function(m: Model, pos: Vector3)
 	m.Parent = workspace.Track
 	placeOnGround(m, pos, math.random() * 6.28)
 	setPrompts(m, true, false)
+end
+
+-- продолженный забег (RunSave): сани собраны ровно так, как записано. Нового набора нет: чего нет в записи, то потеряно
+local function fitSled(p: Player, sled: Model, base: BasePart, list: {any})
+	for q, m in table.clone(carried) do if m:GetAttribute("KitPart") then dropCarried(q) end end
+	for kind in K.Items do if sled:GetAttribute("KitIn_" .. kind) then detachKit(sled, base, kind) end end
+	for m in table.clone(loose) do if m:GetAttribute("KitPart") then m:Destroy() end end
+	local seat, n = false, 0
+	local function spare(s: any)
+		local at = (base.CFrame * CFrame.new(-11 - n // 4 * 5, 0, -7 + n % 4 * 5)).Position
+		n += 1
+		local m = if K.Items[s.Id] then spawnKit(sled, s.Id, at) else spawnLoose(s.Id, at, workspace.Track, 0, SledLook.looksBent(s.W, s.Q))
+		keepState(m, { Wear = s.W, Q = s.Q, Fuel = s.Fuel })
+		if m then m:SetAttribute("Seen", true) end
+	end
+	for _, s in list do
+		local def = partDef(s.Id)
+		if s.Id == "Seat1" then seat = true end
+		if s.In == "Kit" and K.Items[s.Id] then
+			local m = buildKit(sled, base, s.Id)
+			m:SetAttribute("Wear", s.W); m:SetAttribute("Q", s.Q)
+			installKit(p, m, s.Id, true, (s.Weld or 0) > 0)
+		elseif type(def) == "table" and s.In == "Half" then
+			SledLook.setHalf(sled, def.Slot, s.Id, { Wear = s.W, Q = s.Q, Weld = s.Weld }, s.Side)
+		elseif type(def) == "table" and s.In == "Slot" then
+			SledLook.install(sled, s.Id, { Wear = s.W, Q = s.Q, Weld = s.Weld, Fuel = s.Fuel })
+		elseif type(def) == "table" or K.Items[s.Id] then
+			spare(s)
+		end
+	end
+	-- без переднего сиденья не тронуться: потерянное лежит у саней погнутым
+	if not seat then spare({ Id = "Seat1", W = D.BrokenWear, Q = D.BrokenQ }) end
+	sled:SetAttribute("Built", sled:GetAttribute("KitIn_Seat1") == true) -- остальное вокруг старта искать нечего
+	SledLook.bendAll(sled)
+	poseSled(sled)
+end
+local fit = Instance.new("BindableFunction"); fit.Name = "FitSled"; fit.Parent = script
+fit.OnInvoke = function(p: Player, list: {any}): boolean
+	-- набор раскладывает startKit, когда построен участок: собираем после него, иначе он всё снимет
+	local total, t0, calm = 0, os.clock(), 0
+	for _ in K.Items do total += 1 end
+	-- первый мог уже выйти, а остальные ждут сани
+	local function builder(): Player?
+		if p.Parent == Players and rootOf(p) then return p end
+		for _, q in Players:GetPlayers() do if not q:GetAttribute("InLobby") and rootOf(q) then return q end end
+		return nil
+	end
+	while calm < 4 do
+		-- все вышли, а сервер ещё не закрылся: ждём вернувшегося, иначе он получил бы голые сани и запись без деталей
+		if #Players:GetPlayers() == 0 then t0 = os.clock(); calm = 0; task.wait(0.5) continue end
+		if os.clock() - t0 > 90 then break end
+		task.wait(0.25)
+		local sled, n = RunState.sled(), 0
+		for kind in K.Items do if sled and sled:GetAttribute("KitIn_" .. kind) then n += 1 end end
+		for m in loose do if m.Parent and m:GetAttribute("KitPart") then n += 1 end end
+		calm = if n >= total and builder() then calm + 1 else 0
+	end
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	local by = builder()
+	if not sled or not base or not by then return false end
+	quiet = true
+	local ok, err = pcall(fitSled, by, sled, base, list)
+	quiet = false
+	if not ok then warn("[Parts] fit: " .. tostring(err)) end
+	return ok
 end
 
 -- магазин в лагере (PartsShopService): одна купленная штука — в руки, а если они заняты, на снег рядом

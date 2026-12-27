@@ -65,6 +65,11 @@ RunState.RunReset.Event:Connect(function()
 	nightCrew = nil
 end)
 
+-- забег продолжен: то же время суток, ночь не пропустить
+RunState.Resumed.Event:Connect(function(s: any)
+	if type(s.Clock) == "number" then setClock(s.Clock, running()) end
+end)
+
 Players.PlayerRemoving:Connect(function(p)
 	if nightCrew then nightCrew[p] = nil end
 end)

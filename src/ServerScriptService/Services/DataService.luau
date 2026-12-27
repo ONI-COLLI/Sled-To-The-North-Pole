@@ -60,11 +60,22 @@ local function syncLeaderstats(p: Player)
 	p:SetAttribute("Finishes", prof.data.Finishes or 0)
 end
 
+-- поездка игрока (TripService): data.Trip — запись RunSave или false, data.TripRev — её номер, растёт с каждой записью.
+-- Таблицу Trip не меняем на месте, только целиком: save копирует профиль неглубоко
+local function goodTrip(t: any): any
+	return if type(t) == "table" and t.V == 1 and type(t.Stage) == "number" and type(t.Meters) == "number" and type(t.Parts) == "table" and type(t.Cargo) == "table" then t else nil
+end
+local function syncTrip(p: Player, data: {[string]: any})
+	local t = goodTrip(data.Trip)
+	p:SetAttribute("TripFalls", t and (t.Falls or 0))
+	p:SetAttribute("TripM", t and t.Meters)
+end
+
 local function load(p: Player)
 	local data = table.clone(DEFAULT)
 	local loaded = false
 	if store then
-		for attempt = 1, 3 do
+		for attempt = 1, 5 do
 			local ok, res = pcall(function() return (store :: DataStore):GetAsync(key(p)) end)
 			if ok then
 				if type(res) == "table" then for k, v in res do data[k] = v end end
@@ -104,6 +115,7 @@ local function load(p: Player)
 	syncSkins(p, data)
 	makeLeaderstats(p, data)
 	syncLeaderstats(p)
+	syncTrip(p, data)
 	p:SetAttribute("DataLoaded", loaded)
 	if not loaded then
 		ReplicatedStorage.Remotes.Notify:FireClient(p, "Progress can't be saved right now", "warn")
@@ -124,7 +136,11 @@ local function save(p: Player)
 	local ok, err = pcall(function()
 		(store :: DataStore):UpdateAsync(key(p), function(old)
 			local merged = if type(old) == "table" then old else {}
-			for k, v in snapshot do merged[k] = v end
+			-- в хранилище поездка новее нашей: её уже забрал другой сервер, свою не пишем
+			local late = (tonumber((merged :: any).TripRev) or 0) > (tonumber(snapshot.TripRev) or 0)
+			for k, v in snapshot do
+				if not (late and (k == "Trip" or k == "TripRev")) then merged[k] = v end
+			end
 			return merged, {p.UserId}
 		end)
 	end)
@@ -133,9 +149,18 @@ end
 
 -- сколько записей игрока сейчас идёт: flush ждёт уже начатые
 local saving: {[Player]: number} = {}
-local function saveWait(p: Player)
+local writing: {[Player]: boolean} = {}
+local function saveWait(p: Player, tries: number?)
 	saving[p] = (saving[p] or 0) + 1
-	save(p)
+	while writing[p] do task.wait(0.05) end -- по одной: старая запись не ляжет поверх новой
+	writing[p] = true
+	for n = 1, tries or 1 do
+		save(p)
+		local prof = profiles[p]
+		if not prof or not prof.loaded or not prof.dirty or not store or n == (tries or 1) then break end
+		task.wait(1.5 * n)
+	end
+	writing[p] = nil
 	local n = (saving[p] or 1) - 1
 	saving[p] = if n > 0 then n else nil
 end
@@ -203,6 +228,50 @@ function DataService.flush(p: Player): boolean
 		saveWait(p)
 	end
 	return not prof.dirty
+end
+
+---------------------------------------------------------------- поездка
+function DataService.trip(p: Player): any
+	local prof = profiles[p]
+	return if prof then goodTrip(prof.data.Trip) else nil
+end
+-- запомнить (nil — стереть). В хранилище попадёт со следующей записью профиля.
+-- Чужая поездка на месте старой начинает новую тысячу номеров: опоздавшая запись прежнего сервера её не перебьёт
+function DataService.setTrip(p: Player, trip: any): boolean
+	local prof = profiles[p]
+	-- без загруженных данных в игре не пишем; в Studio без доступа к хранилищу хватит памяти
+	if not prof or not (prof.loaded or game:GetService("RunService"):IsStudio()) then return false end
+	local rev = tonumber(prof.data.TripRev) or 0
+	local was = goodTrip(prof.data.Trip)
+	prof.data.TripRev = if trip and not (was and was.Id == trip.Id) then (rev // 1000 + 1) * 1000 else rev + 1
+	prof.data.Trip = trip or false
+	prof.dirty = true
+	syncTrip(p, prof.data)
+	return true
+end
+-- перед отъездом в поездку: читаем её из хранилища заново (прежний сервер мог записать её позже, чем лобби загрузило профиль)
+-- и забираем себе. false — хранилище не ответило
+function DataService.claimTrip(p: Player): (boolean, any)
+	local prof = profiles[p]
+	if not prof then return false, nil end
+	if not prof.loaded or not store then return game:GetService("RunService"):IsStudio(), goodTrip(prof.data.Trip) end
+	local got: any, rev = nil, 0
+	local ok, err = pcall(function()
+		(store :: DataStore):UpdateAsync(key(p), function(old)
+			local live: any = if type(old) == "table" then old else {}
+			local a, b = tonumber(live.TripRev) or 0, tonumber(prof.data.TripRev) or 0
+			got = goodTrip(if a >= b then live.Trip else prof.data.Trip)
+			rev = math.max(a, b)
+			if not got then return nil end -- забирать нечего: запись не трогаем
+			rev = (rev // 1000 + 1) * 1000
+			live.Trip, live.TripRev = got, rev
+			return live, {p.UserId}
+		end)
+	end)
+	if not ok then warn("[DataService] trip claim failed for " .. p.UserId .. ": " .. tostring(err)) return false, nil end
+	prof.data.Trip, prof.data.TripRev = got or false, rev
+	syncTrip(p, prof.data)
+	return true, got
 end
 
 function DataService.isLoaded(p: Player): boolean
@@ -287,13 +356,14 @@ Players.PlayerAdded:Connect(load)
 for _, p in Players:GetPlayers() do task.spawn(load, p) end
 Players.PlayerRemoving:Connect(function(p)
 	task.wait() -- RunManager при выходе ещё записывает рекорд: сначала он, потом сохранение
-	saveWait(p)
+	saveWait(p, 4) -- игрок уходит: второй попытки потом не будет, а здесь запись поездки
 	profiles[p] = nil
 end)
 game:BindToClose(function()
-	local threads = {}
-	for p in profiles do table.insert(threads, task.spawn(saveWait, p)) end
-	task.wait(3)
+	local t0 = os.clock()
+	for p in profiles do task.spawn(saveWait, p, 4) end
+	task.wait(1) -- PlayerRemoving начинает свои записи
+	while next(saving) and os.clock() - t0 < 26 do task.wait(0.1) end -- Roblox даёт 30 секунд
 end)
 task.spawn(function()
 	while true do

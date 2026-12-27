@@ -275,7 +275,7 @@ local function leave(myGen: number)
 end
 
 -- большие места (Config.Landmarks): каждое один раз за забег, на участке, куда попал его километр
-local landmarksDone: {[string]: boolean} = {}
+local landmarksDone: {[string]: number} = {} -- место -> на каком участке стоит
 local function landmarkFor(i: number, startDist: number, len: number): any
 	local LC = Config.Landmarks
 	if not LC.Enabled then return nil end
@@ -363,7 +363,7 @@ local function buildSection(i: number)
 	building[i] = nil
 	if not ok then warn("[RunManager] section build failed: " .. tostring(res)) return end
 	sections[i] = res :: any
-	if lm then landmarksDone[lm.Id] = true end
+	if lm then landmarksDone[lm.Id] = i end
 end
 
 -- остаток участка от выбранной дороги: до лагеря включительно
@@ -517,7 +517,7 @@ local function depart()
 		runStart = os.clock()
 		runDist = sec.startDist
 		RunState.set("Distance", math.floor(runDist))
-		nextMilestone = (math.floor(math.max(sec.startDist, RunState.resumed or 0) / T.Milestone) + 1) * T.Milestone
+		nextMilestone = (math.floor((RunState.resumed or sec.startDist) / T.Milestone) + 1) * T.Milestone
 		if stage > 1 and not RunState.resumed then
 			RunState.addScrap((stage - 1) * T.StartScrapPerStage)
 			notifyAll(("Starting from %.0f km! +%d ⚙ scrap for upgrades"):format(sec.startDist / 1000, (stage - 1) * T.StartScrapPerStage), "good")
@@ -1087,10 +1087,44 @@ if game:GetService("RunService"):IsStudio() then
 end
 -- таблички выбора старта с лагеря больше нет: забег всегда начинается с 0 км
 
--- сервер забега закрылся, когда все вылетели, а игрок вернулся: начинаем с того участка, где были (RejoinService)
-function RunState.resume(stage: number, biome: string?, meters: number): boolean
+-- что записать о дороге, чтобы продолжить её на другом сервере (RunSave). Участок Stage там строится заново,
+-- поэтому его место и его задача ещё не пройдены
+function RunState.memo(): any
+	local stage = RunState.get("Stage") :: number
+	local sec = sections[stage]
+	local bio: {string}, done: {string} = {}, {}
+	for i = 1, stage do bio[i] = biomeFor(i) end
+	for id, i in landmarksDone do if i < stage then table.insert(done, id) end end
+	local last = lastTask
+	if last and last >= stage then last = math.max(0, last - Config.Tasks.Every) end
+	-- въехали в лагерь за отметку десятков километров, а снежинки за неё дадут только на выезде: пока не заплачено
+	local far = if runDist >= nextMilestone then nextMilestone - 1 else math.floor(runDist)
+	return { Far = far, Start = math.floor(if sec then sec.startDist else runDist), Bio = bio, Done = done, Tasks = table.clone(taskOrder), Last = last }
+end
+-- сервер забега закрылся, а игрок вернулся: начинаем с того участка, где были (RunSave).
+-- far — самое дальнее место, memo — запись с полями RunState.memo
+function RunState.resume(stage: number, biome: string?, far: number, memo: any?): boolean
 	if RunState.get("State") ~= "Waiting" or launchAt then return false end
-	RunState.resumed = meters
+	RunState.resumed = far
+	if type(memo) == "table" and stage > 1 then
+		-- настоящие метры: прошлые участки в сумме дают ровно начало этого
+		if type(memo.Start) == "number" then
+			for k = 1, stage - 1 do lens[k] = memo.Start // (stage - 1) end
+			lens[stage - 1] += memo.Start % (stage - 1)
+		end
+		if type(memo.Bio) == "table" then
+			table.clear(biomes)
+			for i, id in memo.Bio do
+				if not TrackGen.BIOMES[id] then break end
+				biomes[i] = id
+			end
+		end
+		table.clear(landmarksDone)
+		for _, id in memo.Done or {} do landmarksDone[id] = 0 end
+		table.clear(taskOrder)
+		for _, id in memo.Tasks or {} do if table.find(TaskGen.KINDS, id) then table.insert(taskOrder, id) end end
+		lastTask = memo.Last
+	end
 	if stage ~= startStage then setStart(stage, if biome and TrackGen.BIOMES[biome] then biome else nil) end
 	return true
 end

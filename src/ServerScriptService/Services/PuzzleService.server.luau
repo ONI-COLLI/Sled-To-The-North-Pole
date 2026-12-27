@@ -388,6 +388,10 @@ end
 CollectionService:GetInstanceAddedSignal("JournalSpot"):Connect(function(s) task.defer(pageAt, s) end)
 for _, s in CollectionService:GetTagged("JournalSpot") do pageAt(s) end
 RunState.RunReset.Event:Connect(function() read = 0; RunState.set("Pages", 0) end)
+RunState.Resumed.Event:Connect(function(s: any)
+	read = math.clamp(tonumber(s.Pages) or 0, 0, #J.Pages)
+	RunState.set("Pages", read)
+end)
 
 -- у полюса дневник заканчивается: кто собрал все страницы, узнаёт конец
 RunState.info:GetAttributeChangedSignal("State"):Connect(function()

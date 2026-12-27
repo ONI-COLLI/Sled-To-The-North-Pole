@@ -62,6 +62,14 @@ local go = button("GO!", UDim2.new(1, -40, 0, 60), UDim2.new(0, 20, 1, -78), fun
 	send(if zone and zone:GetAttribute("GoAt") then "cancel" else "go")
 end)
 go.TextSize = 28
+-- один на площадке, а поездка ждёт в лагере: рядом с новым забегом — «продолжить» (TripService)
+local keepOn = button("", UDim2.new(0.5, -26, 0, 60), UDim2.new(0.5, 6, 1, -78), function()
+	local r = ReplicatedStorage.Remotes:FindFirstChild("Trip") :: RemoteEvent?
+	if r then r:FireServer("go") end
+end)
+keepOn.BackgroundColor3 = C.Green; keepOn.Visible = false
+local tripNote = Ui.label(win, "", 15, { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 1, -102),
+	TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Grey, Visible = false })
 
 local function mine(): boolean return zone ~= nil and zone:GetAttribute("Owner") == player.UserId end
 
@@ -84,6 +92,19 @@ local function refresh()
 	names.Text = table.concat(list, "\n")
 	go.BackgroundColor3 = if busy then OFF elseif goAt then C.Red else C.Green
 	go.Text = if busy then "Leaving..." elseif goAt then ("Cancel (%d)"):format(left) else ("GO!  %d / %d"):format(count, max)
+	local meters = player:GetAttribute("TripM") :: number?
+	local alone = meters ~= nil and count == 1 and mine() and not busy and not goAt
+	keepOn.Visible = alone; tripNote.Visible = alone
+	go.Size = if alone then UDim2.new(0.5, -26, 0, 60) else UDim2.new(1, -40, 0, 60)
+	go.TextSize = if alone then 20 else 28
+	if alone then
+		local sure = ((player:GetAttribute("AskNewRun") :: number?) or 0) > workspace:GetServerTimeNow()
+		go.Text = if sure then "Yes, new run" else "New run"
+		go.BackgroundColor3 = if sure then C.Red else C.Blue
+		tripNote.Text = if sure then "Sure? Your saved trip will be gone. Press again" else "A new run replaces your saved trip at its first camp"
+		tripNote.TextColor3 = if sure then C.White else C.Grey
+		keepOn.Text = ("Continue %.1f km"):format((meters :: number) / 1000)
+	end
 	if not mine() then win.Visible = false end
 	pill.Visible = not win.Visible
 	pillText.Text = if busy then "Off to the North Pole!"
@@ -124,6 +145,11 @@ local function onPad()
 	update()
 end
 player:GetAttributeChangedSignal("PartyPad"):Connect(onPad)
+player:GetAttributeChangedSignal("TripM"):Connect(refresh)
+player:GetAttributeChangedSignal("AskNewRun"):Connect(function()
+	refresh()
+	task.delay(6.2, refresh)
+end)
 win:GetPropertyChangedSignal("Visible"):Connect(function() if zone then pill.Visible = not win.Visible end end)
 ProximityPromptService.PromptTriggered:Connect(function(pr)
 	if pr:GetAttribute("OpensUI") == "Party" and mine() then Ui.openWindow(gui, win); refresh() end
