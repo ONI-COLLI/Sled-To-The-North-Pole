@@ -166,7 +166,8 @@ addTile = function(g, tab, item, order)
 	local acts = item.Acts or {}
 	local wide = 0
 	for _, a in acts do wide = math.max(wide, 14 + (utf8.len(a[2]) or 6) * 7) end
-	local right = if #acts > 0 then wide + 12 else 8
+	local line = #acts > 2 -- короткие кнопки (сложность 1, 2, 3) — в ряд
+	local right = if line then #acts * 27 + 8 elseif #acts > 0 then wide + 12 else 8
 	Ui.icon(r, item.Icon or "", { Position = UDim2.new(0, 10, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(24, 24) })
 	label(r, item.Name, 14, FONT, C.White, UDim2.fromOffset(44, 7), UDim2.new(1, -44 - right, 0, 18))
 	label(r, item.Text, 12, THIN, C.Grey, UDim2.fromOffset(44, 26), UDim2.new(1, -44 - right, 0, 15))
@@ -174,6 +175,9 @@ addTile = function(g, tab, item, order)
 		local b = button(r, a[2], 11, LIT)
 		b.Name = a[1]; b.AnchorPoint = Vector2.new(1, 0); b.Size = UDim2.fromOffset(wide, if #acts > 1 then 19 else 26)
 		b.Position = UDim2.new(1, -6, 0, if #acts > 1 then 4 + (i - 1) * 21 else 11)
+		if line then
+			b.TextSize = 13; b.Size = UDim2.fromOffset(24, 26); b.Position = UDim2.new(1, -6 - (#acts - i) * 27, 0, 11)
+		end
 		b.Activated:Connect(function() send(tab, item, a[1]) end)
 	end
 	r.Activated:Connect(function() send(tab, item) end)

@@ -137,24 +137,43 @@ function DO.Seg(p, item, tab, opts)
 	local sec = RunState.admin.section()
 	local lobby = p:GetAttribute("InLobby")
 	local want = item.Any and opts.Biome or nil
+	local level = if item.Levels then tonumber(opts.Act) else nil -- трудность куска: кнопки 1, 2, 3 на плитке
 	local fits = sec and not lobby and (if want then sec.biome.Id == want else item.Any or sec.biome.Id == item.Biome)
-	local spot = fits and sec.shows and sec.shows[item.Arg]
+	local spot = fits and (not level or sec.adminLevel == level) and sec.shows and sec.shows[item.Arg]
+	-- вещь, к которой ведём: уже открытый сундук не показываем, строим новый
+	local function goal(): BasePart?
+		local best, bestD = nil, 400
+		for _, b in CollectionService:GetTagged(item.To) do
+			local d = if b:IsA("BasePart") and b:IsDescendantOf(sec.folder) and b:GetAttribute("IceHow") == nil then (b.Position - spot.cf.Position).Magnitude else math.huge
+			if d < bestD then best, bestD = b, d end
+		end
+		return best
+	end
+	if spot and item.To and not goal() then spot = nil end
 	local fresh = not spot
 	if not spot then
 		-- вся вкладка этой местности строится сразу: следующий щелчок только переставит сани
 		local segs, fork = {}, false
 		for _, it in tab.Items do
-			if it.Do == "Seg" and it.Biome == item.Biome and (it.Any or not want or want == item.Biome) then
+			if it.Do == "Seg" and it.Biome == item.Biome and (it.Any or not want or want == item.Biome) and not it.To and (not level or it.Levels) then
 				if it.Arg == "fork" then fork = true else table.insert(segs, it.Arg) end
 			end
 		end
 		if fork then table.insert(segs, "fork") end -- за развилкой участок кончается
-		sec = build(p, { biome = want or item.Biome, segs = segs, calm = true, len = 1200 })
+		if item.To then segs = { item.Arg } end
+		sec = build(p, { biome = want or item.Biome, segs = segs, calm = true, len = 1200, level = level })
 		if not sec then return end
+		sec.adminLevel = level or 2
 		spot = sec.shows[item.Arg]
 	end
 	if not spot then tell(p, item.Name .. " did not fit on this road, try again", "warn") return end
-	if fresh or not opts.Act or sledFar(spot.cf.Position, 420) then go(p, sec, spot) end
+	if fresh or level or not opts.Act or sledFar(spot.cf.Position, 420) then go(p, sec, spot) end
+	if level then tell(p, ("%s, level %d"):format(item.Name, level), "good") end
+	local box = item.To and goal()
+	if box then
+		walk(p, box.Position + ((spot.cf.Position - box.Position) * Vector3.new(1, 0, 1)).Unit * 9)
+		lookAt(p, box.Position)
+	end
 	local m = opts.Act and taskOf(sec, (string.gsub(item.Arg, "^task:", "")))
 	if m then taskAct(p, m, opts.Act) end
 end

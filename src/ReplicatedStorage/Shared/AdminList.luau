@@ -4,10 +4,11 @@
 -- Mark — большое место; Camp, Pole — лагерь и полюс; Beast, Wolves, Crows, Deer — звери; Event — событие; Tool — инструмент;
 -- Item — предмет в руки; Part — деталь на сани; Role, Skin, Class — роль саней, раскраска, роль игрока на этот забег.
 -- Вкладки «Предметы», «Детали» и «Вид» собираются из Config сами: новая вещь попадает сюда без правки списка.
+-- Levels — у куска дороги есть трудность 1…3 (кнопки на плитке); To — метка вещи, к которой подвести игрока.
 -- Acts — маленькие кнопки на плитке: {команда, подпись}. Any — можно построить в любой местности. Group — подзаголовок.
 local Config = require(script.Parent.Config)
 export type Item = { Id: string, Name: string, Text: string, Do: string, Arg: string?, Biome: string?, Biomes: {string}?, Segs: {string}?,
-	Icon: string?, Group: string?, Any: boolean?, Acts: {{string}}?, Short: string? }
+	Icon: string?, Group: string?, Any: boolean?, Acts: {{string}}?, Short: string?, Levels: boolean?, To: string? }
 export type Tab = { Id: string, Name: string, Icon: string, Items: {Item} }
 
 local function row(kind: string, id: string, name: string, text: string, more: {[string]: any}?): Item
@@ -163,6 +164,7 @@ local List: {Tab} = {
 		row("Seg", "sight:BurntCabin", "Burnt Cabin", "Сгоревший дом", { Biome = "Burnt" }),
 		row("Seg", "sight:MammothSkull", "Mammoth Skull", "Череп мамонта", { Biome = "Bones" }),
 		row("Seg", "sight:MammothFrozen", "Frozen Mammoth", "Мамонт во льду", { Biome = "Bones" }),
+		row("Seg", "sight:MammothFrozen", "Ice Chest", "Сундук во льду: разбить киркой или растопить", { Id = "IceChest", Biome = "Bones", Icon = "🧊", To = "IceChest" }),
 		row("Seg", "sight:CakeHouse", "Cake House", "Дом-торт", { Biome = "Candy" }),
 		row("Seg", "sight:SundaePeak", "Sundae Peak", "Гора-пломбир", { Biome = "Candy" }),
 		row("Seg", "sight:ChocoFountain", "Chocolate Fountain", "Фонтан: греет и лечит всех", { Biome = "Candy" }),
@@ -221,11 +223,11 @@ local List: {Tab} = {
 		row("Seg", "task:BrokenBridge", "Broken Bridge", "Уложить доски", { Biome = "Forest" }),
 	} },
 	{ Id = "Danger", Name = "Опасности", Icon = "💥", Items = {
-		row("Seg", "knife", "Knife Ridge", "Гребень горы: дорога в полторы ширины саней", { Biome = "Rocky" }),
-		row("Seg", "torn", "Torn Road", "Дорога порвана на полосы, выбери путь", { Biome = "Rocky" }),
-		row("Seg", "rivers", "Snow Rivers", "Снежные реки сносят сани в пропасть", { Biome = "Rocky" }),
-		row("Seg", "tilt", "Tilted Road", "Дорога накренилась к обрыву", { Biome = "Rocky" }),
-		row("Seg", "cloud", "Black Cloud", "Дорогу видно только при вспышках", { Biome = "Rocky" }),
+		row("Seg", "knife", "Knife Ridge", "Гребень горы", { Biome = "Rocky" }),
+		row("Seg", "torn", "Torn Road", "Рваная дорога", { Biome = "Rocky" }),
+		row("Seg", "rivers", "Snow Rivers", "Снежные реки", { Biome = "Rocky" }),
+		row("Seg", "tilt", "Tilted Road", "Косая дорога", { Biome = "Rocky" }),
+		row("Seg", "cloud", "Black Cloud", "Чёрная туча", { Biome = "Rocky" }),
 		row("Seg", "detour", "Broken Road", "Обрыв без забора, объезд тропинкой", { Biome = "Forest" }),
 		row("Seg", "logroll", "Rolling Logs", "Лес: брёвна катаются через дорогу", { Biome = "Forest" }),
 		row("Seg", "traps", "Bear Traps", "Тайга: капканы", { Biome = "Taiga" }),
@@ -265,6 +267,7 @@ local SHORT = { Forest = "Лес", Taiga = "Тайга", Frozen = "Река", Ca
 	Bones = "Кладбище", Candy = "Конфеты", Springs = "Источники", Mushroom = "Грибы", Clockwork = "Завод" } :: {[string]: string}
 -- эти куски дороги есть в любой местности: где строить, выбирают в окне
 local ANY = {}
+local LEVELS = { knife = true, torn = true, rivers = true, tilt = true, cloud = true } -- куски RoadGen: чем труднее, тем уже и длиннее
 for _, k in {"straight", "turn", "sbend", "corner", "zigzag", "hairpin", "drop", "jumps", "narrow", "field", "gates", "fork", "detour", "cliffside", "ridge", "pass", "Boulder", "logs", "LogPile", "Cabin", "Truck", "knife", "torn", "rivers", "tilt", "cloud"} do ANY[k] = true end
 for _, tab in List do
 	for _, it in tab.Items do
@@ -275,11 +278,12 @@ for _, tab in List do
 			it.Any = it.Biome == nil
 			it.Acts = { {"in", if it.Group == "Подземелья" then "Внутрь" else "К двери"} }
 		elseif it.Do == "Seg" and (ANY[arg] or tab.Id == "Tasks") then it.Any = true end
+		if it.Do == "Seg" and LEVELS[arg] then it.Levels = true; it.Acts = { {"1", "1"}, {"2", "2"}, {"3", "3"} } end
 		if tab.Id == "Tasks" then it.Acts = { {"camp", "Поляна"}, {"solve", "Открыть"} } end
 		if tab.Id == "Places" then
 			it.Group = if it.Do == "Seg" then (if it.Any then "Встречаются везде" else "Диковины у дороги") elseif it.Do ~= "Place" then "Большие места и лагерь"
 				elseif it.Biome then "Своя постройка местности" else "Встречаются везде"
-		elseif tab.Id == "Danger" then it.Group = if it.Any then "В любой местности" else SHORT[it.Biome or ""]
+		elseif tab.Id == "Danger" then it.Group = if it.Levels then "Опасна сама дорога: сложность 1, 2, 3" elseif it.Any then "В любой местности" else SHORT[it.Biome or ""]
 		elseif tab.Id == "Road" then it.Group = if arg == "arch" then "Ворота местностей" elseif it.Any then "Повороты и дорога" else SHORT[it.Biome or ""] end
 	end
 end
