@@ -314,7 +314,7 @@ local function planFor(stage: number): Plan
 	if stage < E.FirstSection or RunState.admin.calm == stage then return plan end
 	local d = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
 	-- в новогодние дни на каждом втором участке бьют куранты: другого события там нет, чтобы ворота успели
-	if Season.newYear() and stage % Config.NewYear.Every == 0 then
+	if Config.NewYear.Rings and Season.newYear() and stage % Config.NewYear.Every == 0 then
 		table.insert(plan, { kind = "Midnight", at = rng:NextNumber(0.2, 0.55) })
 		return plan
 	end

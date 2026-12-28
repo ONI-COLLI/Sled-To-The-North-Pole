@@ -25,7 +25,7 @@ local RU: {[string]: string} = {
 	EnergyBar = "Батончик: быстрее бег", Canteen = "Фляга с горячим", Meat = "Мясо: любят волки", ColdWater = "Холодная вода: от жары", IcePop = "Мороженое: от жары", Watermelon = "Арбуз: от жары",
 	GingerMan = "Пряничный человечек", Donut = "Пончик", SweetCupcake = "Кекс", CottonCandy = "Сладкая вата: быстрый бег", HotChoco = "Горячий шоколад",
 	HeartCore = "Каменное сердце титана", Firewood = "Дрова: костёр", FuelCan = "Канистра", Battery = "Батарея", Stone = "Камень: на весы", Planks = "Доски: для моста",
-	GiftRed = "Красный подарок: 1 колокольчик", GiftBlue = "Синий подарок: 1 колокольчик", GiftGold = "Золотой подарок: 3 колокольчика",
+	GiftRed = "Красный подарок: 3 колокольчика", GiftBlue = "Синий подарок: 3 колокольчика", GiftGold = "Золотой подарок: 8 колокольчиков",
 	StickyGum = "Жвачка: чинит сани", FizzBottle = "Газировка: любой мотор", Ammo = "Патроны", Dynamite = "Динамит", GumBomb = "Жвачная бомба", GumBlaster = "Жвачный автомат",
 	Pistol = "Пистолет", Shotgun = "Дробовик", Revolver = "Револьвер", Rifle = "Охотничья винтовка", SMG = "Пистолет-пулемёт", Marksman = "Снайперская винтовка",
 	LeverRifle = "Рычажная винтовка", Crossbow = "Арбалет", FlareGun = "Ракетница",
@@ -191,7 +191,7 @@ local List: {Tab} = {
 		row("Event", "DeepFreeze", "Deep Freeze", "Волны мороза, спасает огонь"),
 		row("Event", "Aurora", "Northern Lights", "Сияние, вдвое больше лома"),
 		row("Event", "GiftDrop", "Santa's Mail", "Подарки с неба"),
-		row("Event", "Midnight", "New Year Midnight", "Новый год: 12 ворот-курантов, салют"),
+		if Config.NewYear.Rings then row("Event", "Midnight", "New Year Midnight", "Новый год: 12 ворот-курантов, салют") else nil,
 	} },
 	{ Id = "Road", Name = "Дорога", Icon = "🎿", Items = {
 		row("Seg", "straight", "Straight", "Обычная прямая", { Biome = "Forest" }),

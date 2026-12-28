@@ -445,12 +445,12 @@ local function sign(center: Vector3)
 		t.TextStrokeTransparency = 0.6; t.Parent = bb
 		return t
 	end
-	line(0, 0.46, WARM).Text = "NEW YEAR MIDNIGHT"
+	line(0, 0.46, WARM).Text = "NEW YEAR GIFTS"
 	local count = line(0.48, 0.28, Color3.new(1, 1, 1))
 	line(0.78, 0.22, rgb(206, 220, 240)).Text = "New Year role, sled and skin in the shops until " .. NY.Until
 	local function write()
 		local n = (player:GetAttribute("Chimes") :: number?) or 0
-		count.Text = if n == 0 then "Ring bells and bring gifts to camps" elseif n == 1 then "You have 1 bell" else ("You have %d bells"):format(n)
+		count.Text = if n == 0 then "Bring gifts to camps and get bells" elseif n == 1 then "You have 1 bell" else ("You have %d bells"):format(n)
 	end
 	write()
 	local conn = player:GetAttributeChangedSignal("Chimes"):Connect(write)

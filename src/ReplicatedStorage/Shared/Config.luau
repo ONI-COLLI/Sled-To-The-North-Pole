@@ -158,7 +158,8 @@ return {
 		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
 	},
 	-- новогодний ивент «Полночь» (NewYearService): только в эти дни (UTC). Goal — сколько курантов до праздничной раскраски саней
-	NewYear = { From = 1798416000, To = 1800014400, Until = "January 14", Every = 2, Flake = 2 }, -- Every — на каждом втором участке; Flake — сколько колокольчиков станут одной снежинкой после праздника
+	-- Rings = false: кольца-куранты («Полночь») на дороге не появляются, праздник — только подарки (Gifts)
+	NewYear = { Rings = false, From = 1798416000, To = 1800014400, Until = "January 14", Every = 2, Flake = 2 }, -- Every — на каждом втором участке; Flake — сколько колокольчиков станут одной снежинкой после праздника
 	-- праздничные подарки (GiftService): лежат у дороги и у ящиков, в лагере превращаются в колокольчики (сколько — Gift у предмета).
 	-- Step — через сколько метров дороги место с подарком, First — не раньше, Camp — не ближе к лагерю, Side — от края дороги,
 	-- Pair — шанс, что лежат два рядом, Crate — шанс у ящика, Gold — доля золотых, Ahead — не появляются ближе к саням
@@ -494,9 +495,9 @@ Cargo = {
 		Crossbow = { Title = "Crossbow", Icon = "🔫", Text = "Silent and strong, one bolt at a time", Gun = true, Mag = 1, Damage = 3.5, Pellets = 1, Spread = 0.05, Range = 260, Cooldown = 0.4, Reload = 1.4, RoundCost = 1, Zoom = 48, Sight = "RedDot", Silent = true },
 		FlareGun = { Title = "Flare Gun", Icon = "🔫", Text = "Lights up the dark where it lands", Gun = true, Mag = 1, Damage = 1.5, Pellets = 1, Spread = 0.3, Range = 200, Cooldown = 0.4, Reload = 1.6, RoundCost = 1, Zoom = 60, Sight = "Iron", Flare = 12 },
 		-- Gift — сколько колокольчиков каждому за подарок, довезённый до лагеря (GiftService)
-		GiftRed  = { Title = "Red Gift", Icon = "🎁", Text = "Bring it to a camp: 1 New Year bell for everyone", Gift = 1 },
-		GiftBlue = { Title = "Blue Gift", Icon = "🎁", Text = "Bring it to a camp: 1 New Year bell for everyone", Gift = 1 },
-		GiftGold = { Title = "Golden Gift", Icon = "🎁", Text = "Bring it to a camp: 3 New Year bells for everyone", Gift = 3 },
+		GiftRed  = { Title = "Red Gift", Icon = "🎁", Text = "Bring it to a camp: 3 New Year bells for everyone", Gift = 3 },
+		GiftBlue = { Title = "Blue Gift", Icon = "🎁", Text = "Bring it to a camp: 3 New Year bells for everyone", Gift = 3 },
+		GiftGold = { Title = "Golden Gift", Icon = "🎁", Text = "Bring it to a camp: 8 New Year bells for everyone", Gift = 8 },
 		Ammo     = { Title = "Ammo Box", Icon = "📦", Text = "Keep it near to reload", Rounds = 18 },
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
 		-- конфетная долина. Patch — чинит самую разбитую деталь саней; AnyMotor — годится любому мотору; Soft — взрыв жвачки: сани и людей не трогает
