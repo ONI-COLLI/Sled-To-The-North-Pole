@@ -145,10 +145,11 @@ end
 
 ---------------------------------------------------------------- ворота-часы
 local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" }
-type Gate = { i: number, cf: CFrame, box: Part, beams: {{b: Beam, k: number}}, pips: {BasePart}, text: TextLabel, sparks: ParticleEmitter, state: string, t: number, tint: Color3? }
+type Gate = { i: number, cf: CFrame, base: CFrame, amp: number, gold: boolean, box: Part, beams: {{b: Beam, k: number}}, pips: {BasePart}, text: TextLabel, sparks: ParticleEmitter, state: string, t: number, tint: Color3? }
 local gates: {[number]: Gate} = {}
-local spots: {CFrame} = {}
+local spots: {{cf: CFrame, amp: number, gold: boolean, done: boolean}} = {}
 local nextOne = 1
+local combo = 0
 local function arc(box: Part, r: number, width: number, bright: number, clear: number): {Beam}
 	local hooks: {Attachment} = {}
 	-- круг из двенадцати дуг: ось X крепления — касательная. Дуги короткие, поэтому повёрнутые к камере ленты не рвутся на стыках
@@ -178,7 +179,8 @@ local function hand(box: Part, angle: number, len: number, width: number): Beam
 	b.LightEmission = 1; b.LightInfluence = 0; b.Brightness = 2; b.Color = ColorSequence.new(WARM); b.Transparency = NumberSequence.new(0.35); b.Parent = box
 	return b
 end
-local function build(i: number, cf: CFrame): Gate
+local function build(i: number, spot: any): Gate
+	local cf: CFrame = spot.cf
 	local box = Vfx.ghost(Vector3.one, workspace.CurrentCamera); box.Name = "ClockRing"
 	-- местная ось X смотрит вправо для едущего: перёд ворот — по ходу
 	box.CFrame = cf
@@ -201,10 +203,10 @@ local function build(i: number, cf: CFrame): Gate
 	bb.Parent = box
 	local s = Vfx.emitter(box, { tex = "spark", color = Vfx.tint(WARM, GOLD), size = {0, 0, 0.3, 0.8, 1, 0}, alpha = {0, 0.1, 1, 1}, life = {0.8, 1.6}, speed = {0.5, 2}, accel = Vector3.new(0, -1.5, 0), rate = 0, glow = 1, bright = 2.5 })
 	s.Shape = Enum.ParticleEmitterShape.Disc; s.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-	return { i = i, cf = cf, box = box, beams = beams, pips = pips, text = t, sparks = s, state = "on", t = 0, tint = nil }
+	return { i = i, cf = cf, base = cf, amp = spot.amp, gold = spot.gold, box = box, beams = beams, pips = pips, text = t, sparks = s, state = "on", t = 0, tint = nil }
 end
 local function shape(g: Gate, scale: number, light: number, color: Color3)
-	for _, x in g.beams do x.b.Brightness = 3 * x.k * light end
+	for _, x in g.beams do x.b.Brightness = 1.7 * x.k * light end
 	if g.tint ~= color then
 		g.tint = color
 		for _, x in g.beams do x.b.Color = ColorSequence.new(color) end
@@ -218,24 +220,94 @@ local function shape(g: Gate, scale: number, light: number, color: Color3)
 		p.Transparency = 1 - math.clamp(light, 0, 1)
 	end
 end
+-- звёзды: блестят над дорогой и связаны тонкой гирляндой — по ней видно свободный путь
+local stars: {Vector3} = {}
+local open: {boolean} = {}
+local lights: {[number]: { p: Part, hook: Attachment, shine: (number) -> (), line: Beam? }} = {}
+local function lightOf(i: number): any
+	local p = Vfx.ghost(Vector3.one * 0.7, workspace.CurrentCamera); p.Name = "NewYearStar"; p.Shape = Enum.PartType.Ball; p.Material = Enum.Material.Neon; p.Transparency = 0; p.Color = rgb(255, 176, 40); p.Position = stars[i]
+	local shine = Vfx.halo(p, 5, if i % 2 == 0 then rgb(255, 160, 40) else rgb(255, 200, 80), 260)
+	local hook = Instance.new("Attachment"); hook.Parent = p
+	return { p = p, hook = hook, shine = shine, line = nil }
+end
+local function dropStar(i: number)
+	local s = lights[i]
+	if s then s.p:Destroy(); lights[i] = nil end
+end
+local function stepStars(now: number)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	for i, at in stars do
+		local near = open[i] and (at - eye).Magnitude < 250
+		if not near then dropStar(i) continue end
+		local s = lights[i]
+		if not s then s = lightOf(i); lights[i] = s end
+		s.p.Position = at + Vector3.yAxis * 0.35 * math.sin(now * 2.6 + i * 0.7)
+		-- волна света бежит вперёд по дороге
+		s.shine(0.75 + 0.45 * math.sin(now * 5 - i * 0.6))
+		local n = lights[i + 1]
+		if n and not s.line and (stars[i + 1] - at).Magnitude < 34 then
+			local b = Instance.new("Beam"); b.Attachment0 = s.hook; b.Attachment1 = n.hook; b.FaceCamera = true; b.Segments = 4; b.Width0 = 0.22; b.Width1 = 0.22; b.LightEmission = 1; b.LightInfluence = 0; b.Brightness = 1.5
+			b.Color = ColorSequence.new(GOLD); b.Transparency = NumberSequence.new(0.55); b.Parent = s.p
+			s.line = b
+		elseif s.line and not n then s.line:Destroy(); s.line = nil end
+	end
+end
+-- серия без промаха: за санями искрится хвост, над воротами всплывает счёт
+local tail: ParticleEmitter? = nil
+local function setTail(n: number)
+	local s = workspace:FindFirstChild("Sled")
+	local b = s and s:IsA("Model") and s.PrimaryPart
+	if tail and (not tail.Parent or n < 2 or not b) then
+		tail.Enabled = false
+		local host = tail.Parent
+		if host then Debris:AddItem(host, 2) end
+		tail = nil
+	end
+	if n < 2 or not b then return end
+	if not tail then
+		local at = Instance.new("Attachment"); at.Name = "NewYearTail"; at.CFrame = CFrame.new(0, 0.6, b.Size.Z / 2); at.Parent = b
+		tail = Vfx.emitter(at, { tex = "spark", color = Vfx.tint(Color3.new(1, 1, 1), GOLD, rgb(255, 120, 60)), size = {0, 1.1, 1, 0}, alpha = {0, 0, 1, 0.8}, life = {0.5, 1.2}, speed = {2, 8}, spread = {60, 60}, accel = Vector3.new(0, -5, 0), rate = 0, glow = 1, bright = 3 })
+	end
+	(tail :: ParticleEmitter).Rate = math.min(90, 14 + n * 9)
+end
+local function pop(at: Vector3, text: string, color: Color3)
+	local p = Vfx.ghost(Vector3.one, workspace.CurrentCamera); p.Position = at
+	local bb = Instance.new("BillboardGui"); bb.Size = UDim2.fromScale(16, 8); bb.LightInfluence = 0; bb.Brightness = 1; bb.Parent = p
+	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Font = Ui.Font; t.TextScaled = true; t.TextColor3 = color; t.TextStrokeTransparency = 0.5; t.Text = text; t.Parent = bb
+	local info2 = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local TS = game:GetService("TweenService")
+	TS:Create(p, info2, { Position = at + Vector3.yAxis * 7 }):Play()
+	TS:Create(t, info2, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(p, 1.2)
+end
 local function clear()
 	for _, g in gates do g.box:Destroy() end
-	table.clear(gates); table.clear(spots)
+	for i in lights do dropStar(i) end
+	table.clear(gates); table.clear(spots); table.clear(stars); table.clear(open)
+	combo = 0; setTail(0)
 end
 RunService.PreRender:Connect(function(dt)
 	if #spots == 0 then return end
+	stepStars(os.clock())
 	-- видно ближайшие четыре: остальные появляются по мере езды
 	for i = nextOne, math.min(#spots, nextOne + 3) do
 		if not gates[i] then gates[i] = build(i, spots[i]) end
 	end
 	local now = os.clock()
+	local clockT = workspace:GetServerTimeNow()
 	for i, g in gates do
 		g.t += dt
+		if g.amp > 0 and g.state == "on" then
+			g.cf = g.base * CFrame.new(g.amp * math.sin(clockT * M.Sway + i), 0, 0)
+			g.box.CFrame = g.cf
+		end
 		if g.state == "on" then
 			local first = i == nextOne
 			local grow = math.min(1, g.t / 0.5)
-			shape(g, 1, grow * (if first then 1.1 + 0.3 * math.sin(now * 6) else 0.5), if first then GOLD else PALE)
-			g.sparks.Rate = if first then 30 else 0
+			shape(g, 1, grow * (if first then 1.1 + 0.3 * math.sin(now * 6) elseif g.gold then 0.8 else 0.5),
+				-- каждые четвёртые переливаются
+				if g.gold then Color3.fromHSV(math.floor(now * 12) % 36 / 36, 0.6, 1) elseif first then GOLD else PALE)
+			g.sparks.Rate = if first or g.gold then 30 else 0
 		else
 			local k = g.t / (if g.state == "hit" then 0.45 else 0.8)
 			if k >= 1 then g.box:Destroy(); gates[i] = nil continue end
@@ -252,34 +324,64 @@ local function ownBase(): BasePart?
 	if not seat or not seat:IsA("VehicleSeat") or not s or not s:IsA("Model") or not seat:IsDescendantOf(s) then return nil end
 	return s.PrimaryPart
 end
-Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any)
+-- всё, что накопилось за загрузку, не проигрываем: ждём ответа сервера с тем, что есть сейчас
+local live = false
+Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any, d: any)
+	if what == "sync" then
+		live = true
+		if not a then return end
+		what = "rings"
+	end
+	if not live then return end
 	if what == "rings" then
 		clear()
-		for i, cf in a do spots[i] = cf end
+		for i, g in a.gates do spots[i] = g end
+		for i, at in a.stars do stars[i] = at; open[i] = a.open[i] end
 		nextOne = 1
-		while b and b[nextOne] do nextOne += 1 end -- пришли посреди ивента: пройденные ворота не показываем
+		while spots[nextOne] and spots[nextOne].done do nextOne += 1 end -- пришли посреди ивента: пройденные ворота не показываем
 		Sfx.play("BigBell", nil, 0.35, 0.8)
+	elseif what == "star" then
+		open[a] = false
+		dropStar(a)
+		local at = stars[a]
+		if not at then return end
+		-- ноты поднимаются восемь звёзд и начинают снова
+		Sfx.play("Triangle", at, 0.28, 0.9 + (b % 8) * 0.07, 160)
+		Vfx.burst(at, 9, { tex = "spark", color = Vfx.tint(Color3.new(1, 1, 1), GOLD), size = {0, 1, 1, 0}, alpha = {0, 0, 1, 0.7}, life = {0.3, 0.6}, speed = {8, 18}, drag = 2, glow = 1, bright = 3 })
 	elseif what == "hit" or what == "miss" then
 		nextOne = math.max(nextOne, a + 1)
 		local g = gates[a]
 		if g then g.state = what; g.t = 0 end
+		combo = if what == "miss" then 0 else d or 1
+		setTail(combo)
 		if what == "miss" then return end
-		local cf = spots[a]
-		if not cf then return end
+		local spot = spots[a]
+		if not spot then return end
+		local cf: CFrame = if g then g.cf else spot.cf
+		if combo >= 2 then pop(cf * Vector3.new(0, 1, -80), ("x%d"):format(combo), if spot.gold then WARM else GOLD) end
+		-- из-за обочины взлетают ракеты: чем длиннее серия, тем больше
+		for k = 1, math.min(5, 1 + math.floor(combo / 2)) + (if spot.gold then 3 else 0) do
+			local side = if k % 2 == 0 then 1 else -1
+			task.delay((k - 1) * 0.16, rocket, cf * Vector3.new(side * rng:NextNumber(45, 95), -8, -rng:NextNumber(90, 190)), rng:NextNumber(60, 105), if spot.gold then rng:NextNumber(40, 60) else rng:NextNumber(24, 38), 0.2)
+		end
 		-- удары курантов: чем дальше, тем выше; последний — большой колокол
 		Sfx.play("Bell", cf.Position, 0.8, 0.8 + 0.045 * b, 420)
 		if a == #spots then Sfx.play("BigBell", nil, 0.6, 1) end
 		Vfx.burst(cf, 46, { tex = "spark", color = Vfx.tint(Color3.new(1, 1, 1), WARM, GOLD), size = {0, 1.5, 1, 0}, alpha = {0, 0, 1, 0.6}, life = {0.5, 1.1}, speed = {16, 42}, drag = 2, accel = Vector3.new(0, -14, 0), glow = 1, bright = 3, inherit = 0 })
 		Vfx.burst(cf, 1, { tex = "ring", color = Vfx.tint(WARM), size = {0, M.R * 1.6, 1, M.R * 3.4}, alpha = {0, 0.2, 1, 1}, life = {0.45, 0.45}, speed = {0, 0}, glow = 1, still = true })
 		local sled = ownBase()
-		if sled and not sled.Anchored and sled.AssemblyLinearVelocity.Magnitude < M.Top then sled:ApplyImpulse(sled.CFrame.LookVector * M.Push * sled.AssemblyMass) end
+		if sled and not sled.Anchored and sled.AssemblyLinearVelocity.Magnitude < M.Top then sled:ApplyImpulse(sled.CFrame.LookVector * M.Push * (1 + math.min(combo - 1, 6) * 0.1 + (if spot.gold then 0.5 else 0)) * sled.AssemblyMass) end
 	elseif what == "end" then
 		-- последние ворота успевают вспыхнуть; всё убирает RunInfo.Event ниже
 		nextOne = #spots + 1
+		for i in open do open[i] = false end
+		task.delay(3, setTail, 0)
 		for _, g in gates do if g.state == "on" then g.state = "miss"; g.t = 0 end end
 		if a > 0 then task.spawn(show, a, b) end
 	end
 end)
+
+Fx:FireServer()
 
 ---------------------------------------------------------------- лобби
 local label: BillboardGui? = nil

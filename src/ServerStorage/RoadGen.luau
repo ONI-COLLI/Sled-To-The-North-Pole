@@ -2,7 +2,7 @@
 -- Опасности самой дороги: есть в любой местности (свои опасности местностей — в HazardGen, он же зовёт эти куски).
 -- knife — гребень горы: полоса в полторы ширины саней, обрыв с двух сторон; torn — дорога порвана вдоль на полосы, полосы кончаются в разных местах;
 -- rivers — через дорогу в пропасть сыплются снежные реки и сносят сани; tilt — полотно накренилось к обрыву, сани сползают;
--- cloud — гребень внутри чёрной тучи, дорогу видно только при вспышках.
+-- cloud — гребень внутри чёрной тучи: видно недалеко, по краям дороги горят фонари — едут от огня к огню.
 -- X.level: 1 — начало пути, 2 — середина, 3 — ближе к полюсу. На самом куске точек возврата нет: упал — начинаешь его сначала.
 local ServerStorage = game:GetService("ServerStorage")
 local Dress = require(ServerStorage.Dress)
@@ -279,9 +279,10 @@ function R.cloud(x: X)
 	c.cliff = 9
 	local function puff()
 		local z = x.part({ Name = "BlackCloud", Size = Vector3.new(96, 52, 50), CFrame = x.flatCF(c.P + Vector3.yAxis * 14, c.yaw), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, x.Obst)
-		z:SetAttribute("Radius", 66); z:SetAttribute("Beat", by(x, {3, 3.6, 4.4}))
+		z:SetAttribute("Radius", 66); z:SetAttribute("Beat", by(x, {5, 6, 7.5})); z:SetAttribute("See", by(x, {92, 80, 70}))
 		x.tag(z, "BlackCloud")
 	end
+	local from = #x.Road:GetChildren() + 1
 	x.piece(c, 40, 3, e, BARE)
 	local sign = home(x)
 	for _ = 1, by(x, {2, 3, 4}) do
@@ -293,6 +294,19 @@ function R.cloud(x: X)
 	end
 	puff()
 	x.piece(c, 46, 3, e, BARE)
+	-- фонари парами по краям: их огонь виден сквозь тучу дальше самой дороги (RoadFlow)
+	local gap = by(x, {30, 36, 44})
+	local built, last = x.Road:GetChildren(), nil :: Vector3?
+	for i = from, #built do
+		local d = built[i]
+		if not d:IsA("BasePart") or d.Name ~= "Road" or (last and (d.Position - last).Magnitude < gap) then continue end
+		last = d.Position
+		for _, side in { -1, 1 } do
+			local cf = d.CFrame * CFrame.new(side * (d.Size.X / 2 - 1.4), d.Size.Y / 2 - 0.1, 0)
+			Dress.put("LampPost", cf * CFrame.Angles(0, if side > 0 then math.pi else 0, 0), x.Obst, 0.62)
+			x.tag(x.part({ Name = "CloudLamp", Size = Vector3.one, CFrame = cf * CFrame.new(-side * 1.2, 4.8, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, x.Obst), "CloudLamp")
+		end
+	end
 	c.cliff = nil
 	leave(x)
 	x.taper(c, 60, W, w, 4, x.base)

@@ -256,7 +256,8 @@ local function tickCarriers()
 		-- шаг зависит от веса детали; тяжёлую в одиночку несут не быстрее HeavySpeedMul
 		local v = if not m then nil else math.floor(Heft.walk(kgOf(m)) * 100 + 0.5) / 100
 		if v and slow then v = math.min(v, L.HeavySpeedMul) end
-		if p:GetAttribute("CarrySlow") ~= v then p:SetAttribute("CarrySlow", v) end
+		-- у кого в руках кабель (TaskService), тому шаг замедляет он
+		if p:GetAttribute("CarrySlow") ~= v and not (v == nil and p:GetAttribute("Cable")) then p:SetAttribute("CarrySlow", v) end
 	end
 end
 

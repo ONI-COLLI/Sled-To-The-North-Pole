@@ -1,11 +1,13 @@
 --!strict
 -- Снежные реки и чёрная туча (RoadGen). Реки: картинка снега бежит по ленте, по ней катятся комья.
--- Туча: внутри видно на несколько десятков шагов, раз в пару секунд мягкая вспышка на миг открывает дорогу. Фонари на санях помогают.
+-- Туча: воздух темнеет постепенно, внутри видно недалеко, но огни фонарей по краям дороги просвечивают издалека. Изредка
+-- зарница мягко светлеет и открывает дорогу дальше. Всё ведёт одно сглаженное число mist, поэтому ничего не дёргается.
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Sfx = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sfx"))
+local Vfx = require(ReplicatedStorage.Shared:WaitForChild("Vfx"))
 local FAR = 480
 
 ---------------------------------------------------------------- реки
@@ -48,6 +50,16 @@ local function along(r: River, s: number): (Vector3, Vector3)
 end
 
 ---------------------------------------------------------------- туча
+local lamps: {[BasePart]: (number, Vector3?) -> ()} = {} -- яркость ореола
+local function addLamp(p: Instance)
+	if not p:IsA("BasePart") or lamps[p] then return end
+	local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 190, 110); l.Range = 26; l.Brightness = 1.6; l.Shadows = false; l.Parent = p
+	lamps[p] = Vfx.halo(p, 10, Color3.fromRGB(255, 166, 66))
+end
+CollectionService:GetInstanceAddedSignal("CloudLamp"):Connect(addLamp)
+CollectionService:GetInstanceRemovedSignal("CloudLamp"):Connect(function(p) lamps[p :: BasePart] = nil end)
+for _, p in CollectionService:GetTagged("CloudLamp") do addLamp(p) end
+
 local clouds: {[BasePart]: ParticleEmitter} = {}
 local lights: {[BasePart]: PointLight} = {}
 local function addCloud(p: Instance)
@@ -77,9 +89,11 @@ for _ = 1, 6 do
 	w.Size = Vector3.new(SIDE * 2 + 4, SIDE * 2 + 4, 2); w.Material = Enum.Material.SmoothPlastic; w.Parent = room
 end
 local gloom = Instance.new("ColorCorrectionEffect"); gloom.Name = "CloudGloom"; gloom.Enabled = false; gloom.Parent = Lighting
-local DARK, FLASH = Color3.fromRGB(40, 43, 58), Color3.fromRGB(104, 116, 150)
+local DARK, FLASH = Color3.fromRGB(64, 70, 94), Color3.fromRGB(108, 120, 156)
 local fog0 = { s = Lighting.FogStart, e = Lighting.FogEnd, c = Lighting.FogColor }
-local inside = false
+local inside = false -- вместо атмосферы уже стоит плотный туман и стены
+local mist = 0 -- 0 — чистое небо, 1 — середина тучи; меняется только плавно
+local SWAP, BACK = 0.6, 0.5 -- где атмосфера сменяется туманом: здесь они выглядят одинаково
 local boomed = -1
 
 local function lanterns(): boolean
@@ -87,60 +101,75 @@ local function lanterns(): boolean
 	return sled ~= nil and sled:IsA("Model") and sled:GetAttribute("LightRange") ~= nil and (sled:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 80
 end
 local function outside()
+	mist = 0
 	if not inside and not mine then return end
 	inside = false
 	if mine then mine:Destroy(); mine = nil end
 	if atmo then atmo.Parent = Lighting end
 	room.Parent = nil; gloom.Enabled = false
 	Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = fog0.s, fog0.e, fog0.c
+	for _, e in clouds do e.LocalTransparencyModifier = 0 end
 end
-local function cloud(eye: Vector3, t: number)
-	local depth, beat = -1e9, 3
+local function cloud(eye: Vector3, t: number, dt: number)
+	local depth, beat, see = -1e9, 5, 80
 	for p in clouds do
 		local d = ((p:GetAttribute("Radius") :: number?) or 60) - (p.Position - eye).Magnitude
-		if d > depth then depth = d; beat = (p:GetAttribute("Beat") :: number?) or 3 end
+		if d > depth then depth = d; beat = (p:GetAttribute("Beat") :: number?) or 5; see = (p:GetAttribute("See") :: number?) or 80 end
 	end
-	-- вспышка: быстро загорается, полсекунды видно, мягко гаснет
+	-- за 80 studs до края воздух начинает темнеть, гуще всего — в 24 studs внутри
+	local want = math.clamp((depth + 80) / 104, 0, 1)
+	want = want * want * (3 - 2 * want)
+	if depth < -500 then mist = 0 else mist += (want - mist) * (1 - math.exp(-math.min(dt, 0.1) * 1.8)) end
+
+	-- зарница: разгорается, держится и долго гаснет
 	local n = math.floor(t / beat)
 	local s = t - n * beat
-	local glow = if s < 0.12 then s / 0.12 elseif s < 0.6 then 1 elseif s < 1.15 then 1 - (s - 0.6) / 0.55 else 0
+	local glow = if s < 0.5 then s / 0.5 elseif s < 1.1 then 1 elseif s < 2.8 then 1 - (s - 1.1) / 1.7 else 0
 	glow = glow * glow * (3 - 2 * glow)
-	if depth > -420 then for _, l in lights do l.Brightness = 2.5 * glow end end
+	if depth > -420 then for _, l in lights do l.Brightness = 1.8 * glow end end
 	if n ~= boomed then
 		boomed = n
-		if depth > -120 then Sfx.play("ThunderFar", nil, if depth > 0 then 0.4 else 0.2) end
+		if mist > 0.05 then Sfx.play("ThunderFar", nil, 0.12 + 0.2 * mist) end
 	end
-	if depth < -60 then
+	for p, shine in lamps do
+		-- вблизи фонарь виден и так: ореол слабее
+		local far = (p.Position - eye).Magnitude
+		-- огонь виден дальше дороги, к пределу гаснет; вне тучи издалека его нет
+		shine((0.2 * math.clamp((120 - far) / 60, 0, 1) * (1 - mist) + mist) * math.clamp((far - 6) / 30, 0.35, 1) * math.clamp((320 - far) / 140, 0, 1), eye)
+	end
+	-- клубы редеют вокруг вошедшего, а не пропадают разом
+	for _, e in clouds do
+		e.Enabled = depth > -420 and mist < 0.7
+		e.LocalTransparencyModifier = math.clamp(mist * 1.7, 0, 1)
+	end
+	if mist < 0.004 then
 		if mine or inside then outside() end
-		for _, e in clouds do e.Enabled = depth > -420 end
 		return
 	end
 	if atmo then atmo.Parent = nil end
-	if depth < 0 then
-		-- подъезжаем: воздух темнеет
-		for e in inside and lights or {} do clouds[e]:Emit(24) end -- выехали или вернулись к началу: дым снова стоит
-		for _, e in clouds do e.Enabled = true end
-		inside = false
-		room.Parent = nil; Lighting.FogEnd = fog0.e
-		local k = 1 + depth / 60
+	gloom.Enabled = true; gloom.Brightness = -0.07 * mist * (1 - 0.7 * glow); gloom.Saturation = -0.25 * mist
+	if inside and mist < BACK then inside = false elseif not inside and mist > SWAP then inside = true end
+	if not inside then
+		room.Parent = nil; Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = fog0.s, fog0.e, fog0.c
+		local k = math.min(1, mist / 0.55)
 		local a = mine
 		if not a then a = Instance.new("Atmosphere"); (a :: Atmosphere).Name = "CloudAir"; (a :: Atmosphere).Parent = Lighting; mine = a end
 		if a and atmo then
-			a.Density = atmo.Density + (0.9 - atmo.Density) * k; a.Haze = atmo.Haze + (8 - atmo.Haze) * k; a.Glare = 0; a.Offset = atmo.Offset
-			a.Color = atmo.Color:Lerp(DARK, k); a.Decay = atmo.Decay:Lerp(DARK, k)
+			local dark = DARK:Lerp(FLASH, glow * k * 0.6)
+			a.Density = atmo.Density + (0.86 - atmo.Density) * k; a.Haze = atmo.Haze + (10 - atmo.Haze) * k; a.Glare = atmo.Glare * (1 - k); a.Offset = atmo.Offset * (1 - k)
+			a.Color = atmo.Color:Lerp(dark, k); a.Decay = atmo.Decay:Lerp(dark, k)
 		end
-		gloom.Enabled = true; gloom.Brightness = 0; gloom.Saturation = -0.3 * k
 		return
 	end
-	inside = true
 	if mine then mine:Destroy(); mine = nil end
 	-- с камерой позади саней видно вперёд столько же, сколько от первого лица
 	local me = game:GetService("Players").LocalPlayer.Character
 	local back = if me then math.min((me:GetPivot().Position - eye).Magnitude, 45) else 0
-	local near = 160 + ((if lanterns() then 78 else 52) + back - 160) * math.clamp(depth / 26, 0, 1)
+	local k = math.clamp((mist - BACK) / (0.97 - BACK), 0, 1)
+	local close = (if lanterns() then see + 28 else see) + back
+	local near = 230 + (close - 230) * (1 - (1 - k) ^ 2)
 	local col = DARK:Lerp(FLASH, glow)
-	Lighting.FogColor = col; Lighting.FogStart = 4 + 40 * glow; Lighting.FogEnd = near + (260 - near) * glow
-	gloom.Enabled = true; gloom.Brightness = 0; gloom.Saturation = -0.3
+	Lighting.FogColor = col; Lighting.FogStart = 6 + 14 * glow; Lighting.FogEnd = near + 85 * glow
 	room.Parent = workspace.CurrentCamera
 	for i, w in room:GetChildren() do
 		if w:IsA("BasePart") then
@@ -148,7 +177,6 @@ local function cloud(eye: Vector3, t: number)
 			w.CFrame = CFrame.lookAt(eye + WALLS[i] * SIDE, eye, if math.abs(WALLS[i].Y) > 0.5 then Vector3.xAxis else Vector3.yAxis)
 		end
 	end
-	for _, e in clouds do e.Enabled = false; e:Clear() end
 end
 
 RunService.PreRender:Connect(function(dt: number)
@@ -171,5 +199,5 @@ RunService.PreRender:Connect(function(dt: number)
 			if host then r.bed = Sfx.bed("WindCold", host, 150); r.bed:set(0.9, 1.5) end
 		end
 	end
-	if next(clouds) then cloud(eye, t) elseif mine or inside then outside() end
+	if next(clouds) then cloud(eye, t, dt) elseif mine or inside then outside() end
 end)

@@ -348,7 +348,7 @@ function START.SnowDam(t)
 		pr.Triggered:Connect(function()
 			if os.clock() < bellAt then return end
 			bellAt = os.clock() + 2.6
-			Fx:FireAllClients("bell", rope:GetAttribute("Top"))
+			Fx:FireAllClients("bell", rope:GetAttribute("Top"), rope.Parent, rope.CFrame)
 			if alive(t) then noise = math.min(130, noise + C.Noise.Bell) end
 		end)
 	end

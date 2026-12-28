@@ -77,6 +77,29 @@ function Vfx.burst(at: Vector3 | CFrame, n: number, s: Spec)
 	local life = (s.life or {0.6, 1.2}) :: {number}
 	Vfx.emitter(Vfx.spot(at, (life[2] or life[1]) + 0.3), s):Emit(n)
 end
+-- мягкий круглый ореол вокруг детали; возвращает функцию: яркость 0..1, а с eye дальний ореол виден и сквозь туман —
+-- он рисуется на том же луче зрения, но близко и во столько же раз меньше
+function Vfx.halo(part: BasePart, size: number, color: Color3, far: number?): (number, Vector3?) -> ()
+	local NEAR = 40
+	local bb = Instance.new("BillboardGui"); bb.Name = "Halo"; bb.Size = UDim2.fromScale(size, size); bb.LightInfluence = 0; bb.Brightness = 1.4; bb.MaxDistance = far or 330
+	local rings = {}
+	for i = 1, 7 do
+		local f = Instance.new("Frame"); f.AnchorPoint = Vector2.new(0.5, 0.5); f.Position = UDim2.fromScale(0.5, 0.5); f.Size = UDim2.fromScale(1.08 - i * 0.14, 1.08 - i * 0.14); f.BorderSizePixel = 0
+		f.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), (i / 7) ^ 2 * 0.35); f.BackgroundTransparency = 1; f.ZIndex = i; f.Parent = bb
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.5, 0); c.Parent = f
+		rings[i] = { f = f, a = 0.03 + 0.0065 * i * i }
+	end
+	bb.Parent = part
+	return function(k: number, eye: Vector3?)
+		if eye then
+			local to = part.Position - eye
+			local s = math.min(1, NEAR / math.max(to.Magnitude, 1))
+			bb.StudsOffsetWorldSpace = part.CFrame:VectorToObjectSpace(to * (s - 1)); -- движок считает этот сдвиг в осях детали
+			 bb.Size = UDim2.fromScale(size * s, size * s)
+		end
+		for _, r in rings do r.f.BackgroundTransparency = 1 - r.a * k end
+	end
+end
 function Vfx.ghost(size: Vector3, parent: Instance?): Part
 	local p = Instance.new("Part"); p.Name = "Vfx"; p.Size = size; p.Transparency = 1; p.Anchored = true
 	p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false; p.Parent = parent

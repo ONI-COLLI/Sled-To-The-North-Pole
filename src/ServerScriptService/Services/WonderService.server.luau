@@ -59,8 +59,9 @@ local function spit(c: Ctx, list: {string})
 end
 local GUMBALLS = {"GumBomb", "StickyGum", "FizzBottle", "CottonCandy", "Donut", "GumBlaster"}
 
+-- Wait — через сколько секунд после нажатия даётся награда (сначала видно действие), Again — через сколько можно повторить, уже без награды.
 -- at — где подсказка, drop — куда падает награда; run возвращает текст для всех и сколько снежинок дать каждому ({n} в тексте)
-local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> (string, number?), Hinge: CFrame? }} = {
+local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Sound: string, Run: (Ctx) -> (string, number?), Hinge: CFrame?, Wait: number?, Again: number? }} = {
 	Sawmill = { Act = "Start the saw", Name = "Old saw", At = CFrame.new(0, 4.6, -3), Drop = CFrame.new(0, 1.2, -5.6), Sound = "saw",
 		Run = function(c) make(c, {"Firewood", "Firewood"}); return "The saw still works: fresh firewood" end },
 	Lodge = { Act = "Search the table", Name = "Trapper's table", At = CFrame.new(0, 4.2, 4.4), Drop = CFrame.new(0, 1.6, 1), Sound = "door",
@@ -69,11 +70,11 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 		Run = function(c) make(c, {"FuelCan", "FuelCan", "CanFish", "CanPeach"}); return "The hold is full of fuel and cans" end },
 	Mine = { Act = "Break the vein", Name = "Crystal vein", At = CFrame.new(0, 3.6, 10.6), Drop = CFrame.new(0, 1, 6), Sound = "crack",
 		Run = function() RunState.addScrap(W.MineScrap); return ("The vein cracked: +%d scrap, +{n} snowflakes"):format(W.MineScrap), W.Flakes end },
-	Temple = { Act = "Ring the bell", Name = "Temple bell", At = CFrame.new(0, 7, -1.5), Drop = CFrame.new(), Sound = "bell",
+	Temple = { Act = "Ring the bell", Name = "Temple bell", At = CFrame.new(0, 7, -1.5), Drop = CFrame.new(), Sound = "", Wait = 0.85, Again = 7, -- бьёт бревно, звук и волны — в PuzzleFX
 		Run = function() comfort(); return "The bell warms and heals everyone. +{n} snowflakes", W.Flakes end },
 	Palace = { Act = "Take the crown", Name = "Ice throne", At = CFrame.new(0, 4.4, 4.4), Drop = CFrame.new(), Sound = "ice",
 		Run = function() return "The frozen crown breaks into snow: +{n} snowflakes", W.PalaceFlakes end },
-	Forge = { Act = "Forge new iron", Name = "Anvil", At = CFrame.new(1, 6, -4.4), Drop = CFrame.new(), Sound = "bell",
+	Forge = { Act = "Forge new iron", Name = "Anvil", At = CFrame.new(1, 6, -4.4), Drop = CFrame.new(), Sound = "", Wait = 1.7,
 		Run = function() RunState.addScrap(W.ForgeScrap); repair(); return ("Hot iron! Every sled part is like new, +%d scrap"):format(W.ForgeScrap) end },
 	BurntHall = { Act = "Rest by the candles", Name = "Candles", At = CFrame.new(0, 4.6, 3.8), Drop = CFrame.new(0, 1.2, 1.4), Sound = "fire",
 		Run = function(c) comfort(); make(c, {"Bread", "Tea"}); return "The candles still burn. Everyone is warm and healed" end },
@@ -91,7 +92,7 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 			end
 			return "Glowing brew! Everyone runs faster, and the cold barely bites"
 		end },
-	ClockTower = { Act = "Wind the clock", Name = "Tower lever", At = CFrame.new(0, 5.4, 1.4), Drop = CFrame.new(), Sound = "bell",
+	ClockTower = { Act = "Wind the clock", Name = "Tower lever", At = CFrame.new(0, 5.4, 1.4), Drop = CFrame.new(), Sound = "",
 		Run = function() workspace:SetAttribute("DebugClock", W.Morning); RunState.addScrap(W.ClockScrap); return ("The clock strikes and it is morning again! +%d scrap"):format(W.ClockScrap) end },
 	-- большие вещи конфетной долины у дороги (TrackGen, sight)
 	ChocoFountain = { Act = "Drink hot chocolate", Name = "Chocolate fountain", At = CFrame.new(0, 4.6, -14), Drop = CFrame.new(0, 1, -18.5), Sound = "fire",
@@ -125,14 +126,22 @@ local function setup(m: Instance)
 	pr.Parent = g
 	g.Parent = m
 	pr.Triggered:Connect(function(p: Player)
-		if m:GetAttribute("Used") then return end
+		local again = m:GetAttribute("Used")
+		if again and not def.Again then return end
+		if not pr.Enabled then return end
 		m:SetAttribute("Used", true)
-		pr:Destroy()
+		if def.Again then
+			pr.Enabled = false
+			task.delay(def.Again, function() if pr.Parent then pr.Enabled = true end end)
+		else pr:Destroy() end
 		local lever = def.Hinge and m:FindFirstChild("Lever", true)
 		if lever then
 			Remotes.PuzzleFx:FireAllClients("lever", lever, L * (def.Hinge :: CFrame))
 			task.wait(0.4) -- рычаг дошёл донизу
 		end
+		Remotes.PuzzleFx:FireAllClients("wonder", kind, m, L, g.Position, again)
+		if again then return end
+		if def.Wait then task.wait(def.Wait) end
 		local text, n = def.Run({ m = m, L = L, p = p, drop = def.Drop })
 		Remotes.PuzzleFx:FireAllClients(def.Sound, g.Position)
 		if n then RunState.giveAll(text, n, "good") else Remotes.Notify:FireAllClients(text, "good") end

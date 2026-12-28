@@ -1143,7 +1143,10 @@ end
 local lastCall: {[Player]: number} = {}
 Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: any)
 	local now = os.clock()
-	if (lastCall[p] or 0) > now then return end
+	-- отпустить вещь можно всегда: клиент её уже бросил у себя. С динамитом то же (его бросок — use)
+	local own = held[p]
+	local letGo = own ~= nil and (action == "drop" or action == "attach" or (action == "use" and ITEMS[own:GetAttribute("ItemId") :: string].Fuse ~= nil))
+	if not letGo and (lastCall[p] or 0) > now then return end
 	lastCall[p] = now + 0.12
 	if action == "grab" then
 		if typeof(arg) == "Instance" and arg:IsA("Model") and CollectionService:HasTag(arg, "Prop") then grab(p, arg) end
@@ -1375,8 +1378,10 @@ task.spawn(function()
 			if hum and h and h.CanCollide ~= solid then
 				for _, part in partsOf(m) do part.CanCollide = solid and part == h end
 			end
-			if not m.Parent or not h or not root or not hum or hum.Health <= 0 then
+			if not m.Parent or not h then
 				release(p)
+			elseif not root or not hum or hum.Health <= 0 then
+				drop(p, if root then root.AssemblyLinearVelocity else nil, true) -- погиб: вещь падает и ложится на сани, как брошенная
 			elseif Ragdoll.isRagdolled(char :: Model) or (char :: Model):GetAttribute("Frozen") or (h.Position - root.Position).Magnitude > 30 then
 				drop(p, root.AssemblyLinearVelocity + Vector3.new(0, 15, 0), true)
 			elseif m:GetAttribute("Burn") then
@@ -1393,6 +1398,7 @@ end)
 
 RunState.RunReset.Event:Connect(function()
 	table.clear(held)
+	for _, p in Players:GetPlayers() do p:SetAttribute("PropSlow", nil) end
 	table.clear(givenRole); givenSled, kitN, hostWait = false, 0, 0
 	-- новые сани уже созданы со стартовым грузом — его не трогаем
 	local sled = RunState.sled()

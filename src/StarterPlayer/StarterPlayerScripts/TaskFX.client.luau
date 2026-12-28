@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
+local Bells = require(Shared:WaitForChild("Bells"))
 local Ui = require(Shared:WaitForChild("Ui"))
 local Vfx = require(Shared:WaitForChild("Vfx"))
 local Fx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TaskFx") :: RemoteEvent
@@ -115,7 +116,21 @@ function ON.zap(pos: Vector3)
 	Sfx.play("Arc", pos, 0.7, 1.1, 200)
 end
 function ON.gate(pos: Vector3) ON.zap(pos + Vector3.yAxis * 12); Sfx.play("StoneDoor", pos, 1.3, 0.8, 380) end
-function ON.bell(pos: Vector3?) Sfx.play("BigBell", pos, 1.2, 1, 620) end
+-- верёвку дёрнули вниз — колокол качнулся, со второго качания бьёт ещё раз, тише
+function ON.bell(pos: Vector3?, m: Instance?, frame: CFrame?)
+	Sfx.play("BigBell", pos, 1.2, 1, 620)
+	if not pos or not m or not frame then return end
+	local bell, rope = m:FindFirstChild("Bell"), m:FindFirstChild("Rope")
+	local hinge = CFrame.new(pos + Vector3.yAxis * 1.4) * frame.Rotation
+	if bell and bell:IsA("Model") then Bells.hit(bell, hinge, 2.1, 4.2, 0.7) end
+	if rope and rope:IsA("BasePart") then Bells.hit(rope, hinge, 1.5, 3.1, 0.8) end
+	Bells.wave(pos, 1.2, frame.Position - Vector3.yAxis * 3)
+	snowBurst(pos, 8, 4, 8)
+	task.delay(1.5, function()
+		if not m.Parent then return end
+		Sfx.play("BigBell", pos, 0.6, 1.02, 500); Bells.wave(pos, 0.7, frame.Position - Vector3.yAxis * 3)
+	end)
+end
 function ON.planks(pos: Vector3) Sfx.play("WoodCrash", pos, 0.8, 1.2, 200); snowBurst(pos, 5, 4, 7) end
 local function ledge(gate: CFrame): Vector3
 	return (gate * CFrame.new(math.random(-22, 22), 26, -10 - math.random() * 18)).Position

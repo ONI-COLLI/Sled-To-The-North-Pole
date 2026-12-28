@@ -158,7 +158,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local now = time()
 
 	if #herd == 0 then
-		if not D.Enabled or RunState.get("State") ~= "Riding" or not base or RunState.get("Night") then return end
+		if not D.Enabled or RunState.get("State") ~= "Riding" or not base or RunState.get("Night") or RunState.get("Event") == "Midnight" then return end
 		local stage = (RunState.get("Stage") :: number?) or 1
 		if triedStage ~= stage then
 			-- новый участок: раз бросаем кубик через случайное время

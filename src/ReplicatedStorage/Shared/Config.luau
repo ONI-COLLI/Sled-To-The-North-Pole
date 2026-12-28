@@ -365,7 +365,7 @@ Events = {
 	Ice = { Enabled = true, Rate = 1.8, Melt = 0.4, StoveMelt = 1.2, SlowFrom = 20, MinSpeedMul = 0.3, ShovelRange = 18 },
 	Aurora = { Duration = 55, LootMul = 2 },
 	-- «Полночь»: Count ворот-часов через Gap, первые — в First впереди, R — радиус, Up — высота середины; Push — толчок саням, Top — быстрее не толкает
-	Midnight = { Duration = 70, Count = 12, Gap = 66, First = 120, R = 9.5, Up = 6.5, Push = 9, Top = 85, Full = 4 },
+	Midnight = { Duration = 80, Count = 12, Gap = 72, First = 120, Sway = 0.9, GoldEvery = 4, R = 9.5, Up = 6.5, Push = 9, Top = 85, Full = 4 },
 	Avalanche = { Warning = 4, Duration = 40, StartBehind = 150, Speed = 60, Accel = 14, MaxSpeed = 105, -- числа объяснены в EventService.startAvalanche
 		NearGap = 90, FarGap = 220, NearMul = 0.9, FarMul = 1.3, PaceUp = 0.35, PaceDecay = 1.5,
 		Impact = 95, Reward = 4, Width = 100, Height = 34, KnockRadius = 60 },

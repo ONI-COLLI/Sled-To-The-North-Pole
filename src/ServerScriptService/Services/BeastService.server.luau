@@ -957,7 +957,7 @@ function THINK.BearMother(b, dt, now, list, base, speed)
 	local _, wd = nearest(list, c.pos, true)
 	if wd < D.Personal then g.enrage(now) return end
 	if b.state == "idle" then
-		if gap > D.Start or speed < 3 and gap > 70 then return end
+		if gap > D.Start or speed < 3 and gap > 70 or RunState.get("Event") == "Midnight" then return end -- во время курантов дорога свободна
 		b.state = "cross"; b.t = now; c.state = "cross"; act(b, "idle"); act(c, "idle"); doing(b, "bark")
 		notifyAll("A bear and her cub cross the road. Slow down!", "warn")
 		return
