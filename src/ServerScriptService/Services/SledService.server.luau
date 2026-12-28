@@ -428,6 +428,7 @@ local function setupSled(sled: Instance)
 			-- в снежном завале сани вязнут и сами не катятся
 			local under = if speed > 1 then workspace:Raycast(base.Position, -up * 5, roadRay) else nil
 			local sf = if under then under.Instance:GetAttribute("Surface") else nil
+			local stream = (if under then under.Instance:GetAttribute("Flow") :: Vector3? else nil) or Vector3.zero -- снежная река несёт и пустые сани
 			local drift = sf == "Drift" or sf == "Tar"
 			if drift and speed < S.CoastStart * 1.5 then coast = false
 			elseif not coast and speed > S.CoastStart and time() - activeAt < 1 and time() - pushedAt > 2 then coast = true; coastT = 0 end
@@ -439,7 +440,7 @@ local function setupSled(sled: Instance)
 				local m = base.AssemblyMass
 				local resist = S.SnowResistance + (2 - n) * 4 + math.max(0, coastT - S.CoastFree) * S.CoastSink
 				if drift then resist += 10 + speed * Config.Ride.Drift.Drag end
-				drive.Force = (-v * speed * S.CoastDrag - v.Unit * resist - right * v:Dot(right) * S.Grip * (if n == 2 then 0.7 else 0.25)) * m
+				drive.Force = (-v * speed * S.CoastDrag - v.Unit * resist - right * (v - stream):Dot(right) * S.Grip * (if n == 2 then 0.7 else 0.25)) * m
 				turn.Torque = (-up * base.AssemblyAngularVelocity:Dot(up) * 60
 					+ look * ((right.Y + tilt) * S.AntiRoll - base.AssemblyAngularVelocity:Dot(look) * S.AntiRollDamping) * 6) * m
 			else
@@ -447,7 +448,7 @@ local function setupSled(sled: Instance)
 			-- уклон — у снега, а не у самих саней: с одним полозом они накренены и на ровном месте, и держащая сила
 			-- тянула их вбок без конца
 			local snow = workspace:Raycast(base.Position + Vector3.yAxis, Vector3.yAxis * -7, groundRay)
-			if snow then up = snow.Normal end
+			if snow then up = snow.Normal; stream = (snow.Instance:GetAttribute("Flow") :: Vector3?) or stream end
 			local gSlope = if up.Y > 0.9 then g - up * g:Dot(up) else Vector3.zero -- круче ~25° (нос на камне) не держим: съедут сами
 			-- только что вели или толкали — тормозим мягко, без рывка. Стоят давно — держим крепко:
 			-- ни предмет в руках, ни задевший их человек сани не сдвинет
@@ -457,7 +458,8 @@ local function setupSled(sled: Instance)
 			-- смерч тянет и пустые сани
 			local wind = if RunState.get("Event") == "Tornado" then RunState.get("Wind") :: Vector3? else nil
 			if wind and wind.Magnitude > S.SnowResistance then brake = 1.3 else wind = nil end
-			drive.Force = ((wind or Vector3.zero) - gSlope - vt * brake - (v - vt) * S.ParkingBrake) * base.AssemblyMass
+			if stream.Magnitude > 0.5 then brake = S.ParkingBrake end
+			drive.Force = ((wind or Vector3.zero) - gSlope - (vt - stream) * brake - (v - vt) * S.ParkingBrake) * base.AssemblyMass
 			turn.Torque = -base.AssemblyAngularVelocity * base.AssemblyMass * 40
 			end
 		end

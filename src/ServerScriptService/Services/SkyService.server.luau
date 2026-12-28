@@ -132,7 +132,9 @@ local function target(kind: string): (Vector3?, Vector3)
 	local speed = (base.AssemblyLinearVelocity * FLAT).Magnitude
 	local ahead = speed * D.Fall
 	local aimed = rng:NextNumber() < D.Aim and speed > 8
-	local p, dir = RunState.field.roadPoint(sec, dist + ahead + (if aimed then 0 else rng:NextNumber(18, 130)))
+	local far = dist + ahead + (if aimed then 0 else rng:NextNumber(18, 130))
+	if RunState.roadAhead(far, 0) then return nil, Vector3.xAxis end -- на узкую дорогу ничего не роняем
+	local p, dir = RunState.field.roadPoint(sec, far)
 	if not p then return nil, dir end
 	local half = ((sec.biome and sec.biome.width) or 60) / 2
 	local right = dir:Cross(Vector3.yAxis)

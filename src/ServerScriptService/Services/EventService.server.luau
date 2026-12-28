@@ -326,6 +326,8 @@ RunState.Forecast.OnInvoke = function(n: number): {string}
 	return list
 end
 
+-- от этих надо уворачиваться или гнать: на узкой и рваной дороге честно не выйдет. Они начинаются, когда до неё далеко, и стихают перед ней
+local ROUGH = { Avalanche = true, Tornado = true, Rockfall = true, Meteors = true, Eruption = true, Thunder = true, Quake = true, Gale = true, ThinIce = true }
 while true do
 	task.wait(0.25)
 	local ok, err = pcall(function()
@@ -348,7 +350,7 @@ while true do
 			end
 		end
 		local dist = (RunState.get("Distance") :: number?) or 0
-		if planned[1] and not active and dist >= planned[1].at and not RunState.taskNear() then
+		if planned[1] and not active and dist >= planned[1].at and not RunState.taskNear() and not (ROUGH[planned[1].kind] and RunState.roadAhead(dist, 800)) then
 			local kind = (table.remove(planned, 1) :: any).kind
 			if kind == "Midnight" and sec.endDist - dist < 500 then return end -- ворота не поместятся
 			-- северное сияние бывает только ночью: днём вместо него другой ивент
@@ -359,6 +361,10 @@ while true do
 			startEvent(kind)
 		end
 		if active and os.clock() >= activeEnd then stopEvent(true) end
+		if active and ROUGH[active] and RunState.roadAhead(dist, 120) then
+			local sled = RunState.sled()
+			if not (sled and sled:GetAttribute("Placing")) then stopEvent(true) end -- смерч сперва опустит сани
+		end
 	end)
 	if not ok then warn("[EventService] " .. tostring(err)) end
 end

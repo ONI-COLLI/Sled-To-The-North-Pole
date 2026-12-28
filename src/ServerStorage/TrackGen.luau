@@ -60,6 +60,7 @@ TrackGen.ORDER = {"Forest", "Taiga", "Frozen", "Canyon", "Rocky"} -- обычн�
 TrackGen.STRANGE = {"Glacier", "Volcano", "Burnt", "Bones", "Candy", "Springs", "Mushroom", "Clockwork"}
 
 local OVERLAP = 6
+local recent: {string} = {} -- какие опасности дороги (RoadGen) были последними, помним и между участками
 local JOINT_DROP = 0.1 -- меньше нельзя: на перекрытии текстура дороги рисуется дважды и видны полосы
 local LEVEL_STEP = 0.004 -- насколько выравнивается наклон дороги вбок на одном стыке (рад)
 local SNOW = Color3.fromRGB(245, 250, 255)
@@ -464,7 +465,7 @@ function TrackGen.new(seed: number)
 		end
 
 		-- один кусок дороги
-		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: {[string]: any}? }
+		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: {[string]: any}?, bank: number? } -- bank — наклон полотна вбок (синус), набирается по чуть-чуть на каждом куске
 		local piece: (Cursor, number, number, Env, PieceOpts) -> CFrame
 		-- дорога прошлой местности: в начале участка плавно сменяется своей (картинки накладываются одна на другую)
 		local prevB: Biome? = if o.continued and (o :: any).prevBiome and (o :: any).prevBiome ~= biome.Id then TrackGen.BIOMES[(o :: any).prevBiome] else nil
@@ -506,7 +507,7 @@ function TrackGen.new(seed: number)
 				local pu = c.planeUp
 				local rb = (right - pu * right:Dot(pu)).Unit
 				local ry = rb.Y
-				local ny = ry - math.sign(ry) * math.min(math.abs(ry), LEVEL_STEP)
+				local ny = if opts.bank then ry + math.clamp(opts.bank - ry, -0.022, 0.022) else ry - math.sign(ry) * math.min(math.abs(ry), LEVEL_STEP)
 				right = right * math.sqrt(1 - ny * ny) + Vector3.yAxis * ny
 				dir = (dir - right * dir:Dot(right)).Unit
 				-- проверяем только полосу, где едут сани: края дороги от выравнивания меняются на доли студа
@@ -561,6 +562,7 @@ function TrackGen.new(seed: number)
 			if not opts.gap then
 			local road = part({Name = "Road", Size = Vector3.new(w, 4, len + OVERLAP), CFrame = cf * CFrame.new(0, -2, 0),
 				Color = if ice then iceC else ROADC, Material = if ice then iceM else ROADM}, Road)
+			cc.road = road
 			if ice then road:SetAttribute("Surface", "Ice") end
 			if opts.drift then
 				-- снежный завал: полотно без следов, сугробы сани проминают
@@ -1024,7 +1026,18 @@ function TrackGen.new(seed: number)
 			end
 			return next(own) or "basic"
 		end
-		if show and show.calm then nextOwn = 1e9 end
+		-- опасности самой дороги (RoadGen): две-три на участок, последние три не повторяются
+		local nextRoad = cur.dist + (if o.index == 1 then rng:NextInteger(1000, 1400) else rng:NextInteger(250, 650))
+		if show and show.calm then nextOwn = 1e9; nextRoad = 1e9 end
+		local function pickRoad(): string
+			local total = 0
+			for k, wgt in HazardGen.ROAD do if not table.find(recent, k) then total += wgt end end
+			local x = rng:NextNumber() * total
+			for k, wgt in HazardGen.ROAD do
+				if not table.find(recent, k) then x -= wgt; if x <= 0 then return k end end
+			end
+			return "knife"
+		end
 		if show and show.calm then for k in SEGMENTS do if k ~= "basic" then SEGMENTS[k] = 0 end end end
 		local lastKind = "basic"
 		-- обрыв будет точно: не выпал сам — ставим его, когда подошло расстояние
@@ -1092,10 +1105,21 @@ function TrackGen.new(seed: number)
 		local tools = { crate = crate, stage = stageIdx, sideRoads = sideRoads, roadOf = roadOf, after = afterRelief, hot = biome.hot ~= nil,
 			steep = biome.steep or Enum.Material.Slate, ground = biome.ground or Enum.Material.Snow, cur = cur, piece = piece, straight = straight, turn = turn, taper = taper, base = baseEnv, rng = rng, Road = Road, Obst = Obst, Decor = Decor,
 			pads = stopPads, decor = decorQueue, roads = extraRoads, main = mainRoad, part = part, tag = tag, copy = copy, flatCF = flatCF, relYaw = relYaw,
-			brink = brink, tint = biome.road, rocky = biome.Id == "Volcano", color = ROADC, mat = ROADM, easy = o.index == 1 and not show }
+			brink = brink, tint = biome.road, rocky = biome.Id == "Volcano", color = ROADC, mat = ROADM, easy = o.index == 1 and not show,
+			-- для RoadGen: картинка дороги и трудность по пройденному пути
+			biome = biome.Id, tex = biome.roadTex or ROAD_TEX, texColor = if biome.roadTex then biome.roadTint or Color3.fromRGB(222, 198, 190) elseif biome.road then ROADC:Lerp(Color3.new(1, 1, 1), 0.15) else Color3.new(1, 1, 1),
+			level = if show then (show :: any).level or workspace:GetAttribute("DebugLevel") or 2 elseif o.startDist < 24000 then 1 elseif o.startDist < 60000 then 2 else 3 }
+		local roadSpans: {{number}} = {}
 		local function special(kind: string, slope: number, sightName: string?)
 			folder:SetAttribute("Seg_" .. kind, ((folder:GetAttribute("Seg_" .. kind) :: number?) or 0) + 1)
-			if HazardGen.has(kind) then ownBuilt = true; HazardGen.build(kind, tools) return end
+			if HazardGen.has(kind) then
+				ownBuilt = ownBuilt or own[kind] ~= nil
+				local from = cur.dist
+				HazardGen.build(kind, tools)
+				-- где стоят опасности дороги: рядом с ними не начинаются лавины и смерчи (RunState.roadAhead)
+				if HazardGen.ROAD[kind] then table.insert(roadSpans, {from + 60, cur.dist - 50}) end
+				return
+			end
 			local w = baseEnv.width
 			-- резкий поворот на angle градусов (плюс — влево); снаружи пропасть, камни или лес
 			local function sharp(sign: number, angle: number)
@@ -1429,6 +1453,16 @@ function TrackGen.new(seed: number)
 					straight(cur, 150, slope, baseEnv, {barrier = if biome.decor == "rocks" or biome.canyon or biome.noLogs or rng:NextNumber() < 0.6 then "Boulder" else "LogPile"})
 					continue
 				end
+				if cur.dist >= nextRoad and cur.dist < endAt - 700 and not (landmarkAt and cur.dist > landmarkAt - 600) and not (taskAt and cur.dist > taskAt - 600) then
+					local k = pickRoad()
+					table.insert(recent, 1, k); recent[4] = nil
+					special(k, slope)
+					lastKind = k
+					-- после неё передышка: обычный обрыв и крутой поворот не сразу
+					nextRoad = cur.dist + rng:NextInteger(900, 1400) - 150 * tools.level
+					nextDanger = math.max(nextDanger, cur.dist + 450); nextCorner = math.max(nextCorner, cur.dist + 350); nextOwn = math.max(nextOwn, cur.dist + 300)
+					continue
+				end
 				local kind = pickSegment()
 				if cur.dist >= nextDanger then kind = if rng:NextNumber() < (if biome.ice then 0.25 else 0.45) then "hairpin" else "cliffside" end
 				if cur.dist >= nextCorner then kind = if rng:NextNumber() < 0.35 then "zigzag" else "corner" end
@@ -1582,7 +1616,7 @@ function TrackGen.new(seed: number)
 			return {
 				folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine, sideRoads = sideRoads,
 				startDist = o.startDist, endDist = goal, parking = parking, final = false, terrain = terrainBlocks,
-				endPos = cur.P, endYaw = cur.yaw, shows = shows, fork = {roads = forkRoads, wolfAts = left, endAt = goal},
+				endPos = cur.P, endYaw = cur.yaw, shows = shows, fork = {roads = forkRoads, wolfAts = left, endAt = goal}, roadSpans = roadSpans,
 			}
 		end
 
@@ -1590,7 +1624,7 @@ function TrackGen.new(seed: number)
 		folder:SetAttribute("Length", cur.dist - o.startDist)
 		return {
 			folder = folder, index = stageIdx, biome = biome, startCF = startCF, checkpoints = checkpoints, spine = spine, sideRoads = sideRoads,
-			startDist = o.startDist, endDist = cur.dist, endTrigger = endTrigger, parking = parking, final = o.final, terrain = terrainBlocks, landmark = landmarkSpan,
+			startDist = o.startDist, endDist = cur.dist, endTrigger = endTrigger, parking = parking, final = o.final, terrain = terrainBlocks, landmark = landmarkSpan, roadSpans = roadSpans,
 			endPos = cur.P, endYaw = cur.yaw, campCF = campCF, shows = shows,
 		}
 	end

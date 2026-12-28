@@ -38,6 +38,8 @@ local function begin()
 	local d = ((RunState.get("Distance") :: number?) or 0) + math.max(M.First, speed * 2.6)
 	local phase, turn = rng:NextNumber(0, 6.28), rng:NextNumber(0.7, 1)
 	for i = 1, M.Count do
+		local q = RunState.roadAhead(d, 30)
+		if q then d = q[2] + 50 end -- на узкой и рваной дороге ворот нет
 		if d > sec.endDist - 30 then break end
 		local p, dir = RunState.field.roadPoint(sec, d)
 		if not p then break end

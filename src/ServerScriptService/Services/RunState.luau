@@ -75,6 +75,15 @@ RunState.ReturnSled = Instance.new("BindableEvent") -- (text, fatal, how): ве�
 RunState.onTrail = function(_pos: Vector3): boolean return false end
 RunState.taskNear = function(): boolean return false end
 
+-- кусок дороги с обрывами (RoadGen) на этом расстоянии или не дальше ahead впереди: {откуда, докуда}
+function RunState.roadAhead(dist: number, ahead: number): {number}?
+	local s = RunState.section
+	for _, q in (if s then s.roadSpans else nil) or {} do
+		if dist > q[1] - ahead and dist < q[2] then return q end
+	end
+	return nil
+end
+
 function RunState.get(key: string): any return info:GetAttribute(key) end
 function RunState.set(key: string, value: any) info:SetAttribute(key, value) end
 

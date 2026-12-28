@@ -48,6 +48,8 @@ HG.MIX = {
 local RED = Color3.fromRGB(190, 60, 50)
 type X = any
 local BUILD: {[string]: (X) -> ()} = {}
+for k, f in require(script.Parent.RoadGen) do BUILD[k] = f end -- опасности самой дороги, есть в любой местности
+HG.ROAD = { knife = 12, torn = 12, rivers = 11, tilt = 11, cloud = 9 } :: {[string]: number} -- их веса: как часто какая
 function HG.has(kind: string): boolean return BUILD[kind] ~= nil end
 function HG.build(kind: string, x: X) BUILD[kind](x) end
 

@@ -221,6 +221,11 @@ local List: {Tab} = {
 		row("Seg", "task:BrokenBridge", "Broken Bridge", "Уложить доски", { Biome = "Forest" }),
 	} },
 	{ Id = "Danger", Name = "Опасности", Icon = "💥", Items = {
+		row("Seg", "knife", "Knife Ridge", "Гребень горы: дорога в полторы ширины саней", { Biome = "Rocky" }),
+		row("Seg", "torn", "Torn Road", "Дорога порвана на полосы, выбери путь", { Biome = "Rocky" }),
+		row("Seg", "rivers", "Snow Rivers", "Снежные реки сносят сани в пропасть", { Biome = "Rocky" }),
+		row("Seg", "tilt", "Tilted Road", "Дорога накренилась к обрыву", { Biome = "Rocky" }),
+		row("Seg", "cloud", "Black Cloud", "Дорогу видно только при вспышках", { Biome = "Rocky" }),
 		row("Seg", "detour", "Broken Road", "Обрыв без забора, объезд тропинкой", { Biome = "Forest" }),
 		row("Seg", "logroll", "Rolling Logs", "Лес: брёвна катаются через дорогу", { Biome = "Forest" }),
 		row("Seg", "traps", "Bear Traps", "Тайга: капканы", { Biome = "Taiga" }),
@@ -260,7 +265,7 @@ local SHORT = { Forest = "Лес", Taiga = "Тайга", Frozen = "Река", Ca
 	Bones = "Кладбище", Candy = "Конфеты", Springs = "Источники", Mushroom = "Грибы", Clockwork = "Завод" } :: {[string]: string}
 -- эти куски дороги есть в любой местности: где строить, выбирают в окне
 local ANY = {}
-for _, k in {"straight", "turn", "sbend", "corner", "zigzag", "hairpin", "drop", "jumps", "narrow", "field", "gates", "fork", "detour", "cliffside", "ridge", "pass", "Boulder", "logs", "LogPile", "Cabin", "Truck"} do ANY[k] = true end
+for _, k in {"straight", "turn", "sbend", "corner", "zigzag", "hairpin", "drop", "jumps", "narrow", "field", "gates", "fork", "detour", "cliffside", "ridge", "pass", "Boulder", "logs", "LogPile", "Cabin", "Truck", "knife", "torn", "rivers", "tilt", "cloud"} do ANY[k] = true end
 for _, tab in List do
 	for _, it in tab.Items do
 		local arg = it.Arg or ""

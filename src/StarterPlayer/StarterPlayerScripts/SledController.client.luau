@@ -652,6 +652,7 @@ RunService.PreSimulation:Connect(function(dt)
 
 	-- 4 точки контакта: покрытие и нормаль под каждым полозом
 	local normalSum, hits, iceHits, deepHits, driftHits, tarHits, plankHits = Vector3.zero, 0, 0, 0, 0, 0, 0
+	local flowSum, tiltHits = Vector3.zero, 0 -- снежная река и косая дорога (RoadGen)
 	local heights: {[number]: number} = {}
 	local samples = {
 		Vector3.new(-R.SampleX, 0, R.SampleFront), Vector3.new(R.SampleX, 0, R.SampleFront),
@@ -666,7 +667,8 @@ RunService.PreSimulation:Connect(function(dt)
 			heights[i] = h.Position.Y
 			if h.Instance:GetAttribute("Surface") == "Ice" then iceHits += 1 end
 			local sf = h.Instance:GetAttribute("Surface")
-			if sf == "Drift" then driftHits += 1 elseif sf == "Tar" then tarHits += 1 elseif sf == "Planks" then plankHits += 1 end
+			if sf == "Drift" then driftHits += 1 elseif sf == "Tar" then tarHits += 1 elseif sf == "Planks" then plankHits += 1 elseif sf == "Tilt" then tiltHits += 1 end
+			flowSum += (h.Instance:GetAttribute("Flow") :: Vector3?) or Vector3.zero
 			if h.Instance:IsA("Terrain") or h.Instance.Name == "Shoulder" then deepHits += 1 end
 		end
 	end
@@ -731,6 +733,10 @@ RunService.PreSimulation:Connect(function(dt)
 	local fwd = v:Dot(look)
 	-- верёвочный мост качается вбок и везёт сани с собой: боковую скорость меряем от моста, поэтому полозья по доскам не скользят
 	local carry = if plankHits >= 2 then right:Dot((b:GetAttribute("DeckCarry") :: Vector3?) or Vector3.zero) else 0
+	-- снежная река тоже везёт: боковую скорость меряем от потока
+	local flow = if hits > 0 then flowSum / hits else Vector3.zero
+	local flowing = flow.Magnitude > 0.5
+	if flowing then carry = right:Dot(flow) end
 	local lateral = v:Dot(right) - carry
 	local speedAbs = math.abs(fwd)
 
@@ -790,6 +796,11 @@ RunService.PreSimulation:Connect(function(dt)
 		loadMul *= if tracks then DR.TracksPush elseif skis then DR.SkisPush else DR.Push
 		if speed > 0.5 then force -= (v * DR.Drag + v.Unit * DR.Resist) * m * (if tracks then DR.Tracks elseif skis then DR.Skis else 1) end
 	end
+	-- вдоль саней поток разгоняет только до своей скорости, и толчок мотора или ногой его пересиливает
+	if flowing then
+		local f = look:Dot(flow)
+		force += look * m * math.clamp((if f > 0 then math.max(f - fwd, 0) else math.min(f - fwd, 0)) * 2, -10, 10)
+	end
 	if plankHits >= 2 then
 		force += right * m * math.clamp((carry - deckCarry) / math.max(dt, 1 / 240), -30, 30)
 		deckCarry = carry
@@ -832,7 +843,7 @@ RunService.PreSimulation:Connect(function(dt)
 			end
 		end
 		-- Статическое трение: стоим на пологом склоне, пока не толкнули; ниже порога не ползём
-		if not pushing and math.abs(throttle) < 0.1 and speed < R.StickSpeed and hits > 0 then
+		if not pushing and math.abs(throttle) < 0.1 and speed < R.StickSpeed and hits > 0 and not flowing then
 			local slopeFrac = slopeMag / math.max(workspace.Gravity, 0.01)
 			if slopeFrac < R.StaticSlope then force -= slopeG * m end
 			force -= v * m * R.StickDamp * math.clamp(1 - twist * 6, 0, 1)
@@ -920,7 +931,7 @@ RunService.PreSimulation:Connect(function(dt)
 	local yawGain = (if grounded then 1 else S.AirSteer) * R.AirSteerMul
 	local torque = up * (targetYaw - ang:Dot(up)) * m * 33 * S.SteerResponse * yawGain * turnLoadMul
 	-- на качающемся мосту сани держатся вровень с досками, а не с горизонтом
-	local level = if plankHits >= 2 then right:Dot(groundNormal) else right.Y
+	local level = if plankHits >= 2 or tiltHits >= 2 then right:Dot(groundNormal) else right.Y
 	torque += look * ((level + gap * R.RunnerTilt) * S.AntiRoll - ang:Dot(look) * S.AntiRollDamping) * m * 6
 	if wedged and math.abs(throttle) > 0.1 then torque -= right * look.Y * m * 900 end
 	if passengers > 0 then
@@ -948,7 +959,8 @@ RunService.PreSimulation:Connect(function(dt)
 			local tr = tcf.RightVector
 			local tOnIce = tHit.Instance:GetAttribute("Surface") == "Ice" and sled:GetAttribute("IceGrip") ~= true
 			local tGrip = Config.Trailer.Grip * (if tOnIce then S.IceGrip else 1) * R.TrailerGripMul
-			tg.Force = -tr * tv:Dot(tr) * tb.AssemblyMass * tGrip
+			local stream = (tHit.Instance:GetAttribute("Flow") :: Vector3?) or Vector3.zero -- снежная река несёт и прицеп
+			tg.Force = -tr * (tv - stream):Dot(tr) * tb.AssemblyMass * tGrip
 		else
 			tg.Force = Vector3.zero
 		end

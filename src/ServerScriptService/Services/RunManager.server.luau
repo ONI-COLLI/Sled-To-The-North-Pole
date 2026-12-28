@@ -117,6 +117,17 @@ local function rootOf(p: Player): BasePart?
 	local c = p.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
+-- место у саней, где под ногами земля: на рваной дороге сбоку может быть провал
+local standRay = RaycastParams.new()
+standRay.FilterType = Enum.RaycastFilterType.Include; standRay.FilterDescendantsInstances = { Track, workspace.Terrain }; standRay.RespectCanCollide = true
+local function standAt(base: BasePart, x: number, z: number): Vector3
+	for _, o in { Vector3.new(x, 4, z), Vector3.new(-x, 4, z), Vector3.new(0, 4, 18), Vector3.new(0, 4, -20) } do
+		local at = (base.CFrame * CFrame.new(o)).Position
+		local hit = workspace:Raycast(at, Vector3.yAxis * -13, standRay)
+		if hit then return at end
+	end
+	return base.Position + Vector3.yAxis * 6 -- вокруг пусто: прямо в сани
+end
 local function teleportNearSled(p: Player, i: number?)
 	local sled = getSled()
 	local c = p.Character
@@ -125,8 +136,7 @@ local function teleportNearSled(p: Player, i: number?)
 	local k = i or math.random(1, 4)
 	local side = if k % 2 == 0 then 1 else -1
 	-- по двое с каждой стороны; пятый–восьмой — вторым рядом подальше от саней
-	local cf = sled.PrimaryPart.CFrame * CFrame.new(side * (7 + (k - 1) // 4 * 4), 4, ((k - 1) % 4 - 1.5) * 4)
-	c:PivotTo(CFrame.new(cf.Position) * CFrame.Angles(0, select(2, sled.PrimaryPart.CFrame:ToOrientation()), 0))
+	c:PivotTo(CFrame.new(standAt(sled.PrimaryPart, side * (7 + (k - 1) // 4 * 4), ((k - 1) % 4 - 1.5) * 4)) * CFrame.Angles(0, select(2, sled.PrimaryPart.CFrame:ToOrientation()), 0))
 	-- телом владеет игрок: если он в тот же миг вставал после падения, у него осталось старое место (в яме). Проверяем и ставим снова
 	task.spawn(function()
 		for _ = 1, 4 do
@@ -137,7 +147,7 @@ local function teleportNearSled(p: Player, i: number?)
 			if p.Character ~= c or not root or not base or not hum or hum.Health <= 0 or hum.SeatPart then return end
 			if root.Position.Y > base.Position.Y - 60 then return end
 			if Ragdoll.isRagdolled(c) then Ragdoll.disable(c); task.wait(0.2) end
-			c:PivotTo(CFrame.new((base.CFrame * CFrame.new(side * 7, 4, 0)).Position))
+			c:PivotTo(CFrame.new(standAt(base, side * 7, 0)))
 		end
 	end)
 end
@@ -432,6 +442,7 @@ local function buildTail(sec: any, road: any)
 		if ok then
 			for _, p in res.spine do table.insert(sec.spine, p) end
 			for _, c in res.checkpoints do table.insert(sec.checkpoints, c) end
+			for _, q in res.roadSpans do table.insert(sec.roadSpans, q) end
 			for _, b in res.terrain do table.insert(sec.terrain, b) end
 			for _, key in {"endDist", "endTrigger", "parking", "endPos", "endYaw", "campCF"} do sec[key] = res[key] end
 			sec.fork = nil
