@@ -573,14 +573,14 @@ Dungeon = {
 },
 -- что даёт постройка местности: один раз на постройку
 Wonders = { Flakes = 3, Hold = 1.5, MineScrap = 20, PalaceFlakes = 10, DigScrap = 22, ForgeScrap = 10, ClockScrap = 18, Morning = 8 },
--- загадки: награда всем, время на жаровни, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
-Puzzles = { Flakes = 10, Scrap = {28, 40}, ShrineTime = 60, PlateKg = 2, WrongCold = 10 },
+-- загадки: награда всем, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
+Puzzles = { Flakes = 10, Scrap = {28, 40}, PlateKg = 2, WrongCold = 10 },
 Journal = { Flakes = 5, Chance = 0.4, Show = 14, Pages = {
 	{ "Nov 3, 1928", "Six of us, two sleds, one map drawn by a man who never came home. The Pole hums at night, he wrote. We laughed." },
 	{ "Nov 19, 1928", "Old stones stand along the road. Touch them in the order the wall shows and they sing. Eriksen wept and could not say why." },
 	{ "Dec 2, 1928", "We dug the bunker for the winter. I painted the door code outside, one number on each wall. My memory freezes first." },
 	{ "Dec 9, 1928", "The dogs refuse to pull. Something white walks behind us and never leaves tracks. It keeps its distance. For now." },
-	{ "Dec 14, 1928", "Four fires melt the shrine. Inside we found gifts. Fresh paper. No footprints but ours." },
+	{ "Dec 14, 1928", "Two fires melt the shrine. Inside we found gifts. Fresh paper. No footprints but ours." },
 	{ "Dec 17, 1928", "The ground burns under the ice. The mountain is awake. Halvorsen says it is not a mountain at all, it is a chimney." },
 	{ "Dec 21, 1928", "Only two of us left on the road. The others stayed in the valley of lights. They looked happy. I could not make them leave." },
 	{ "Dec 24, 1928", "I see it. A house with smoke over the roof, where no house can be. Someone opens the door. He knows my name." },
@@ -592,8 +592,7 @@ Tasks = {
 	Head = 500, Tail = 950, Early = 1500, -- Head и Tail — не ближе стольких метров к началу и концу участка
 	Reward = 3,             -- снежинок каждому
 	RubbleScrap = 12,
-	MeltTime = 80,          -- секунд, за которые лёд растопит один огонь; два — вдвое быстрее
-	Refreeze = 240,         -- за столько намерзает обратно, если оба огня погасли
+	MeltTime = 40,          -- секунд, за которые лёд растопил бы один огонь; два — вдвое быстрее. Одного хватает только на половину
 	WoodStock = 3,          -- дров, которые всегда можно найти
 	BridgeNeed = 40, PersonKg = 14, BridgeSpeed = 16, -- кг, чтобы мост лёг; вес человека; градусов в секунду
 	CableLen = 104, CableSlow = 0.82,

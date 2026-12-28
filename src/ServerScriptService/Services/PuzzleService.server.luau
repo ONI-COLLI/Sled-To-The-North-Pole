@@ -194,8 +194,7 @@ function START.Shrine(m, L)
 	local ice = named(m, "ShrineIce")[1]
 	local bowls = named(m, "Brazier")
 	if not ice then return end
-	local lit, untilT = 0, 0
-	local fires: {BasePart} = {}
+	local lit = 0 -- огонь не гаснет: спешить не надо
 	for _, b in bowls do
 		local cf = b:GetPivot() * CFrame.new(0, 4.6, 0)
 		local pr = prompt(cf, b, "Light", "the brazier", 10)
@@ -207,22 +206,9 @@ function START.Shrine(m, L)
 			local fire = Instance.new("Fire"); fire.Size = 6; fire.Heat = 10; fire.Parent = f
 			local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 18; l.Brightness = 0.9; l.Parent = f
 			CollectionService:AddTag(f, "Campfire")
-			table.insert(fires, f)
 			sound("fire", cf.Position)
 			lit += 1
-			if lit == 1 then
-				untilT = os.clock() + Z.ShrineTime
-				notifyAll(("🔥 1/%d. Hurry, the wind blows them out"):format(#bowls), "info")
-				local mine = untilT
-				task.delay(Z.ShrineTime, function()
-					if m:GetAttribute("Solved") or untilT ~= mine or not m.Parent then return end
-					lit = 0
-					for _, x in fires do x:Destroy() end
-					table.clear(fires)
-					for _, x in bowls do local q = x:FindFirstChildWhichIsA("ProximityPrompt", true); if q then q.Enabled = true end end
-					notifyAll("The wind blew the fires out", "warn"); sound("wrong", L.Position)
-				end)
-			end
+			if lit < #bowls then notifyAll(("🔥 %d/%d. Light the other one too"):format(lit, #bowls), "info") end
 			if lit < #bowls then return end
 			solve(m, "❄ The ice wall melts!", L.Position)
 			sound("ice", ice:GetPivot().Position)

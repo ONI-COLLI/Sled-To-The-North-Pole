@@ -124,7 +124,7 @@ local List: {Tab} = {
 		row("Place", "Dungeon", "Candy Dungeon", "То же в конфетной долине: ещё и сладости", { Id = "DungeonCandy", Biome = "Candy", Icon = "🕯", Group = "Подземелья" }),
 		row("Place", "MushGrotto", "Glowing Grotto", "Грибной лес: тёмный грот, путь по свету грибов", { Biome = "Mushroom", Icon = "🕯", Group = "Подземелья" }),
 		row("Place", "Bunker", "Old Bunker", "Код двери на стенах снаружи", { Icon = "🔧", Group = "Загадки" }),
-		row("Place", "Shrine", "Frozen Shrine", "Зажечь четыре огня", { Icon = "🔥", Group = "Загадки" }),
+		row("Place", "Shrine", "Frozen Shrine", "Зажечь два огня", { Icon = "🔥", Group = "Загадки" }),
 		row("Place", "Vault", "Ice Vault", "Груз на плиты", { Icon = "❄", Group = "Загадки" }),
 		row("Place", "Lab", "Polar Lab", "Полярная лаборатория", { Icon = "💡", Group = "Загадки" }),
 		row("Place", "Runes", "Rune Circle", "Руны в нужном порядке", { Icon = "✨", Group = "Загадки" }),
@@ -215,7 +215,7 @@ local List: {Tab} = {
 	} },
 	{ Id = "Tasks", Name = "Задачи", Icon = "⛏", Items = {
 		row("Seg", "task:Tunnel", "Blocked Tunnel", "Взорвать завал", { Biome = "Forest" }),
-		row("Seg", "task:IceWall", "Ice Wall", "Растопить огнём", { Biome = "Forest" }),
+		row("Seg", "task:IceWall", "Ice Wall", "Зажечь две чаши", { Biome = "Forest" }),
 		row("Seg", "task:Drawbridge", "Drawbridge", "Вес на весы", { Biome = "Forest" }),
 		row("Seg", "task:PowerGate", "Power Gate", "Протянуть кабель", { Biome = "Forest" }),
 		row("Seg", "task:SnowDam", "Snow Dam", "Обрушить шумом", { Biome = "Forest" }),

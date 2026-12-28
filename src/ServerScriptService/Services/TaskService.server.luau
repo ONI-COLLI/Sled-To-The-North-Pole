@@ -114,52 +114,40 @@ function START.Tunnel(t)
 end
 
 ---------------------------------------------------------------- ледяная стена: два огня топят лёд
-local FUEL = { Firewood = 38, FuelCan = 75, Torch = 16, FizzBottle = 20 } :: {[string]: number}
+-- чаша зажигается один раз и горит всегда. Факел остаётся в руках, дрова и топливо сгорают. Обратно лёд не намерзает
+local FUEL = { Firewood = true, FuelCan = true, FizzBottle = true } :: {[string]: boolean}
 function START.IceWall(t)
-	line(t, "Melt the ice: feed both fires with firewood or fuel")
+	line(t, "Melt the ice: light both fire bowls with a torch, firewood or fuel")
 	local ice = t.m:FindFirstChild("Ice") :: Instance
 	local slabs: {{m: Model, at: CFrame, h: number}} = {}
 	for _, s in named(ice, "Slab") do table.insert(slabs, { m = s, at = s:GetPivot(), h = s:GetExtentsSize().Y }) end
-	local burn: {number}, embers: {BasePart}, prompts: {ProximityPrompt} = {}, {}, {}
-	for i, b in named(t.m, "Hearth") do
-		burn[i] = 0
+	local bowls, lit = named(t.m, "Hearth"), 0
+	for _, b in bowls do
 		local em = b:FindFirstChild("Ember")
-		if em and em:IsA("BasePart") then embers[i] = em; em.Material = Enum.Material.SmoothPlastic; em.Color = Color3.fromRGB(60, 46, 42) end
-		local pr = prompt(b:GetPivot().Position + Vector3.yAxis * 4, t.m, "Feed the fire", "Fire bowl", 11, 0.4)
-		prompts[i] = pr
+		if em and em:IsA("BasePart") then em.Material = Enum.Material.SmoothPlastic; em.Color = Color3.fromRGB(60, 46, 42) end
+		local pr = prompt(b:GetPivot().Position + Vector3.yAxis * 4, t.m, "Light the fire", "Fire bowl", 11, 0.4)
 		pr.Triggered:Connect(function(p: Player)
-			if not alive(t) then return end
+			if not alive(t) or not pr.Enabled then return end
 			local item, id = held(p)
-			local add = id and FUEL[id]
-			if not item or not add then notify(p, "Bring firewood or a fuel can in your hands", "warn") return end
-			if burn[i] > 100 then notify(p, "This fire is big enough. Feed the other one") return end
-			item:Destroy()
-			burn[i] += add
+			if not item or not id or not (id == "Torch" or FUEL[id]) then notify(p, "Bring a torch, firewood or a fuel can in your hands", "warn") return end
+			pr.Enabled = false
+			if id ~= "Torch" then item:Destroy() end
+			lit += 1
+			if em and em:IsA("BasePart") then
+				local f = Instance.new("Fire"); f.Heat = 14; f.Size = 12; f.Parent = em
+				local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 36; l.Brightness = 2; l.Parent = em
+				em.Material = Enum.Material.Neon; em.Color = Color3.fromRGB(255, 120, 40); CollectionService:AddTag(em, "Campfire")
+			end
 			Fx:FireAllClients("feed", b:GetPivot().Position + Vector3.yAxis * 7)
+			line(t, if lit < #bowls then "This fire will not go out. Light the other bowl too" else "Both fires are burning. The ice is melting")
 		end)
 	end
-	t.need = function() return if burn[1] + (burn[2] or 0) > 30 then 1 else C.WoodStock end
+	t.need = function() return if lit >= #bowls then 0 else C.WoodStock end
 	local melt, shown = 0, -1
 	while alive(t) do
 		local dt = task.wait(0.25)
-		local lit = 0
-		for i, em in embers do
-			burn[i] = math.max(0, burn[i] - dt)
-			local on = burn[i] > 0
-			if on then lit += 1 end
-			local f = em:FindFirstChildOfClass("Fire")
-			if on and not f then
-				f = Instance.new("Fire"); (f :: Fire).Heat = 14; (f :: Fire).Parent = em
-				local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 36; l.Brightness = 2; l.Parent = em
-				em.Material = Enum.Material.Neon; em.Color = Color3.fromRGB(255, 120, 40); CollectionService:AddTag(em, "Campfire")
-			elseif not on and f then
-				f:Destroy(); local l = em:FindFirstChildOfClass("PointLight"); if l then l:Destroy() end
-				em.Material = Enum.Material.SmoothPlastic; em.Color = Color3.fromRGB(60, 46, 42); CollectionService:RemoveTag(em, "Campfire")
-			end
-			if f then f.Size = math.clamp(5 + burn[i] / 10, 5, 14) end
-			prompts[i].ObjectText = if on then ("Fire · %d s"):format(math.ceil(burn[i])) else "Fire bowl"
-		end
-		melt = math.clamp(melt + (if lit > 0 then lit / C.MeltTime else -1 / C.Refreeze) * dt, 0, 1)
+		-- один огонь растопит только свою половину
+		melt = math.max(melt, math.min(melt + lit / C.MeltTime * dt, lit / math.max(#bowls, 1)))
 		if t.m:GetAttribute("Force") then melt = 1 end
 		progress(t, melt)
 		if math.abs(melt - shown) > 0.006 then

@@ -55,10 +55,10 @@ return function(h: { ghost: (string, CFrame, Instance) -> BasePart, light: (CFra
 		page(c, CFrame.new(1.2, 0.4, 1.4))
 	end
 
-	-- лёд перед нишей тает, когда горят все четыре жаровни
+	-- лёд перед нишей тает, когда горят обе жаровни
 	function FILL.Shrine(c)
 		Dress.place("ShrineIce", c.L * CFrame.new(0, 0, -4.2), c.m)
-		for _, v in {{-13, -15}, {13, -15}, {-19.5, -1}, {19.5, -1}} do Dress.place("Brazier", c.L * CFrame.new(v[1], 0, v[2]), c.m) end
+		for _, v in {{-13, -15}, {13, -15}} do Dress.place("Brazier", c.L * CFrame.new(v[1], 0, v[2]), c.m) end
 		c.item("Torch", CFrame.new(3.5, 0.2, -17)); c.item("Torch", CFrame.new(-3.5, 0.2, -17), 0.6)
 		prize(c, CFrame.new(0, 0.6, 1.2), "Frozen solid")
 		c.item("Honey", CFrame.new(-3.6, 0.65, 3))
