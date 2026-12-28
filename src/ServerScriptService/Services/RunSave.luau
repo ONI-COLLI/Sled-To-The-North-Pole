@@ -100,8 +100,8 @@ local function cargoOf(sled: Model, base: BasePart): {string}
 	local away = leftTrailer(sled, base)
 	for _, m in CollectionService:GetTagged("Prop") do
 		local id = m:GetAttribute("ItemId")
-		-- дрова задачи не в счёт
-		if type(id) ~= "string" or m:GetAttribute("TaskWood") or (away and m:GetAttribute("OnTrailer")) then continue end
+		-- дрова задачи не в счёт; подарки сохраняет только лагерь (GiftService), иначе за один платили бы дважды
+		if type(id) ~= "string" or m:GetAttribute("TaskWood") or CollectionService:HasTag(m, "Gift") or (away and m:GetAttribute("OnTrailer")) then continue end
 		local n: number? = nil
 		for _, a in COUNTS do n = n or num(m:GetAttribute(a)) end
 		local line = if n then ("%s %g"):format(id, n) else id

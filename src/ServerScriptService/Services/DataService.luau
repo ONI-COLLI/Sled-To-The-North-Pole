@@ -273,13 +273,13 @@ function DataService.recordFinish(p: Player)
 end
 
 -- новогодний ивент: колокольчики — валюта праздника, на них покупают вещи с Bells = true
-function DataService.addChimes(p: Player, n: number): number
+function DataService.addChimes(p: Player, n: number, what: string?): number
 	local prof = profiles[p]
 	if not prof then return 0 end
 	prof.data.Chimes = (tonumber(prof.data.Chimes) or 0) + n
 	prof.dirty = true
 	p:SetAttribute("Chimes", prof.data.Chimes)
-	Stats.earned(p, n, prof.data.Chimes, "Midnight", "Bells")
+	Stats.earned(p, n, prof.data.Chimes, what or "Midnight", "Bells")
 	return prof.data.Chimes
 end
 

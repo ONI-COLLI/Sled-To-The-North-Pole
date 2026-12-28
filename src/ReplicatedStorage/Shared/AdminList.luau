@@ -25,6 +25,7 @@ local RU: {[string]: string} = {
 	EnergyBar = "Батончик: быстрее бег", Canteen = "Фляга с горячим", Meat = "Мясо: любят волки", ColdWater = "Холодная вода: от жары", IcePop = "Мороженое: от жары", Watermelon = "Арбуз: от жары",
 	GingerMan = "Пряничный человечек", Donut = "Пончик", SweetCupcake = "Кекс", CottonCandy = "Сладкая вата: быстрый бег", HotChoco = "Горячий шоколад",
 	HeartCore = "Каменное сердце титана", Firewood = "Дрова: костёр", FuelCan = "Канистра", Battery = "Батарея", Stone = "Камень: на весы", Planks = "Доски: для моста",
+	GiftRed = "Красный подарок: 1 колокольчик", GiftBlue = "Синий подарок: 1 колокольчик", GiftGold = "Золотой подарок: 3 колокольчика",
 	StickyGum = "Жвачка: чинит сани", FizzBottle = "Газировка: любой мотор", Ammo = "Патроны", Dynamite = "Динамит", GumBomb = "Жвачная бомба", GumBlaster = "Жвачный автомат",
 	Pistol = "Пистолет", Shotgun = "Дробовик", Revolver = "Револьвер", Rifle = "Охотничья винтовка", SMG = "Пистолет-пулемёт", Marksman = "Снайперская винтовка",
 	LeverRifle = "Рычажная винтовка", Crossbow = "Арбалет", FlareGun = "Ракетница",
@@ -52,7 +53,7 @@ local function made(kind: string, from: {[string]: any}, groups: {string}, group
 	end)
 	return list
 end
-local ITEM_GROUPS = {"Оружие", "Инструменты", "Топливо и материалы", "Еда и питьё"}
+local ITEM_GROUPS = {"Оружие", "Инструменты", "Топливо и материалы", "Еда и питьё", "Подарки"}
 local SLOT = { Engine = "Моторы и упряжки", Runners = "Полозья", Front = "Спереди", Sides = "По бокам", Top = "Крыша", Rear = "Сзади", Hitch = "Прицеп", Lights = "Свет" } :: {[string]: string}
 local looks: {Item} = {}
 for _, r in Config.SledRoles do table.insert(looks, row("Role", r.Id, r.Title, RU["Role:" .. r.Id] or r.Text, { Id = "Role:" .. r.Id, Icon = r.Icon, Group = "Роль саней" })) end
@@ -82,7 +83,7 @@ local List: {Tab} = {
 		row("Tool", "restart", "New Run", "Обычный забег заново", { Icon = "🚀", Group = "Мир" }),
 	} },
 	{ Id = "Items", Name = "Предметы", Icon = "🎒", Items = made("Item", Config.Cargo.Items :: any, ITEM_GROUPS, function(_, d)
-		return if d.Gun or d.Fuse or d.Rounds then ITEM_GROUPS[1] elseif d.Breaks or d.Clear or d.WolfFear then ITEM_GROUPS[2] elseif d.Warmth or d.Cool then ITEM_GROUPS[4] else ITEM_GROUPS[3]
+		return if d.Gun or d.Fuse or d.Rounds then ITEM_GROUPS[1] elseif d.Breaks or d.Clear or d.WolfFear then ITEM_GROUPS[2] elseif d.Warmth or d.Cool then ITEM_GROUPS[4] elseif d.Gift then ITEM_GROUPS[5] else ITEM_GROUPS[3]
 	end, { {"many", "×5"} }) },
 	{ Id = "Parts", Name = "Детали саней", Icon = "🔧", Items = made("Part", Config.Parts :: any, { SLOT.Engine, SLOT.Runners, SLOT.Front, SLOT.Sides, SLOT.Top, SLOT.Rear, SLOT.Hitch, SLOT.Lights }, function(_, d)
 		return SLOT[d.Slot] or d.Slot

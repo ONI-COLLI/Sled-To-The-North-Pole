@@ -66,6 +66,7 @@ RunState.Kind = (if game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 
 RunState.LeaveLobby = Instance.new("BindableEvent") -- ({Player}): перенести группу из лобби к саням (Studio)
 RunState.BackToLobby = Instance.new("BindableFunction") -- (): boolean — увезти всех в лобби после забега (Run, отвечает PartyService)
 RunState.Forecast = Instance.new("BindableFunction") -- (n): {string} — погода на следующих n участках (отвечает EventService)
+RunState.TakeProp = Instance.new("BindableFunction") -- (prop): boolean — забрать предмет из рук, с саней или с земли; уничтожает тот, кто забрал (отвечает PropService)
 RunState.StowProp = Instance.new("BindableFunction") -- (prop): boolean — уложить лежащий предмет на сани, если есть место (отвечает PropService)
 RunState.section = nil :: any -- текущий участок трассы (ставит RunManager)
 RunState.biomeId = nil :: ((number) -> string)? -- номер участка -> местность (ставит RunManager)

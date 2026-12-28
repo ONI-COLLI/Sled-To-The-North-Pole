@@ -159,6 +159,10 @@ return {
 	},
 	-- новогодний ивент «Полночь» (NewYearService): только в эти дни (UTC). Goal — сколько курантов до праздничной раскраски саней
 	NewYear = { From = 1798416000, To = 1800014400, Until = "January 14", Every = 2, Flake = 2 }, -- Every — на каждом втором участке; Flake — сколько колокольчиков станут одной снежинкой после праздника
+	-- праздничные подарки (GiftService): лежат у дороги и у ящиков, в лагере превращаются в колокольчики (сколько — Gift у предмета).
+	-- Step — через сколько метров дороги место с подарком, First — не раньше, Camp — не ближе к лагерю, Side — от края дороги,
+	-- Pair — шанс, что лежат два рядом, Crate — шанс у ящика, Gold — доля золотых, Ahead — не появляются ближе к саням
+	Gifts = { Step = {1100, 1900}, First = 450, Camp = 240, Side = {5, 15}, Pair = 0.35, Crate = 0.25, Gold = 0.12, Ahead = 420 },
 	-- Bells = true у раскраски, роли и саней: цена в колокольчиках (Chimes), купить можно только в праздник
 	-- роль «Pyrotechnician» (PyroService): Light — сколько секунд висят огни, Radius — кого пугает, Calm — сколько секунд звери не нападают
 	Firework = { Cooldown = 45, Light = 10, Radius = 170, Calm = 8 },
@@ -425,7 +429,7 @@ Cargo = {
 	-- вес в руках, кг (Shared/Heft): лёгкое прилипает к руке, тяжёлое отстаёт, качается и замедляет шаг
 	Kg = { Pickaxe = 4, Axe = 3, Food = 1.2, Fish = 1, Beans = 0.6, Cocoa = 0.9, Chocolate = 0.2,
 		Coffee = 0.4, Tea = 1.4, Bread = 0.7, CanStew = 0.6, CanFish = 0.5, CanPeas = 0.5, CanPeach = 0.6,
-		Sausages = 0.8, Apple = 0.2, Honey = 1.1, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
+		Sausages = 0.8, Apple = 0.2, Honey = 1.1, GiftRed = 2.2, GiftBlue = 2.2, GiftGold = 2.6, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
 		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2, Stone = 12, Planks = 9,
 		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8,
 		GingerMan = 0.4, Donut = 0.3, SweetCupcake = 0.3, CottonCandy = 0.1, HotChoco = 0.8, StickyGum = 0.3, FizzBottle = 1.6, GumBomb = 1.4, GumBlaster = 2.8 },
@@ -489,6 +493,10 @@ Cargo = {
 		LeverRifle = { Title = "Lever Rifle", Icon = "🔫", Text = "Red dot sight, 8 quick shots", Gun = true, Mag = 8, Damage = 1.6, Pellets = 1, Spread = 0.2, Range = 380, Cooldown = 0.5, Reload = 2.4, RoundCost = 1, Zoom = 45, Sight = "RedDot" },
 		Crossbow = { Title = "Crossbow", Icon = "🔫", Text = "Silent and strong, one bolt at a time", Gun = true, Mag = 1, Damage = 3.5, Pellets = 1, Spread = 0.05, Range = 260, Cooldown = 0.4, Reload = 1.4, RoundCost = 1, Zoom = 48, Sight = "RedDot", Silent = true },
 		FlareGun = { Title = "Flare Gun", Icon = "🔫", Text = "Lights up the dark where it lands", Gun = true, Mag = 1, Damage = 1.5, Pellets = 1, Spread = 0.3, Range = 200, Cooldown = 0.4, Reload = 1.6, RoundCost = 1, Zoom = 60, Sight = "Iron", Flare = 12 },
+		-- Gift — сколько колокольчиков каждому за подарок, довезённый до лагеря (GiftService)
+		GiftRed  = { Title = "Red Gift", Icon = "🎁", Text = "Bring it to a camp: 1 New Year bell for everyone", Gift = 1 },
+		GiftBlue = { Title = "Blue Gift", Icon = "🎁", Text = "Bring it to a camp: 1 New Year bell for everyone", Gift = 1 },
+		GiftGold = { Title = "Golden Gift", Icon = "🎁", Text = "Bring it to a camp: 3 New Year bells for everyone", Gift = 3 },
 		Ammo     = { Title = "Ammo Box", Icon = "📦", Text = "Keep it near to reload", Rounds = 18 },
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
 		-- конфетная долина. Patch — чинит самую разбитую деталь саней; AnyMotor — годится любому мотору; Soft — взрыв жвачки: сани и людей не трогает

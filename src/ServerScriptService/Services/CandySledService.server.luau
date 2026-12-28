@@ -215,7 +215,7 @@ local function tickMagnet(sled: Model, base: BasePart)
 	for _, m in CollectionService:GetTagged("Prop") do
 		if not m:IsA("Model") or not m.PrimaryPart or not m:IsDescendantOf(workspace) then continue end
 		-- брошенное игроками (Thrown) не трогаем: иначе магнит ловил бы кинутую бомбу
-		if m:GetAttribute("Holder") or m:GetAttribute("Attached") or m:GetAttribute("Thrown") then continue end
+		if m:GetAttribute("Holder") or m:GetAttribute("Attached") or m:GetAttribute("Thrown") or m:GetAttribute("CrowCarried") then continue end
 		if now - (tried[m] or -99) < 5 or (m.PrimaryPart.Position - base.Position).Magnitude > range then continue end
 		local kg = (Config.Cargo.Kg :: {[string]: number})[m:GetAttribute("ItemId") :: string] or 1
 		if kg > M.MaxKg then continue end

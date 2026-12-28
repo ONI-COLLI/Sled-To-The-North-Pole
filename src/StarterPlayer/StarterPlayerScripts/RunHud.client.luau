@@ -75,6 +75,11 @@ end
 local scrapLabel = counter("⚙", 1)
 local flakeLabel = counter("❄", 2)
 local rollScrap = roller(scrapLabel, tostring)
+-- подарки на санях: видно, только пока они есть
+local giftLabel = counter("🎁", 0)
+local giftCell = giftLabel.Parent :: Frame
+giftCell.Visible = false
+local rollGifts = roller(giftLabel, tostring)
 local rollFlakes = roller(flakeLabel, function(n) return if n < 100000 then tostring(n) else ("%dk"):format(n // 1000) end)
 -- геймпасс x2: метка у счётчика
 local x2 = label(flakeLabel.Parent :: Instance, "x2", 15, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3, TextColor3 = GOLD})
@@ -284,6 +289,9 @@ RunService.Heartbeat:Connect(function(dt)
 		heatFill.BackgroundColor3 = if heat * 100 >= Config.Heat.Warn and os.clock() % 0.6 < 0.2 then WHITE else red
 	end
 	rollScrap((info:GetAttribute("Scrap") :: number?) or 0, dt)
+	local gifts = (info:GetAttribute("Gifts") :: number?) or 0
+	giftCell.Visible = gifts > 0
+	rollGifts(gifts, dt)
 	rollFlakes((player:GetAttribute("Snowflakes") :: number?) or 0, dt)
 	local deadline = info:GetAttribute("Deadline") or 0
 	timerLabel.Visible = deadline > 0

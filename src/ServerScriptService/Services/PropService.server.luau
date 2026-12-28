@@ -129,7 +129,11 @@ end
 -- Size — коробка, стоит на земле; At — где внутри неё модель (её точка опоры на земле); вперёд -Z
 local LIE = CFrame.Angles(-math.pi / 2, 0, 0) -- стоячий инструмент ложится головой вперёд
 -- Auto = true: коробка и место модели считаются по её габариту (новые предметы из Models.Supply)
-local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame?, Auto: boolean?}} = {
+-- Spare — чем рисовать, пока своей модели нет: {имя, размер}
+local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame?, Auto: boolean?, Spare: {any}?}} = {
+	GiftRed  = { Model = "GiftRed", Scale = 1, Auto = true, Spare = {"Gift", 0.45} },
+	GiftBlue = { Model = "GiftBlue", Scale = 1, Auto = true, Spare = {"Gift", 0.4} },
+	GiftGold = { Model = "GiftGold", Scale = 1, Auto = true, Spare = {"Gift", 0.55} },
 	Pickaxe  = { Model = "Pickaxe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Axe      = { Model = "Axe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Food     = { Model = "Soup", Scale = 0.65, Size = Vector3.new(1.4, 0.75, 1.3), At = CFrame.new() },
@@ -186,11 +190,12 @@ local RAG_OFF, RAG_ON = Color3.fromRGB(70, 48, 34), Color3.fromRGB(255, 140, 40)
 -- модель стоит на (0,0,0)
 local function buildItem(id: string, parent: Instance): BasePart
 	local def = LOOK[id]
-	local src = Dress.source(def.Model)
+	local src, scale = Dress.source(def.Model), def.Scale
+	if not src and def.Spare then src, scale = Dress.source(def.Spare[1]), def.Spare[2] end
 	local look = src and src:Clone()
 	local size = def.Size or Vector3.one
 	if look then
-		look:ScaleTo(def.Scale)
+		look:ScaleTo(scale)
 		if def.Auto then
 			-- коробка по габариту модели, модель по центру коробки, низ на земле
 			local bcf, bsize = look:GetBoundingBox()
@@ -264,6 +269,7 @@ local function makeProp(id: string, cf: CFrame): Model
 		end)
 	end
 	CollectionService:AddTag(m, "Prop")
+	if def.Gift then CollectionService:AddTag(m, "Gift") end
 	return m
 end
 
@@ -1430,6 +1436,19 @@ RunState.HandProp.OnInvoke = function(p: Player, id: string): Model?
 	setLoose(m, true)
 	grab(p, m)
 	return m
+end
+
+-- предмет забирают насовсем (GiftService): из рук, с саней или с земли. Он замирает на месте, груз над ним опускается;
+-- метка CrowCarried — чтобы его больше никто не взял
+RunState.TakeProp.OnInvoke = function(m: Model): boolean
+	if not m.PrimaryPart or not CollectionService:HasTag(m, "Prop") or not m:IsDescendantOf(workspace) or m:GetAttribute("CrowCarried") then return false end
+	for p, x in held do
+		if x == m then release(p) break end
+	end
+	m:SetAttribute("CrowCarried", true)
+	if m:GetAttribute("Attached") then unweld(m) end
+	for _, d in partsOf(m) do d.Anchored = true; d.CanCollide = false; d.CanQuery = false end
+	return true
 end
 
 -- ворона (CrowService) уносит предмет: только лежащий свободно, не в руках и не закреплённый
