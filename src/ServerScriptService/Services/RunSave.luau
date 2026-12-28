@@ -27,7 +27,7 @@ export type Save = {
 	Scrap: number, Parts: {Part}, Cargo: {string}, Up: {[string]: number},
 	Own: {[string]: number}, Deaths: {[string]: number}, Cold: {[string]: boolean}, Back: {[string]: number},
 	LastFire: boolean, Tainted: boolean, Clock: number, Pages: number,
-	Bio: {string}?, Done: {string}?, Tasks: {string}?, Last: number?,
+	Bio: {string}?, Done: {string}?, Tasks: {string}?, Block: number?,
 	Crew: {[string]: string}?,   -- попутчики: UserId -> имя
 	Id: string?, Falls: number?, -- какая поездка и сколько раз из неё вышли в дороге
 }
@@ -136,7 +136,7 @@ function RunSave.snapshot(): Save
 		Parts = if sled and base then partsOf(sled, base) else {}, Cargo = if sled and base then cargoOf(sled, base) else {},
 		Up = table.clone(RunState.upgrades), Own = pack(RunState.own), Deaths = pack(RunState.deaths), Cold = pack(RunState.cold), Back = back, Crew = pack(RunState.crew),
 		LastFire = RunState.lastFire, Tainted = RunState.tainted, Clock = num(clock()) or 9, Pages = num(RunState.get("Pages")) or 0,
-		Bio = memo.Bio, Done = memo.Done, Tasks = memo.Tasks, Last = memo.Last }
+		Bio = memo.Bio, Done = memo.Done, Tasks = memo.Tasks, Block = memo.Block }
 end
 
 ---------------------------------------------------------------- вышел в дороге
