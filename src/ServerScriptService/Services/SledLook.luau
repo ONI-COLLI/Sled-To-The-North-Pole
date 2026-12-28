@@ -24,6 +24,7 @@ local KIT = Config.Kit.Items :: {[string]: any}
 
 -- деталь сорвало с саней: (sled, "Slot" | "Kit", имя слота или детали набора, broken).
 -- Снимает её и кладёт рядом PartsService
+SledLook.Lifted = Instance.new("BindableEvent") -- (деталь на снегу, скорость): смерч подхватил (отвечает PartsService)
 SledLook.Knocked = Instance.new("BindableEvent")
 
 local LOOK = "Look"

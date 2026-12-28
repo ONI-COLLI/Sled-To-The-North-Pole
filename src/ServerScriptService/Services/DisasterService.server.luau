@@ -33,8 +33,60 @@ local tw: Twister? = nil
 -- вещь лежит сама по себе: не в руках и не закреплена
 local function loose(m: Instance): BasePart?
 	if not m:IsA("Model") or m:GetAttribute("Attached") or m:GetAttribute("Holder") or m:GetAttribute("CrowCarried") or not m:IsDescendantOf(workspace) then return nil end
-	local h = m.PrimaryPart
-	return if h and not h.Anchored then h else nil
+	return m.PrimaryPart
+end
+-- вещь у дороги лежит неподвижно, пока её не взяли. Под открытым небом смерч её поднимает, в доме и подземелье — нет
+local sheltered: {[Model]: boolean} = setmetatable({}, { __mode = "k" }) :: any
+local function roofed(from: Vector3, skip: Instance): boolean
+	local rp = RaycastParams.new(); rp.FilterDescendantsInstances = { skip }; rp.RespectCanCollide = true
+	return workspace:Raycast(from, Vector3.yAxis * 45, rp) ~= nil
+end
+-- поднятое ветром: улеглось — снова лежит неподвижно; унесло в пропасть — вернётся туда, где лежало
+local woken: {[Model]: {home: CFrame, calm: number}} = setmetatable({}, { __mode = "k" }) :: any
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for m, w in woken do
+			local h = m.PrimaryPart
+			if not h or not m:IsDescendantOf(workspace) or m:GetAttribute("Holder") or m:GetAttribute("Attached") or m:GetAttribute("CrowCarried") then woken[m] = nil continue end
+			if h.Position.Y < w.home.Y - 25 then
+				h.AssemblyLinearVelocity = Vector3.zero; h.AssemblyAngularVelocity = Vector3.zero
+				h.Anchored = true
+				h.CFrame = w.home
+				woken[m] = nil
+			elseif h.AssemblyLinearVelocity.Magnitude < 1 then
+				w.calm += 1
+				if w.calm >= 2 then h.Anchored = true; woken[m] = nil end
+			else w.calm = 0 end
+		end
+	end
+end)
+local function wake(m: Model, h: BasePart): boolean
+	if not h.Anchored then return true end
+	if sheltered[m] then return false end
+	if roofed(h.Position, m) then sheltered[m] = true return false end
+	woken[m] = { home = h.CFrame, calm = 0 }
+	for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.CollisionGroup = "Loose"; d.Massless = false; d.Anchored = false end end
+	h.CanCollide = true
+	h.CFrame += Vector3.yAxis * 0.4
+	return true
+end
+-- детали саней на снегу тоже подхватывает: летят по физике и снова ложатся (PartsService)
+local tossed: {[Model]: number} = setmetatable({}, { __mode = "k" }) :: any
+local function tossParts(pos: Vector3)
+	local now, n = os.clock(), 0
+	for _, m in CollectionService:GetTagged("SledPartLoose") do
+		local h = m:IsA("Model") and (m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true))
+		if not h or m:GetAttribute("Carrier") or m:GetAttribute("Strapped") or m:GetAttribute("Flying") or not m:IsDescendantOf(workspace) then continue end
+		local d = (pos - h.Position) * FLAT
+		if d.Magnitude > E.Tornado.Loot * 0.6 or math.abs(h.Position.Y - pos.Y) > 30 or now - (tossed[m] or -99) < 9 then continue end
+		tossed[m] = now
+		if roofed(h.Position, m) then continue end
+		local inward = if d.Magnitude > 1 then d.Unit else Vector3.xAxis
+		SledLook.Lifted:Fire(m, inward * 34 + inward:Cross(Vector3.yAxis) * 30 + Vector3.yAxis * rng:NextNumber(52, 74))
+		n += 1
+		if n >= 2 then return end
+	end
 end
 -- сани в воронке: поднимаются по спирали, теряют детали, груз и прицеп, потом их выбрасывает обратно к дороге
 type Carry = { sled: Model, base: BasePart, t: number, pos: Vector3, to: Vector3, ang: number, y: number, r: number, turn: CFrame, tear: number, spilled: boolean }
@@ -104,7 +156,7 @@ local function tornado(dt: number)
 	local step = w.tick
 	w.tick = 0
 	local p, dir = F.roadPoint(sec, math.clamp(w.dist, sec.startDist, sec.endDist - 4))
-	if not p then return end
+	if not p then RunState.set("Wind", nil); RunState.set("Twister", nil) return end -- за развилкой, которую ещё не выбрали
 	local right = dir:Cross(Vector3.yAxis)
 	local pos = p + right * math.sin(w.t * D.Turn + w.phase) * (half(sec) + D.Swing)
 	-- рядом с санями воронку тянет к ним: просто стоять и ждать, пока пройдёт мимо, опасно
@@ -117,13 +169,15 @@ local function tornado(dt: number)
 
 	local off = (pos - base.Position) * FLAT
 	local far = off.Magnitude
-	if far < D.Radius and far > 0.5 then
-		local k = (1 - far / D.Radius) ^ 1.2
+	if far < D.Far and far > 0.5 then
+		-- тянет издалека: сначала едва, у воронки — изо всех сил
+		local k = (1 - far / D.Far) ^ 1.5
 		local inward = off.Unit
+		if os.clock() < w.thrown then k *= D.Ease end -- только что бросил: можно уйти
 		RunState.set("Wind", (inward + inward:Cross(Vector3.yAxis) * 0.6) * D.Pull * k)
 		local sled = base.Parent :: Model
 		if far < D.Grab and os.clock() > w.thrown and not base.Anchored and not sled:GetAttribute("Broken") and not sled:GetAttribute("Placing") then
-			w.thrown = os.clock() + D.Lift + 9
+			w.thrown = os.clock() + D.Lift + D.Rest
 			RunState.set("Wind", nil)
 			sled:SetAttribute("Placing", true) -- падения и возвраты пока не считаются
 			base.Anchored = true
@@ -135,17 +189,18 @@ local function tornado(dt: number)
 		RunState.set("Wind", nil)
 	end
 	for _, who in F.people() do
-		if not who.riding and ((who.root.Position - pos) * FLAT).Magnitude < D.Core + 3 then F.hurt(who, pos - who.root.CFrame.LookVector, D.Damage, 8, 62, "The tornado picked you up!") end
+		if not who.riding and ((who.root.Position - pos) * FLAT).Magnitude < D.Core + 3 and not roofed(who.root.Position, who.root.Parent :: Instance) then F.hurt(who, pos - who.root.CFrame.LookVector, D.Damage, 8, 62, "The tornado picked you up!") end
 	end
+	tossParts(pos)
 	-- лежащие вещи закручивает и уносит вверх
 	local n = 0
 	for _, m in CollectionService:GetTagged("Prop") do
 		local h = loose(m)
-		if h and n < 14 then
+		if h and n < 18 then
 			local d = (pos - h.Position) * FLAT
-			if d.Magnitude < D.Radius * 0.7 and d.Magnitude > 1 and h.Position.Y < pos.Y + 70 then
+			if d.Magnitude < D.Loot and d.Magnitude > 1 and h.Position.Y < pos.Y + 70 and h.Position.Y > pos.Y - 30 and wake(m :: Model, h) then
 				n += 1
-				local s = 1 - d.Magnitude / (D.Radius * 0.7)
+				local s = 1 - d.Magnitude / D.Loot
 				h.AssemblyLinearVelocity += (d.Unit * 60 + d.Unit:Cross(Vector3.yAxis) * 70 + Vector3.yAxis * (30 + 60 * s)) * s * step * 2.4
 			end
 		end

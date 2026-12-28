@@ -162,6 +162,7 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 	if not skin then return false, "Unknown skin" end
 	local ok, msg
 	if action == "buy" then
+		if skin.Event then return false, "Ring the New Year chimes on the road" end
 		if ((p:GetAttribute("Finishes") :: number?) or 0) < (skin.Poles or 0) then return false, ("Reach the North Pole %d times first"):format(skin.Poles) end
 		ok, msg = DataService.buySkin(p, id, skin.Price)
 		if ok then Remotes.Notify:FireAllClients(("%s bought the %s sled!"):format(p.DisplayName, skin.Title), "good") end

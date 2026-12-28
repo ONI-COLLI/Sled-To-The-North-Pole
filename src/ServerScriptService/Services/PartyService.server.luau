@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
+local Season = require(ReplicatedStorage.Shared.Season)
 local Stats = require(script.Parent.Stats)
 local P = Config.Party
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -528,6 +529,7 @@ local function runShow(at: Instance)
 	while at:IsDescendantOf(workspace) do
 		local role = Config.SledRoles[i % #Config.SledRoles + 1]
 		local skin = Config.Skins[i % #Config.Skins + 1]
+		if (skin :: any).Event and not Season.newYear() then skin = Config.Skins[1] end
 		dressSled(m, skin.Id, role.Id, true)
 		if label then label.Text = role.Title .. ": " .. role.Text end
 		i += 1

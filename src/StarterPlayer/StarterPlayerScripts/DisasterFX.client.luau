@@ -111,6 +111,7 @@ end
 -- кольцо воронки: каждое следующее в K раз больше, верх одного заходит за низ другого (blender/vfx_funnel.py)
 local K, RINGS, S0, MID = 1.28, 9, 4.2, 0.965
 type Scrap = { p: BasePart, size: Vector3, ang: number, h: number, up: number, r: number, spin: Vector3 }
+local roof, roofAt = false, 0 -- над головой крыша: смерч не тянет
 local function tornado()
 	local source = ReplicatedStorage:WaitForChild("FxParts"):WaitForChild("FunnelRing") :: MeshPart
 	local unit = source.Size
@@ -217,8 +218,18 @@ local function tornado()
 		local hum, root = char and char:FindFirstChildOfClass("Humanoid"), char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if hum and root and not hum.SeatPart and not root.Anchored and goal then
 			local off = (at - root.Position) * FLAT
-			local k = math.clamp(1 - off.Magnitude / E.Tornado.Radius, 0, 1)
-			if k > 0 and off.Magnitude > 3 then root.AssemblyLinearVelocity += (off.Unit + off.Unit:Cross(Vector3.yAxis) * 0.5) * k * 190 * dt end
+			local k = math.clamp(1 - off.Magnitude / E.Tornado.Far, 0, 1) ^ 1.4
+			if os.clock() > roofAt then
+				roofAt = os.clock() + 0.3
+				local up = RaycastParams.new(); up.FilterDescendantsInstances = { char :: Model }; up.RespectCanCollide = true
+				roof = workspace:Raycast(root.Position, Vector3.yAxis * 45, up) ~= nil
+			end
+			if k > 0 and off.Magnitude > 3 and not roof and not (char :: Model):GetAttribute("Ragdolled") then
+				-- скорость Humanoid гасит сам, поэтому сдвигаем: шагом у самой воронки не уйти, бегом — можно
+				local way = (off.Unit + off.Unit:Cross(Vector3.yAxis) * 0.4).Unit
+				local wall = RaycastParams.new(); wall.FilterDescendantsInstances = { char :: Model }; wall.RespectCanCollide = true
+				if not workspace:Raycast(root.Position, way * 2.2, wall) then root.CFrame += way * 21 * k * g * dt end
+			end
 		end
 	end
 	Vfx.tremble("Tornado", 0)

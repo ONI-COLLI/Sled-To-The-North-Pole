@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(ReplicatedStorage.Shared.Ui)
@@ -35,6 +36,7 @@ local wedgedAt: number? = nil -- с какого момента сани поч�
 local freedAt = -99 -- последний рывок из клина
 local ride = {
 	sliding = false, pushHeld = false, lastKick = -99, rhythm = 0,
+	was = -1, kick = 0, acc = 0, fovAt = os.clock(), -- обзор: прошлая скорость и рывок
 	lastBump = -99, wasGrounded = true, lastUpVel = 0,
 	rolledAt = -99, softUntil = -99, sodaAt = -99, -- детали конфетной долины
 }
@@ -569,14 +571,24 @@ RunService.PreSimulation:Connect(function(dt)
 	if not b or not hum then
 		-- прицеливание из оружия сужает обзор (PropClient)
 		camera.FieldOfView = (player:GetAttribute("AimFov") :: number?) or Config.Camera.BaseFov
+		ride.kick, ride.acc, ride.was = 0, 0, -1
 		return
 	end
 	local v = b.AssemblyLinearVelocity
 	local speed = v.Magnitude
 	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, speed < S.ExitSpeed)
 	speedLabel.Text = string.format("%d", math.floor(speed + 0.5))
-	local fovT = math.clamp(speed / Config.Camera.FovSpeed, 0, 1)
-	camera.FieldOfView = (player:GetAttribute("AimFov") :: number?) or (Config.Camera.BaseFov + (Config.Camera.MaxFov - Config.Camera.BaseFov) * fovT)
+	local fovT = math.clamp(speed / Config.Camera.FovSpeed, 0, 1) ^ 1.15
+	-- на разгоне обзор распахивается сильнее и мягко возвращается
+	local now = os.clock()
+	local step = math.clamp(now - ride.fovAt, 1 / 240, 0.1)
+	local flat = (v * Vector3.new(1, 0, 1)).Magnitude
+	if ride.was < 0 then ride.was = flat end
+	ride.acc += ((flat - ride.was) / step - ride.acc) * math.min(1, step * 6) -- сглажено: от тряски обзор не растёт
+	local gain = math.clamp((ride.acc - 8) / 26, 0, 1) * 7 * (if GuiService.ReducedMotionEnabled then 0 else 1)
+	ride.kick += (gain - ride.kick) * math.min(1, step * (if gain > ride.kick then 4 else 1.4))
+	ride.was, ride.fovAt = flat, now
+	camera.FieldOfView = (player:GetAttribute("AimFov") :: number?) or (Config.Camera.BaseFov + (Config.Camera.MaxFov - Config.Camera.BaseFov) * fovT + ride.kick)
 
 	local st, dr, tq = seat, drive, turn
 	if not (isDriver and st and dr and tq) then return end
@@ -753,7 +765,13 @@ RunService.PreSimulation:Connect(function(dt)
 
 	-- боковой ветер (событие Gale)
 	local wind = ReplicatedStorage.RunInfo:GetAttribute("Wind") :: Vector3?
-	if wind and speed > 3 then force += wind * m * loadMul end
+	-- смерч тянет и стоящие сани, а сцепление полозьев тем слабее, чем он ближе: иначе снос был бы не виден
+	local twist = 0
+	if wind and ReplicatedStorage.RunInfo:GetAttribute("Event") == "Tornado" then
+		local TW = Config.Events.Tornado
+		twist = wind.Magnitude / TW.Pull
+		if speed > 3 or wind.Magnitude > S.SnowResistance then force += wind * m end
+	elseif wind and speed > 3 then force += wind * m * loadMul end
 
 	-- целина: глубокий снег тормозит, в гору сани толкают; метель вдали от дороги не даёт разогнаться
 	local O = Config.OffRoad
@@ -817,7 +835,7 @@ RunService.PreSimulation:Connect(function(dt)
 		if not pushing and math.abs(throttle) < 0.1 and speed < R.StickSpeed and hits > 0 then
 			local slopeFrac = slopeMag / math.max(workspace.Gravity, 0.01)
 			if slopeFrac < R.StaticSlope then force -= slopeG * m end
-			force -= v * m * R.StickDamp
+			force -= v * m * R.StickDamp * math.clamp(1 - twist * 6, 0, 1)
 		end
 		-- Сцепление и срыв: обычное — Carve, превысили боковой порог — Slide
 		local spikes = sled ~= nil and sled:GetAttribute("IceGrip") == true
@@ -842,6 +860,7 @@ RunService.PreSimulation:Connect(function(dt)
 		elseif math.abs(steer) > 0.15 and math.abs(lateral) < slipStart * 0.75 then
 			grip *= R.CarveGripBonus
 		end
+		if twist > 0 then grip /= 1 + twist * Config.Events.Tornado.Slip end
 		force -= right * lateral * m * grip
 		force += right * sideSlope * m * R.SideSlopeSlide
 		local resist = if onIce then S.SnowResistance * S.IceResistance else S.SnowResistance

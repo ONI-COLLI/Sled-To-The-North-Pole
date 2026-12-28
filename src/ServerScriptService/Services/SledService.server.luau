@@ -454,7 +454,10 @@ local function setupSled(sled: Instance)
 			-- пока толкают руками, тормоз отпущен: остаётся лёгкое трение о снег
 			local brake = if pushed then Config.Push.Friction elseif time() - activeAt < 1.5 then S.ParkingBrake else Config.Push.HoldBrake
 			local vt = v - up * v:Dot(up) -- крепко держим только вдоль снега: падать и садиться на снег сани должны свободно
-			drive.Force = -(gSlope + vt * brake + (v - vt) * S.ParkingBrake) * base.AssemblyMass
+			-- смерч тянет и пустые сани
+			local wind = if RunState.get("Event") == "Tornado" then RunState.get("Wind") :: Vector3? else nil
+			if wind and wind.Magnitude > S.SnowResistance then brake = 1.3 else wind = nil end
+			drive.Force = ((wind or Vector3.zero) - gSlope - vt * brake - (v - vt) * S.ParkingBrake) * base.AssemblyMass
 			turn.Torque = -base.AssemblyAngularVelocity * base.AssemblyMass * 40
 			end
 		end

@@ -627,7 +627,7 @@ end
 
 -- бросок (ЛКМ коротким нажатием): деталь летит по физике и, когда уляжется, ложится на снег как обычно
 -- true — провалилась (под снег, под карту): тогда кладём к бросившему
-local function throwFlight(m: Model, vel: Vector3, root: BasePart?): boolean
+local function throwFlight(m: Model, vel: Vector3, root: BasePart?, deep: number?): boolean
 	local primary = primaryOf(m)
 	if not primary then return false end
 	for _, d in allParts(m) do
@@ -651,7 +651,7 @@ local function throwFlight(m: Model, vel: Vector3, root: BasePart?): boolean
 	local t0, still, y0, fell = os.clock(), 0, primary.Position.Y, false
 	while m.Parent and os.clock() - t0 < 5 and not m:GetAttribute("Carrier") do
 		local dt = task.wait(0.1)
-		if primary.Position.Y < y0 - 30 then fell = true break end
+		if primary.Position.Y < y0 - (deep or 30) then fell = true break end
 		if primary.AssemblyLinearVelocity.Magnitude < 1.5 then still += dt else still = 0 end
 		if still > 0.4 and os.clock() - t0 > 0.4 then break end
 	end
@@ -1511,37 +1511,66 @@ end
 -- деталь сорвало (SledLook.damage / wear): снимаем с саней и кладём рядом. Чинить её нельзя:
 -- сломанную (broken) можно поставить обратно, но она слабее и её прибавки меньше
 local D = Config.Damage
+-- дорога рядом с санями: туда возвращается то, что унесло в пропасть. Только твёрдая земля: над трещиной отступаем назад
+local function roadSide(): Vector3?
+	local sec, at, ground = RunState.section, RunState.field.roadPoint, RunState.field.ground
+	if not sec or not at or not ground then return nil end
+	local dist = (RunState.get("Distance") :: number?) or 0
+	for back = 0, 96, 8 do
+		local p, dir = at(sec, math.clamp(dist - back, sec.startDist, sec.endDist - 4))
+		if not p then continue end
+		local q = p + dir:Cross(Vector3.yAxis) * (math.random() * 16 - 8)
+		local y = ground(q)
+		if y and math.abs(y - p.Y) < 6 then return Vector3.new(q.X, y + 2, q.Z) end
+	end
+	return nil
+end
+-- own — деталь игроков: над ней метка, и вместе с участком она не исчезнет. home — откуда подняло: туда и вернётся
+local function fling(m: Model, prim: BasePart, vel: Vector3, own: boolean, home: Vector3?)
+	for _, d in allParts(m) do
+		d.CollisionGroup = "Held"; d.CanCollide = true; d.CanTouch = false; d.Massless = false
+		if d ~= prim and not d:FindFirstChild("CarryWeld") then
+			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = prim; w.Part1 = d; w.Parent = d
+		end
+	end
+	for _, d in allParts(m) do d.Anchored = false end
+	prim.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 16
+	if own then m:SetAttribute("Torn", workspace:GetServerTimeNow()) end -- у игроков над ней метка (Interact)
+	task.spawn(function()
+		local fell = throwFlight(m, vel, nil, 150)
+		if not m.Parent or m:GetAttribute("Carrier") then return end
+		local pos = m:GetBoundingBox().Position
+		-- улетела под карту или в пропасть: лежит у дороги. Высоту меряем от дороги: сами сани могут быть в воздухе (смерч)
+		local sled = RunState.sled()
+		local beside = sled and sled:GetPivot().Position
+		local sec, at = RunState.section, RunState.field.roadPoint
+		local road = if sec and at then (at(sec, math.clamp((RunState.get("Distance") :: number?) or 0, sec.startDist, sec.endDist - 4))) else nil
+		local ref = home or road or beside or pos
+		if fell or pos.Y < ref.Y - 25 then pos = home or roadSide() or beside or pos end
+		for _, d in allParts(m) do
+			local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
+			d.CollisionGroup = "Default"; d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
+		end
+		if own then m.Parent = workspace.Track end
+		placeOnGround(m, pos, math.random() * 6.28)
+		setPrompts(m, true, false)
+	end)
+end
 local function flyOff(m: Model?, base: BasePart)
 	local prim = m and primaryOf(m)
 	if not m or not prim then return end
 	local side = if math.random() < 0.5 then 1 else -1
 	local out = (base.CFrame.RightVector * side + base.CFrame.LookVector * (math.random() * 1.6 - 0.6)).Unit
 	m:PivotTo(m:GetPivot() + (base.Position + out * 5 + Vector3.yAxis * 4 - m:GetBoundingBox().Position))
-	for _, d in allParts(m) do
-		d.CollisionGroup = "Held"; d.CanCollide = true; d.CanTouch = false; d.Massless = false
-		if d ~= prim then
-			local w = Instance.new("WeldConstraint"); w.Name = "CarryWeld"; w.Part0 = prim; w.Part1 = d; w.Parent = d
-		end
-	end
-	for _, d in allParts(m) do d.Anchored = false end
-	prim.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 16
-	local vel = base.AssemblyLinearVelocity * Vector3.new(0.5, 0, 0.5) + out * (16 + math.random() * 20) + Vector3.yAxis * (26 + math.random() * 16)
-	m:SetAttribute("Torn", workspace:GetServerTimeNow()) -- у игроков над ней метка (Interact)
-	task.spawn(function()
-		local fell = throwFlight(m, vel, nil)
-		if not m.Parent or m:GetAttribute("Carrier") then return end
-		local pos = m:GetBoundingBox().Position
-		-- улетела под карту или в пропасть: лежит у саней
-		if (fell or pos.Y < base.Position.Y - 10) and base.Parent then pos = base.Position + base.CFrame.RightVector * side * 9 end
-		for _, d in allParts(m) do
-			local w = d:FindFirstChild("CarryWeld"); if w then w:Destroy() end
-			d.CollisionGroup = "Default"; d.Anchored = true; d.CanCollide = true; d.CanTouch = false; d.CanQuery = true; d.Massless = false
-		end
-		m.Parent = workspace.Track
-		placeOnGround(m, pos, math.random() * 6.28)
-		setPrompts(m, true, false)
-	end)
+	fling(m, prim, base.AssemblyLinearVelocity * Vector3.new(0.5, 0, 0.5) + out * (16 + math.random() * 20) + Vector3.yAxis * (26 + math.random() * 16), true)
 end
+SledLook.Lifted.Event:Connect(function(m: Model, vel: Vector3)
+	local prim = primaryOf(m)
+	if not prim or not m.Parent or m:GetAttribute("Carrier") or m:GetAttribute("Strapped") or m:GetAttribute("Flying") then return end
+	local home = m:GetBoundingBox().Position
+	m:PivotTo(m:GetPivot() + Vector3.yAxis * 1.5)
+	fling(m, prim, vel, m:GetAttribute("KitPart") ~= nil or m:GetAttribute("Seen") == true or m:GetAttribute("Torn") ~= nil, home)
+end)
 SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string, broken: boolean)
 	local base = sled.PrimaryPart
 	if not base or sled ~= RunState.sled() then return end

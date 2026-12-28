@@ -57,6 +57,13 @@ local LOOKS: {[string]: any} = {
 		atmo = { Density = 0.28, Haze = 0.6, Color = Color3.fromRGB(110, 100, 190), Decay = Color3.fromRGB(70, 200, 160), Glare = 0.4 },
 		cc = { Saturation = 0.15, TintColor = Color3.fromRGB(225, 235, 255) },
 	},
+	-- новогодняя полночь: время за секунды убегает к двенадцати (clock)
+	Midnight = {
+		night = true, clock = 24,
+		lighting = { Brightness = 1.1, Ambient = Color3.fromRGB(78, 80, 128), OutdoorAmbient = Color3.fromRGB(104, 108, 168) },
+		atmo = { Density = 0.26, Haze = 0.5, Color = Color3.fromRGB(96, 92, 170), Decay = Color3.fromRGB(150, 110, 170), Glare = 0.2 },
+		cc = { Saturation = 0.14, TintColor = Color3.fromRGB(240, 234, 255) },
+	},
 	Eruption = {
 		lighting = { Brightness = 1.5, OutdoorAmbient = Color3.fromRGB(190, 130, 110) },
 		atmo = { Density = 0.42, Haze = 1.8, Color = Color3.fromRGB(196, 130, 110), Decay = Color3.fromRGB(220, 130, 90), Glare = 0 },
@@ -221,10 +228,16 @@ local function applyLook(l: any, time: number)
 end
 
 local lastNight = false
+local current = "" -- какой ивент показываем
+local hurry, back = 0, false -- насколько часы уже убежали к полуночи и в какую сторону
 
 local lightAcc = 0
 RunService.Heartbeat:Connect(function(dt)
 	local c = clockNow()
+	local to = LOOKS[current] and LOOKS[current].clock
+	if hurry == 0 and to then back = c < 12 end -- утром назад, вечером вперёд
+	hurry = math.clamp(hurry + (if to then dt / 3.5 else -dt / 5), 0, 1)
+	if hurry > 0 then c = (c + (if back and c < 13 then -c else (24 - c) % 24) * hurry * hurry * (3 - 2 * hurry)) % 24 end
 	Lighting.ClockTime = c
 	local n = nightFactor(c)
 	local night = n > 0.5
@@ -263,57 +276,7 @@ snow.Parent = snowPart
 snowPart.Parent = workspace.CurrentCamera
 
 ---------------------------------------------------------------- сияние
--- Три занавеса вокруг камеры, каждый — лента из AUR_SEGS вертикальных лучей (Beam снизу вверх).
--- Цвет и прозрачность идут вдоль луча: у нижней кромки яркий зелёный, выше голубой, верх тает в фиолетовый.
--- Лента изгибается по синусам (фаза бежит со временем), яркость лучей мерцает волной.
--- Небо едет за камерой, но стороны света не меняются: занавесы не крутятся вместе со взглядом.
--- Всего 1 Part + 39 Beam + 78 Attachment, создаются один раз.
-local AUR_SEGS = 13
-local AUR_DEFS = { -- bearing и span в градусах, radius/base/height в studs (base — высота нижней кромки над камерой)
-	{ bearing = 0, span = 130, radius = 230, base = 55, height = 120, phase = 0 },
-	{ bearing = 130, span = 110, radius = 195, base = 70, height = 95, phase = 2.1 },
-	{ bearing = 245, span = 110, radius = 250, base = 62, height = 135, phase = 4.4 },
-}
-type AuroraSeg = { beam: Beam, a0: Attachment, a1: Attachment, u: number, edge: number }
-local AUR_GREEN, AUR_CYAN, AUR_VIOLET = Color3.fromRGB(70, 255, 150), Color3.fromRGB(60, 225, 255), Color3.fromRGB(175, 105, 255)
-local auroraHost = Instance.new("Part")
-auroraHost.Name = "AuroraSky"; auroraHost.Size = Vector3.new(1, 1, 1); auroraHost.Transparency = 1
-auroraHost.Anchored = true; auroraHost.CanCollide = false; auroraHost.CanQuery = false; auroraHost.CanTouch = false; auroraHost.CastShadow = false
-local auroraSegs: {{AuroraSeg}} = {}
-for k, def in AUR_DEFS do
-	local list: {AuroraSeg} = {}
-	for i = 1, AUR_SEGS do
-		local u = (i - 0.5) / AUR_SEGS
-		local a0 = Instance.new("Attachment"); a0.Parent = auroraHost
-		local a1 = Instance.new("Attachment"); a1.Parent = auroraHost
-		local beam = Instance.new("Beam")
-		beam.Name = "AuroraRay"; beam.Attachment0 = a0; beam.Attachment1 = a1
-		beam.FaceCamera = true; beam.Segments = 10; -- цвет и прозрачность берутся по сегментам: с одним луч невидим (оба конца прозрачные)
-		 beam.CurveSize0 = 0; beam.CurveSize1 = 0
-		beam.LightEmission = 1; beam.LightInfluence = 0; beam.Brightness = 0; beam.Enabled = false
-		-- цвет плывёт вдоль ленты: где-то зеленее, где-то голубее и фиолетовее
-		local s = 0.5 + 0.5 * math.sin(u * 6 + k * 1.7)
-		beam.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, AUR_GREEN:Lerp(AUR_CYAN, s * 0.35)),
-			ColorSequenceKeypoint.new(0.4, AUR_GREEN:Lerp(AUR_CYAN, 0.35 + 0.65 * s)),
-			ColorSequenceKeypoint.new(1, AUR_CYAN:Lerp(AUR_VIOLET, 0.45 + 0.55 * s)),
-		})
-		beam.Parent = auroraHost
-		list[i] = { beam = beam, a0 = a0, a1 = a1, u = u, edge = math.sin(math.pi * u) ^ 0.6 } -- концы ленты тают
-	end
-	auroraSegs[k] = list
-end
-auroraHost.Parent = workspace.CurrentCamera
--- прозрачность вдоль луча (0 — нижняя кромка, 1 — верх) при общей видимости a
-local function auroraFade(a: number): NumberSequence
-	local function tr(v: number): number return 1 - (1 - v) * a end
-	return NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.05, tr(0.2)), NumberSequenceKeypoint.new(0.3, tr(0.45)),
-		NumberSequenceKeypoint.new(0.65, tr(0.78)), NumberSequenceKeypoint.new(1, 1),
-	})
-end
-local auroraAlpha = 0
-local auroraStep = 0 -- видимость по ступеням 1/20: NumberSequence пересоздаётся только при смене ступени
+local AuroraSky = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AuroraSky"))
 
 ---------------------------------------------------------------- баннер
 local gui = Instance.new("ScreenGui"); gui.Name = "WeatherFX"; gui.ResetOnSpawn = false
@@ -335,13 +298,14 @@ local STYLE = {
 	Thunder = { color = Color3.fromRGB(150, 180, 255), text = "⚡ THUNDERSTORM  ·  dodge the circle  ·  %ds" },
 	Quake = { color = Color3.fromRGB(236, 170, 120), text = "⚠ EARTHQUAKE  ·  jump with Ctrl  ·  %ds" },
 	DeepFreeze = { color = Color3.fromRGB(130, 210, 255), text = "❄ DEEP FREEZE  ·  stay by a fire  ·  %ds" },
+	Midnight = { color = Color3.fromRGB(255, 208, 96), text = "🔔 MIDNIGHT  ·  %s  ·  %ds" },
 	GiftDrop = { color = Color3.fromRGB(255, 130, 150), text = "SANTA'S MAIL  ·  catch the gifts  ·  %ds" },
 	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling..." },
 	Avalanche = { color = Color3.fromRGB(255, 80, 80), text = "⚠ AVALANCHE  ·  %s  ·  %ds" },
 }
 
 ---------------------------------------------------------------- смена ивента
-local current = ""
+LOOKS.MidnightEnd = LOOKS.Midnight -- куранты отбили: пока идёт салют, небо остаётся ночным
 local lit = false
 local function nearLanterns(): boolean
 	local sled = workspace:FindFirstChild("Sled")
@@ -429,6 +393,15 @@ end)
 local function onEvent()
 	local ev = (info:GetAttribute("Event") :: string?) or ""
 	if ev == current then return end
+	if ev == "" and current == "Midnight" then
+		current = "MidnightEnd"
+		task.delay(15, function()
+			if current ~= "MidnightEnd" then return end
+			current = ""
+			refresh(4)
+		end)
+		return
+	end
 	current = ev
 	avaK = if ev == "Avalanche" then math.floor(avaStrength() * 8 + 0.5) / 8 else 0
 	refresh(if ev == "" then 4 elseif ev == "Avalanche" then 1.5 else 3)
@@ -466,53 +439,8 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 		local wind = info:GetAttribute("Wind") :: Vector3?
 		snow.Acceleration = if wind then wind * 7 else -look * 55 + cam.CFrame.RightVector * 20
 	end
-	-- ленты сияния в небе
-	local target = if current == "Aurora" then 1 else 0
-	auroraAlpha += (target - auroraAlpha) * math.min(1, dt * 0.8)
-	if auroraAlpha > 0.01 then
-		local t = os.clock()
-		local step = math.ceil(auroraAlpha * 20)
-		if step ~= auroraStep then
-			auroraStep = step
-			local seq = auroraFade(step / 20)
-			for _, list in auroraSegs do
-				for _, seg in list do seg.beam.Transparency = seq; seg.beam.Enabled = true end
-			end
-		end
-		auroraHost.CFrame = CFrame.new(cpos) -- только позиция: поворот неба мировой
-		for k, def in AUR_DEFS do
-			local list = auroraSegs[k]
-			local ph = def.phase
-			local prev: Vector3? = nil
-			for i = 0, AUR_SEGS do
-				-- точка на изогнутой ленте (в координатах неба)
-				local u = i / AUR_SEGS
-				local ang = math.rad(def.bearing + (u - 0.5) * def.span)
-				local r = def.radius + math.sin(u * 7 + t * 0.22 + ph) * 26 + math.sin(u * 17 - t * 0.31 + ph) * 9
-				local p = Vector3.new(math.sin(ang) * r, def.base + math.sin(u * 4 + t * 0.18 + ph) * 10, math.cos(ang) * r)
-				if prev then
-					local seg = list[i]
-					local flat = Vector3.new(p.X - prev.X, 0, p.Z - prev.Z)
-					local w = flat.Magnitude
-					local tan = if w > 0.01 then flat / w else Vector3.xAxis
-					-- луч идёт вверх (ось X крепления), плоскость луча смотрит поперёк ленты (ось Y), ширина — вдоль ленты (ось Z)
-					local cf = CFrame.fromMatrix((prev + p) / 2, Vector3.yAxis, Vector3.new(-tan.Z, 0, tan.X), tan)
-					local h = def.height * (0.72 + 0.28 * math.sin(seg.u * 11 + t * 0.37 + ph))
-					seg.a0.CFrame = cf
-					seg.a1.CFrame = cf + Vector3.new(0, h, 0)
-					seg.beam.Width0 = w * 1.12; seg.beam.Width1 = w * 1.12
-					local shimmer = 0.6 + 0.28 * math.sin(seg.u * 13 - t * 0.9 + ph) + 0.12 * math.sin(seg.u * 37 + t * 2.3)
-					seg.beam.Brightness = auroraAlpha * seg.edge * math.max(0.12, shimmer) * 2.6
-				end
-				prev = p
-			end
-		end
-	elseif auroraStep ~= 0 then
-		auroraStep = 0
-		for _, list in auroraSegs do
-			for _, seg in list do seg.beam.Enabled = false end
-		end
-	end
+	-- сияние в небе; его отсвет ложится на снег и медленно меняет цвет
+	LOOKS.Aurora.lighting.OutdoorAmbient = AuroraSky.step(dt, current == "Aurora", cpos)
 	-- лавина: снежная пыль сзади и белая мгла по краям экрана — тем гуще, чем ближе волна
 	local avaTarget, dustRate = 0, 0
 	if current == "AvalancheWarn" then
@@ -571,6 +499,8 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 		if current == "Avalanche" then
 			local gap = (info:GetAttribute("AvalancheGap") :: number?) or 0
 			Ui.setText(banner, st.text:format(if gap > 0 then ("%d m behind"):format(gap) else "HERE!", left))
+		elseif current == "Midnight" then
+			Ui.setText(banner, st.text:format((info:GetAttribute("Chimes") :: string?) or "ride through the rings", left))
 		elseif st.text:find("%%d") then
 			Ui.setText(banner, st.text:format(left))
 		else

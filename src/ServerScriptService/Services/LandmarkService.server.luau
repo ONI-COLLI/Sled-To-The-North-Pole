@@ -51,7 +51,7 @@ local FORECAST = { Blizzard = "❄ Radio: blizzard after camp %d", Avalanche = "
 	Aurora = "✨ Radio: aurora after camp %d", Meteors = "Radio: meteors after camp %d", Gale = "Radio: strong wind after camp %d",
 	Rockfall = "Radio: rockfall after camp %d", Eruption = "Radio: an eruption after camp %d", TreeFall = "Radio: rotten trees after camp %d",
 	Heatwave = "Radio: a heatwave after camp %d", ThinIce = "Radio: thin ice after camp %d", Tornado = "Radio: a tornado after camp %d", Thunder = "Radio: a thunderstorm after camp %d",
-	Quake = "Radio: earth tremors after camp %d", DeepFreeze = "Radio: a deep freeze after camp %d", GiftDrop = "Radio: Santa's mail after camp %d", Clear = "☀ Radio: clear sky after camp %d" }
+	Quake = "Radio: earth tremors after camp %d", DeepFreeze = "Radio: a deep freeze after camp %d", GiftDrop = "Radio: Santa's mail after camp %d", Midnight = "🔔 Radio: New Year chimes after camp %d", Clear = "☀ Radio: clear sky after camp %d" }
 local function powerOn(m: Model)
 	for _, d in m:GetDescendants() do
 		if d.Name == "Window" and d:IsA("BasePart") and d:GetAttribute("LitColor") then

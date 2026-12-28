@@ -240,7 +240,7 @@ local function gaps(x: X, lava: boolean)
 		local len = if lava then rng:NextNumber(24, 30) else rng:NextNumber(24, 32)
 		local bw = if x.easy then 19 else rng:NextNumber(14, 17)
 		c.sinceCp = math.min(c.sinceCp, 170)
-		local cf = x.piece(c, len, 3, base, { gap = if lava then 30 else 130, noObst = true, noDecor = true })
+		local cf = x.piece(c, len, 3, base, { gap = if lava then 13 else 130, noObst = true, noDecor = true })
 		local at = cf * CFrame.new(side * rng:NextNumber(0.35, 0.85) * (w / 2 - 12), 0, 0)
 		local deck = x.part({ Name = "Road", Size = Vector3.new(bw, 3, len + 14), CFrame = at * CFrame.new(0, -1.44, 0),
 			Color = if lava then Color3.fromRGB(74, 68, 76) else Color3.fromRGB(224, 242, 255), Material = if lava then Enum.Material.Basalt else Enum.Material.Snow }, x.Road)
@@ -284,7 +284,26 @@ local function rolling(x: X, rock: boolean, gear: boolean?, gum: boolean?)
 		local cf = x.piece(c, 46, 4, e, BARE)
 		local r = if rock then rng:NextNumber(4.2, 5.2) else 2.6
 		local m = if gum then look(x, "Gumball", cf, x.Obst, Vector3.new(9, 9, 9), Color3.fromRGB(255, 86, 150), r / 6) elseif gear then look(x, "RollGear", cf, x.Obst, Vector3.new(9, 9, 4), Color3.fromRGB(200, 160, 70), r / 5) elseif rock then look(x, "RollRock", cf, x.Obst, Vector3.new(9, 9, 9), Color3.fromRGB(96, 98, 110), r / 5) else look(x, "RollLog", cf, x.Obst, Vector3.new(5, 5, 16), Color3.fromRGB(120, 80, 50))
-		mover(x, m, "Roll", cf, (if x.easy then 8.5 else rng:NextNumber(6.4, 7.6)), rng:NextNumber(), { Half = half, Span = half + 14 + rng:NextNumber(34, 42), R = r, Len = if rock then r * 1.6 else 16, Hit = if rock then 52 else 46 })
+		mover(x, m, "Roll", cf, (if x.easy then 11 else rng:NextNumber(8.6, 10.2)), rng:NextNumber(), { Half = half, Span = half + 14 + rng:NextNumber(34, 42), R = r, Len = if rock then r * 1.6 else 16, Hit = if rock then 52 else 46 })
+		-- земля готова: снимаем её профиль поперёк дороги, по нему и катится (Movers)
+		table.insert(x.after, function()
+			local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = { workspace.Terrain }
+			local list: {string} = {}
+			local n = math.ceil(((m:GetAttribute("Span") :: number) + 8) / Movers.STEP)
+			local last = 0
+			for i = -n, n do
+				local px = i * Movers.STEP
+				local y = 0
+				if math.abs(px) > half + 1 then
+					local hit = workspace:Raycast(cf * Vector3.new(px, 60, 0), cf.UpVector * -90, rp)
+					y = if hit then cf:PointToObjectSpace(hit.Position).Y else last
+				end
+				last = y
+				table.insert(list, string.format("%.2f", y))
+			end
+			m:SetAttribute("Path", table.concat(list, ","))
+			m:PivotTo((Movers.at(m, 0)))
+		end)
 	end
 	x.piece(c, 50, 4, e, BARE)
 	c.cliff = nil

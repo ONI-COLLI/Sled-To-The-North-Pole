@@ -61,7 +61,10 @@ function Settle.spot(pos: Vector3, skip: {Instance}?): Vector3
 			if t and t.Y - pos.Y <= COVER and t.Y - pos.Y >= -6 then return t end
 		end
 	end
-	return first or pos
+	if first then return first end
+	-- под точкой далеко пусто (сорвало наверху, уронили с моста): вниз до самой земли, иначе вещь повисла бы в воздухе
+	local deep = cast(pos, Vector3.yAxis * -600, list, true)
+	return if deep then deep.Position else pos
 end
 
 -- высота опоры под предметом размера size: самая высокая из точек под его днищем

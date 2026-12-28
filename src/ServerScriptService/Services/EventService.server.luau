@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local Ragdoll = require(script.Parent.RagdollService)
+local Season = require(ReplicatedStorage.Shared.Season)
 local E = Config.Events
 local A = E.Avalanche
 local Remotes = ReplicatedStorage.Remotes
@@ -34,12 +35,13 @@ local TITLES = {
 	Heatwave = "⚠ Heatwave! Drink something cold and find shade",
 	Gale = "⚠ Side wind! Steer against it",
 	GiftDrop = "Santa's mail! Catch the gifts from the sky",
+	Midnight = "🔔 Midnight is coming! Ride through the 12 clock rings",
 	Tornado = "⚠ TORNADO! Pick a side and don't let it pull you in",
 	Thunder = "⚠ Thunderstorm! Lightning hits the glowing circles",
 	Quake = "⚠ EARTHQUAKE! Jump the cracks with Ctrl or crawl over them",
 	DeepFreeze = "⚠ Deep freeze! Light a fire or hold a torch",
 } :: {[string]: string}
-local GOOD = { Aurora = true, GiftDrop = true }
+local GOOD = { Aurora = true, GiftDrop = true, Midnight = true }
 local BRAVE = { Heatwave = true, Rockfall = true, Meteors = true, Eruption = true, TreeFall = true, ThinIce = true, Tornado = true, Thunder = true, Quake = true, DeepFreeze = true } -- за них награда
 
 -- план на участки: заранее, чтобы метеостанция могла его показать
@@ -239,6 +241,7 @@ local function stopEvent(success: boolean?)
 	elseif kind == "Aurora" and success then
 		Remotes.Notify:FireAllClients("The northern lights fade away", "info")
 	end
+	if kind then RunState.EventEnded:Fire(kind, success) end
 end
 
 local function startEvent(kind: string)
@@ -263,6 +266,7 @@ local function startEvent(kind: string)
 	end
 	activeEnd = os.clock() + def.Duration
 	RunState.set("Event", kind)
+	if active ~= kind then return end -- ивент сразу отказался (ворота не поместились)
 	RunState.set("EventEnd", now + def.Duration)
 	if def.ColdMul then RunState.set("ColdMul", def.ColdMul) end
 	if def.HeatMul then RunState.set("HeatMul", def.HeatMul) end
@@ -278,6 +282,7 @@ workspace:GetAttributeChangedSignal("DebugEvent"):Connect(function()
 	workspace:SetAttribute("DebugEvent", nil)
 end)
 
+RunState.EndEvent.Event:Connect(function(kind: string) if active == kind then stopEvent(true) end end)
 RunState.StageCompleted.Event:Connect(function()
 	if active then stopEvent(true) end
 end)
@@ -300,6 +305,11 @@ local function planFor(stage: number): Plan
 	plans[stage] = plan
 	if stage < E.FirstSection or RunState.admin.calm == stage then return plan end
 	local d = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
+	-- в новогодние дни на каждом втором участке бьют куранты: другого события там нет, чтобы ворота успели
+	if Season.newYear() and stage % Config.NewYear.Every == 0 then
+		table.insert(plan, { kind = "Midnight", at = rng:NextNumber(0.2, 0.55) })
+		return plan
+	end
 	local w = weightsFor(stage)
 	if rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * d) then
 		local kind = weightedPick(w)
@@ -340,6 +350,7 @@ while true do
 		local dist = (RunState.get("Distance") :: number?) or 0
 		if planned[1] and not active and dist >= planned[1].at and not RunState.taskNear() then
 			local kind = (table.remove(planned, 1) :: any).kind
+			if kind == "Midnight" and sec.endDist - dist < 500 then return end -- ворота не поместятся
 			-- северное сияние бывает только ночью: днём вместо него другой ивент
 			if kind == "Aurora" and Config.DayNight.Enabled and not RunState.get("Night") then
 				local w = weightsFor(stage); w.Aurora = nil

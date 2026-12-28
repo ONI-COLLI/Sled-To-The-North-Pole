@@ -188,6 +188,7 @@ local List: {Tab} = {
 		row("Event", "DeepFreeze", "Deep Freeze", "Волны мороза, спасает огонь"),
 		row("Event", "Aurora", "Northern Lights", "Сияние, вдвое больше лома"),
 		row("Event", "GiftDrop", "Santa's Mail", "Подарки с неба"),
+		row("Event", "Midnight", "New Year Midnight", "Новый год: 12 ворот-курантов, салют"),
 	} },
 	{ Id = "Road", Name = "Дорога", Icon = "🎿", Items = {
 		row("Seg", "straight", "Straight", "Обычная прямая", { Biome = "Forest" }),

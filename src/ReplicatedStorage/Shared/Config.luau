@@ -151,9 +151,14 @@ return {
 		  Body = Color3.fromRGB(25, 25, 35), Trim = Color3.fromRGB(170, 70, 255), Metal = Color3.fromRGB(60, 60, 75), Seat = Color3.fromRGB(60, 30, 90), Lamp = Color3.fromRGB(190, 110, 255), TrimMaterial = Enum.Material.Neon },
 		{ Id = "Gold", Title = "Golden Sleigh", Price = 1200,
 		  Body = Color3.fromRGB(230, 180, 40), Trim = Color3.fromRGB(255, 250, 220), Metal = Color3.fromRGB(150, 30, 40), Seat = Color3.fromRGB(150, 30, 40), Lamp = Color3.fromRGB(255, 230, 120), BodyMaterial = Enum.Material.Foil, TrimMaterial = Enum.Material.Neon },
+		-- не продаётся: дают за куранты новогоднего ивента
+		{ Id = "NewYear", Title = "Midnight 2027", Price = 0, Event = "NewYear",
+		  Body = Color3.fromRGB(26, 34, 104), Trim = Color3.fromRGB(255, 190, 60), Metal = Color3.fromRGB(70, 84, 170), Seat = Color3.fromRGB(150, 30, 50), Lamp = Color3.fromRGB(255, 220, 130) },
 		{ Id = "Aurora", Title = "Aurora", Price = 1800, Poles = 2,
 		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
 	},
+	-- новогодний ивент «Полночь» (NewYearService): только в эти дни (UTC). Goal — сколько курантов до праздничной раскраски саней
+	NewYear = { From = 1798416000, To = 1799971200, Until = "January 14", Every = 2, Goal = 100, Skin = "NewYear" }, -- Every — на каждом втором участке
 	DefaultSkin = "Classic",
 	-- с какими деталями сани показывают в мастерской лобби: на них видно и цвета скина
 	Showcase = { "Spikes", "Canopy", "WolfGuard", "Lanterns", "Plow", "Propeller", "Stove" },
@@ -342,7 +347,10 @@ Events = {
 	GiftDrop = { Duration = 32, Every = 4.5, Fall = 6, Scrap = {8, 16}, Flakes = 1 },
 	-- катастрофы (DisasterService). Смерч: Start — где встаёт впереди, Close/Pace — как быстро сближается (не меньше Close, доля скорости саней),
 	-- Turn и Swing — как ходит поперёк дороги, Radius — откуда тянет, Core — где подбрасывает, Pull — сила ветра
-	Tornado = { Duration = 44, Start = 250, Behind = 120, Close = 17, Pace = 0.5, Turn = 0.5, Swing = 26, Radius = 85, Core = 13, Pull = 34, Impact = 62, Damage = 30, Grab = 17, Lift = 3.6, High = 46, Tear = 0.5, Spill = 0.7 }, -- Grab — отсюда поднимает сани; Lift — секунд несёт, High — на какую высоту, Tear — раз в столько секунд отрывает деталь
+	Tornado = { Duration = 44, Start = 250, Behind = 120, Close = 17, Pace = 0.5, Turn = 0.5, Swing = 26, Radius = 85, Core = 13,
+		Far = 190, Pull = 40, Slip = 4, Rest = 16, Ease = 0.3, Loot = 75, -- Rest — столько секунд после броска сани не поднимает и тянет вполсилы (Ease)
+		 -- тянет издалека: Far — откуда, Pull — у самой воронки, Slip — во сколько раз слабеет сцепление, Loot — вещи
+		 Impact = 62, Damage = 30, Grab = 17, Lift = 3.6, High = 46, Tear = 0.5, Spill = 0.7 }, -- Grab — отсюда поднимает сани; Lift — секунд несёт, High — на какую высоту, Tear — раз в столько секунд отрывает деталь
 	-- гроза: залп из Count молний в случайные места рядом с санями (Near — ближе и дальше по дороге от того места, где они окажутся),
 	-- Warn — сколько секунд видно место удара, Far — дальние молнии, Stall — мотор молчит, Charge — заряд электромотору
 	Thunder = { Duration = 38, Every = 2.6, Count = {2, 4}, Warn = 2.4, Near = {-25, 60}, Radius = 8, Far = {1.3, 2.8}, Impact = 44, Damage = 35, Stall = 5, Charge = 40 },
@@ -356,6 +364,8 @@ Events = {
 	-- на 100 не едут вовсе (толкать можно). Сбивают лопатой, после бурана лёд медленно сходит сам
 	Ice = { Enabled = true, Rate = 1.8, Melt = 0.4, StoveMelt = 1.2, SlowFrom = 20, MinSpeedMul = 0.3, ShovelRange = 18 },
 	Aurora = { Duration = 55, LootMul = 2 },
+	-- «Полночь»: Count ворот-часов через Gap, первые — в First впереди, R — радиус, Up — высота середины; Push — толчок саням, Top — быстрее не толкает
+	Midnight = { Duration = 70, Count = 12, Gap = 66, First = 120, R = 9.5, Up = 6.5, Push = 9, Top = 85, Full = 4 },
 	Avalanche = { Warning = 4, Duration = 40, StartBehind = 150, Speed = 60, Accel = 14, MaxSpeed = 105, -- числа объяснены в EventService.startAvalanche
 		NearGap = 90, FarGap = 220, NearMul = 0.9, FarMul = 1.3, PaceUp = 0.35, PaceDecay = 1.5,
 		Impact = 95, Reward = 4, Width = 100, Height = 34, KnockRadius = 60 },
@@ -376,7 +386,8 @@ Beasts = {
 		Damage = 30, Cold = 12, Crash = 34, Drop = 4, Run = 4.5, Guard = 75, Meat = 3, Scrap = 25, Flakes = 4, Gift = 15 },
 	PolarBear = { HP = 9, Wake = 24, Hear = 48, Speed = 18, Chase = 14, SledSpeed = 44, Damage = 30, Cold = 12, Crash = 34, Meat = 3, Scrap = 8 },
 	IceGolem = { HP = 11, Wake = 120, Range = 190, Every = 3.4, Speed = 7, Crash = 40, Damage = 25, Radius = 8, Scrap = 12, Flakes = 2 },
-	LavaSlime = { HP = 1.5, Count = {2, 4}, Wake = 85, Speed = 25, Crash = 30, Damage = 18, Scrap = 3 },
+	LavaSlime = { HP = 1.5, Count = {2, 4}, Wake = 85, Speed = 25, Crash = 46, Damage = 18, Scrap = 3,
+			Touch = 3.5, Blast = 9, Burn = 12, Heat = 15, SledDamage = 26 },
 	Fox = { Notice = 70, Lead = 24, Speed = 26, Stash = {90, 150}, Scrap = {15, 25}, Flakes = 2 },
 	Husky = { FeedRange = 9 },
 	Seal = { Fish = 2 },

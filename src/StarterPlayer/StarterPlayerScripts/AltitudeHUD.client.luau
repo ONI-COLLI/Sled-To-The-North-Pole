@@ -42,22 +42,6 @@ milestone.Parent = gui
 local milestoneScale = Instance.new("UIScale")
 milestoneScale.Parent = milestone
 
-local speedLines: {Frame} = {}
-for _, side in {-1, 1} do
-	for i = 1, 3 do
-		local f = Instance.new("Frame")
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.new(0.5 + side * (0.43 + i * 0.018), 0, 0.5, 0)
-		f.Size = UDim2.fromOffset(2, 140 + i * 40)
-		f.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		f.BackgroundTransparency = 0.72
-		f.BorderSizePixel = 0
-		f.Visible = false
-		f.Parent = gui
-		table.insert(speedLines, f)
-	end
-end
-
 -- в лобби высоты и полюса ещё нет
 local function inLobby() gui.Enabled = not player:GetAttribute("InLobby") end
 player:GetAttributeChangedSignal("InLobby"):Connect(inLobby)
@@ -126,13 +110,4 @@ RunService.Heartbeat:Connect(function()
 	end
 	lastDistance = d
 
-	local sled = workspace:FindFirstChild("Sled")
-	local base = if sled and sled:IsA("Model") then sled.PrimaryPart else nil
-	if base then
-		local speed = base.AssemblyLinearVelocity.Magnitude
-		local fast = speed > Config.Camera.FovSpeed * 0.8
-		for _, f in speedLines do f.Visible = fast end
-	else
-		for _, f in speedLines do f.Visible = false end
-	end
 end)

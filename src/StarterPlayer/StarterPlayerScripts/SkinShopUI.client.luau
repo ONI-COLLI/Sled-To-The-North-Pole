@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Controls = require(Shared:WaitForChild("Controls"))
 local Grip = require(Shared:WaitForChild("Grip"))
+local Season = require(Shared:WaitForChild("Season"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Ui = require(Shared:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -45,7 +46,7 @@ local function kitText(role: any): string
 end
 -- вещь на витрине: on — выбрана, own — куплена, do — что послать серверу
 type Item = { id: string, title: string, icon: string?, text: string, kit: string, price: number, poles: number,
-	on: () -> boolean, own: () -> boolean, buy: string, equip: string, wear: string, worn: string }
+	event: boolean?, on: () -> boolean, own: () -> boolean, buy: string, equip: string, wear: string, worn: string }
 type Tab = { title: string, list: () -> {Item} }
 
 local function roles(list: {any}, owned: string, equipped: string, default: string, buy: string, equip: string): {Item}
@@ -61,16 +62,23 @@ end
 local classItems = roles(Config.Classes, "OwnedClasses", "Class", Config.DefaultClass, "buyClass", "equipClass")
 local sledRoles = roles(Config.SledRoles, "OwnedSledRoles", "SledRole", Config.DefaultSledRole, "buySledRole", "equipSledRole")
 local skins: {Item} = {}
+local NY = Config.NewYear
 for _, s in Config.Skins do
 	local poles = (s :: any).Poles or 0
-	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = "", price = s.Price, poles = poles,
+	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then ("Ride through %d New Year clock rings on the road. Only until %s"):format(NY.Goal, NY.Until) elseif poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = "", price = s.Price, poles = poles,
 		on = function() return (player:GetAttribute("EquippedSkin") or Config.DefaultSkin) == s.Id end,
-		own = function() return s.Price == 0 or hasId("OwnedSkins", s.Id) end,
+		own = function() return (s.Price == 0 and not (s :: any).Event) or hasId("OwnedSkins", s.Id) end,
+		event = (s :: any).Event ~= nil,
 		buy = "buy", equip = "equip", wear = "Equip", worn = "Equipped ✓" })
 end
 local TABS: {[string]: {Tab}} = {
 	ROLES = { { title = "Roles", list = function() return classItems end } },
-	SLEDS = { { title = "Sleds", list = function() return sledRoles end }, { title = "Skins", list = function() return skins end } },
+	SLEDS = { { title = "Sleds", list = function() return sledRoles end }, { title = "Skins", list = function()
+		-- праздничную раскраску видно только в праздник и тем, кто её заработал
+		local out: {Item} = {}
+		for _, it in skins do if not it.event or Season.newYear() or it.own() then table.insert(out, it) end end
+		return out
+	end } },
 }
 local SLED_AT = CFrame.new(1.6, 0, 0) * CFrame.Angles(0, math.rad(55), 0) -- сани стоят в гараже неподвижно: боком, нос чуть к зрителю
 
@@ -440,6 +448,7 @@ local function refresh()
 	local text, color
 	if it.on() then text = it.worn; color = C.Green
 	elseif it.own() then text = it.wear; color = C.Orange
+	elseif it.event then text = ("🔔 %d / %d"):format(math.min(num("Chimes"), NY.Goal), NY.Goal); color = LOCKED
 	elseif num("Finishes") < it.poles then text = ("North Pole %d / %d"):format(num("Finishes"), it.poles); color = LOCKED
 	else text = ("❄ %d"):format(it.price); color = if flakes >= it.price then C.Orange else LOCKED end
 	Ui.setText(act, text); act.BackgroundColor3 = color
@@ -525,7 +534,7 @@ end
 act.Activated:Connect(function() paying = false; press() end)
 prevB.Activated:Connect(function() select(index - 1, -1) end)
 nextB.Activated:Connect(function() select(index + 1, 1) end)
-for _, a in { "Finishes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole" } do
+for _, a in { "Finishes", "Chimes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole" } do
 	player:GetAttributeChangedSignal(a):Connect(function() if root.Visible then refresh() end end)
 end
 

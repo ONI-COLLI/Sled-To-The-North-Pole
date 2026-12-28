@@ -1526,7 +1526,10 @@ function TrackGen.new(seed: number)
 		end
 		for _, m in places do PlaceGen.dig(m); m.Parent = folder end
 		if landmarkModel then landmarkModel.Parent = folder end
-		for _, f in afterRelief do f() end
+		for _, f in afterRelief do
+			if o.cancelled and o.cancelled() then break end
+			f()
+		end
 		for _, m in taskModels do m.Parent = folder; tag(m, "RoadTask") end
 		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {workspace.Terrain}
 		local clock, budget = os.clock(), if o.continued then Config.Relief.Budget else Config.Relief.StartBudget

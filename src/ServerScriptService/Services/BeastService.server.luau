@@ -465,6 +465,27 @@ function SPAWN.LavaSlime(at, away)
 		end
 	end
 end
+-- взрыв слайма бьёт всех рядом: саням гнёт и срывает детали, сидящих в них обжигает, пеших сбивает с ног
+local function slimeBlast(pos: Vector3)
+	local D = B.LavaSlime
+	boom(pos)
+	local s = RunState.sled()
+	local base = s and s.PrimaryPart
+	local list = people() -- до удара: авария высаживает всех из саней
+	if s and base and gapTo(base, pos) < D.Blast and not s:GetAttribute("Broken") then
+		-- второй взрыв подряд уже не авария, но детали портит
+		if not hitSled(D.Crash, pos, "A lava slime blew up on the sled!") then SledLook.damage(s, D.SledDamage, pos) end
+	end
+	for _, w in list do
+		if not w.riding then
+			if (w.root.Position - pos).Magnitude < D.Blast then hurt(w, pos, D.Damage, -15, 38, "The slime blew up!") end
+		elseif gapTo(base, pos) < D.Blast then
+			local hum = w.char:FindFirstChildOfClass("Humanoid")
+			if hum then hum:TakeDamage(D.Burn) end
+			w.p:SetAttribute("Heat", math.min(Config.Heat.Max - 5, ((w.p:GetAttribute("Heat") :: number?) or 0) + D.Heat))
+		end
+	end
+end
 function THINK.LavaSlime(b, dt, now, list, base, speed)
 	local D = B.LavaSlime
 	-- прыжок: летит по дуге, между прыжками сидит
@@ -478,11 +499,9 @@ function THINK.LavaSlime(b, dt, now, list, base, speed)
 		b.next = now + (if wd < D.Wake then 0.75 else rng:NextNumber(1.5, 3)); b.hop = 0.55
 	end
 	if not w then return end
-	local atSled = base ~= nil and w.riding and (base.Position - b.pos).Magnitude < 8 and speed > 4
-	if atSled or (not w.riding and wd < 4.5) then
+	if (w.riding and gapTo(base, b.pos) < D.Touch) or (not w.riding and wd < 4.5) then
 		local pos = b.pos
-		remove(b); boom(pos)
-		if atSled then hitSled(D.Crash, pos, "A lava slime blew up on the sled!") else hurt(w, pos, D.Damage, -15, 38, "The slime blew up!") end
+		remove(b); slimeBlast(pos)
 	end
 end
 
@@ -842,7 +861,7 @@ local function wound(b: Beast, by: Player, damage: number, dir: Vector3)
 		RunState.giveAll(("%s shattered the golem: +%d scrap, +{n} snowflakes"):format(by.DisplayName, D.Scrap), D.Flakes, "good")
 	else
 		local at = b.pos
-		remove(b); boom(at); RunState.addScrap(B.LavaSlime.Scrap)
+		remove(b); slimeBlast(at); RunState.addScrap(B.LavaSlime.Scrap)
 	end
 end
 RunState.WolfShot.Event:Connect(function(by: Player, model: Model, damage: number, dir: Vector3)

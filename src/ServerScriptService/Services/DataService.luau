@@ -15,6 +15,7 @@ local function syncSkins(p: Player, data: {[string]: any})
 	for id in data.OwnedSkins do table.insert(ids, id) end
 	p:SetAttribute("OwnedSkins", table.concat(ids, ","))
 	p:SetAttribute("EquippedSkin", data.EquippedSkin)
+	p:SetAttribute("Chimes", tonumber(data.Chimes) or 0) -- куранты новогоднего ивента
 	local cls = {}
 	for id in data.OwnedClasses do table.insert(cls, id) end
 	p:SetAttribute("OwnedClasses", table.concat(cls, ","))
@@ -133,6 +134,7 @@ local function merge(p: Player): boolean
 	local was = prof.data
 	data.Snowflakes += was.Snowflakes
 	data.Finishes = (data.Finishes or 0) + (was.Finishes or 0)
+	if was.Chimes then data.Chimes = (tonumber(data.Chimes) or 0) + was.Chimes end
 	for _, k in { "BestStage", "BestDistance", "LongestFlight" } do data[k] = math.max(data[k] or 0, was[k] or 0) end
 	if type(was.PoleTrips) == "table" then
 		local list = if type(data.PoleTrips) == "table" then table.clone(data.PoleTrips) else {}
@@ -251,6 +253,26 @@ end
 function DataService.recordFinish(p: Player)
 	local prof = profiles[p]
 	if prof then prof.data.Finishes += 1; prof.dirty = true; p:SetAttribute("Finishes", prof.data.Finishes) end
+end
+
+-- новогодний ивент: куранты копятся, пока идёт праздник
+function DataService.addChimes(p: Player, n: number): number
+	local prof = profiles[p]
+	if not prof then return 0 end
+	prof.data.Chimes = (tonumber(prof.data.Chimes) or 0) + n
+	prof.dirty = true
+	p:SetAttribute("Chimes", prof.data.Chimes)
+	return prof.data.Chimes
+end
+-- раскраска в подарок: true — её не было. Надевает игрок сам, в мастерской
+function DataService.giveSkin(p: Player, id: string): boolean
+	local prof = profiles[p]
+	if not prof or not prof.loaded or prof.data.OwnedSkins[id] then return false end
+	prof.data.OwnedSkins[id] = true
+	prof.dirty = true
+	syncSkins(p, prof.data)
+	DataService.saveNow(p)
+	return true
 end
 
 -- разовая награда: true — игрок получает её впервые. Без загруженных данных не даём: она выдавалась бы каждый раз
