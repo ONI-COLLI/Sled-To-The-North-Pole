@@ -28,6 +28,7 @@ local ACTS: {[string]: Act} = {
 	Drive = { key = "W S", pad = "Stick", text = "Go, brake" },
 	Steer = { key = "A D", pad = "Stick", text = "Steer" },
 	Boost = { key = "Shift", pad = "LB", text = "Engine boost", hold = true },
+	Firework = { key = "Q", pad = "", text = "Firework" },
 	Horn = { key = "H", pad = "D-Pad ↓", text = "Horn" },
 	Run = { key = "Shift", pad = "L3", text = "Run", hold = true },
 	Shop = { key = "E", pad = "X", text = "Open a shop" },

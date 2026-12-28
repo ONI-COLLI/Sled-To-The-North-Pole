@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Monetization = require(script.Parent.MonetizationService)
 local Stats = require(script.Parent.Stats)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Season = require(ReplicatedStorage.Shared.Season)
 
 local STORE_NAME = "PlayerData_v1"
 local DEFAULT = { Snowflakes = 0, BestStage = 0, BestDistance = 0, Finishes = 0, LongestFlight = 0, Version = 2, EquippedSkin = "Classic", Class = "Rider", SledRole = "Basic" }
@@ -93,8 +95,8 @@ local function fetch(p: Player, tries: number): {[string]: any}?
 	end
 	return nil
 end
--- привести запись в порядок. true — её пересчитали, и это надо сохранить
-local function tidy(data: {[string]: any}, loaded: boolean): boolean
+-- привести запись в порядок. true — её пересчитали, и это надо сохранить; второе — сколько снежинок дали за оставшиеся колокольчики
+local function tidy(data: {[string]: any}, loaded: boolean): (boolean, number)
 	data.OwnedSkins = if type(data.OwnedSkins) == "table" then table.clone(data.OwnedSkins) else {}
 	data.OwnedSkins.Classic = true
 	if type(data.EquippedSkin) ~= "string" or not data.OwnedSkins[data.EquippedSkin] then data.EquippedSkin = "Classic" end
@@ -117,20 +119,33 @@ local function tidy(data: {[string]: any}, loaded: boolean): boolean
 		data.Version = 2
 		converted = true
 	end
+	-- праздник прошёл: колокольчики становятся снежинками, ничего не пропадает
+	local swapped = 0
+	local left = tonumber(data.Chimes) or 0
+	if loaded and left > 0 and Season.over() then
+		swapped = math.ceil(left / Config.NewYear.Flake)
+		data.Snowflakes = (tonumber(data.Snowflakes) or 0) + swapped
+		data.Chimes = 0
+		converted = true
+	end
 	-- разовые награды за путь: {["10"] = true, Camp = true, Pole = true}
 	data.Marks = if type(data.Marks) == "table" then table.clone(data.Marks) else {}
-	return converted
+	return converted, swapped
 end
 
 local RETRY = 20
 -- хранилище не ответило при входе. Пробуем прочитать запись ещё раз; заработанное за это время добавляем к ней. true — вышло
+local function tellSwap(p: Player, n: number)
+	if n <= 0 then return end
+	task.delay(8, function() if p.Parent then ReplicatedStorage.Remotes.Notify:FireClient(p, ("The New Year is over: your bells turned into %d snowflakes"):format(n), "good") end end)
+end
 local function merge(p: Player): boolean
 	local prof = profiles[p]
 	if not prof or prof.loaded then return false end
 	local data = fetch(p, 1)
 	-- пока ждали ответа, запись мог прочитать другой вызов: второй раз не складываем
 	if not data or profiles[p] ~= prof or prof.loaded then return false end
-	tidy(data, true)
+	local _, swapped = tidy(data, true)
 	local was = prof.data
 	data.Snowflakes += was.Snowflakes
 	data.Finishes = (data.Finishes or 0) + (was.Finishes or 0)
@@ -147,6 +162,7 @@ local function merge(p: Player): boolean
 	syncLeaderstats(p)
 	syncTrip(p, data)
 	p:SetAttribute("DataLoaded", true)
+	tellSwap(p, swapped)
 	return true
 end
 local function reload(p: Player)
@@ -165,7 +181,8 @@ local function load(p: Player)
 	if not p.Parent then return end
 	local loaded = got ~= nil
 	local data: {[string]: any} = got or table.clone(DEFAULT)
-	local converted = tidy(data, loaded)
+	local converted, swapped = tidy(data, loaded)
+	tellSwap(p, swapped)
 	profiles[p] = { data = data, loaded = loaded, dirty = converted }
 	syncSkins(p, data)
 	makeLeaderstats(p, data)
@@ -255,24 +272,15 @@ function DataService.recordFinish(p: Player)
 	if prof then prof.data.Finishes += 1; prof.dirty = true; p:SetAttribute("Finishes", prof.data.Finishes) end
 end
 
--- новогодний ивент: куранты копятся, пока идёт праздник
+-- новогодний ивент: колокольчики — валюта праздника, на них покупают вещи с Bells = true
 function DataService.addChimes(p: Player, n: number): number
 	local prof = profiles[p]
 	if not prof then return 0 end
 	prof.data.Chimes = (tonumber(prof.data.Chimes) or 0) + n
 	prof.dirty = true
 	p:SetAttribute("Chimes", prof.data.Chimes)
+	Stats.earned(p, n, prof.data.Chimes, "Midnight", "Bells")
 	return prof.data.Chimes
-end
--- раскраска в подарок: true — её не было. Надевает игрок сам, в мастерской
-function DataService.giveSkin(p: Player, id: string): boolean
-	local prof = profiles[p]
-	if not prof or not prof.loaded or prof.data.OwnedSkins[id] then return false end
-	prof.data.OwnedSkins[id] = true
-	prof.dirty = true
-	syncSkins(p, prof.data)
-	DataService.saveNow(p)
-	return true
 end
 
 -- разовая награда: true — игрок получает её впервые. Без загруженных данных не даём: она выдавалась бы каждый раз
@@ -377,17 +385,19 @@ function DataService.equippedSkin(p: Player): string
 	return if prof then prof.data.EquippedSkin else "Classic"
 end
 
--- покупка за ❄ (скин или класс): списываем, сразу надеваем и сохраняем
-local function buyItem(p: Player, ownedField: string, equipField: string, id: string, price: number): (boolean, string)
+-- покупка за ❄ (скин или класс): списываем, сразу надеваем и сохраняем. bells — цена в новогодних колокольчиках
+local function buyItem(p: Player, ownedField: string, equipField: string, id: string, price: number, bells: boolean?): (boolean, string)
 	local prof = profiles[p]
 	if not prof or not prof.loaded then return false, "Progress isn't loaded, try again later" end
 	if prof.data[ownedField][id] then return false, "Already owned" end
-	if prof.data.Snowflakes < price then return false, ("Need %d ❄ (you have %d)"):format(price, prof.data.Snowflakes) end
-	prof.data.Snowflakes -= price
+	local coin = if bells then "Chimes" else "Snowflakes"
+	local have = tonumber(prof.data[coin]) or 0
+	if have < price then return false, ("Need %d %s (you have %d)"):format(price, if bells then "🔔" else "❄", have) end
+	prof.data[coin] = have - price
 	prof.data[ownedField][id] = true
 	prof.data[equipField] = id
 	prof.dirty = true
-	Stats.spent(p, price, prof.data.Snowflakes, id)
+	Stats.spent(p, price, prof.data[coin], id, if bells then "Bells" else nil)
 	syncLeaderstats(p)
 	syncSkins(p, prof.data)
 	task.spawn(saveWait, p)
@@ -404,14 +414,14 @@ local function equipItem(p: Player, ownedField: string, equipField: string, id: 
 	return true, "Equipped"
 end
 
-function DataService.buySkin(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedSkins", "EquippedSkin", id, price) end
+function DataService.buySkin(p: Player, id: string, price: number, bells: boolean?): (boolean, string) return buyItem(p, "OwnedSkins", "EquippedSkin", id, price, bells) end
 function DataService.equipSkin(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedSkins", "EquippedSkin", id) end
-function DataService.buyClass(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedClasses", "Class", id, price) end
+function DataService.buyClass(p: Player, id: string, price: number, bells: boolean?): (boolean, string) return buyItem(p, "OwnedClasses", "Class", id, price, bells) end
 function DataService.sledRole(p: Player): string
 	local prof = profiles[p]
 	return if prof then prof.data.SledRole else "Basic"
 end
-function DataService.buySledRole(p: Player, id: string, price: number): (boolean, string) return buyItem(p, "OwnedSledRoles", "SledRole", id, price) end
+function DataService.buySledRole(p: Player, id: string, price: number, bells: boolean?): (boolean, string) return buyItem(p, "OwnedSledRoles", "SledRole", id, price, bells) end
 function DataService.equipSledRole(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedSledRoles", "SledRole", id) end
 function DataService.equipClass(p: Player, id: string): (boolean, string) return equipItem(p, "OwnedClasses", "Class", id) end
 

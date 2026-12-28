@@ -520,10 +520,10 @@ function RunState.onTrail(pos: Vector3): boolean
 	return false
 end
 -- сани стоят у закрытой дороги: погода и лавины ждут (EventService)
-function RunState.taskNear(): boolean
+function RunState.taskNear(range: number?): boolean
 	local s = sledPos()
 	if not s then return false end
-	for _, t in tasks do if alive(t) and (t.gate.Position - s).Magnitude < 420 then return true end end
+	for _, t in tasks do if alive(t) and (t.gate.Position - s).Magnitude < (range or 420) then return true end end
 	return false
 end
 local function warmAt(pos: Vector3): boolean

@@ -1,6 +1,7 @@
 --!strict
 -- Новый год у игрока: ворота-часы на дороге, удар курантов, толчок саням (его даёт водитель — сани в его руках), салют и «2027» в небе.
--- В праздничные дни салют бывает и в лобби, а над площадками групп написано, сколько курантов уже собрано.
+-- Рядом с некоторыми воротами висят узкие золотые (вторая дорога), внутри других крутится стрелка, у обочины — колокольчики на столбах для попутчиков.
+-- В праздничные дни салют бывает и в лобби, а над площадками групп написано, сколько колокольчиков собрано и где их потратить.
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Bells = require(Shared:WaitForChild("Bells"))
+local Fireworks = require(Shared:WaitForChild("Fireworks"))
 local Season = require(Shared:WaitForChild("Season"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Ui = require(Shared:WaitForChild("Ui"))
@@ -19,69 +22,10 @@ local M, NY = Config.Events.Midnight, Config.NewYear
 local rgb = Color3.fromRGB
 local rng = Random.new()
 local GOLD, WARM, PALE = rgb(255, 196, 84), rgb(255, 236, 180), rgb(150, 170, 220)
+local bloom, rocket = Fireworks.bloom, Fireworks.rocket
 
 ---------------------------------------------------------------- салют
-local PALETTE = { {rgb(255, 170, 30), rgb(255, 80, 20)}, {rgb(50, 160, 255), rgb(60, 70, 255)}, {rgb(255, 50, 150), rgb(170, 50, 255)}, {rgb(50, 255, 100), rgb(20, 190, 140)}, {rgb(255, 225, 160), rgb(255, 170, 40)}, {rgb(255, 45, 40), rgb(255, 170, 60)} }
--- зарево разрыва: частица больше 10 studs не бывает, поэтому круглое пятно держит луч, повёрнутый к камере
-local function bloom(at: Vector3, size: number, color: Color3, time: number)
-	local p = Vfx.ghost(Vector3.one, Vfx.box); p.Position = at
-	Debris:AddItem(p, time + 1)
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position = Vector3.yAxis * -size; a1.Position = Vector3.yAxis * size; a0.Parent = p; a1.Parent = p
-	local b = Instance.new("Beam"); b.Attachment0 = a0; b.Attachment1 = a1; b.FaceCamera = true; b.Segments = 2; b.Width0 = size * 2; b.Width1 = size * 2
-	b.Texture = Vfx.TEX.soft; b.TextureMode = Enum.TextureMode.Stretch; b.TextureSpeed = 0; b.LightEmission = 1; b.LightInfluence = 0; b.Color = ColorSequence.new(color); b.Brightness = 0; b.Parent = p
-	task.spawn(function()
-		local t = 0
-		while t < 1 and p.Parent do
-			t += RunService.Heartbeat:Wait() / time
-			b.Brightness = 3.2 * math.min(1, t / 0.06) * math.max(0, 1 - t) ^ 2
-		end
-		p:Destroy()
-	end)
-end
-local LONG, ALONG = {0, -3, 1, -1.5}, Enum.ParticleOrientation.VelocityParallel
-local function boom(at: Vector3, size: number, kind: number, c: {Color3}, loud: number)
-	local seq = Vfx.tint(c[1]:Lerp(Color3.new(1, 1, 1), 0.5), c[1], c[1], c[2])
-	bloom(at, size * 1.5, c[1], 0.9)
-	-- искры вытянуты вдоль полёта, на излёте гаснут и мерцают
-	local thick = size * 0.044
-	local function rays(from: Vector3 | CFrame, n: number, reach: number, color: ColorSequence, spread: {number}?, fall: number, life: number)
-		Vfx.burst(from, n, { tex = "soft", color = color, size = {0, thick, 0.7, thick * 0.8, 1, 0}, alpha = {0, 0, 0.75, 0.05, 1, 1}, life = {life * 0.75, life}, speed = {reach * 2.3, reach * 2.5}, spread = spread, drag = 2.6,
-			accel = Vector3.new(0, -fall, 0), glow = 1, bright = 3, squash = LONG, still = true, orient = ALONG, dir = if spread then Enum.NormalId.Front else nil })
-	end
-	if kind == 1 then -- шар в два слоя
-		rays(at, 120, size, seq, nil, 10, 1.9)
-		rays(at, 50, size * 0.5, Vfx.tint(Color3.new(1, 1, 1), c[2]), nil, 10, 1.5)
-	elseif kind == 2 then -- ива: золотые нити долго падают
-		rays(at, 130, size * 0.95, Vfx.tint(Color3.new(1, 1, 1), GOLD, rgb(255, 140, 50)), nil, 24, 3.2)
-	else -- кольцо и шар внутри
-		local tilt = CFrame.new(at) * CFrame.Angles(rng:NextNumber(-0.7, 0.7), 0, rng:NextNumber(-0.7, 0.7))
-		for i = 1, 8 do rays(tilt * CFrame.Angles(0, i * math.pi / 4, 0), 9, size * 1.15, seq, {22, 0}, 7, 1.8) end
-		rays(at, 60, size * 0.45, Vfx.tint(Color3.new(1, 1, 1), c[2]), nil, 10, 1.6)
-	end
-	-- треск: блёстки там, где погасли искры
-	task.delay(0.9, function()
-		Vfx.burst(at - Vector3.yAxis * 4, 50, { tex = "spark", color = Vfx.tint(Color3.new(1, 1, 1), c[2]), size = {0, 0, 0.2, size * 0.05, 0.35, 0, 0.6, size * 0.05, 1, 0}, alpha = {0, 0, 1, 0.2}, life = {0.5, 1.3}, speed = {size * 1.6, size * 2.4}, drag = 6, accel = Vector3.new(0, -8, 0), glow = 1, bright = 5 })
-	end)
-	Sfx.play("Blast", at, loud * rng:NextNumber(0.8, 1), rng:NextNumber(1.35, 1.7), 900)
-end
--- ракета взлетает от земли, за ней искры, наверху — разрыв
-local function rocket(from: Vector3, up: number, size: number, loud: number)
-	task.spawn(function()
-		local p = Vfx.ghost(Vector3.one * 0.4, Vfx.box); p.Position = from
-		Debris:AddItem(p, 6)
-		local tail = Vfx.emitter(p, { tex = "soft", color = Vfx.tint(WARM, rgb(255, 130, 50)), size = {0, size * 0.035, 1, 0}, alpha = {0, 0, 1, 1}, life = {0.35, 0.7}, speed = {2, 8}, spread = {14, 14}, rate = 110, glow = 1, bright = 6, dir = Enum.NormalId.Bottom })
-		local T, t = rng:NextNumber(0.9, 1.25), 0
-		local side = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * up * 0.12
-		while t < 1 do
-			t = math.min(1, t + RunService.Heartbeat:Wait() / T)
-			local k = 1 - (1 - t) ^ 2
-			p.Position = from + Vector3.yAxis * up * k + side * t
-		end
-		tail.Enabled = false
-		boom(p.Position, size, rng:NextInteger(1, 3), PALETTE[rng:NextInteger(1, #PALETTE)], loud)
-	end)
-end
+
 -- «2027» из звёзд: сетка 3×5 на цифру
 local DIGITS: {[string]: {string}} = { ["2"] = {"111", "001", "111", "100", "111"}, ["0"] = {"111", "101", "101", "101", "111"}, ["7"] = {"111", "001", "010", "010", "010"} }
 local function year(at: Vector3, face: Vector3, cell: number)
@@ -145,9 +89,11 @@ end
 
 ---------------------------------------------------------------- ворота-часы
 local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" }
-type Gate = { i: number, cf: CFrame, base: CFrame, amp: number, gold: boolean, box: Part, beams: {{b: Beam, k: number}}, pips: {BasePart}, text: TextLabel, sparks: ParticleEmitter, state: string, t: number, tint: Color3? }
+type Gate = { i: number, r: number, cf: CFrame, base: CFrame, amp: number, gold: boolean, sweep: {{b: Beam, a: number}}, box: Part, beams: {{b: Beam, k: number}}, pips: {BasePart}, text: TextLabel, sparks: ParticleEmitter, state: string, t: number, tint: Color3? }
 local gates: {[number]: Gate} = {}
-local spots: {{cf: CFrame, amp: number, gold: boolean, done: boolean}} = {}
+local side: {[number]: Gate} = {} -- узкие золотые ворота рядом с обычными, номер тот же
+local spots: {{cf: CFrame, amp: number, hand: number, alt: CFrame?, done: boolean}} = {}
+local ringR, sway, spin = M.R, M.Sway, M.Spin -- с каждой полночью свои, присылает сервер
 local nextOne = 1
 local combo = 0
 local function arc(box: Part, r: number, width: number, bright: number, clear: number): {Beam}
@@ -179,34 +125,47 @@ local function hand(box: Part, angle: number, len: number, width: number): Beam
 	b.LightEmission = 1; b.LightInfluence = 0; b.Brightness = 2; b.Color = ColorSequence.new(WARM); b.Transparency = NumberSequence.new(0.35); b.Parent = box
 	return b
 end
-local function build(i: number, spot: any): Gate
-	local cf: CFrame = spot.cf
+local HOT = rgb(255, 96, 64)
+local function build(i: number, spot: any, gold: boolean): Gate
+	local cf: CFrame = if gold then spot.alt else spot.cf
+	local R = if gold then M.GoldR else ringR
 	local box = Vfx.ghost(Vector3.one, workspace.CurrentCamera); box.Name = "ClockRing"
 	-- местная ось X смотрит вправо для едущего: перёд ворот — по ходу
 	box.CFrame = cf
 	local beams: {{b: Beam, k: number}} = {}
-	for _, b in arc(box, M.R, 0.55, 3, 0) do table.insert(beams, { b = b, k = 1 }) end
-	for _, b in arc(box, M.R, 1.25, 1.6, 0.6) do table.insert(beams, { b = b, k = 1 }) end
-	for _, b in arc(box, M.R * 0.8, 0.16, 2, 0.3) do table.insert(beams, { b = b, k = 0.7 }) end
+	for _, b in arc(box, R, 0.55, 3, 0) do table.insert(beams, { b = b, k = 1 }) end
+	for _, b in arc(box, R, 1.25, 1.6, 0.6) do table.insert(beams, { b = b, k = 1 }) end
+	if not gold then for _, b in arc(box, R * 0.8, 0.16, 2, 0.3) do table.insert(beams, { b = b, k = 0.7 }) end end
 	local hour = (12 - #spots + i) -- последние ворота всегда показывают полночь
-	table.insert(beams, { b = hand(box, hour / 12 * math.pi * 2, M.R * 0.45, 0.6), k = 0.6 })
-	table.insert(beams, { b = hand(box, 0, M.R * 0.7, 0.42), k = 0.6 })
+	local sweep: {{b: Beam, a: number}} = {}
+	if not gold and spot.hand > 0 then
+		-- крутящаяся стрелка: толстая и красная, её надо пропустить мимо себя
+		for n = 0, spot.hand - 1 do
+			local b = hand(box, n * math.pi, R * 0.93, 1.9)
+			b.Color = ColorSequence.new(HOT); b.Transparency = NumberSequence.new(0.05); b.Brightness = 4; b.Width1 = 0.9
+			table.insert(sweep, { b = b, a = n * math.pi })
+		end
+	elseif not gold then
+		table.insert(beams, { b = hand(box, hour / 12 * math.pi * 2, R * 0.45, 0.6), k = 0.6 })
+		table.insert(beams, { b = hand(box, 0, R * 0.7, 0.42), k = 0.6 })
+	end
 	local pips: {BasePart} = {}
 	for h = 1, 12 do
 		local a = h / 12 * math.pi * 2
 		local p = Vfx.ghost(Vector3.one * (if h % 3 == 0 then 0.95 else 0.55), box); p.Shape = Enum.PartType.Ball; p.Material = Enum.Material.Neon; p.Color = WARM; p.Transparency = 0
-		p.CFrame = cf * CFrame.new(math.sin(a) * M.R * 0.9, math.cos(a) * M.R * 0.9, 0)
+		p.CFrame = cf * CFrame.new(math.sin(a) * R * 0.9, math.cos(a) * R * 0.9, 0)
 		pips[h] = p
 	end
-	local bb = Instance.new("BillboardGui"); bb.Size = UDim2.fromScale(7, 3.4); bb.StudsOffsetWorldSpace = Vector3.new(0, M.R + 2.6, 0); bb.LightInfluence = 0; bb.MaxDistance = 420; bb.Brightness = 1.6
-	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Font = Ui.Font; t.TextScaled = true; t.TextColor3 = WARM; t.Text = ROMAN[math.clamp(hour, 1, 12)]; t.Parent = bb
+	local bb = Instance.new("BillboardGui"); bb.Size = UDim2.fromScale(7, 3.4); bb.StudsOffsetWorldSpace = Vector3.new(0, R + 2.6, 0); bb.LightInfluence = 0; bb.MaxDistance = 420; bb.Brightness = 1.6
+	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Font = Ui.Font; t.TextScaled = true; t.TextColor3 = WARM; t.Text = if gold then "x" .. M.GoldBells else ROMAN[math.clamp(hour, 1, 12)]; t.Parent = bb
 	bb.Parent = box
 	local s = Vfx.emitter(box, { tex = "spark", color = Vfx.tint(WARM, GOLD), size = {0, 0, 0.3, 0.8, 1, 0}, alpha = {0, 0.1, 1, 1}, life = {0.8, 1.6}, speed = {0.5, 2}, accel = Vector3.new(0, -1.5, 0), rate = 0, glow = 1, bright = 2.5 })
 	s.Shape = Enum.ParticleEmitterShape.Disc; s.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-	return { i = i, cf = cf, base = cf, amp = spot.amp, gold = spot.gold, box = box, beams = beams, pips = pips, text = t, sparks = s, state = "on", t = 0, tint = nil }
+	return { i = i, r = R, cf = cf, base = cf, amp = if gold then 0 else spot.amp, gold = gold, sweep = sweep, box = box, beams = beams, pips = pips, text = t, sparks = s, state = "on", t = 0, tint = nil }
 end
 local function shape(g: Gate, scale: number, light: number, color: Color3)
 	for _, x in g.beams do x.b.Brightness = 1.7 * x.k * light end
+	for _, x in g.sweep do x.b.Brightness = 4 * math.min(1, light) end
 	if g.tint ~= color then
 		g.tint = color
 		for _, x in g.beams do x.b.Color = ColorSequence.new(color) end
@@ -216,7 +175,7 @@ local function shape(g: Gate, scale: number, light: number, color: Color3)
 	g.text.TextTransparency = 1 - math.clamp(light, 0, 1)
 	for h, p in g.pips do
 		local a = h / 12 * math.pi * 2
-		p.CFrame = g.cf * CFrame.new(math.sin(a) * M.R * 0.9 * scale, math.cos(a) * M.R * 0.9 * scale, 0)
+		p.CFrame = g.cf * CFrame.new(math.sin(a) * g.r * 0.9 * scale, math.cos(a) * g.r * 0.9 * scale, 0)
 		p.Transparency = 1 - math.clamp(light, 0, 1)
 	end
 end
@@ -280,41 +239,115 @@ local function pop(at: Vector3, text: string, color: Color3)
 	TS:Create(t, info2, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	Debris:AddItem(p, 1.2)
 end
+---------------------------------------------------------------- колокольчики на столбах
+type Post = { cf: CFrame, done: boolean, box: Model?, bell: PVInstance?, shine: ((number, Vector3?) -> ())?, light: PointLight? }
+local posts: {Post} = {}
+local WOOD, BAND = rgb(112, 76, 52), rgb(206, 58, 62)
+local function buildPost(q: Post)
+	local box = Instance.new("Model"); box.Name = "BellPost"
+	local function bar(size: Vector3, at: CFrame, color: Color3, mat: Enum.Material)
+		local p = Vfx.ghost(size, box); p.Transparency = 0; p.Color = color; p.Material = mat; p.CastShadow = true; p.CFrame = q.cf * at
+	end
+	local top = M.PostBell.Y + 2.2
+	bar(Vector3.new(0.7, top + 1.6, 0.7), CFrame.new(0, (top + 1.6) / 2 - 1, 0), WOOD, Enum.Material.Wood)
+	bar(Vector3.new(0.5, 0.5, 4.6), CFrame.new(0, top, -1.7), WOOD, Enum.Material.Wood)
+	bar(Vector3.new(0.4, 0.4, 2.6), CFrame.new(0, top - 0.95, -0.95) * CFrame.Angles(math.pi / 4, 0, 0), WOOD, Enum.Material.Wood)
+	for i = 0, 2 do bar(Vector3.new(0.8, 0.45, 0.8), CFrame.new(0, 1.8 + i * 2.6, 0), BAND, Enum.Material.SmoothPlastic) end
+	bar(Vector3.new(1.3, 0.5, 1.3), CFrame.new(0, top + 0.75, 0), rgb(244, 248, 255), Enum.Material.Snow)
+	local src = ReplicatedStorage:FindFirstChild("NewYearBell")
+	local bell = src and src:Clone() :: any
+	if bell then
+		-- запасной колокол храма большой: ужимаем до трёх studs
+		local size: Vector3 = if bell:IsA("Model") then bell:GetExtentsSize() else bell.Size
+		local k = 3 / size.Y
+		if bell:IsA("Model") then bell:ScaleTo(bell:GetScale() * k) else bell.Size = size * k end
+		for _, d in (if bell:IsA("BasePart") then { bell } else bell:GetDescendants()) :: {any} do
+			if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end
+		end
+		bell.Parent = box
+		bell:PivotTo(q.cf * CFrame.new(M.PostBell))
+		local mid: Vector3 = if bell:IsA("Model") then (bell:GetBoundingBox()).Position else bell.Position
+		bell:PivotTo(bell:GetPivot() + ((q.cf * M.PostBell) - mid)) -- у моделей точка опоры разная: ставим по середине
+		q.bell = bell
+	end
+	local glow = Vfx.ghost(Vector3.one, box); glow.CFrame = q.cf * CFrame.new(M.PostBell)
+	local l = Instance.new("PointLight"); l.Color = GOLD; l.Range = 18; l.Brightness = 2.4; l.Parent = glow
+	q.shine = Vfx.halo(glow, 9, GOLD, 280); q.light = l
+	box.Parent = workspace.CurrentCamera
+	q.box = box
+end
+local function stepPosts(now: number)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	for i, q in posts do
+		local near = (q.cf.Position - eye).Magnitude < 420
+		if near and not q.box and not q.done then buildPost(q) elseif not near and q.box then q.box:Destroy(); q.box = nil end
+		if q.box and q.shine then (q.shine :: any)(if q.done then 0 else 0.8 + 0.35 * math.sin(now * 5 + i)) end
+	end
+end
+-- попали: колокол качается, искры, «+2.5 s»
+local function strikePost(i: number, plus: number)
+	local q = posts[i]
+	if not q or q.done then return end
+	q.done = true
+	local at = q.cf * M.PostBell
+	Sfx.play("Bell", at, 1.1, 1.25, 420)
+	Bells.wave(at, 0.7, q.cf.Position)
+	Bells.hit(q.bell, q.cf * CFrame.new(M.PostBell + Vector3.yAxis * 1.6) * CFrame.Angles(0, math.pi / 2, 0), 5, 4.2, 0.6)
+	if q.light then (q.light :: PointLight).Brightness = 0 end
+	pop(at + Vector3.yAxis * 2, ("+%.1f s"):format(plus), WARM)
+end
 local function clear()
 	for _, g in gates do g.box:Destroy() end
+	for _, g in side do g.box:Destroy() end
 	for i in lights do dropStar(i) end
-	table.clear(gates); table.clear(spots); table.clear(stars); table.clear(open)
+	for _, q in posts do if q.box then q.box:Destroy() end end
+	table.clear(gates); table.clear(side); table.clear(spots); table.clear(stars); table.clear(open); table.clear(posts)
 	combo = 0; setTail(0)
 end
+local lastTick = 0
 RunService.PreRender:Connect(function(dt)
 	if #spots == 0 then return end
 	stepStars(os.clock())
+	stepPosts(os.clock())
 	-- видно ближайшие четыре: остальные появляются по мере езды
 	for i = nextOne, math.min(#spots, nextOne + 3) do
-		if not gates[i] then gates[i] = build(i, spots[i]) end
+		if not gates[i] then
+			gates[i] = build(i, spots[i], false)
+			if spots[i].alt then side[i] = build(i, spots[i], true) end
+		end
+	end
+	-- последние секунды до полуночи тикают
+	local rest = math.ceil(((info:GetAttribute("EventEnd") :: number?) or 0) - workspace:GetServerTimeNow())
+	if rest ~= lastTick then
+		lastTick = rest
+		if rest >= 1 and rest <= 5 and nextOne <= #spots then Sfx.play("Clunk", nil, 0.28 + (5 - rest) * 0.07, if rest % 2 == 0 then 1.7 else 2) end
 	end
 	local now = os.clock()
 	local clockT = workspace:GetServerTimeNow()
-	for i, g in gates do
+	for _, set in { gates, side } do for i, g in set do
 		g.t += dt
 		if g.amp > 0 and g.state == "on" then
-			g.cf = g.base * CFrame.new(g.amp * math.sin(clockT * M.Sway + i), 0, 0)
+			g.cf = g.base * CFrame.new(g.amp * math.sin(clockT * sway + i), 0, 0)
 			g.box.CFrame = g.cf
+		end
+		for _, x in g.sweep do
+			local a = clockT * spin + i + x.a;
+			(x.b.Attachment1 :: Attachment).Position = Vector3.new(math.sin(a), math.cos(a), 0) * g.r * 0.93
 		end
 		if g.state == "on" then
 			local first = i == nextOne
 			local grow = math.min(1, g.t / 0.5)
 			shape(g, 1, grow * (if first then 1.1 + 0.3 * math.sin(now * 6) elseif g.gold then 0.8 else 0.5),
-				-- каждые четвёртые переливаются
+				-- узкие золотые переливаются
 				if g.gold then Color3.fromHSV(math.floor(now * 12) % 36 / 36, 0.6, 1) elseif first then GOLD else PALE)
 			g.sparks.Rate = if first or g.gold then 30 else 0
 		else
 			local k = g.t / (if g.state == "hit" then 0.45 else 0.8)
-			if k >= 1 then g.box:Destroy(); gates[i] = nil continue end
+			if k >= 1 then g.box:Destroy(); set[i] = nil continue end
 			shape(g, if g.state == "hit" then 1 + k * 0.5 else 1, (1 - k) * (if g.state == "hit" then 2.2 else 0.5), if g.state == "hit" then WARM else PALE)
 			g.sparks.Rate = 0
 		end
-	end
+	end end
 end)
 
 local function ownBase(): BasePart?
@@ -326,7 +359,7 @@ local function ownBase(): BasePart?
 end
 -- всё, что накопилось за загрузку, не проигрываем: ждём ответа сервера с тем, что есть сейчас
 local live = false
-Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any, d: any)
+Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any, d: any, e: any)
 	if what == "sync" then
 		live = true
 		if not a then return end
@@ -337,6 +370,8 @@ Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any, d: any)
 		clear()
 		for i, g in a.gates do spots[i] = g end
 		for i, at in a.stars do stars[i] = at; open[i] = a.open[i] end
+		for i, q in a.posts do posts[i] = { cf = q.cf, done = q.done } end
+		ringR, sway, spin = a.R, a.sway, a.spin
 		nextOne = 1
 		while spots[nextOne] and spots[nextOne].done do nextOne += 1 end -- пришли посреди ивента: пройденные ворота не показываем
 		Sfx.play("BigBell", nil, 0.35, 0.8)
@@ -348,35 +383,49 @@ Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any, d: any)
 		-- ноты поднимаются восемь звёзд и начинают снова
 		Sfx.play("Triangle", at, 0.28, 0.9 + (b % 8) * 0.07, 160)
 		Vfx.burst(at, 9, { tex = "spark", color = Vfx.tint(Color3.new(1, 1, 1), GOLD), size = {0, 1, 1, 0}, alpha = {0, 0, 1, 0.7}, life = {0.3, 0.6}, speed = {8, 18}, drag = 2, glow = 1, bright = 3 })
+	elseif what == "post" then
+		strikePost(a, b)
 	elseif what == "hit" or what == "miss" then
+		-- hit: номер, сколько колокольчиков всего, золотые ли, серия, сколько секунд прибавилось; miss: номер, ударила ли стрелка
 		nextOne = math.max(nextOne, a + 1)
-		local g = gates[a]
-		if g then g.state = what; g.t = 0 end
+		local gold = what == "hit" and c == true
+		local g, twin = gates[a], side[a]
+		if g then g.state = if gold then "miss" else what; g.t = 0 end
+		if twin then twin.state = if gold then "hit" else "miss"; twin.t = 0 end
+		if gold then g = twin end
 		combo = if what == "miss" then 0 else d or 1
 		setTail(combo)
-		if what == "miss" then return end
 		local spot = spots[a]
 		if not spot then return end
-		local cf: CFrame = if g then g.cf else spot.cf
-		if combo >= 2 then pop(cf * Vector3.new(0, 1, -80), ("x%d"):format(combo), if spot.gold then WARM else GOLD) end
+		local R = if gold then M.GoldR else ringR
+		local cf: CFrame = if g then g.cf elseif gold and spot.alt then spot.alt else spot.cf
+		if what == "miss" then
+			pop(cf * Vector3.new(0, 1, -70), if b then "the clock hand!" else ("-%d s"):format(M.MissTime), rgb(255, 128, 104))
+			if b then Sfx.play("Clunk", cf.Position, 1, 0.7, 300); Vfx.shake(0.3, nil, nil) end
+			return
+		end
+		pop(cf * Vector3.new(0, 1, -80), if gold then ("+%d"):format(M.GoldBells) else "+1", if gold then WARM else GOLD)
 		-- из-за обочины взлетают ракеты: чем длиннее серия, тем больше
-		for k = 1, math.min(5, 1 + math.floor(combo / 2)) + (if spot.gold then 3 else 0) do
+		for k = 1, math.min(5, 1 + math.floor(combo / 2)) + (if gold then 3 else 0) do
 			local side = if k % 2 == 0 then 1 else -1
-			task.delay((k - 1) * 0.16, rocket, cf * Vector3.new(side * rng:NextNumber(45, 95), -8, -rng:NextNumber(90, 190)), rng:NextNumber(60, 105), if spot.gold then rng:NextNumber(40, 60) else rng:NextNumber(24, 38), 0.2)
+			task.delay((k - 1) * 0.16, rocket, cf * Vector3.new(side * rng:NextNumber(45, 95), -8, -rng:NextNumber(90, 190)), rng:NextNumber(60, 105), if gold then rng:NextNumber(40, 60) else rng:NextNumber(24, 38), 0.2)
 		end
 		-- удары курантов: чем дальше, тем выше; последний — большой колокол
-		Sfx.play("Bell", cf.Position, 0.8, 0.8 + 0.045 * b, 420)
+		Sfx.play("Bell", cf.Position, 0.8, 0.8 + 0.045 * a, 420)
+		if gold then for n = 1, 2 do task.delay(n * 0.13, Sfx.play, "Bell", cf.Position, 0.7, 1.1 + n * 0.2, 420) end end
 		if a == #spots then Sfx.play("BigBell", nil, 0.6, 1) end
 		Vfx.burst(cf, 46, { tex = "spark", color = Vfx.tint(Color3.new(1, 1, 1), WARM, GOLD), size = {0, 1.5, 1, 0}, alpha = {0, 0, 1, 0.6}, life = {0.5, 1.1}, speed = {16, 42}, drag = 2, accel = Vector3.new(0, -14, 0), glow = 1, bright = 3, inherit = 0 })
-		Vfx.burst(cf, 1, { tex = "ring", color = Vfx.tint(WARM), size = {0, M.R * 1.6, 1, M.R * 3.4}, alpha = {0, 0.2, 1, 1}, life = {0.45, 0.45}, speed = {0, 0}, glow = 1, still = true })
+		Vfx.burst(cf, 1, { tex = "ring", color = Vfx.tint(WARM), size = {0, R * 1.6, 1, R * 3.4}, alpha = {0, 0.2, 1, 1}, life = {0.45, 0.45}, speed = {0, 0}, glow = 1, still = true })
 		local sled = ownBase()
-		if sled and not sled.Anchored and sled.AssemblyLinearVelocity.Magnitude < M.Top then sled:ApplyImpulse(sled.CFrame.LookVector * M.Push * (1 + math.min(combo - 1, 6) * 0.1 + (if spot.gold then 0.5 else 0)) * sled.AssemblyMass) end
+		if sled and not sled.Anchored and sled.AssemblyLinearVelocity.Magnitude < M.Top then sled:ApplyImpulse(sled.CFrame.LookVector * M.Push * (1 + math.min(combo - 1, 6) * 0.1 + (if gold then 0.5 else 0)) * sled.AssemblyMass) end
 	elseif what == "end" then
 		-- последние ворота успевают вспыхнуть; всё убирает RunInfo.Event ниже
 		nextOne = #spots + 1
 		for i in open do open[i] = false end
 		task.delay(3, setTail, 0)
-		for _, g in gates do if g.state == "on" then g.state = "miss"; g.t = 0 end end
+		for _, set in { gates, side } do for _, g in set do if g.state == "on" then g.state = "miss"; g.t = 0 end end end
+		for _, q in posts do q.done = true; if q.light then q.light.Brightness = 0 end end
+		if c then Sfx.play("BigBell", nil, 0.5, 0.62) end -- время вышло: один глухой удар
 		if a > 0 then task.spawn(show, a, b) end
 	end
 end)
@@ -397,10 +446,10 @@ local function sign(center: Vector3)
 	end
 	line(0, 0.46, WARM).Text = "NEW YEAR MIDNIGHT"
 	local count = line(0.48, 0.28, Color3.new(1, 1, 1))
-	line(0.78, 0.22, rgb(206, 220, 240)).Text = "until " .. NY.Until
+	line(0.78, 0.22, rgb(206, 220, 240)).Text = "New Year role, sled and skin in the shops until " .. NY.Until
 	local function write()
 		local n = (player:GetAttribute("Chimes") :: number?) or 0
-		count.Text = if n >= NY.Goal then "New Year sled unlocked!" else ("New Year sled: %d / %d chimes"):format(n, NY.Goal)
+		count.Text = if n == 0 then "Ring bells on the road" elseif n == 1 then "You have 1 bell" else ("You have %d bells"):format(n)
 	end
 	write()
 	local conn = player:GetAttributeChangedSignal("Chimes"):Connect(write)

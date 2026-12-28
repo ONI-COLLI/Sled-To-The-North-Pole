@@ -530,6 +530,7 @@ local function runShow(at: Instance)
 		local role = Config.SledRoles[i % #Config.SledRoles + 1]
 		local skin = Config.Skins[i % #Config.Skins + 1]
 		if (skin :: any).Event and not Season.newYear() then skin = Config.Skins[1] end
+		if (role :: any).Event and not Season.newYear() then role = Config.SledRoles[1] end
 		dressSled(m, skin.Id, role.Id, true)
 		if label then label.Text = role.Title .. ": " .. role.Text end
 		i += 1

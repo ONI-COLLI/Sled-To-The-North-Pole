@@ -72,16 +72,16 @@ function Stats.event(p: Player, name: string, km: number, biome: string?, detail
 	end)
 end
 
-function Stats.earned(p: Player, amount: number, balance: number, what: string)
+function Stats.earned(p: Player, amount: number, balance: number, what: string, coin: string?)
 	if amount <= 0 then return end
 	send(("earned %s %d %s"):format(p.Name, amount, what), function()
-		AnalyticsService:LogEconomyEvent(p, Enum.AnalyticsEconomyFlowType.Source, "Snowflakes", amount, balance, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, what)
+		AnalyticsService:LogEconomyEvent(p, Enum.AnalyticsEconomyFlowType.Source, coin or "Snowflakes", amount, balance, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, what)
 	end)
 end
-function Stats.spent(p: Player, amount: number, balance: number, what: string)
+function Stats.spent(p: Player, amount: number, balance: number, what: string, coin: string?)
 	if amount <= 0 then return end
 	send(("spent %s %d %s"):format(p.Name, amount, what), function()
-		AnalyticsService:LogEconomyEvent(p, Enum.AnalyticsEconomyFlowType.Sink, "Snowflakes", amount, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, what)
+		AnalyticsService:LogEconomyEvent(p, Enum.AnalyticsEconomyFlowType.Sink, coin or "Snowflakes", amount, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, what)
 	end)
 end
 

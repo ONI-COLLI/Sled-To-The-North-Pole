@@ -280,6 +280,15 @@ local function roleModel(sled: Model, def: any)
 	local m = mount(sled, src, "Role")
 	if not m then return end
 	tint(m, skinOf(sled))
+	-- стрелка часов «Midnight Express» держится на оси: её крутит клиент (ChimeSledFX) по атрибуту саней ChimeNext
+	local hand = m:FindFirstChild("Hand")
+	local axle = hand and hand:GetAttribute("Axle")
+	local base = sled.PrimaryPart
+	if hand and hand:IsA("BasePart") and typeof(axle) == "CFrame" and base then
+		for _, w in hand:GetChildren() do if w:IsA("WeldConstraint") then w:Destroy() end end
+		local w = Instance.new("Weld"); w.Name = "Turn"; w.Part0 = base; w.Part1 = hand
+		w.C0 = axle; w.C1 = hand.CFrame:ToObjectSpace(base.CFrame * axle); w.Parent = hand
+	end
 	-- грелки «Cozy Cabin» светятся
 	for _, d in m:GetChildren() do
 		if d:IsA("BasePart") and d.Name == "Ember" then

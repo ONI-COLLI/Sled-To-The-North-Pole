@@ -237,7 +237,8 @@ RunService.Heartbeat:Connect(function(dt)
 	local to = LOOKS[current] and LOOKS[current].clock
 	if hurry == 0 and to then back = c < 12 end -- утром назад, вечером вперёд
 	hurry = math.clamp(hurry + (if to then dt / 3.5 else -dt / 5), 0, 1)
-	if hurry > 0 then c = (c + (if back and c < 13 then -c else (24 - c) % 24) * hurry * hurry * (3 - 2 * hurry)) % 24 end
+	-- в какую сторону — по самим часам: настоящая полночь могла пройти, пока били куранты
+	if hurry > 0 then c = (c + (if c < (if back then 13 else 12) then -c else 24 - c) * hurry * hurry * (3 - 2 * hurry)) % 24 end
 	Lighting.ClockTime = c
 	local n = nightFactor(c)
 	local night = n > 0.5
@@ -298,7 +299,7 @@ local STYLE = {
 	Thunder = { color = Color3.fromRGB(150, 180, 255), text = "⚡ THUNDERSTORM  ·  dodge the circle  ·  %ds" },
 	Quake = { color = Color3.fromRGB(236, 170, 120), text = "⚠ EARTHQUAKE  ·  jump with Ctrl  ·  %ds" },
 	DeepFreeze = { color = Color3.fromRGB(130, 210, 255), text = "❄ DEEP FREEZE  ·  stay by a fire  ·  %ds" },
-	Midnight = { color = Color3.fromRGB(255, 208, 96), text = "🔔 MIDNIGHT  ·  %s  ·  %ds" },
+	Midnight = { color = Color3.fromRGB(255, 208, 96), text = "🔔 MIDNIGHT IN %ds  ·  %s" },
 	GiftDrop = { color = Color3.fromRGB(255, 130, 150), text = "SANTA'S MAIL  ·  catch the gifts  ·  %ds" },
 	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling..." },
 	Avalanche = { color = Color3.fromRGB(255, 80, 80), text = "⚠ AVALANCHE  ·  %s  ·  %ds" },
@@ -390,10 +391,13 @@ player:GetAttributeChangedSignal("RoadDist"):Connect(function()
 	wild = w
 	refresh(if w == 0 then 2.5 else 0.6)
 end)
+local rang = false -- ворота этой полуночи встали
+info:GetAttributeChangedSignal("Chimes"):Connect(function() if info:GetAttribute("Chimes") ~= nil then rang = true end end)
 local function onEvent()
 	local ev = (info:GetAttribute("Event") :: string?) or ""
 	if ev == current then return end
-	if ev == "" and current == "Midnight" then
+	if ev == "Midnight" then rang = info:GetAttribute("Chimes") ~= nil end
+	if ev == "" and current == "Midnight" and rang then
 		current = "MidnightEnd"
 		task.delay(15, function()
 			if current ~= "MidnightEnd" then return end
@@ -500,12 +504,13 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 			local gap = (info:GetAttribute("AvalancheGap") :: number?) or 0
 			Ui.setText(banner, st.text:format(if gap > 0 then ("%d m behind"):format(gap) else "HERE!", left))
 		elseif current == "Midnight" then
-			Ui.setText(banner, st.text:format((info:GetAttribute("Chimes") :: string?) or "ride through the rings", left))
+			local got = info:GetAttribute("Chimes") :: string?
+			Ui.setText(banner, st.text:format(left, if got then "+" .. got .. " bells" else "get ready"))
 		elseif st.text:find("%%d") then
 			Ui.setText(banner, st.text:format(left))
 		else
 			Ui.setText(banner, st.text)
 		end
-		banner.TextColor3 = st.color
+		banner.TextColor3 = if current == "Midnight" and left <= 4 then Color3.fromRGB(255, 104, 84) else st.color
 	end
 end)

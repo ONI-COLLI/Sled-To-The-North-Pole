@@ -46,13 +46,21 @@ local function kitText(role: any): string
 end
 -- вещь на витрине: on — выбрана, own — куплена, do — что послать серверу
 type Item = { id: string, title: string, icon: string?, text: string, kit: string, price: number, poles: number,
-	event: boolean?, on: () -> boolean, own: () -> boolean, buy: string, equip: string, wear: string, worn: string }
+	event: boolean?, bells: boolean?, on: () -> boolean, own: () -> boolean, buy: string, equip: string, wear: string, worn: string }
 type Tab = { title: string, list: () -> {Item} }
 
+local NY = Config.NewYear
+-- новогоднее видно только в праздник и тем, кто его купил
+local function forSale(list: {Item}): {Item}
+	local out: {Item} = {}
+	for _, it in list do if not it.event or Season.newYear() or it.own() then table.insert(out, it) end end
+	return out
+end
 local function roles(list: {any}, owned: string, equipped: string, default: string, buy: string, equip: string): {Item}
 	local out: {Item} = {}
 	for _, r in list do
-		table.insert(out, { id = r.Id, title = r.Title, icon = r.Icon, text = select(2, Ui.split(r.Text)), kit = kitText(r), price = r.Price, poles = 0,
+		table.insert(out, { id = r.Id, title = r.Title, icon = r.Icon, text = select(2, Ui.split(r.Text)), kit = if r.Event then "New Year only: until " .. NY.Until else kitText(r), price = r.Price, poles = 0,
+			event = r.Event ~= nil, bells = r.Bells,
 			on = function() return (player:GetAttribute(equipped) or default) == r.Id end,
 			own = function() return r.Price == 0 or hasId(owned, r.Id) end,
 			buy = buy, equip = equip, wear = "Choose", worn = "Chosen ✓" })
@@ -62,23 +70,17 @@ end
 local classItems = roles(Config.Classes, "OwnedClasses", "Class", Config.DefaultClass, "buyClass", "equipClass")
 local sledRoles = roles(Config.SledRoles, "OwnedSledRoles", "SledRole", Config.DefaultSledRole, "buySledRole", "equipSledRole")
 local skins: {Item} = {}
-local NY = Config.NewYear
 for _, s in Config.Skins do
 	local poles = (s :: any).Poles or 0
-	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then ("Ride through %d New Year clock rings on the road. Only until %s"):format(NY.Goal, NY.Until) elseif poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = "", price = s.Price, poles = poles,
+	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then "Sled skin. Bells come from the New Year clock rings on the road" elseif poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = if (s :: any).Event then "New Year only: until " .. NY.Until else "", price = s.Price, poles = poles,
 		on = function() return (player:GetAttribute("EquippedSkin") or Config.DefaultSkin) == s.Id end,
-		own = function() return (s.Price == 0 and not (s :: any).Event) or hasId("OwnedSkins", s.Id) end,
-		event = (s :: any).Event ~= nil,
+		own = function() return s.Price == 0 or hasId("OwnedSkins", s.Id) end,
+		event = (s :: any).Event ~= nil, bells = (s :: any).Bells,
 		buy = "buy", equip = "equip", wear = "Equip", worn = "Equipped ✓" })
 end
 local TABS: {[string]: {Tab}} = {
-	ROLES = { { title = "Roles", list = function() return classItems end } },
-	SLEDS = { { title = "Sleds", list = function() return sledRoles end }, { title = "Skins", list = function()
-		-- праздничную раскраску видно только в праздник и тем, кто её заработал
-		local out: {Item} = {}
-		for _, it in skins do if not it.event or Season.newYear() or it.own() then table.insert(out, it) end end
-		return out
-	end } },
+	ROLES = { { title = "Roles", list = function() return forSale(classItems) end } },
+	SLEDS = { { title = "Sleds", list = function() return forSale(sledRoles) end }, { title = "Skins", list = function() return forSale(skins) end } },
 }
 local SLED_AT = CFrame.new(1.6, 0, 0) * CFrame.Angles(0, math.rad(55), 0) -- сани стоят в гараже неподвижно: боком, нос чуть к зрителю
 
@@ -269,12 +271,16 @@ local function makeRig(): Rig?
 end
 -- вещи в кулаке: как повернуть модель в ладони (ось ладони смотрит вперёд, по предплечью) и где у неё хват
 local HOLD: {[string]: CFrame} = {
-	Axe = CFrame.new(0, 1, 0), Shovel = CFrame.new(0, 2.2, 0), Torch = CFrame.new(0, 1, 0), Dynamite = CFrame.new(0, 0.7, 0),
+	Axe = CFrame.new(0, 1.7, 0) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, 0.22), -- лезвием наружу, а не в голову
+	Shovel = CFrame.new(0, 2, 0) * CFrame.Angles(0, 0, 0.2), Torch = CFrame.new(0, 1.15, 0) * CFrame.Angles(0, 0, 0.2), Dynamite = CFrame.new(0, 0.7, 0),
 	EnergyBar = CFrame.new(0, 0, 0.6) * CFrame.Angles(-math.pi / 2, 0, 0), Coffee = CFrame.new(0, 0.35, 0),
-	Rifle = CFrame.new(0, 0, 0.6) * CFrame.Angles(0, 0, 1.2) * CFrame.Angles(-math.pi / 2, 0, 0), RepairKit = CFrame.new(0, 1.45, 0),
+	Rifle = CFrame.new(0, 0.33, 0.6) * CFrame.Angles(0, 0, math.pi / 2) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, 0, 0.2), RepairKit = CFrame.new(0, 1.45, 0),
 	GearWrench = CFrame.new(0, 0, 0.35) * CFrame.Angles(0, 0, 1.2) * CFrame.Angles(-math.pi / 2, 0, 0), -- губками вверх, боком к зрителю
-	Soup = CFrame.new(0, 0.35, 0),
+	GearRocket = CFrame.new(0, 0, 0) * CFrame.Angles(0, 0, 0.2), -- палочка в кулаке, головка вверх
+	Soup = CFrame.new(0, 0.35, 0) * CFrame.Angles(0, math.pi, 0), -- ложкой наружу: иначе она закрывает лицо
 }
+-- у этих древко проходит сквозь кулак, остальные лежат на ладони
+local SHAFT: {[string]: boolean} = { Axe = true, Shovel = true, Torch = true, Rifle = true, GearRocket = true }
 local function wear(r: Rig, role: string)
 	for _, g in r.gear do g:Destroy() end
 	table.clear(r.gear)
@@ -296,7 +302,9 @@ local function wear(r: Rig, role: string)
 		local g = src:Clone() :: Model
 		if src.Name == "Head" then g:ScaleTo(math.clamp(part.Size.X / 1.2, 0.8, 1.6))
 		elseif g:GetAttribute("Item") == "EnergyBar" then g:ScaleTo(1.5) end -- в кулаке иначе не разглядеть
-		g:PivotTo(part.CFrame * at * (HOLD[g:GetAttribute("Item") :: string] or CFrame.identity):Inverse())
+		local id = g:GetAttribute("Item") :: string
+		if src.Name == "Hand" and SHAFT[id] then at *= CFrame.new(0, 0, part.Size.X * 0.4) end
+		g:PivotTo(part.CFrame * at * (HOLD[id] or CFrame.identity):Inverse())
 		for _, d in g:GetDescendants() do
 			if d:IsA("BasePart") then
 				local w = Instance.new("WeldConstraint"); w.Part0 = part; w.Part1 = d; w.Parent = d
@@ -448,10 +456,12 @@ local function refresh()
 	local text, color
 	if it.on() then text = it.worn; color = C.Green
 	elseif it.own() then text = it.wear; color = C.Orange
-	elseif it.event then text = ("🔔 %d / %d"):format(math.min(num("Chimes"), NY.Goal), NY.Goal); color = LOCKED
+	elseif it.bells then text = ("🔔 %d"):format(it.price); color = if num("Chimes") >= it.price then C.Orange else LOCKED
 	elseif num("Finishes") < it.poles then text = ("North Pole %d / %d"):format(num("Finishes"), it.poles); color = LOCKED
 	else text = ("❄ %d"):format(it.price); color = if flakes >= it.price then C.Orange else LOCKED end
 	Ui.setText(act, text); act.BackgroundColor3 = color
+	-- снежинки видно внизу справа всегда, колокольчики — только у того, что за них продаётся
+	Ui.setText(place, ("%d / %d"):format(index, #items) .. (if it.bells and not it.own() then ("  ·  you have %d 🔔"):format(num("Chimes")) else ""))
 end
 local function view(it: Item)
 	if kind ~= "ROLES" then return end
@@ -466,7 +476,6 @@ local function select(i: number, dir: number)
 	local it = items[index]
 	Ui.setText(head, (if it.icon then it.icon .. " " else "") .. it.title)
 	info.Text = it.text; kit.Text = it.kit
-	place.Text = ("%d / %d"):format(index, #items)
 	if dir ~= 0 then Ui.pop(head, 0.85) end
 	prevB.Visible = #items > 1; nextB.Visible = #items > 1
 	dragged = -10

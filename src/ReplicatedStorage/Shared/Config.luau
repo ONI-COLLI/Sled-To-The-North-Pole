@@ -152,13 +152,18 @@ return {
 		{ Id = "Gold", Title = "Golden Sleigh", Price = 1200,
 		  Body = Color3.fromRGB(230, 180, 40), Trim = Color3.fromRGB(255, 250, 220), Metal = Color3.fromRGB(150, 30, 40), Seat = Color3.fromRGB(150, 30, 40), Lamp = Color3.fromRGB(255, 230, 120), BodyMaterial = Enum.Material.Foil, TrimMaterial = Enum.Material.Neon },
 		-- не продаётся: дают за куранты новогоднего ивента
-		{ Id = "NewYear", Title = "Midnight 2027", Price = 0, Event = "NewYear",
+		{ Id = "NewYear", Title = "Midnight 2027", Price = 100, Bells = true, Event = "NewYear",
 		  Body = Color3.fromRGB(26, 34, 104), Trim = Color3.fromRGB(255, 190, 60), Metal = Color3.fromRGB(70, 84, 170), Seat = Color3.fromRGB(150, 30, 50), Lamp = Color3.fromRGB(255, 220, 130) },
 		{ Id = "Aurora", Title = "Aurora", Price = 1800, Poles = 2,
 		  Body = Color3.fromRGB(20, 160, 150), Trim = Color3.fromRGB(120, 255, 170), Metal = Color3.fromRGB(110, 60, 200), Seat = Color3.fromRGB(30, 60, 110), Lamp = Color3.fromRGB(150, 255, 220), BodyMaterial = Enum.Material.Glass, TrimMaterial = Enum.Material.Neon },
 	},
 	-- новогодний ивент «Полночь» (NewYearService): только в эти дни (UTC). Goal — сколько курантов до праздничной раскраски саней
-	NewYear = { From = 1798416000, To = 1799971200, Until = "January 14", Every = 2, Goal = 100, Skin = "NewYear" }, -- Every — на каждом втором участке
+	NewYear = { From = 1798416000, To = 1800014400, Until = "January 14", Every = 2, Flake = 2 }, -- Every — на каждом втором участке; Flake — сколько колокольчиков станут одной снежинкой после праздника
+	-- Bells = true у раскраски, роли и саней: цена в колокольчиках (Chimes), купить можно только в праздник
+	-- роль «Pyrotechnician» (PyroService): Light — сколько секунд висят огни, Radius — кого пугает, Calm — сколько секунд звери не нападают
+	Firework = { Cooldown = 45, Light = 10, Radius = 170, Calm = 8 },
+	-- сани «Midnight Express» (ChimeSledService): раз в Every секунд езды бьют часы — рывок на Boost studs/s за Time секунд (не быстрее Top) и тепло всем в санях
+	MidnightSled = { Every = 60, Warn = 3, Boost = 14, Time = 0.9, Top = 95, Warm = 10, MinSpeed = 8, Ahead = 70 },
 	DefaultSkin = "Classic",
 	-- с какими деталями сани показывают в мастерской лобби: на них видно и цвета скина
 	Showcase = { "Spikes", "Canopy", "WolfGuard", "Lanterns", "Plow", "Propeller", "Stove" },
@@ -256,6 +261,7 @@ return {
 		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 500, Text = "Warm up 2x faster, freeze and overheat 15% slower, thawing friends costs you half", Kit = {"Firewood", "Torch"} },
 		{ Id = "Scout", Title = "Scout", Icon = "⛸", Price = 350, Text = "You walk and run 15% faster", Kit = {"Coffee", "EnergyBar"} },
 		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 200, Text = "Your crashes hurt the sled 30% less, falls hurt you 2x less", Kit = {"Dynamite"} },
+		{ Id = "Pyro", Title = "Pyrotechnician", Icon = "✨", Price = 150, Bells = true, Event = "NewYear", Text = "Q: a firework lights the road for 10 seconds and scares wolves and beasts away", Kit = {} },
 	} :: {any},
 	DefaultClass = "Rider",
 
@@ -269,6 +275,7 @@ return {
 		{ Id = "Hauler", Title = "Freighter", Icon = "🎒", Price = 200, Text = "Cargo weighs 60% less and rarely falls off", Model = "RoleHauler", Mul = { LoadMul = 0.4 }, Kit = {"Food", "Firewood", "FuelCan"} },
 		{ Id = "Tough", Title = "Ironclad", Icon = "🛡", Price = 350, Text = "Parts take 35% less damage, fewer fly off, 4% slower", Model = "RoleTough", Mul = { PartArmor = 0.65, SpeedMul = 0.96 }, Kit = {} },
 		{ Id = "Swift", Title = "Comet", Icon = "🚀", Price = 450, Text = "+12% top speed, parts take 10% more damage", Model = "RoleSwift", Mul = { SpeedMul = 1.12, PartArmor = 1.1 }, Kit = {} },
+		{ Id = "Chime", Title = "Midnight Express", Icon = "🔔", Price = 250, Bells = true, Event = "NewYear", Text = "Every minute of riding the clock strikes: a push forward and warmth for everyone on board", Model = "RoleChime", Mul = {}, Kit = {} },
 	} :: {any},
 	DefaultSledRole = "Basic",
 
@@ -365,7 +372,11 @@ Events = {
 	Ice = { Enabled = true, Rate = 1.8, Melt = 0.4, StoveMelt = 1.2, SlowFrom = 20, MinSpeedMul = 0.3, ShovelRange = 18 },
 	Aurora = { Duration = 55, LootMul = 2 },
 	-- «Полночь»: Count ворот-часов через Gap, первые — в First впереди, R — радиус, Up — высота середины; Push — толчок саням, Top — быстрее не толкает
-	Midnight = { Duration = 80, Count = 12, Gap = 72, First = 120, Sway = 0.9, GoldEvery = 4, R = 9.5, Up = 6.5, Push = 9, Top = 85, Full = 4 },
+	-- Slack — запас секунд в начале, Spare — сколько можно накопить, MissTime — штраф за промах; Pace — от какой до какой скорости считать время;
+	-- GoldR и GoldBells — узкие золотые ворота; Posts — столбы с колокольчиками; Levels, Narrow, Spin, HandHit — чем дальше, тем труднее
+	Midnight = { Duration = 30, Count = 12, Gap = 72, First = 120, Sway = 0.9, R = 9.5, Up = 6.5, Push = 9, Top = 85, Full = 4,
+		Slack = 8, Spare = 14, MissTime = 1, GoldTime = 1.5, StarEvery = 6, Pace = {26, 75}, Forks = 3, GoldR = 5.5, GoldBells = 3,
+		Posts = 5, PostTime = 2.5, PostHit = 3.6, PostBell = Vector3.new(0, 9.4, -3.2), Levels = 6, Narrow = 0.35, Spin = 1.5, HandHit = 0.5 },
 	Avalanche = { Warning = 4, Duration = 40, StartBehind = 150, Speed = 60, Accel = 14, MaxSpeed = 105, -- числа объяснены в EventService.startAvalanche
 		NearGap = 90, FarGap = 220, NearMul = 0.9, FarMul = 1.3, PaceUp = 0.35, PaceDecay = 1.5,
 		Impact = 95, Reward = 4, Width = 100, Height = 34, KnockRadius = 60 },

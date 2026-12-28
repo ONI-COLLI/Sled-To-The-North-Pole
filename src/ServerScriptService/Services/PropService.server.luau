@@ -907,6 +907,10 @@ local function shoot(p: Player, m: Model, def: any, root: BasePart, arg: any)
 			if goodVector(e, 1e6) and (e - root.Position).Magnitude < def.Range + 40 then table.insert(ends, e) end
 		end
 	end
+	-- линию выстрела считаем от стрелка, как он её видел: с едущих саней место на сервере уже другое
+	local from = root.Position
+	if goodVector(arg.From, 1e6) and (arg.From - from).Magnitude < 40 then from = arg.From end
+	RunState.Shot:Fire(p, from, dir, def.Range, ends)
 	for _, q in Players:GetPlayers() do
 		if q ~= p then GunFx:FireClient(q, "shot", m:GetAttribute("ItemId"), (m.PrimaryPart :: BasePart).Position, ends) end
 	end

@@ -144,6 +144,9 @@ end
 
 local function refresh()
 	local can = options()
+	-- пиротехник: салют готов
+	if #can > 0 and player:GetAttribute("Class") == "Pyro" and not player:GetAttribute("InLobby") and player:GetAttribute("SceneCam") == nil
+		and ((player:GetAttribute("FireworkAt") :: number?) or 0) <= workspace:GetServerTimeNow() then table.insert(can, 1, "Firework") end
 	local list = {}
 	for _, id in can do
 		-- спрятанный список всё же подскажет, как сесть в сани

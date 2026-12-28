@@ -335,18 +335,19 @@ function SPAWN.PolarBear(at, away)
 	if b then b.state = "sleep"; act(b, "sleep") end
 end
 local function wakeBear(b: Beast, now: number)
-	b.state = "up"; b.t = now
+	b.state = "up"; b.t = now; b.next = 0
 	act(b, "idle"); doing(b, "roar")
 	notifyAll("🐺 You woke a polar bear! Run or fight", "warn")
 end
 function THINK.PolarBear(b, dt, now, list, base, speed)
 	local D = B.PolarBear
 	if b.state == "sleep" then
+		if now < b.next then return end -- напугана салютом
 		local _, wd = nearest(list, b.pos, true)
 		local s = base and base.Parent
 		local motor = s and Config.Motors[s:GetAttribute("Engine") or ""]
 		local loud = s and ((s:GetAttribute("EngineOn") == true and motor and motor.Loud) or speed > 45)
-		if wd < D.Wake or (loud and base and (base.Position - b.pos).Magnitude < D.Hear) then wakeBear(b, now) end
+		if wd < D.Wake or (loud and base and RunState.get("Event") ~= "Midnight" and (base.Position - b.pos).Magnitude < D.Hear) then wakeBear(b, now) end
 		return
 	end
 	if b.state == "up" then
@@ -761,7 +762,7 @@ function THINK.Yeti(b, dt, now, list, base, _speed)
 	local w, wd = nearest(list, b.pos)
 	if b.state == "watch" then
 		if w and wd < 300 then face(w.root.Position) end
-		if w and wd < D.Wake and now > b.next then roar(b, now) end
+		if w and wd < D.Wake and now > b.next and RunState.get("Event") ~= "Midnight" then roar(b, now) end -- во время курантов дорога свободна
 	elseif b.state == "roar" then
 		if w then face(w.root.Position) end
 		if now - b.t > 1.3 then b.state = "throw"; b.balls = D.Balls; b.next = now; b.turned = 0; pose(nil) end
@@ -871,6 +872,22 @@ RunState.Blast.Event:Connect(function(by: Player, pos: Vector3, radius: number, 
 	for i = #beasts, 1, -1 do
 		local b = beasts[i]
 		if b and (b.pos - pos).Magnitude < radius + 4 then wound(b, by, damage, b.pos - pos) end
+	end
+end)
+
+-- салют пиротехника: кто нападал, бросает и уходит; спящих не будит, мирных не трогает
+RunState.Scare.Event:Connect(function(pos: Vector3, radius: number, calm: number)
+	local now = time()
+	for _, b in beasts do
+		if (b.pos - pos).Magnitude > radius then continue end
+		if b.kind == "PolarBear" and (b.state == "up" or b.state == "chase" or b.state == "hit") then
+			b.swung = nil; b.state = "home"; b.next = now + calm; act(b, "idle"); doing(b, "flinch")
+		elseif b.kind == "Yeti" and (b.state == "roar" or b.state == "throw" or b.state == "chase" or b.state == "grab" or b.state == "smash" and b.back ~= "guard") then
+			b.swung = nil; b.back = nil
+			doing(b, "flinch"); goHome(b, now)
+		elseif b.kind == "IceGolem" and b.state ~= "sleep" then
+			b.state = "awake"; b.t = 0; b.next = now + calm; doing(b, "flinch")
+		elseif b.kind == "LavaSlime" then b.hop = 0; b.next = now + calm end
 	end
 end)
 

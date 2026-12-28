@@ -54,6 +54,9 @@ RunState.Blast = Instance.new("BindableEvent") -- (player, pos, radius, damage):
 RunState.EndEvent = Instance.new("BindableEvent") -- (вид): закончить событие раньше срока (отвечает EventService)
 RunState.EventEnded = Instance.new("BindableEvent") -- (вид, успех): событие на дороге закончилось
 RunState.Loud = Instance.new("BindableEvent") -- (pos): выстрел; шум обрушивает снежный вал (TaskService)
+RunState.Shot = Instance.new("BindableEvent") -- (player, откуда, направление, дальность, {точки попадания}): выстрел из ружья (колокольчики у дороги)
+RunState.Scare = Instance.new("BindableEvent") -- (pos, radius, seconds): салют пугает волков и зверей (WolfService, BeastService)
+RunState.eventLeft = nil :: ((string, number) -> ())? -- (вид, секунд): сколько ещё идти событию (ставит EventService)
 RunState.CrowTake = Instance.new("BindableFunction") -- (prop): boolean — ворона уносит предмет (отвечает PropService)
 RunState.HandProp = Instance.new("BindableFunction") -- (player, id): Model? — новый предмет сразу в руки (админка, отвечает PropService)
 -- какой это сервер. Run — отдельный сервер группы, где идёт забег (зарезервированный, без владельца);
@@ -73,7 +76,7 @@ RunState.ReturnSled = Instance.new("BindableEvent") -- (text, fatal, how): ве�
 
 -- TaskService: стоит ли место на тропе задачи и ждут ли сани у закрытой дороги
 RunState.onTrail = function(_pos: Vector3): boolean return false end
-RunState.taskNear = function(): boolean return false end
+RunState.taskNear = function(_range: number?): boolean return false end
 
 -- кусок дороги с обрывами (RoadGen) на этом расстоянии или не дальше ahead впереди: {откуда, докуда}
 function RunState.roadAhead(dist: number, ahead: number): {number}?

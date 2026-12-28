@@ -5,6 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Season = require(ReplicatedStorage.Shared.Season)
 local Ui = require(ReplicatedStorage.Shared.Ui)
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
@@ -134,6 +135,9 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 	lastCall[p] = now
 	if type(action) ~= "string" or type(id) ~= "string" then return false, "Bad request" end
 	if not nearShop(p) then return false, "Go to the shop in the lobby" end
+	-- новогодние вещи продаются за колокольчики и только в праздник
+	local thing = if action == "buyClass" then CLASSES[id] elseif action == "buySledRole" then ROLES[id] elseif action == "buy" then SKINS[id] else nil
+	if thing and thing.Event and not Season.newYear() then return false, "The New Year event is over" end
 	-- классы
 	if action == "buyClass" or action == "equipClass" then
 		local cls = CLASSES[id]
@@ -141,7 +145,7 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 		if not p:GetAttribute("InLobby") then return false, "Change your role in the lobby" end
 		local ok, msg
 		if action == "buyClass" then
-			ok, msg = DataService.buyClass(p, id, cls.Price)
+			ok, msg = DataService.buyClass(p, id, cls.Price, cls.Bells)
 			if ok then Remotes.Notify:FireAllClients(("%s is now a %s %s!"):format(p.DisplayName, cls.Icon, cls.Title), "good") end
 		else
 			ok, msg = DataService.equipClass(p, id)
@@ -154,7 +158,7 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 		if not role then return false, "Unknown sled role" end
 		if not p:GetAttribute("InLobby") then return false, "Change the sled role in the lobby" end
 		if action == "equipSledRole" then return DataService.equipSledRole(p, id) end
-		local ok, msg = DataService.buySledRole(p, id, role.Price)
+		local ok, msg = DataService.buySledRole(p, id, role.Price, role.Bells)
 		if ok then Remotes.Notify:FireAllClients(("%s turned the sled into %s %s!"):format(p.DisplayName, role.Icon, role.Title), "good") end
 		return ok, msg
 	end
@@ -162,9 +166,8 @@ Remotes.RequestSkin.OnServerInvoke = function(p: Player, action: any, id: any)
 	if not skin then return false, "Unknown skin" end
 	local ok, msg
 	if action == "buy" then
-		if skin.Event then return false, "Ring the New Year chimes on the road" end
 		if ((p:GetAttribute("Finishes") :: number?) or 0) < (skin.Poles or 0) then return false, ("Reach the North Pole %d times first"):format(skin.Poles) end
-		ok, msg = DataService.buySkin(p, id, skin.Price)
+		ok, msg = DataService.buySkin(p, id, skin.Price, skin.Bells)
 		if ok then Remotes.Notify:FireAllClients(("%s bought the %s sled!"):format(p.DisplayName, skin.Title), "good") end
 	elseif action == "equip" then
 		ok, msg = DataService.equipSkin(p, id)

@@ -318,7 +318,7 @@ local function fire(gun: Model, h: BasePart, def: any, root: BasePart)
 	if #hits > 0 then hitFlash = 1 end
 	local _, size = gun:GetBoundingBox()
 	WeaponFx.shot(id, h.Position + h.CFrame.LookVector * size.Z / 2 + h.CFrame.UpVector * 0.35, ends, true)
-	PropAction:FireServer("use", { Dir = dir, Ends = ends, Hits = hits })
+	PropAction:FireServer("use", { Dir = dir, From = origin, Ends = ends, Hits = hits })
 end
 
 local function onGunFx(kind: string, a: any, b: any, c: any)

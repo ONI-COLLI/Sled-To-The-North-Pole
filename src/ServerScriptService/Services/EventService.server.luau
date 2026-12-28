@@ -35,7 +35,7 @@ local TITLES = {
 	Heatwave = "⚠ Heatwave! Drink something cold and find shade",
 	Gale = "⚠ Side wind! Steer against it",
 	GiftDrop = "Santa's mail! Catch the gifts from the sky",
-	Midnight = "🔔 Midnight is coming! Follow the stars through the clock rings",
+	Midnight = "🔔 Midnight is coming! Clock rings add time, narrow golden ones give 3 bells",
 	Tornado = "⚠ TORNADO! Pick a side and don't let it pull you in",
 	Thunder = "⚠ Thunderstorm! Lightning hits the glowing circles",
 	Quake = "⚠ EARTHQUAKE! Jump the cracks with Ctrl or crawl over them",
@@ -275,6 +275,12 @@ local function startEvent(kind: string)
 	if kind ~= "Midnight" then Remotes.Notify:FireAllClients(TITLES[kind], if GOOD[kind] then "good" else "warn") end
 end
 RunState.midnightText = TITLES.Midnight
+-- событие само решает, сколько ему осталось (новогодние ворота прибавляют время)
+RunState.eventLeft = function(kind: string, left: number)
+	if active ~= kind then return end
+	activeEnd = os.clock() + left
+	RunState.set("EventEnd", workspace:GetServerTimeNow() + left)
+end
 
 -- для проверок из Studio: workspace:SetAttribute("DebugEvent", "Blizzard")
 workspace:GetAttributeChangedSignal("DebugEvent"):Connect(function()
@@ -353,12 +359,12 @@ while true do
 			end
 		end
 		local dist = (RunState.get("Distance") :: number?) or 0
-		if planned[1] and not active and dist >= planned[1].at and not RunState.taskNear() and not (ROUGH[planned[1].kind] and RunState.roadAhead(dist, 800)) then
+		if planned[1] and not active and dist >= planned[1].at and not RunState.taskNear(if planned[1].kind == "Midnight" then 1200 else nil) and not (ROUGH[planned[1].kind] and RunState.roadAhead(dist, 800)) then
 			-- до развилки дороги мало: куранты подождут, пока выберут путь
 			local known = sec.spine and sec.spine[#sec.spine]
 			if planned[1].kind == "Midnight" and sec.fork and known and known.dist - dist < E.Midnight.First + E.Midnight.Gap * (E.Midnight.Count + 2) then return end
 			local kind = (table.remove(planned, 1) :: any).kind
-			if kind == "Midnight" and sec.endDist - dist < 500 then return end -- ворота не поместятся
+			if kind == "Midnight" and (sec.endDist - dist < (if sec.final then 850 else 750) or not Season.newYear()) then return end -- ворота не поместятся или праздник кончился
 			-- северное сияние бывает только ночью: днём вместо него другой ивент
 			if kind == "Aurora" and Config.DayNight.Enabled and not RunState.get("Night") then
 				local w = weightsFor(stage); w.Aurora = nil

@@ -24,6 +24,7 @@ local GEAR: {[string]: {{string}}} = {
 	Firekeeper = { {"Head", "RoleGear/GearFirekeeper"}, {"Hand", "Items/Torch"} },
 	Scout = { {"Head", "RoleGear/GearScout"}, {"Hand", "Supply/EnergyBar"} },
 	Stuntman = { {"Head", "RoleGear/GearStuntman"}, {"Hand", "Gear/Dynamite"} },
+	Pyro = { {"Head", "RoleGear/GearPyro"}, {"Hand", "RoleGear/GearRocket", "Items/FlareGun"} },
 }
 do
 	local out = Instance.new("Folder"); out.Name = "RoleGear"
