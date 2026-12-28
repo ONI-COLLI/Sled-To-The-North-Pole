@@ -78,9 +78,16 @@ for _, s in Config.Skins do
 		event = (s :: any).Event ~= nil, bells = (s :: any).Bells,
 		buy = "buy", equip = "equip", wear = "Equip", worn = "Equipped ✓" })
 end
+-- всё праздничное ещё и на своей вкладке: в общем списке оно последнее, и до него не долистывают
+local function festive(...: {Item}): {Item}
+	local out: {Item} = {}
+	if Season.newYear() then for _, list in { ... } do for _, it in list do if it.event then table.insert(out, it) end end end end
+	return out
+end
 local TABS: {[string]: {Tab}} = {
-	ROLES = { { title = "Roles", list = function() return forSale(classItems) end } },
-	SLEDS = { { title = "Sleds", list = function() return forSale(sledRoles) end }, { title = "Skins", list = function() return forSale(skins) end } },
+	ROLES = { { title = "Roles", list = function() return forSale(classItems) end }, { title = "🎁 New Year", list = function() return festive(classItems) end } },
+	SLEDS = { { title = "Sleds", list = function() return forSale(sledRoles) end }, { title = "Skins", list = function() return forSale(skins) end },
+		{ title = "🎁 New Year", list = function() return festive(sledRoles, skins) end } },
 }
 local SLED_AT = CFrame.new(1.6, 0, 0) * CFrame.Angles(0, math.rad(55), 0) -- сани стоят в гараже неподвижно: боком, нос чуть к зрителю
 
@@ -235,7 +242,11 @@ local function makeRig(): Rig?
 	for _, d in m:GetDescendants() do
 		if d:IsA("BaseScript") or d:IsA("BillboardGui") or d:IsA("Tool") or d:IsA("ProximityPrompt") or d:IsA("Highlight") or d:IsA("Sound") then d:Destroy() end
 	end
-	for _, d in m:GetChildren() do if d:IsA("Model") then d:Destroy() end end -- вещь, что была в руках
+	for _, d in m:GetChildren() do if d:IsA("Model") or d.Name == "RoleWear" then d:Destroy() end end -- вещь, что была в руках, и вещи своей роли (RoleWear)
+	for _, d in m:GetDescendants() do
+		local was = d:GetAttribute("WearT")
+		if d:IsA("BasePart") and type(was) == "number" then d.Transparency = was end -- причёска, спрятанная под шапкой роли
+	end
 	for _, t in CollectionService:GetTags(m) do CollectionService:RemoveTag(m, t) end
 	local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local hrp = m:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -460,8 +471,7 @@ local function refresh()
 	elseif num("Finishes") < it.poles then text = ("North Pole %d / %d"):format(num("Finishes"), it.poles); color = LOCKED
 	else text = ("❄ %d"):format(it.price); color = if flakes >= it.price then C.Orange else LOCKED end
 	Ui.setText(act, text); act.BackgroundColor3 = color
-	-- снежинки видно внизу справа всегда, подарки — только у того, что за них продаётся
-	Ui.setText(place, ("%d / %d"):format(index, #items) .. (if it.bells and not it.own() then ("  ·  you have %d 🎁"):format(num("Chimes")) else ""))
+	Ui.setText(place, ("%d / %d"):format(index, #items)) -- снежинки и подарки игрока видны внизу справа (RunHud)
 end
 local function view(it: Item)
 	if kind ~= "ROLES" then return end
@@ -483,6 +493,7 @@ local function select(i: number, dir: number)
 	refresh()
 	if kind == "ROLES" then
 		if dir == 0 then
+			swapTo = nil; spin = 0 -- вкладку сменили на полпути: начатая смена роли уже не нужна
 			if rig then wear(rig, it.id) end
 		else swapTo = it.id; spin = 1 end
 	else
@@ -512,7 +523,7 @@ local function buildTabs()
 	tabBar.Visible = #tabs > 1
 	for i, t in tabs do
 		local b = Instance.new("TextButton"); b.Size = UDim2.fromOffset(20 + #t.title * 12, if TOUCH then 34 else 28); b.LayoutOrder = i; b.BorderSizePixel = 0
-		b.Font = Ui.Font; b.TextSize = 21; b.TextColor3 = C.White; b.Text = t.title
+		b.Font = Ui.Font; b.TextSize = 21; b.TextColor3 = C.White; Ui.setText(b, t.title)
 		b.Parent = tabBar
 		tabButtons[i] = b
 		b.Activated:Connect(function() if tab ~= i then setTab(i) end end)
@@ -654,6 +665,8 @@ RunService:BindToRenderStep("ShopScene", Enum.RenderPriority.Camera.Value + 3, f
 	if player:GetAttribute("SceneCam") ~= "shop" then return end
 	acc += dt
 	if acc > 0.2 then acc = 0; clearView() end
+	-- себя прячем каждый кадр: надели вещь роли — камера Roblox заново показывает всё тело
+	if player.Character then hideTree(player.Character) end
 	local now = os.clock()
 	local k = 1 - math.exp(-dt * 7)
 	hop = math.max(0, hop - dt * 2.2)

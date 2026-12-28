@@ -4,6 +4,7 @@
 -- Места для деталей — метки KitSpot (PartsService): Long — сюда ляжет полоз, Inside — под крышей, пол в самой метке.
 local CollectionService = game:GetService("CollectionService")
 local Dress = require(script.Parent.Dress)
+local Festive = require(script.Parent.Festive)
 
 local StartCamp = {}
 
@@ -176,6 +177,9 @@ function StartCamp.camp(cf: CFrame, area: Instance)
 	prop("SkisStuck", CFrame.new(-46, 0.4, 44))
 	prop("SandBags", CFrame.new(-34, 0.6, -5) * CFrame.Angles(0, 0.15, 0))
 	prop("SandBags", CFrame.new(35, 0.6, -5) * CFrame.Angles(0, -0.2, 0))
+
+	-- в праздник: ёлка между палаткой и сараем, её видно со двора
+	if Festive.tree(g * CFrame.new(-58, -0.3, 66) * RIGHT, camp, 18) then table.insert(blocks, {p = (g * CFrame.new(-58, 0, 66)).Position, r = 14}) end
 
 	-- груз экспедиции, забор от ветра
 	prop("SupplyPallet", CFrame.new(30, 0, 116) * CFrame.Angles(0, 0.3, 0))

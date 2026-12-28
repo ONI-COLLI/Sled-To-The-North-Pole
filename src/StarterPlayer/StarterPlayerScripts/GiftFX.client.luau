@@ -35,12 +35,23 @@ local function mote(host: BasePart, color: Color3, pale: Color3, size: number, l
 	return function(p: Vector3) a.WorldPosition = p + UP * size / 2; b.WorldPosition = p - UP * size / 2 end, tr, e
 end
 
-type Shine = { m: Instance, h: BasePart, s: Style, seed: number, wide: number, mode: number, always: {ParticleEmitter}, lying: {any}, motes: {(Vector3) -> ()}, light: PointLight, foot: Attachment, head: Attachment, beam: Beam, near: boolean, conn: RBXScriptConnection?, on: BasePart?, rel: CFrame?, loose: boolean }
+type Shine = { m: Instance, h: BasePart, s: Style, seed: number, wide: number, mode: number, always: {ParticleEmitter}, lying: {any}, motes: {(Vector3) -> ()}, light: PointLight, foot: Attachment, head: Attachment, beam: Beam, near: boolean, conn: RBXScriptConnection?, on: BasePart?, rel: CFrame?, loose: boolean  }
 local shines: {[Instance]: Shine} = {}
--- 2 — лежит, 1 — на санях, 0 — в руках или у вороны
-local function modeOf(m: Instance): number
+local function sledBase(): BasePart?
+	for _, s in CollectionService:GetTagged("Sled") do
+		if s:IsA("Model") and s:IsDescendantOf(workspace) and s.PrimaryPart then return s.PrimaryPart end
+	end
+	return nil
+end
+-- 2 — лежит, 1 — на санях, 0 — в руках или у вороны. aboard — просто брошен в сани: столб света слепил бы водителя
+local function modeOf(m: Instance, aboard: boolean): number
 	if m:GetAttribute("Holder") ~= nil or m:GetAttribute("CrowCarried") then return 0 end
-	return if m:GetAttribute("Attached") == true then 1 else 2
+	return if aboard or m:GetAttribute("Attached") == true then 1 else 2
+end
+local function aboard(h: BasePart, base: BasePart?): boolean
+	if not base then return false end
+	local l = base.CFrame:PointToObjectSpace(h.Position)
+	return math.abs(l.X) < 5 and math.abs(l.Z) < 15 and l.Y > -1 and l.Y < 9
 end
 local function apply(q: Shine)
 	for _, e in q.always do e.Enabled = q.mode > 0 and q.near end
@@ -88,13 +99,13 @@ local function shine(m: Instance, h: Instance)
 	end
 	local light = Instance.new("PointLight"); light.Name = "Shine"; light.Color = s.main; light.Range = if gold then 15 else 11; light.Brightness = 0; light.Shadows = false; light.Parent = h
 	table.insert(lying, light)
-	local q: Shine = { m = m, h = h, s = s, seed = math.random() * 20, wide = wide, mode = modeOf(m), always = { twinkle }, lying = lying, motes = motes, light = light, foot = foot, head = head, beam = beam, near = (h.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 170, conn = nil, on = nil, rel = nil, loose = false }
+	local q: Shine = { m = m, h = h, s = s, seed = math.random() * 20, wide = wide, mode = modeOf(m, aboard(h, sledBase())), always = { twinkle }, lying = lying, motes = motes, light = light, foot = foot, head = head, beam = beam, near = (h.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 170, conn = nil, on = nil, rel = nil, loose = false }
 	shines[h] = q
 	settle(q); apply(q)
 	q.conn = m.AttributeChanged:Connect(function(name)
 		if name ~= "Holder" and name ~= "Attached" and name ~= "CrowCarried" then return end
 		local was = q.mode
-		q.mode = modeOf(m)
+		q.mode = modeOf(m, aboard(h, sledBase()))
 		if q.mode == was then return end
 		apply(q)
 		if was == 2 and m:GetAttribute("Holder") ~= nil then
@@ -106,13 +117,15 @@ local function shine(m: Instance, h: Instance)
 	end)
 end
 -- раз в полсекунды: выгруженные вдали убираем (подъедут снова — вспыхнут заново), далёкие притушаем, на санях запоминаем место
-local function tidy(q: Shine, eye: Vector3)
+local function tidy(q: Shine, eye: Vector3, base: BasePart?)
 	if not q.h:IsDescendantOf(workspace) then
 		if q.conn then q.conn:Disconnect() end
 		for _, x in q.h:GetChildren() do if x.Name == "Shine" or x == q.light or x:IsA("Attachment") then x:Destroy() end end
 		shines[q.h] = nil
 		return
 	end
+	local mode = modeOf(q.m, aboard(q.h, base))
+	if mode ~= q.mode then q.mode = mode; apply(q) end
 	local far = (q.h.Position - eye).Magnitude
 	local near = far < (if q.near then 190 else 170)
 	if near ~= q.near then q.near = near; apply(q) end
@@ -140,7 +153,7 @@ local trees: {[Model]: Tree} = {}
 local function wake(m: Model)
 	local at, tall = m:GetAttribute("At") :: Vector3?, (m:GetAttribute("Tall") :: number?) or 15
 	if not at or trees[m] then return end
-	local host = Vfx.ghost(Vector3.new(9, 1, 9), workspace.CurrentCamera); host.Name = "TreeShine"; host.Position = at + UP * (tall + 1)
+	local host = Vfx.ghost(Vector3.new(9, 1, 9) * (tall / 15), workspace.CurrentCamera); host.Name = "TreeShine"; host.Position = at + UP * (tall + 1)
 	local star = Vfx.ghost(Vector3.one, host); star.Position = at + UP * (tall - 0.9)
 	-- снежок и золотая пыль сыплются с веток
 	Vfx.emitter(host, { tex = "snow", color = Vfx.tint(WHITE, WARM), size = {0, 0, 0.1, 0.55, 1, 0.35}, alpha = {0, 0, 0.8, 0.1, 1, 1}, life = {4, 6}, speed = {1.6, 2.8}, spread = {10, 10}, rate = 7, dir = Enum.NormalId.Bottom, glow = 0.3, light = 0.3, spin = 60 })
@@ -179,7 +192,8 @@ RunService.PreRender:Connect(function()
 	end
 	if now > lookAt then
 		lookAt = now + 0.5
-		for _, q in table.clone(shines) do tidy(q, eye) end
+		local base = sledBase()
+		for _, q in table.clone(shines) do tidy(q, eye, base) end
 		for _, m in CollectionService:GetTagged("NewYearTree") do
 			local at = m:GetAttribute("At")
 			if typeof(at) == "Vector3" and (at - eye).Magnitude < SEE and m:IsDescendantOf(workspace) and m:FindFirstChildWhichIsA("MeshPart", true) then wake(m) end
@@ -197,7 +211,7 @@ RunService.PreRender:Connect(function()
 			if u < w.k then w.tr:Clear() end
 			w.k = u
 			local a = u * 6 * math.pi + i * 2.1
-			local r = 0.5 + 5.9 * u ^ 0.9
+			local r = (0.5 + 5.9 * u ^ 0.9) * t.tall / 15
 			w.move(t.at + Vector3.new(math.cos(a) * r, (t.tall - 1.2) * (1 - u) + 0.8, math.sin(a) * r))
 		end
 	end
@@ -214,12 +228,6 @@ RunService.PreRender:Connect(function()
 	end
 end)
 
-local function sledBase(): BasePart?
-	for _, s in CollectionService:GetTagged("Sled") do
-		if s:IsA("Model") and s:IsDescendantOf(workspace) and s.PrimaryPart then return s.PrimaryPart end
-	end
-	return nil
-end
 Fx.OnClientEvent:Connect(function(list: {Model})
 	local base = sledBase()
 	for i, m in list do

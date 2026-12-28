@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Season = require(ReplicatedStorage.Shared.Season)
 local Ui = require(ReplicatedStorage.Shared.Ui)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
@@ -75,10 +76,13 @@ end
 local scrapLabel = counter("⚙", 1)
 local flakeLabel = counter("❄", 2)
 local rollScrap = roller(scrapLabel, tostring)
--- подарки на санях: видно, только пока они есть
+-- новогодние подарки: сколько их у игрока, а золотым — сколько ещё едет на санях (запишутся в лагере)
 local giftLabel = counter("🎁", 0)
 local giftCell = giftLabel.Parent :: Frame
 giftCell.Visible = false
+local giftMore = label(giftCell, "", 15, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3, TextColor3 = GOLD, Visible = false})
+Ui.ink(giftMore)
+local giftsWere = 0
 local rollGifts = roller(giftLabel, tostring)
 local rollFlakes = roller(flakeLabel, function(n) return if n < 100000 then tostring(n) else ("%dk"):format(n // 1000) end)
 -- геймпасс x2: метка у счётчика
@@ -290,8 +294,15 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	rollScrap((info:GetAttribute("Scrap") :: number?) or 0, dt)
 	local gifts = (info:GetAttribute("Gifts") :: number?) or 0
-	giftCell.Visible = gifts > 0
-	rollGifts(gifts, dt)
+	if player:GetAttribute("InLobby") == true then gifts = 0 end
+	local have = (player:GetAttribute("Chimes") :: number?) or 0
+	giftCell.Visible = have > 0 or gifts > 0 or Season.newYear()
+	rollGifts(have, dt)
+	if gifts ~= giftsWere then
+		giftMore.Text = "+" .. gifts; giftMore.Visible = gifts > 0
+		if gifts > giftsWere then Ui.pop(giftMore) end
+		giftsWere = gifts
+	end
 	rollFlakes((player:GetAttribute("Snowflakes") :: number?) or 0, dt)
 	local deadline = info:GetAttribute("Deadline") or 0
 	timerLabel.Visible = deadline > 0

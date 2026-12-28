@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Dress = require(script.Parent.Dress)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Festive = require(script.Parent.Festive)
 local Hill = require(ReplicatedStorage.Shared.LobbyHill)
 
 local LobbyCamp = {}
@@ -274,6 +275,9 @@ function LobbyCamp.build(cf: CFrame): CFrame
 		local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 170, 80); l.Range = 28; l.Brightness = 1.2; l.Parent = ember
 		for _, a in {-0.9, 0.9, 2.3, -2.3} do Dress.put("CampBench", fireAt * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 11), lobby, 1, 0.9) end
 	end
+
+	-- в праздник: большая ёлка с подарками за костром, под табличкой «NEW YEAR GIFTS»; её видно сразу при входе
+	Festive.tree(snow * CFrame.new(0, 0, -36) * BACK, lobby, 20, 8)
 
 	-- за спиной появления: ёлка, домики
 	Dress.put("ChristmasTree", snow * CFrame.new(0, 0, 74), lobby, 1.3, 0.3)

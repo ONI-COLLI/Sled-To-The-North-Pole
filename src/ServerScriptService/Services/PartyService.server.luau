@@ -525,14 +525,24 @@ local function runShow(at: Instance)
 	local sign = at:WaitForChild("Sign", 10)
 	local label = if sign and sign:IsA("BasePart") then textRows(sign, {1})[1] else nil
 	local m = showSled(at)
-	local i = 0
+	local i, was = 0, ""
 	while at:IsDescendantOf(workspace) do
 		local role = Config.SledRoles[i % #Config.SledRoles + 1]
 		local skin = Config.Skins[i % #Config.Skins + 1]
-		if (skin :: any).Event and not Season.newYear() then skin = Config.Skins[1] end
-		if (role :: any).Event and not Season.newYear() then role = Config.SledRoles[1] end
-		dressSled(m, skin.Id, role.Id, true)
-		if label then label.Text = role.Title .. ": " .. role.Text end
+		if Season.newYear() then
+			-- в праздник на витрине стоят новогодние сани в новогодней раскраске
+			for _, r in Config.SledRoles do if (r :: any).Event then role = r end end
+			for _, s in Config.Skins do if (s :: any).Event then skin = s end end
+		else
+			if (skin :: any).Event then skin = Config.Skins[1] end
+			if (role :: any).Event then role = Config.SledRoles[1] end
+		end
+		local key = skin.Id .. role.Id
+		if key ~= was then
+			was = key
+			dressSled(m, skin.Id, role.Id, true)
+			if label then label.Text = role.Title .. ": " .. role.Text end
+		end
 		i += 1
 		task.wait(9)
 	end

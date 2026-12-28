@@ -4,6 +4,8 @@
 -- которые генератор делает невидимыми (Dress.hide). Если модели нет, остаётся старый вид.
 local ServerStorage = game:GetService("ServerStorage")
 
+local Festive = require(script.Parent.Festive)
+
 local Dress = {}
 
 -- пропавшие наборы (Base, Supply) сервер сам загружает из ассетов, прежде чем кто-то возьмёт модель
@@ -151,6 +153,7 @@ function Dress.campExtras(c: CFrame, parent: Instance)
 	Dress.put("Woodpile", c * CFrame.new(64, 0, -26) * LEFT, parent, 1, -1)
 	lamp(c * CFrame.new(-48, 0, 15) * BACK, parent)
 	lamp(c * CFrame.new(50, 0, 44), parent)
+	Festive.tree(c * CFrame.new(-38, 0, -14) * BACK, parent, 17) -- только в праздник; лицом к тем, кто въезжает
 end
 
 return Dress

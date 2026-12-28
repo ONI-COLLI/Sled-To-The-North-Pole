@@ -12,6 +12,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Season = require(ReplicatedStorage.Shared.Season)
+local Festive = require(ServerStorage:WaitForChild("Festive"))
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
 local G = Config.Gifts
@@ -121,18 +122,6 @@ local function roadside(sec: any, d: number)
 	end
 end
 ---------------------------------------------------------------- новогодняя ёлка
-local TALL = 15 -- высота ёлки
-local function treeModel(): Model?
-	local models = ServerStorage:FindFirstChild("Models")
-	local own = models and models:FindFirstChild("NewYear") and models.NewYear:FindFirstChild("NewYearTree")
-	if own then return own:Clone() end
-	-- своя ещё не загружена: стоит ёлка из лобби, уменьшенная
-	local old = models and models:FindFirstChild("Lobby") and models.Lobby:FindFirstChild("ChristmasTree")
-	if not old then return nil end
-	local m = old:Clone()
-	m:ScaleTo(m:GetScale() * TALL / math.max(1, m:GetExtentsSize().Y))
-	return m
-end
 local look = OverlapParams.new(); look.FilterType = Enum.RaycastFilterType.Exclude; look.MaxParts = 60
 look.FilterDescendantsInstances = { workspace.Terrain }
 -- видимого рядом быть не должно, даже того, сквозь что можно пройти: ветки торчали бы из ёлки
@@ -163,21 +152,9 @@ local function newYearTree(sec: any, d: number): boolean
 		end
 		spot = Vector3.new(spot.X, y, spot.Z)
 		if not flat or onRoad(spot) or not empty(spot) then continue end
-		local m = treeModel()
-		if not m then return true end
-		m.Name = "NewYearTree"
-		for _, q in m:GetDescendants() do
-			if q:IsA("BasePart") then q.Anchored = true; q.CanCollide = false; q.CanQuery = false; q.CanTouch = false end
-		end
 		-- звезда плоская: лицом к дороге
-		m:PivotTo(CFrame.lookAlong(Vector3.new(spot.X, math.max(low, y - 0.5), spot.Z), -away * FLAT) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0))
-		-- держит только ствол: к подаркам подходят вплотную
-		local trunk = Instance.new("Part"); trunk.Name = "Trunk"; trunk.Shape = Enum.PartType.Cylinder; trunk.Size = Vector3.new(12, 2, 2)
-		trunk.CFrame = CFrame.new(spot + UP * 5) * CFrame.Angles(0, 0, math.pi / 2); trunk.Anchored = true; trunk.Transparency = 1; trunk.CastShadow = false; trunk.CanTouch = false
-		trunk.Parent = m
-		m:SetAttribute("At", spot); m:SetAttribute("Tall", TALL)
-		m.Parent = sec.folder
-		CollectionService:AddTag(m, "NewYearTree") -- огоньки и сияние рисует GiftFX
+		local cf = CFrame.lookAlong(Vector3.new(spot.X, math.max(low, y - 0.5), spot.Z), -away * FLAT) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0)
+		if not Festive.tree(cf, sec.folder) then return true end
 		local n, turn = rng:NextInteger(G.PineGifts[1], G.PineGifts[2]), rng:NextNumber(0, 6.28)
 		for k = 1, n do
 			local a = turn + (k + rng:NextNumber(-0.22, 0.22)) * 2 * math.pi / n
@@ -408,7 +385,8 @@ while true do
 	for _, m in CollectionService:GetTagged("Gift") do
 		if not m:IsA("Model") or not m:IsDescendantOf(workspace) then continue end
 		local on = m:GetAttribute("Attached") == true and not leftBehind(m)
-		if on then n += 1 end
+		local l = if on or not b or m:GetAttribute("Holder") then nil else b.CFrame:PointToObjectSpace(m:GetPivot().Position)
+		if on or (l and math.abs(l.X) < 5 and math.abs(l.Z) < 15 and l.Y > -1 and l.Y < 9) then n += 1 end -- просто лежит в санях — тоже едет
 		if (st == "Riding" or st == "Camp") and (if on then here else inCamp(m:GetPivot().Position)) then table.insert(list, m) end
 	end
 	local show = if n > 0 then n else nil
