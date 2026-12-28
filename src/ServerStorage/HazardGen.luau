@@ -31,18 +31,18 @@ HG.OWN = {
 -- насколько чаще или реже обычные куски: у каждой местности своя дорога
 HG.MIX = {
 	Forest = { sbend = 1.6, cliffside = 0.5, ridge = 0.4, gates = 0.6 },
-	Taiga = { narrow = 2.4, logs = 2, corner = 1.2, field = 0.3, jumps = 0.5, ridge = 0.3 },
+	Taiga = { narrow = 2.4, logs = 2, corner = 1.2, field = 0.3, ridge = 0.3 },
 	Frozen = { field = 3.5, narrow = 0.3, sbend = 1.6, gates = 0.5, logs = 0, ridge = 0.3 },
-	Canyon = { gates = 2.4, pass = 2, corner = 1.5, jumps = 0.4, logs = 0.4, ridge = 0.5 },
+	Canyon = { gates = 2.4, pass = 2, corner = 1.5, logs = 0.4, ridge = 0.5 },
 	Rocky = { hairpin = 2.2, ridge = 2.2, zigzag = 1.8, field = 0, basic = 0.6 },
 	Glacier = { drop = 2, arch = 1.6, sight = 1.4, logs = 0, field = 0.6 },
 	Volcano = { ridge = 1.8, sight = 2, arch = 1.4, logs = 0.4, field = 0.5 },
-	Burnt = { logs = 2.6, zigzag = 1.4, field = 0.5, jumps = 0.6 },
+	Burnt = { logs = 2.6, zigzag = 1.4, field = 0.5 },
 	Bones = { field = 2.6, arch = 2.4, sight = 1.8, hairpin = 0.4, logs = 0 },
 	Springs = { sight = 1.8, arch = 1.6, sbend = 1.6, logs = 0, pass = 0 },
 	Mushroom = { narrow = 2, sbend = 1.8, logs = 0, arch = 1.8, sight = 1.6, field = 0.5, pass = 0 },
-	Clockwork = { corner = 1.6, zigzag = 1.6, gates = 1.5, jumps = 1.6, logs = 0, arch = 2, sight = 1.8 },
-	Candy = { jumps = 3, sbend = 2, drop = 2, arch = 1.8, cliffside = 0.4 },
+	Clockwork = { corner = 1.6, zigzag = 1.6, gates = 1.5, logs = 0, arch = 2, sight = 1.8 },
+	Candy = { sbend = 2, drop = 2, arch = 1.8, cliffside = 0.4 },
 } :: {[string]: {[string]: number}}
 
 local RED = Color3.fromRGB(190, 60, 50)

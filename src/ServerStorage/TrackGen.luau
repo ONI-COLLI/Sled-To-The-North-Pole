@@ -465,7 +465,7 @@ function TrackGen.new(seed: number)
 		end
 
 		-- один кусок дороги
-		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, ramp: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: {[string]: any}?, bank: number? } -- bank — наклон полотна вбок (синус), набирается по чуть-чуть на каждом куске
+		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: {[string]: any}?, bank: number? } -- bank — наклон полотна вбок (синус), набирается по чуть-чуть на каждом куске
 		local piece: (Cursor, number, number, Env, PieceOpts) -> CFrame
 		-- дорога прошлой местности: в начале участка плавно сменяется своей (картинки накладываются одна на другую)
 		local prevB: Biome? = if o.continued and (o :: any).prevBiome and (o :: any).prevBiome ~= biome.Id then TrackGen.BIOMES[(o :: any).prevBiome] else nil
@@ -661,22 +661,11 @@ function TrackGen.new(seed: number)
 				for i = 1, slots do
 					if rng:NextNumber() < env.density then
 						local along = -len / 2 + (i - 0.5) * (len / slots)
-						if not (opts.ramp and math.abs(along) < 60) then
-							local lat = rng:NextNumber(-(w / 2 - 8), w / 2 - 8)
-							local base = (cf * CFrame.new(lat, -0.3, -along)).Position
-							local rocky = env.canyon or env.decor == "rocks" or env.decor == "sparse" or env.decor == "lava" or env.decor == "icefield" or env.decor == "bones" or env.decor == "springs"
-							if rng:NextNumber() < 0.6 and not rocky then tree(base, if WOODS[env.decor .. "road"] then env.decor .. "road" else "road", Obst, 15 * rng:NextNumber(1, 1.5)) else rock(base, rng:NextNumber(0.8, 1.3), Obst) end
-						end
+						local lat = rng:NextNumber(-(w / 2 - 8), w / 2 - 8)
+						local base = (cf * CFrame.new(lat, -0.3, -along)).Position
+						local rocky = env.canyon or env.decor == "rocks" or env.decor == "sparse" or env.decor == "lava" or env.decor == "icefield" or env.decor == "bones" or env.decor == "springs"
+						if rng:NextNumber() < 0.6 and not rocky then tree(base, if WOODS[env.decor .. "road"] then env.decor .. "road" else "road", Obst, 15 * rng:NextNumber(1, 1.5)) else rock(base, rng:NextNumber(0.8, 1.3), Obst) end
 					end
-				end
-			end
-
-			if opts.ramp then
-				local rcf = cf * CFrame.new(0, 2.5, 0) * CFrame.Angles(0, math.pi, 0)
-				part({Class = "WedgePart", Name = "Ramp", Size = Vector3.new(24, 5, 26), CFrame = rcf, Color = if biome.hot then ROADC else SNOW, Material = if biome.hot then ROADM else Enum.Material.Snow}, Road)
-				for _, sx in {-1, 1} do
-					part({Name = "RampFlag", Size = Vector3.new(0.5, 9, 0.5), CFrame = cf * CFrame.new(sx * 14, 4.5, 0), Color = Color3.fromRGB(229, 57, 53), CanCollide = false, CanQuery = false}, Decor)
-					part({Name = "RampFlagCloth", Size = Vector3.new(3, 2, 0.2), CFrame = cf * CFrame.new(sx * 14 + 1.6, 8, 0), Color = Color3.fromRGB(255, 193, 7), Material = Enum.Material.Fabric, CanCollide = false, CanQuery = false}, Decor)
 				end
 			end
 
@@ -754,7 +743,7 @@ function TrackGen.new(seed: number)
 			m.Parent = Stops
 		end
 
-		local function straight(c: Cursor, len: number, slope: number, env: Env, extra: {ramp: boolean?, bridge: boolean?, noObst: boolean?, stop: string?, barrier: string?}?)
+		local function straight(c: Cursor, len: number, slope: number, env: Env, extra: {bridge: boolean?, noObst: boolean?, stop: string?, barrier: string?}?)
 			local e = extra or {}
 			-- после поворота дорога ещё наклонена вбок: дробим прямую на короткие куски, чтобы она быстрее выровнялась
 			local rh = CFrame.Angles(0, c.yaw, 0).LookVector:Cross(Vector3.yAxis).Unit
@@ -762,11 +751,11 @@ function TrackGen.new(seed: number)
 			local n = math.max(1, math.ceil(len / (if roll > 0.008 then 40 else 200)))
 			local mid = math.ceil(n / 2)
 			for i = 1, n do
-				local pcf = piece(c, len / n, slope, env, {ramp = e.ramp and i == mid, bridge = e.bridge, noObst = e.noObst or (e.barrier ~= nil and i == mid)})
+				local pcf = piece(c, len / n, slope, env, {bridge = e.bridge, noObst = e.noObst or (e.barrier ~= nil and i == mid)})
 				if i == mid and e.stop and not e.bridge then
 					stop(pcf, env.width, env.side or (if rng:NextNumber() < 0.5 then -1 else 1), e.stop)
 				end
-				if i == mid and e.barrier and not e.bridge and not e.ramp then
+				if i == mid and e.barrier and not e.bridge then
 					barrier(Obst, pcf, env.width, e.barrier)
 				end
 				task.wait()
@@ -1003,11 +992,11 @@ function TrackGen.new(seed: number)
 		local MAXYAW = math.rad(40)
 
 		-- особые куски трассы, чтобы каждый заезд ощущался по-новому
-		local SEGMENTS = { basic = 40, sbend = 14, jumps = 9, drop = 10, narrow = 8, field = 8, hairpin = 8, cliffside = 9, pass = 5, gates = 9,
+		local SEGMENTS = { basic = 40, sbend = 14, drop = 10, narrow = 8, field = 8, hairpin = 8, cliffside = 9, pass = 5, gates = 9,
 			corner = 20, zigzag = 10, logs = 9, ridge = 7, arch = if biome.arch then 9 else 0, sight = if biome.sights then 11 else 0 }
 		SEGMENTS.basic = 26
 		if biome.canyon then SEGMENTS.narrow = 0; SEGMENTS.field = 2 end
-		if biome.ice then SEGMENTS.drop = 4; SEGMENTS.jumps = 5; SEGMENTS.hairpin = 5; SEGMENTS.cliffside = 10 end
+		if biome.ice then SEGMENTS.drop = 4; SEGMENTS.hairpin = 5; SEGMENTS.cliffside = 10 end
 		if biome.ice then SEGMENTS.corner = 10; SEGMENTS.zigzag = 5 end
 		if o.index == 1 then SEGMENTS.hairpin *= 0.5; SEGMENTS.cliffside *= 0.6; SEGMENTS.corner *= 0.6; SEGMENTS.zigzag *= 0.4; SEGMENTS.ridge *= 0.4 end -- первый участок спокойнее
 		-- у каждой местности свой набор: одни куски чаще, других нет, и свои опасности
@@ -1299,11 +1288,6 @@ function TrackGen.new(seed: number)
 					straight(cur, rng:NextInteger(50, 80), s, baseEnv, {noObst = true})
 					side = -side
 				end
-			elseif kind == "jumps" then
-				-- серия трамплинов без препятствий
-				for _ = 1, rng:NextInteger(2, 3) do
-					straight(cur, rng:NextInteger(110, 150), slope + 1, baseEnv, {ramp = true, noObst = true})
-				end
 			elseif kind == "drop" then
 				-- крутой спуск, потом пологий выкат
 				straight(cur, 60, biome.slope[2] + 3, baseEnv, {noObst = true})
@@ -1482,14 +1466,12 @@ function TrackGen.new(seed: number)
 					straight(cur, rng:NextInteger(2, 3) * 100, rng:NextNumber(3, 4), baseEnv, {bridge = true})
 				elseif r < 0.5 then
 					local len = rng:NextInteger(3, 6) * 50 -- длинных скучных прямых нет
-					local extra: {[string]: any} = {ramp = rng:NextNumber() < 0.25}
+					local extra: {[string]: any} = {}
 					if cur.dist >= nextStop then
 						extra.stop = if rng:NextNumber() < 0.5 then "Cabin" else "Truck"
-						extra.ramp = false
 						nextStop = cur.dist + rng:NextInteger(650, 900) * (1 + D.StopGapMul * diff)
 					elseif rng:NextNumber() < barrierChance and o.index > 1 or (o.index == 1 and cur.dist > 900 and rng:NextNumber() < 0.2) then
 						extra.barrier = if biome.decor == "rocks" or biome.canyon or biome.noLogs or rng:NextNumber() < 0.5 then "Boulder" else "LogPile"
-						extra.ramp = false
 					end
 					straight(cur, len, slope, baseEnv, extra :: any)
 				else

@@ -200,7 +200,6 @@ local List: {Tab} = {
 		row("Seg", "zigzag", "Zigzag", "2–3 резких поворота подряд", { Biome = "Forest" }),
 		row("Seg", "hairpin", "Hairpin", "Крутой поворот над обрывом", { Biome = "Forest" }),
 		row("Seg", "drop", "Steep Slope", "Крутой спуск", { Biome = "Forest" }),
-		row("Seg", "jumps", "Jumps", "Трамплины", { Biome = "Forest" }),
 		row("Seg", "narrow", "Narrow Road", "Дорога вдвое уже", { Biome = "Forest" }),
 		row("Seg", "field", "Open Field", "Поляна со слаломом", { Biome = "Forest" }),
 		row("Seg", "gates", "Stone Gates", "Каменные ворота", { Biome = "Forest" }),
@@ -268,7 +267,7 @@ local SHORT = { Forest = "Лес", Taiga = "Тайга", Frozen = "Река", Ca
 -- эти куски дороги есть в любой местности: где строить, выбирают в окне
 local ANY = {}
 local LEVELS = { knife = true, torn = true, rivers = true, tilt = true, cloud = true } -- куски RoadGen: чем труднее, тем уже и длиннее
-for _, k in {"straight", "turn", "sbend", "corner", "zigzag", "hairpin", "drop", "jumps", "narrow", "field", "gates", "fork", "detour", "cliffside", "ridge", "pass", "Boulder", "logs", "LogPile", "Cabin", "Truck", "knife", "torn", "rivers", "tilt", "cloud"} do ANY[k] = true end
+for _, k in {"straight", "turn", "sbend", "corner", "zigzag", "hairpin", "drop", "narrow", "field", "gates", "fork", "detour", "cliffside", "ridge", "pass", "Boulder", "logs", "LogPile", "Cabin", "Truck", "knife", "torn", "rivers", "tilt", "cloud"} do ANY[k] = true end
 for _, tab in List do
 	for _, it in tab.Items do
 		local arg = it.Arg or ""
