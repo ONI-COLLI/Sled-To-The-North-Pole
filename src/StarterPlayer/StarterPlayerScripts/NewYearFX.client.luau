@@ -252,6 +252,7 @@ local function buildPost(q: Post)
 	bar(Vector3.new(0.7, top + 1.6, 0.7), CFrame.new(0, (top + 1.6) / 2 - 1, 0), WOOD, Enum.Material.Wood)
 	bar(Vector3.new(0.5, 0.5, 4.6), CFrame.new(0, top, -1.7), WOOD, Enum.Material.Wood)
 	bar(Vector3.new(0.4, 0.4, 2.6), CFrame.new(0, top - 0.95, -0.95) * CFrame.Angles(math.pi / 4, 0, 0), WOOD, Enum.Material.Wood)
+	bar(Vector3.new(0.14, 0.6, 0.14), CFrame.new(0, top - 0.47, M.PostBell.Z), GOLD, Enum.Material.Metal) -- подвес
 	for i = 0, 2 do bar(Vector3.new(0.8, 0.45, 0.8), CFrame.new(0, 1.8 + i * 2.6, 0), BAND, Enum.Material.SmoothPlastic) end
 	bar(Vector3.new(1.3, 0.5, 1.3), CFrame.new(0, top + 0.75, 0), rgb(244, 248, 255), Enum.Material.Snow)
 	local src = ReplicatedStorage:FindFirstChild("NewYearBell")

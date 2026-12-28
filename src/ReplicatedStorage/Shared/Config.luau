@@ -265,7 +265,7 @@ return {
 		{ Id = "Firekeeper", Title = "Firekeeper", Icon = "🔥", Price = 500, Text = "Warm up 2x faster, freeze and overheat 15% slower, thawing friends costs you half", Kit = {"Firewood", "Torch"} },
 		{ Id = "Scout", Title = "Scout", Icon = "⛸", Price = 350, Text = "You walk and run 15% faster", Kit = {"Coffee", "EnergyBar"} },
 		{ Id = "Stuntman", Title = "Stuntman", Icon = "🤸", Price = 200, Text = "Your crashes hurt the sled 30% less, falls hurt you 2x less", Kit = {"Dynamite"} },
-		{ Id = "Pyro", Title = "Pyrotechnician", Icon = "✨", Price = 150, Bells = true, Event = "NewYear", Text = "Q: a firework lights the road for 10 seconds and scares wolves and beasts away", Kit = {} },
+		{ Id = "Pyro", Title = "Pyrotechnician", Icon = "🚀", Price = 150, Bells = true, Event = "NewYear", Text = "Q: a firework lights the road for 10 seconds and scares wolves and beasts away", Kit = {} },
 	} :: {any},
 	DefaultClass = "Rider",
 
