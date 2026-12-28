@@ -505,7 +505,7 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 			Ui.setText(banner, st.text:format(if gap > 0 then ("%d m behind"):format(gap) else "HERE!", left))
 		elseif current == "Midnight" then
 			local got = info:GetAttribute("Chimes") :: string?
-			Ui.setText(banner, st.text:format(left, if got then "+" .. got .. " bells" else "get ready"))
+			Ui.setText(banner, st.text:format(left, if got then "+" .. got .. " gifts" else "get ready"))
 		elseif st.text:find("%%d") then
 			Ui.setText(banner, st.text:format(left))
 		else

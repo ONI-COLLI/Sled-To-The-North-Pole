@@ -72,7 +72,7 @@ local sledRoles = roles(Config.SledRoles, "OwnedSledRoles", "SledRole", Config.D
 local skins: {Item} = {}
 for _, s in Config.Skins do
 	local poles = (s :: any).Poles or 0
-	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then "Sled skin. Bells come from the New Year clock rings on the road" elseif poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = if (s :: any).Event then "New Year only: until " .. NY.Until else "", price = s.Price, poles = poles,
+	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then "Sled skin. Find gifts on the road and bring them to camps" elseif poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = if (s :: any).Event then "New Year only: until " .. NY.Until else "", price = s.Price, poles = poles,
 		on = function() return (player:GetAttribute("EquippedSkin") or Config.DefaultSkin) == s.Id end,
 		own = function() return s.Price == 0 or hasId("OwnedSkins", s.Id) end,
 		event = (s :: any).Event ~= nil, bells = (s :: any).Bells,
@@ -456,12 +456,12 @@ local function refresh()
 	local text, color
 	if it.on() then text = it.worn; color = C.Green
 	elseif it.own() then text = it.wear; color = C.Orange
-	elseif it.bells then text = ("🔔 %d"):format(it.price); color = if num("Chimes") >= it.price then C.Orange else LOCKED
+	elseif it.bells then text = ("🎁 %d"):format(it.price); color = if num("Chimes") >= it.price then C.Orange else LOCKED
 	elseif num("Finishes") < it.poles then text = ("North Pole %d / %d"):format(num("Finishes"), it.poles); color = LOCKED
 	else text = ("❄ %d"):format(it.price); color = if flakes >= it.price then C.Orange else LOCKED end
 	Ui.setText(act, text); act.BackgroundColor3 = color
-	-- снежинки видно внизу справа всегда, колокольчики — только у того, что за них продаётся
-	Ui.setText(place, ("%d / %d"):format(index, #items) .. (if it.bells and not it.own() then ("  ·  you have %d 🔔"):format(num("Chimes")) else ""))
+	-- снежинки видно внизу справа всегда, подарки — только у того, что за них продаётся
+	Ui.setText(place, ("%d / %d"):format(index, #items) .. (if it.bells and not it.own() then ("  ·  you have %d 🎁"):format(num("Chimes")) else ""))
 end
 local function view(it: Item)
 	if kind ~= "ROLES" then return end

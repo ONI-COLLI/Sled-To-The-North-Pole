@@ -1039,6 +1039,10 @@ local function tick()
 				sections[k] = nil
 				task.spawn(function()
 					TrackGen.clearTerrain(old)
+					-- вещь в руках числится на участке, где её взяли: без этого она пропадала бы вместе с ним
+					for _, m in game:GetService("CollectionService"):GetTagged("Prop") do
+						if m:GetAttribute("Holder") and m:IsDescendantOf(old.folder) then m.Parent = sec.folder end
+					end
 					old.folder:Destroy()
 				end)
 			end

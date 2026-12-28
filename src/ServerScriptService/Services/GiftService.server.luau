@@ -1,13 +1,14 @@
 --!strict
--- Новогодние подарки: маленькие коробки у дороги и у ящиков. Это обычный груз (PropService): их носят, кладут на сани,
--- при аварии они слетают, в пропасть падают. Сохраняет их только лагерь: там они исчезают и становятся колокольчиками
--- (Chimes, сколько — Gift у предмета) для каждого в поездке. Не довёз — пропали: в запись поездки подарки не идут (RunSave).
+-- Новогодние подарки: маленькие коробки в домах, у дороги, под деревьями и под новогодними ёлками. Это обычный груз (PropService):
+-- их носят, кладут на сани, при аварии они слетают, в пропасть падают. Сохраняет их только лагерь: там они исчезают и записываются
+-- каждому в поездке, один к одному (DataService.addChimes). Не довёз — пропали: в запись поездки подарки не идут (RunSave).
 -- Дни праздника проверяет Season. Числа — Config.Gifts. Рисует GiftFX.
--- Для проверок: workspace.DebugDry = true — колокольчики не начислять.
+-- Для проверок: workspace.DebugDry = true — подарки не записывать.
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Season = require(ReplicatedStorage.Shared.Season)
@@ -69,12 +70,45 @@ local function danger(sec: any, d: number): boolean
 	for _, q in sec.roadSpans or {} do if d > q[1] - 60 and d < q[2] + 30 then return true end end
 	return false
 end
+-- прямо перед санями ничего не появляется: они едут и пока мы раскладываем
+local function soon(at: number): boolean
+	return at < math.max((RunState.get("Distance") :: number?) or 0, (RunState.get("StartDist") :: number?) or 0) + G.Ahead
+end
+local FLAT = Vector3.new(1, 0, 1)
+local function halfOf(sec: any): number return ((sec.biome and sec.biome.width :: number?) or 60) / 2 end
+-- под обычным деревом у дороги, со стороны дороги: оттуда его видно
+local function underTree(sec: any, d: number, wood: {Vector3}): boolean
+	local half = halfOf(sec)
+	for _ = 1, 6 do
+		local at = d + rng:NextNumber(-90, 90)
+		local p = RunState.field.roadPoint(sec, at)
+		if not p or soon(at) or danger(sec, at) or campNear(p) then continue end
+		local near = {}
+		for _, t in wood do
+			local v = t - p
+			if math.abs(v.Y) < 7 and (v * FLAT).Magnitude < half + 32 then table.insert(near, t) end
+		end
+		for _ = 1, math.min(5, #near) do
+			local t = near[rng:NextInteger(1, #near)]
+			local to = ((p - t) * FLAT).Unit
+			local spot = free(t + CFrame.Angles(0, rng:NextNumber(-1, 1), 0) * to * rng:NextNumber(2.6, 3.8))
+			if not spot or math.abs(spot.Y - p.Y) > 7 or onRoad(spot) then continue end
+			put(sec.folder, spot)
+			if rng:NextNumber() < G.Pair then
+				local two = free(spot + CFrame.Angles(0, math.pi / 2, 0) * to * 2.4)
+				if two and math.abs(two.Y - spot.Y) < 1.5 and not onRoad(two) then put(sec.folder, two) end
+			end
+			return true
+		end
+	end
+	return false
+end
 local function roadside(sec: any, d: number)
-	local half = ((sec.biome and sec.biome.width :: number?) or 60) / 2
+	local half = halfOf(sec)
 	for _ = 1, 12 do
 		local at = d + rng:NextNumber(-70, 70)
 		local p, dir = RunState.field.roadPoint(sec, at)
-		if not p or danger(sec, at) or campNear(p) then continue end
+		if not p or soon(at) or danger(sec, at) or campNear(p) then continue end
 		local away = dir:Cross(UP).Unit * (if rng:NextNumber() < 0.5 then 1 else -1)
 		local spot = free(p + away * (half + rng:NextNumber(G.Side[1], G.Side[2])))
 		if not spot or math.abs(spot.Y - p.Y) > 6 or onRoad(spot) then continue end
@@ -86,50 +120,205 @@ local function roadside(sec: any, d: number)
 		return
 	end
 end
--- рядом с ящиком, на том же полу: и в доме, и на снегу
+---------------------------------------------------------------- новогодняя ёлка
+local TALL = 15 -- высота ёлки
+local function treeModel(): Model?
+	local models = ServerStorage:FindFirstChild("Models")
+	local own = models and models:FindFirstChild("NewYear") and models.NewYear:FindFirstChild("NewYearTree")
+	if own then return own:Clone() end
+	-- своя ещё не загружена: стоит ёлка из лобби, уменьшенная
+	local old = models and models:FindFirstChild("Lobby") and models.Lobby:FindFirstChild("ChristmasTree")
+	if not old then return nil end
+	local m = old:Clone()
+	m:ScaleTo(m:GetScale() * TALL / math.max(1, m:GetExtentsSize().Y))
+	return m
+end
+local look = OverlapParams.new(); look.FilterType = Enum.RaycastFilterType.Exclude; look.MaxParts = 60
+look.FilterDescendantsInstances = { workspace.Terrain }
+-- видимого рядом быть не должно, даже того, сквозь что можно пройти: ветки торчали бы из ёлки
+local function empty(at: Vector3): boolean
+	for _, t in CollectionService:GetTagged("ChopTree") do -- кроны запросами не ловятся
+		if t:IsA("Model") and ((t.WorldPivot.Position - at) * FLAT).Magnitude < 13 then return false end
+	end
+	for _, p in workspace:GetPartBoundsInBox(CFrame.new(at + UP * 7.5), Vector3.new(13, 13, 13), look) do
+		if p.Transparency < 0.95 or p.CanCollide then return false end
+	end
+	return true
+end
+local function newYearTree(sec: any, d: number): boolean
+	local ground = RunState.field.ground
+	for _ = 1, 24 do
+		local at = d + rng:NextNumber(-200, 200)
+		local p, dir = RunState.field.roadPoint(sec, at)
+		if not p or soon(at) or danger(sec, at) or campNear(p) then continue end
+		local away = dir:Cross(UP).Unit * (if rng:NextNumber() < 0.5 then 1 else -1)
+		local spot = p + away * (halfOf(sec) + rng:NextNumber(G.PineSide[1], G.PineSide[2]))
+		local y = ground(spot)
+		if not y or math.abs(y - p.Y) > 6 then continue end
+		local low, flat = y, true
+		for k = 0, 7 do
+			local h = ground(spot + Vector3.new(math.cos(k * math.pi / 4), 0, math.sin(k * math.pi / 4)) * 4.6)
+			if not h or math.abs(h - y) > 1.3 then flat = false break end
+			low = math.min(low, h :: number)
+		end
+		spot = Vector3.new(spot.X, y, spot.Z)
+		if not flat or onRoad(spot) or not empty(spot) then continue end
+		local m = treeModel()
+		if not m then return true end
+		m.Name = "NewYearTree"
+		for _, q in m:GetDescendants() do
+			if q:IsA("BasePart") then q.Anchored = true; q.CanCollide = false; q.CanQuery = false; q.CanTouch = false end
+		end
+		-- звезда плоская: лицом к дороге
+		m:PivotTo(CFrame.lookAlong(Vector3.new(spot.X, math.max(low, y - 0.5), spot.Z), -away * FLAT) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0))
+		-- держит только ствол: к подаркам подходят вплотную
+		local trunk = Instance.new("Part"); trunk.Name = "Trunk"; trunk.Shape = Enum.PartType.Cylinder; trunk.Size = Vector3.new(12, 2, 2)
+		trunk.CFrame = CFrame.new(spot + UP * 5) * CFrame.Angles(0, 0, math.pi / 2); trunk.Anchored = true; trunk.Transparency = 1; trunk.CastShadow = false; trunk.CanTouch = false
+		trunk.Parent = m
+		m:SetAttribute("At", spot); m:SetAttribute("Tall", TALL)
+		m.Parent = sec.folder
+		CollectionService:AddTag(m, "NewYearTree") -- огоньки и сияние рисует GiftFX
+		local n, turn = rng:NextInteger(G.PineGifts[1], G.PineGifts[2]), rng:NextNumber(0, 6.28)
+		for k = 1, n do
+			local a = turn + (k + rng:NextNumber(-0.22, 0.22)) * 2 * math.pi / n
+			local g = spot + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(3, 4.3)
+			local h = ground(g)
+			if h and math.abs(h - y) < 1.5 then put(sec.folder, Vector3.new(g.X, h, g.Z)) end
+		end
+		return true
+	end
+	return false
+end
+
+---------------------------------------------------------------- в домах и у построек
+-- Ищем от вещей и ящиков, что там уже лежат: раз до них можно дойти, то и до пола в пределах видимости от них — тоже
 local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude; rp.RespectCanCollide = true
-local function byCrate(sec: any, crate: BasePart)
-	if rng:NextNumber() > G.Crate or campNear(crate.Position) then return end
-	rp.FilterDescendantsInstances = { crate }
-	local low = crate.Position.Y - crate.Size.Y / 2
-	local turn = rng:NextNumber(0, 6.28)
-	for k = 0, 7 do
-		local a = turn + k * math.pi / 4
-		local step = Vector3.new(math.cos(a), 0, math.sin(a)) * (math.max(crate.Size.X, crate.Size.Z) / 2 + 2)
-		if workspace:Raycast(crate.Position, step, rp) then continue end -- за стеной
-		local hit = workspace:Raycast(crate.Position + step, UP * -(crate.Size.Y / 2 + 2), rp)
-		if not hit or math.abs(hit.Position.Y - low) > 1.2 then continue end
-		if #workspace:GetPartBoundsInBox(CFrame.new(hit.Position + UP * 1.4), Vector3.new(1.8, 1.8, 1.8), op) > 0 then continue end
-		put(sec.folder, hit.Position)
-		return
+local function floorNear(from: Vector3, roof: boolean): Vector3?
+	local a = rng:NextNumber(0, 6.28)
+	local step = Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(2.4, 8)
+	local eye = from + UP * 1.4
+	if workspace:Raycast(eye, step, rp) then return nil end -- за стеной
+	local hit = workspace:Raycast(eye + step, UP * -6, rp)
+	if not hit or hit.Normal.Y < 0.9 or hit.Instance.Name == "Road" or hit.Material == Enum.Material.Water then return nil end
+	local at = hit.Position
+	if roof and not workspace:Raycast(at + UP, UP * 24, rp) then return nil end
+	if #workspace:GetPartBoundsInBox(CFrame.new(at + UP * 1.4), Vector3.new(2, 2, 2), op) > 0 then return nil end
+	return at
+end
+-- Участок раскладываем один раз: иначе выброшенная игроком вещь заводила бы рядом новые подарки.
+-- Продолжение за развилкой строится позже, в своей папке внутри участка: её раскладываем отдельно. Выброшенные вещи лежат не в ней
+type Count = { n: number, same: number, done: boolean, more: boolean }
+local counted: {[any]: Count} = setmetatable({}, { __mode = "k" }) :: any
+local function houses(sec: any)
+	local c0: Count = counted[sec] or { n = -1, same = 0, done = false, more = false }
+	counted[sec] = c0
+	local where: Instance = sec.folder
+	if c0.done then
+		if not c0.more or sec.fork then return end
+		local tail: Instance? = nil
+		for _, f in sec.folder:GetChildren() do if f:IsA("Folder") and f.Name:sub(1, 8) == "Section_" then tail = f end end
+		if not tail then return end
+		where = tail
+	end
+	local skip: {Instance} = {}
+	local list: {{ at: Vector3, of: Instance }} = {}
+	local n = 0
+	for _, c in CollectionService:GetTagged("LootCrate") do
+		if c:IsA("BasePart") and c:IsDescendantOf(where) then
+			n += 1; table.insert(skip, c)
+			table.insert(list, { at = c.Position - UP * (c.Size.Y / 2 - 0.1), of = c })
+		end
+	end
+	for _, m in CollectionService:GetTagged("Prop") do
+		table.insert(skip, m)
+		if not m:IsA("Model") or not m:IsDescendantOf(where) or CollectionService:HasTag(m, "Gift") or not m.PrimaryPart or not m.PrimaryPart.Anchored then continue end
+		n += 1
+		table.insert(list, { at = m.PrimaryPart.Position, of = m })
+	end
+	-- участок ещё обставляют: ждём, пока вещей перестанет прибавляться
+	c0.same = if c0.n == n then c0.same + 1 else 0
+	c0.n = n
+	if c0.same < 3 then return end
+	c0.more = not c0.done and sec.fork ~= nil
+	c0.done = true
+	c0.n = -1; c0.same = 0
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
+	rp.FilterDescendantsInstances = skip
+	while #list > 0 do
+		-- одно место — всё, что лежит недалеко от первой вещи
+		local first = list[1].at
+		local group: {Vector3} = {}
+		for i = #list, 1, -1 do
+			if (list[i].at - first).Magnitude < 48 then
+				table.insert(group, list[i].at)
+				table.remove(list, i)
+			end
+		end
+		if campNear(first) or rng:NextNumber() > G.House[1] then continue end
+		local want = 1 + (if rng:NextNumber() < G.House[2] then 1 else 0) + (if #group > 6 then 1 else 0)
+		local got: {Vector3} = {}
+		for try = 1, 90 do
+			if #got >= want then break end
+			if try % 15 == 0 then task.wait() end
+			local floor = workspace:Raycast(group[rng:NextInteger(1, #group)] + UP * 0.3, UP * -9, rp)
+			local at = floor and floorNear(floor.Position, try <= 60) -- сначала под крышей, потом где получится
+			if not at then continue end
+			local clear = true
+			for _, q in got do if (q - at).Magnitude < 3 then clear = false end end
+			if clear then table.insert(got, at); put(sec.folder, at) end
+		end
 	end
 end
 
-local upto: {[any]: number} = setmetatable({}, { __mode = "k" }) :: any -- докуда участок уже просмотрен
-local seen: {[Instance]: boolean} = setmetatable({}, { __mode = "k" }) :: any
+local upto: {[any]: number} = setmetatable({}, { __mode = "k" }) :: any -- докуда дорога уже просмотрена
+local pine: {[any]: number} = setmetatable({}, { __mode = "k" }) :: any -- то же для ёлок
+-- вдоль дороги: sec — участок или одна из дорог развилки, key — чьё это место
+local function along(sec: any, key: any, start: number)
+	local sp = sec.spine
+	if #sp < 2 then return end
+	local from, last = math.max(sp[1].dist, start + G.First), sp[#sp].dist - 80
+	local at = pine[key] or (from + rng:NextNumber(150, G.Pine[1]))
+	while at < last do
+		local ok = soon(at) or newYearTree(sec, at)
+		at += if ok then rng:NextNumber(G.Pine[1], G.Pine[2]) else 400
+		task.wait()
+		if not sec.folder.Parent then return end
+	end
+	pine[key] = at
+	at = upto[key] or (from + rng:NextNumber(0, G.Step[1]))
+	local wood: {Vector3}? = nil
+	while at < last do
+		if not soon(at) then
+			if not wood then
+				local w = {}
+				for _, t in CollectionService:GetTagged("ChopTree") do if t:IsA("Model") and t:IsDescendantOf(sec.folder) then table.insert(w, t.WorldPivot.Position) end end
+				wood = w
+			end
+			if rng:NextNumber() > G.Tree or not underTree(sec, at, wood :: {Vector3}) then roadside(sec, at) end
+		end
+		at += rng:NextNumber(G.Step[1], G.Step[2])
+		task.wait()
+		if not sec.folder.Parent then return end
+	end
+	upto[key] = at
+end
 local function scatter()
 	if not Season.newYear() or not RunState.field.roadPoint then return end
 	local start = (RunState.get("StartDist") :: number?) or 0
-	local here = math.max((RunState.get("Distance") :: number?) or 0, start)
 	for _, sec in table.clone(RunState.sections) do
-		local sp = sec.spine
-		if not sp or #sp < 2 or not sec.folder.Parent or growing(sec) then continue end
-		-- за развилкой дорога дописывается, когда её выберут: продолжаем с того же места
-		local at = upto[sec] or (math.max(sp[1].dist, start + G.First) + rng:NextNumber(0, G.Step[1]))
-		local last = sp[#sp].dist - 80
-		while at < last do
-			if at > here + G.Ahead then roadside(sec, at) end
-			at += rng:NextNumber(G.Step[1], G.Step[2])
-			task.wait()
-			if not sec.folder.Parent then break end
+		if not sec.spine or not sec.folder.Parent or growing(sec) then continue end
+		along(sec, sec, start)
+		-- обе дороги развилки уже стоят: раскладываем и на них, какую бы ни выбрали
+		local fk = sec.fork
+		if fk and not fk.chosen then
+			for _, road in fk.roads do
+				along({ spine = table.clone(road.pts), folder = sec.folder, biome = sec.biome, roadSpans = sec.roadSpans }, road, start)
+				-- выбранная дорога станет частью участка: дальше продолжим с её конца
+				local stop = road.pts[#road.pts].dist
+				upto[sec] = math.max(upto[sec] or 0, stop); pine[sec] = math.max(pine[sec] or 0, stop)
+			end
 		end
-		upto[sec] = at
-		if growing(sec) then continue end -- дорогу могли выбрать, пока мы ждали
-		for _, crate in CollectionService:GetTagged("LootCrate") do
-			if seen[crate] or not crate:IsA("BasePart") or not crate:IsDescendantOf(sec.folder) then continue end
-			seen[crate] = true
-			byCrate(sec, crate)
-		end
+		if not growing(sec) and sec.folder.Parent then houses(sec) end -- дорогу могли выбрать, пока мы ждали
 	end
 end
 task.spawn(function()
@@ -160,23 +349,23 @@ local function leftBehind(m: Instance): boolean
 	return m:GetAttribute("OnTrailer") == true and not (s and s:GetAttribute("TrailerHitched") == true)
 end
 local function deliver(list: {Model}, where: string)
-	local took: {Model}, bells = {}, 0
+	local took: {Model}, sum = {}, 0
 	for _, m in list do
 		local def = ITEMS[(m:GetAttribute("ItemId") :: string?) or ""]
 		if not def or not def.Gift or not RunState.TakeProp:Invoke(m) then continue end
 		table.insert(took, m)
-		bells += def.Gift
+		sum += def.Gift
 		Debris:AddItem(m, 0.6) -- пока игроки снимают с него копию для вспышки
 	end
 	if #took == 0 then return end
 	Fx:FireAllClients(took)
-	local what = if #took == 1 then "🎁 A gift is safe " .. where else ("🎁 %d gifts are safe %s"):format(#took, where)
+	local what = if sum == 1 then "🎁 A gift is safe " .. where else ("🎁 %d gifts are safe %s"):format(sum, where)
 	local dry = RunState.tainted or workspace:GetAttribute("DebugDry") == true
 	for _, p in Players:GetPlayers() do
 		if p:GetAttribute("InLobby") == true then continue end
-		if dry then Remotes.Notify:FireClient(p, ("%s: +%d bells (test)"):format(what, bells), "good") continue end
-		local n = DataService.addChimes(p, bells, "Gifts")
-		Remotes.Notify:FireClient(p, ("%s: +%d bells, you have %d"):format(what, bells, n), "good")
+		if dry then Remotes.Notify:FireClient(p, what .. " (test)", "good") continue end
+		local n = DataService.addChimes(p, sum, "Gifts")
+		Remotes.Notify:FireClient(p, ("%s. You have %d now"):format(what, n), "good")
 	end
 end
 
@@ -189,7 +378,7 @@ local function watch(m: Instance)
 		local p = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
 		if not p or told[p] then return end
 		told[p] = true
-		Remotes.Notify:FireClient(p, "🎁 Bring gifts to a camp on the sled: they turn into New Year bells", "good")
+		Remotes.Notify:FireClient(p, "🎁 Bring gifts to a camp on the sled. They buy New Year things in the lobby", "good")
 	end
 	m:GetAttributeChangedSignal("Holder"):Connect(held)
 	held()

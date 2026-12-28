@@ -1004,11 +1004,12 @@ end
 
 local function use(p: Player, arg: any)
 	local now = os.clock()
-	if (lastUse[p] or 0) > now then return end
 	local m = held[p]
 	local gun = m and ITEMS[m:GetAttribute("ItemId") :: string]
-	-- запас 20%: пакеты приходят неровно, честный выстрел не должен пропасть
-	lastUse[p] = now + (if gun and gun.Cooldown then gun.Cooldown * 0.8 else 0.45)
+	-- очередь: пакеты приходят пачками, поэтому выстрел может обогнать своё время на 0,3 секунды. В среднем быстрее положенного не выйдет
+	if (lastUse[p] or 0) > now + (if gun and gun.Auto then 0.3 else 0) then return end
+	-- у остальных запас 20%: пакеты приходят неровно, честный выстрел не должен пропасть
+	lastUse[p] = math.max(now, lastUse[p] or 0) + (if gun and gun.Cooldown then gun.Cooldown * (if gun.Auto then 1 else 0.8) else 0.45)
 	local char = p.Character
 	local root = rootOf(p)
 	if not m or not char or not root or char:GetAttribute("Frozen") then return end
@@ -1151,11 +1152,20 @@ end
 
 ---------------------------------------------------------------- запросы клиента
 local lastCall: {[Player]: number} = {}
+local lastReload: {[Player]: number} = {}
 Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: any)
 	local now = os.clock()
 	-- отпустить вещь можно всегда: клиент её уже бросил у себя. С динамитом то же (его бросок — use)
 	local own = held[p]
 	local letGo = own ~= nil and (action == "drop" or action == "attach" or (action == "use" and ITEMS[own:GetAttribute("ItemId") :: string].Fuse ~= nil))
+	-- у выстрелов свой счёт (lastUse в use): общие 0,12 секунды съедали пули автомата. И у перезарядки: иначе после выстрела R не срабатывала
+	if action == "use" and own and ITEMS[own:GetAttribute("ItemId") :: string].Gun then use(p, arg) return end
+	if action == "reload" then
+		if (lastReload[p] or 0) > now then return end
+		lastReload[p] = now + 0.3
+		reload(p)
+		return
+	end
 	if not letGo and (lastCall[p] or 0) > now then return end
 	lastCall[p] = now + 0.12
 	if action == "grab" then
@@ -1166,8 +1176,6 @@ Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, arg: a
 		attach(p)
 	elseif action == "use" then
 		use(p, arg)
-	elseif action == "reload" then
-		reload(p)
 	end
 end)
 
@@ -1421,7 +1429,7 @@ end)
 Players.PlayerRemoving:Connect(function(p)
 	local m = release(p)
 	if m then m:SetAttribute("LeftAt", os.clock()) end -- держал в руках: RejoinService запишет вместе с грузом
-	lastUse[p] = nil; lastCall[p] = nil; bluntAt[p] = nil
+	lastUse[p] = nil; lastCall[p] = nil; lastReload[p] = nil; bluntAt[p] = nil
 	local f = fires[p]; if f then f:Destroy(); fires[p] = nil end
 end)
 

@@ -411,7 +411,7 @@ local function finish(success: boolean)
 		end
 		if RunState.tainted or dry or not paid then continue end
 		local n = DataService.addChimes(p, coins)
-		Remotes.Notify:FireClient(p, ("🔔 +%d New Year bells, you have %d. Spend them in the lobby"):format(coins, n), "good")
+		Remotes.Notify:FireClient(p, ("🎁 +%d New Year gifts, you have %d. Spend them in the lobby"):format(coins, n), "good")
 	end
 end
 

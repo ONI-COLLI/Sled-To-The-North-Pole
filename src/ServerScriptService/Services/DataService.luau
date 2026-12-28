@@ -137,7 +137,7 @@ local RETRY = 20
 -- хранилище не ответило при входе. Пробуем прочитать запись ещё раз; заработанное за это время добавляем к ней. true — вышло
 local function tellSwap(p: Player, n: number)
 	if n <= 0 then return end
-	task.delay(8, function() if p.Parent then ReplicatedStorage.Remotes.Notify:FireClient(p, ("The New Year is over: your bells turned into %d snowflakes"):format(n), "good") end end)
+	task.delay(8, function() if p.Parent then ReplicatedStorage.Remotes.Notify:FireClient(p, ("The New Year is over: your gifts turned into %d snowflakes"):format(n), "good") end end)
 end
 local function merge(p: Player): boolean
 	local prof = profiles[p]
@@ -272,7 +272,7 @@ function DataService.recordFinish(p: Player)
 	if prof then prof.data.Finishes += 1; prof.dirty = true; p:SetAttribute("Finishes", prof.data.Finishes) end
 end
 
--- новогодний ивент: колокольчики — валюта праздника, на них покупают вещи с Bells = true
+-- новогодний ивент: довезённые подарки — валюта праздника (поле Chimes: раньше это были колокольчики), на них покупают вещи с Bells = true
 function DataService.addChimes(p: Player, n: number, what: string?): number
 	local prof = profiles[p]
 	if not prof then return 0 end
@@ -392,7 +392,7 @@ local function buyItem(p: Player, ownedField: string, equipField: string, id: st
 	if prof.data[ownedField][id] then return false, "Already owned" end
 	local coin = if bells then "Chimes" else "Snowflakes"
 	local have = tonumber(prof.data[coin]) or 0
-	if have < price then return false, ("Need %d %s (you have %d)"):format(price, if bells then "🔔" else "❄", have) end
+	if have < price then return false, ("Need %d %s (you have %d)"):format(price, if bells then "🎁" else "❄", have) end
 	prof.data[coin] = have - price
 	prof.data[ownedField][id] = true
 	prof.data[equipField] = id

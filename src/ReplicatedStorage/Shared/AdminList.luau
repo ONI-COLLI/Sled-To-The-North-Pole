@@ -25,7 +25,7 @@ local RU: {[string]: string} = {
 	EnergyBar = "Батончик: быстрее бег", Canteen = "Фляга с горячим", Meat = "Мясо: любят волки", ColdWater = "Холодная вода: от жары", IcePop = "Мороженое: от жары", Watermelon = "Арбуз: от жары",
 	GingerMan = "Пряничный человечек", Donut = "Пончик", SweetCupcake = "Кекс", CottonCandy = "Сладкая вата: быстрый бег", HotChoco = "Горячий шоколад",
 	HeartCore = "Каменное сердце титана", Firewood = "Дрова: костёр", FuelCan = "Канистра", Battery = "Батарея", Stone = "Камень: на весы", Planks = "Доски: для моста",
-	GiftRed = "Красный подарок: 3 колокольчика", GiftBlue = "Синий подарок: 3 колокольчика", GiftGold = "Золотой подарок: 8 колокольчиков",
+	GiftRed = "Красный подарок", GiftBlue = "Синий подарок", GiftGold = "Золотой подарок",
 	StickyGum = "Жвачка: чинит сани", FizzBottle = "Газировка: любой мотор", Ammo = "Патроны", Dynamite = "Динамит", GumBomb = "Жвачная бомба", GumBlaster = "Жвачный автомат",
 	Pistol = "Пистолет", Shotgun = "Дробовик", Revolver = "Револьвер", Rifle = "Охотничья винтовка", SMG = "Пистолет-пулемёт", Marksman = "Снайперская винтовка",
 	LeverRifle = "Рычажная винтовка", Crossbow = "Арбалет", FlareGun = "Ракетница",

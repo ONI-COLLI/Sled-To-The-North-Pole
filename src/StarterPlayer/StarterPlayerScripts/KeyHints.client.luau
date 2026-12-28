@@ -109,7 +109,8 @@ local function options(): {string}
 	if item then
 		local def = ITEMS[item:GetAttribute("ItemId") :: string]
 		if def and def.Gun then
-			table.insert(list, "Shoot"); table.insert(list, "Aim")
+			table.insert(list, "Shoot")
+			if not def.NoAim then table.insert(list, "Aim") end
 			if not spot and ((item:GetAttribute("Ammo") :: number?) or 0) < def.Mag then table.insert(list, "Reload") end
 		else table.insert(list, "Use") end
 		if spot then table.insert(list, "Put"); table.insert(list, "Turn") end

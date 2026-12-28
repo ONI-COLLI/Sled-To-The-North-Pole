@@ -20,6 +20,8 @@ Vfx.TEX = {
 	smoke = id(98447610072098), fire = id(98807599161344), magic = id(82514378898706), ring = id(127510274843734), spark = id(70950224448047),
 	crack = id(119975903985720), veins = id(98763954357727), gust = id(129427424582667), flakes = id(122147862596079), frost = id(70450338215145),
 	glow = id(92789967512990), soft = P .. "smoke_main.dds", core = P .. "explosion01_core_main.dds",
+	-- сияние подарков (blender/gift_textures.py): круглый огонёк, звёздочка, веер лучей, снежинка
+	orb = P .. "smoke_main.dds", star = P .. "sparkles_main.dds", rays = P .. "sparkles_main.dds", snow = id(122147862596079),
 } :: {[string]: string}
 local FLIP = { smoke = true, fire = true, magic = true }
 
