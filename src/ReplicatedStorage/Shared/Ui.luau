@@ -1,11 +1,14 @@
 --!strict
 -- GUI-1: общий набор цветов и элементов интерфейса под TZ_GUI.
 -- Новые окна строятся на этом модуле; старые экраны не переписываются.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local Config = require(script.Parent:WaitForChild("Config"))
 
 local Ui = {}
 
@@ -100,24 +103,166 @@ function Ui.label(parent: Instance, text: string, size: number?, props: {[string
 	return l
 end
 
+---------------------------------------------------------------- рисованный вид
+-- Та же краска, что на экране загрузки: значки, шкалы, клавиши, пятно под окном. Прежний вид цел и лежит рядом:
+-- Config.PaintedUi = false вернёт его всем, плитка «Painted UI» в админке переключает только у себя, на ходу.
+-- Листы рисуют blender/ui_paint.py (клетки те же, что у прежних) и blender/ui_strokes.py (мазки).
+local SHEET, MINIS = "rbxassetid://104430255315907", "rbxassetid://85688180227312"
+local STROKES = "rbxassetid://70593002122038"
+local PAINTED = { [SHEET] = "rbxassetid://128157363539664", [MINIS] = "rbxassetid://129371043364429" }
+local PIECE = {
+	Bar = Rect.new(8, 4, 1016, 82), Line = Rect.new(8, 88, 1016, 138), Wash = Rect.new(4, 146, 672, 624),
+	Key = Rect.new(690, 150, 850, 310), LMB = Rect.new(710, 320, 830, 480), RMB = Rect.new(875, 320, 995, 480),
+}
+local me = Players.LocalPlayer
+local common = (Config :: any).PaintedUi == true
+local painted = common
+local skinOne: (Instance) -> ()
+local settle: () -> () -- доводит начатые проявления до конца
+
+-- значки, которые поставил сервер (таблички в мире, роль над головой), нарисованы как у всех. Выбрал другое — меняем у себя
+local WORLD = "UiIcon"
+local following = false
+local function follow()
+	local function fit(img: Instance)
+		if not img:IsA("ImageLabel") then return end
+		for old, new in PAINTED do
+			if img.Image == (if painted then old else new) then img.Image = if painted then new else old end
+		end
+	end
+	local function take(img: Instance)
+		fit(img)
+		if img:IsA("ImageLabel") then img:GetPropertyChangedSignal("Image"):Connect(function() fit(img) end) end
+	end
+	for _, img in CollectionService:GetTagged(WORLD) do
+		if following then fit(img) else take(img) end
+	end
+	if following then return end
+	following = true
+	CollectionService:GetInstanceAddedSignal(WORLD):Connect(take)
+end
+if me then
+	-- выбор из админки едет с игроком между лобби и трассой
+	local ok, was = pcall(function() return TeleportService:GetTeleportSetting("PaintUi") end)
+	if ok and type(was) == "boolean" then painted = was end
+	me:SetAttribute("PaintUi", painted)
+	if painted ~= common then follow() end
+	if painted then
+		task.spawn(function()
+			local list = { STROKES }
+			for _, id in PAINTED do table.insert(list, id) end
+			pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
+		end)
+	end
+end
+function Ui.painted(): boolean return painted end
+
+-- f(true) рисует, f(false) возвращает прежний вид. Зовётся сразу и при каждом переключении, пока o не уничтожен
+local looks: {[Instance]: (on: boolean) -> ()} = {}
+function Ui.onPaint(o: Instance, f: (on: boolean) -> ())
+	looks[o] = f
+	o.Destroying:Once(function() looks[o] = nil end)
+	f(painted)
+end
+function Ui.setPainted(on: boolean)
+	if on == painted or not me then return end
+	settle()
+	painted = on
+	follow()
+	me:SetAttribute("PaintUi", on)
+	pcall(function() TeleportService:SetTeleportSetting("PaintUi", on) end)
+	local swap = {}
+	for old, new in PAINTED do swap[if on then old else new] = if on then new else old end
+	local gui = me:FindFirstChildOfClass("PlayerGui")
+	for _, d in if gui then gui:GetDescendants() else {} do
+		if d:IsA("ImageLabel") and swap[d.Image] then d.Image = swap[d.Image] end
+	end
+	for _, f in table.clone(looks) do task.spawn(f, on) end
+end
+
+-- кусок листа мазков: Bar, Line, Wash — белые, их красит ImageColor3; Key, LMB, RMB — готовые
+function Ui.brush(parent: Instance, piece: string, props: {[string]: any}?): ImageLabel
+	local r = (PIECE :: any)[piece] :: Rect
+	local i = Instance.new("ImageLabel")
+	i.Name = "Paint"; i.BackgroundTransparency = 1; i.Image = STROKES
+	i.ImageRectOffset = r.Min; i.ImageRectSize = Vector2.new(r.Width, r.Height)
+	i:SetAttribute("Skinned", true)
+	if props then
+		for k, v in props do (i :: any)[k] = v end
+	end
+	i.Parent = parent
+	return i
+end
+
+-- полоска мазком. Размером и цветом по-прежнему управляют back и fill, их самих не видно. Красится в конце кадра, когда
+-- свойства уже расставлены. Возвращает функцию прозрачности для тех, кто гасит полоску сам: true — погасила она
+local late: {[Instance]: () -> ()} = {}
+function Ui.paintBar(back: Frame, fill: Frame): (alpha: number) -> boolean
+	local under: ImageLabel, over: ImageLabel
+	local ready = false
+	local function sync()
+		if not ready or not painted then return end
+		local k = math.clamp(fill.Size.X.Scale, 0, 1)
+		over.Visible = k > 0.005
+		over.Size = UDim2.new(k, 4 * k, 0, under.Size.Y.Offset)
+		over.ImageRectSize = Vector2.new(math.max(1, math.round(PIECE.Bar.Width * k)), PIECE.Bar.Height)
+		over.ImageColor3 = fill.BackgroundColor3
+	end
+	local function make()
+		if not late[back] then return end
+		late[back] = nil
+		if not back.Parent then return end
+		skinOne(back); skinOne(fill) -- общий стиль красит только видимое: пусть успеет раньше
+		local baseB, baseF = back.BackgroundTransparency, fill.BackgroundTransparency
+		local h = math.round(back.Size.Y.Offset * 1.6 + 6)
+		under = Ui.brush(back, "Bar", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 4, 0, h),
+			ImageColor3 = Color3.fromRGB(44, 56, 84), ImageTransparency = 0.38, ZIndex = back.ZIndex, Visible = false })
+		over = Ui.brush(back, "Bar", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -2, 0.5, 0), ZIndex = back.ZIndex, Visible = false })
+		Ui.onPaint(back, function(on)
+			if on == ready then return end
+			back.BackgroundTransparency = if on then 1 else baseB
+			fill.BackgroundTransparency = if on then 1 else baseF
+			ready = on
+			under.Visible = on; over.Visible = on
+			sync()
+		end)
+		fill:GetPropertyChangedSignal("Size"):Connect(sync)
+		fill:GetPropertyChangedSignal("BackgroundColor3"):Connect(sync)
+	end
+	late[back] = make
+	task.defer(make)
+	return function(alpha: number): boolean
+		if not ready then return false end
+		under.ImageTransparency = 1 - 0.62 * (1 - alpha)
+		over.ImageTransparency = alpha
+		return true
+	end
+end
+
 ---------------------------------------------------------------- иконки
--- Лист 8 x 4 по 128 px: assets/icons/icons.png, порядок как в assets/icons/build.py.
--- В Config и сообщениях сервера иконка записана эмодзи, на экране вместо него картинка.
-local SHEET = "rbxassetid://91459944783926"
-local SHEET3 = "rbxassetid://135943477282776" -- 8×5: + детали саней (клетки 32–37), одобрен
+-- Лист по 10 в ряд, клетка 96 px: assets/icons/signs.png, порядок как в assets/icons/signs.py (SIGNS).
+-- В Config и сообщениях сервера иконка записана эмодзи, на экране вместо него картинка. Один знак — одно значение.
+-- Прежние листы (8 в ряд, клетка 128): 91459944783926 и 135943477282776.
+local CELL, COLS = 96, 10
 local ICON: {[string]: number} = {}
 for i, e in {
-	"⚙", "🎁", "❄", "🔥", "⚠", "❌", "✨", "💥",
-	"🚜", "🛡", "⛺", "💡", "🚁", "⛽", "🛷", "🔧",
-	"🎒", "🤸", "⛏", "🪓", "🍲", "🐟", "🔫", "📦",
-	"🕯", "🧨", "🐺", "🌲", "🔭", "📯", "🌙", "☀",
-	"⛸", "🦔", "🎿", "🚀", "🦌", "🔗",
+	"⚙", "❄", "🔥", "☀", "🧊", "⛽", "🔋", "📦", "🌬", "✨",
+	"⚡", "🌙", "⚠", "🌋", "🐺", "🦌", "🦣", "☠", "🌲", "🍄",
+	"🛷", "🎿", "🪑", "❌", "💥", "🛡", "🔗", "🔧", "🚜", "🚀",
+	"📯", "🔊", "🍲", "☕", "🧃", "🐟", "🔫", "🧨", "🪓", "⛏",
+	"🥄", "🕯", "🪵", "🪨", "🔮", "🔓", "🗝", "🔭", "🎁", "✓",
+	"★", "🎒", "🥾", "🤸", "🚁", "♨", "🛩", "⛵", "🎡", "🥤",
+	"⛸", "🦔", "⛓", "🛟", "🍩", "🧲", "🍬", "🦷", "⛺", "💡",
+	"♜", "🏚", "💎", "🪂", "✈", "⚓", "🔔", "👑", "🔨", "🔒",
+	"🕰", "🎛",
 } do ICON[e] = i - 1 end
 
 local function setIcon(img: ImageLabel, emoji: string)
-	local n = ICON[emoji]
-	img.Image = if n then (if n >= 30 then SHEET3 else SHEET) else ""
-	if n then img.ImageRectOffset = Vector2.new(n % 8 * 128, n // 8 * 128) end
+	local n = ICON[(emoji:gsub("\u{FE0F}", ""))]
+	img.Image = if not n then "" elseif painted then PAINTED[SHEET] else SHEET
+	if n and not me then img:AddTag(WORLD) end
+	if n then img.ImageRectOffset = Vector2.new(n % COLS * CELL, n // COLS * CELL)
+	elseif emoji ~= "" and RunService:IsStudio() then warn("Ui: нет знака для " .. emoji) end
 end
 
 Ui.setIcon = setIcon
@@ -126,12 +271,38 @@ function Ui.icon(parent: Instance, emoji: string, props: {[string]: any}?): Imag
 	img.Name = "Icon"
 	img.BackgroundTransparency = 1
 	img.ScaleType = Enum.ScaleType.Fit
-	img.ImageRectSize = Vector2.new(128, 128)
+	img.ImageRectSize = Vector2.new(CELL, CELL)
 	setIcon(img, emoji)
 	if props then
 		for k, v in props do (img :: any)[k] = v end
 	end
 	img.Parent = parent
+	return img
+end
+
+-- Миниатюры: снимки рисованных моделей, для мест от 42 px. Лист 1024, клетка 128, 8 в ряд:
+-- assets/icons/minis.png, порядок как в blender/icon_render.py (SHOTS)
+local MINI: {[string]: number} = {}
+for i, id in {
+	"Lanterns", "WolfGuard", "Canopy", "Plow", "Stove", "Trailer", "Food", "CanStew",
+	"Bread", "Fish", "Chocolate", "Apple", "Beans", "CanFish", "CanPeach", "CanPeas",
+	"Honey", "Sausages", "Watermelon", "Cocoa", "Coffee", "ColdWater", "Tea", "Canteen",
+	"IcePop", "EnergyBar", "Meat", "Axe", "Pickaxe", "Torch", "Firewood", "FuelCan",
+	"Battery", "FlareGun", "Pistol", "Revolver", "LeverRifle", "Rifle", "Shotgun", "Marksman",
+	"SMG", "Crossbow", "Ammo", "Dynamite", "Shovel", "CottonCandy", "FizzBottle", "SweetCupcake",
+	"HotChoco", "GumBomb", "HeartCore", "GingerMan", "Donut", "GumBlaster", "StickyGum", "Stone",
+	"Planks",
+} do MINI[id] = i - 1 end
+
+-- id: ключ детали или предмета из Config. Нет миниатюры — ставится знак emoji
+function Ui.mini(parent: Instance, id: string, emoji: string, props: {[string]: any}?): ImageLabel
+	local img = Ui.icon(parent, emoji, props)
+	local n = MINI[id]
+	if n then
+		img.Image = if painted then PAINTED[MINIS] else MINIS
+		img.ImageRectSize = Vector2.new(128, 128)
+		img.ImageRectOffset = Vector2.new(n % 8 * 128, n // 8 * 128)
+	end
 	return img
 end
 
@@ -147,6 +318,7 @@ function Ui.split(text: string): (string?, string)
 			icon = icon or ch
 			skip = true
 		elseif cp ~= 0xFE0F then
+			if skip and ch:find("^[!?.,:;]") and out[#out] == " " then table.remove(out) end -- «have enough ⚙!»
 			if not (skip and ch == " ") then table.insert(out, ch) end
 			skip = false
 		end
@@ -174,6 +346,42 @@ local function layoutIcon(obj: any, img: ImageLabel, pad: UIPadding)
 	img.Position = if obj.TextXAlignment == Enum.TextXAlignment.Left then UDim2.new(0, -size - gap, 0.5, 0)
 		elseif obj.TextXAlignment == Enum.TextXAlignment.Right then UDim2.new(1, -w - size - gap, 0.5, 0)
 		else UDim2.new(0.5, -w / 2 - size - gap, 0.5, 0)
+end
+
+-- Тексты называют клавиши, а сервер шлёт одну строку всем: на телефоне меняем клавишу на кнопку с экрана.
+-- Новый текст с клавишей — добавить сюда. Порядок важен: длинное раньше короткого
+local TOUCH = {
+	{ "or press F to sit and", "or tap SIT and" },
+	{ "Press F at the sled", "Tap SIT at the sled" },
+	{ "press F to sit, then W", "tap SIT, then push the stick forward" },
+	{ "press F to sit", "tap SIT" },
+	{ "press W to", "push the stick forward to" },
+	{ "Hold W: they pull", "Push the stick forward: they pull" },
+	{ "while you hold W", "while you push the stick forward" },
+	{ "Hold H at each one", "Hold the round button at each one" },
+	{ "Hold E next to them", "Hold the round button next to them" },
+	{ "hold T at the hitch", "hold the round button at the hitch" },
+	{ "Aim at one and hold E", "Aim at one and hold the round button" },
+	{ "click to hit it", "tap the round button to hit it" },
+	{ "with Ctrl", "with HOP" },
+	{ "hold Shift to boost", "hold BOOST" },
+	{ "Hold Shift:", "Hold BOOST:" },
+	{ "Shift:", "BOOST:" },
+	{ "Right mouse: spit them as lava bombs", "SPIT throws them as lava bombs" },
+	{ "right mouse to spit", "SPIT to throw them" },
+	{ "Get in with F, run with W: no fuel. Shift swaps", "Tap SIT at the wheel, hold RUN: no fuel. WHEEL swaps" },
+	{ "F at the wheel, then W to run", "SIT at the wheel, then hold RUN" },
+	{ "Driver: Shift for", "Driver: BOOST for" },
+	{ "hold right mouse to shoot", "tap FIRE to shoot" },
+	{ "Riders: hold right mouse", "Riders: tap FIRE" },
+}
+function Ui.forTouch(text: string): string
+	if game:GetService("UserInputService").PreferredInput ~= Enum.PreferredInput.Touch then return text end
+	for _, v in TOUCH do
+		local a, b = text:find(v[1], 1, true)
+		if a and b then text = text:sub(1, a - 1) .. v[2] .. text:sub(b + 1) end
+	end
+	return text
 end
 
 -- текст с иконкой: эмодзи из набора заменяется картинкой слева от строки. Вместо obj.Text = text
@@ -226,7 +434,11 @@ function Ui.meter(parent: Instance, emoji: string, color: Color3): (Frame, Frame
 	f.BackgroundTransparency = 1
 	f.AnchorPoint = Vector2.new(0, 1)
 	f.Size = UDim2.fromOffset(130, 18)
-	Ui.icon(f, emoji, {Size = UDim2.fromOffset(18, 18)})
+	local sign = Ui.icon(f, emoji)
+	Ui.onPaint(sign, function(on) -- нарисованный знак мягче: ему нужно чуть больше места
+		sign.Size = UDim2.fromOffset(if on then 24 else 18, if on then 24 else 18)
+		sign.Position = UDim2.fromOffset(if on then -4 else 0, if on then -3 else 0)
+	end)
 	local back, fill = Ui.bar(f, {Size = UDim2.fromOffset(100, 5), Position = UDim2.fromOffset(25, 7)})
 	back:SetAttribute("NoSkin", true)
 	back.BackgroundColor3 = C.Dark
@@ -280,6 +492,7 @@ function Ui.bar(parent: Instance, props: {[string]: any}?): (Frame, Frame)
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.Parent = back
 	corner(fill, 999)
+	Ui.paintBar(back, fill)
 	return back, fill
 end
 
@@ -372,7 +585,6 @@ local function paint(g: GuiObject, f: Fade)
 	end
 end
 local fading: RBXScriptConnection? = nil
-local skinOne: (Instance) -> ()
 local function step(dt: number)
 	for g, f in fades do
 		f.a = math.clamp(f.a + (if f.goal > f.a then dt / FADE_IN else -dt / FADE_OUT), 0, 1)
@@ -385,6 +597,14 @@ local function step(dt: number)
 	end
 	if not next(fades) and fading then fading:Disconnect(); fading = nil end
 end
+function settle()
+	for g, f in table.clone(fades) do
+		fades[g] = nil
+		if f.goal == 0 then g.Visible = false end
+		f.a = 1
+		paint(g, f)
+	end
+end
 local function start(g: GuiObject, from: number, goal: number, slide: boolean)
 	-- показали в том же кадре, что и создали: сначала стиль, иначе он примет ещё не проявленную кнопку за кнопку без фона
 	local up: {Instance} = {}
@@ -392,7 +612,10 @@ local function start(g: GuiObject, from: number, goal: number, slide: boolean)
 	while at and at:IsA("GuiObject") do table.insert(up, 1, at); at = at.Parent end
 	for _, o in up do skinOne(o) end
 	skinOne(g)
-	for _, d in g:GetDescendants() do skinOne(d) end
+	for _, d in g:GetDescendants() do
+		skinOne(d)
+		if late[d] then late[d]() end
+	end
 	local f: Fade = { list = pieces(g), a = from, goal = goal, slide = slide, base = g.Position, last = g.Position }
 	fades[g] = f
 	paint(g, f)
@@ -440,6 +663,7 @@ local T = {
 	Dim = Color3.fromRGB(14, 26, 54), -- темнота под окном: синяя, как вечерний снег
 }
 Ui.Theme = T
+Ui.WASH = 0.07 -- прозрачность пятна под окном
 
 -- лежит ли элемент внутри другой видимой плашки (строка окна, карточка)
 local function nested(g: GuiObject): boolean
@@ -531,8 +755,27 @@ local function plain(b: TextButton)
 	b.TextColor3 = color()
 	local function tint() TweenService:Create(b, TweenInfo.new(0.15), {TextColor3 = color()}):Play() end
 	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(tint)
-	b.MouseEnter:Connect(function() over = true; tint() end)
-	b.MouseLeave:Connect(function() over = false; tint() end)
+	-- рисованный вид: под словом появляется черта кистью
+	local line: ImageLabel? = nil
+	local function under(on: boolean)
+		if not on or not painted or b.Text == "" or b.Font == Enum.Font.Unknown then
+			if line then line.Visible = false end
+			return
+		end
+		local l = line or Ui.brush(b, "Line", { Name = "Underline", ImageColor3 = Color3.fromRGB(255, 176, 84), ZIndex = b.ZIndex })
+		line = l
+		local w = TextService:GetTextSize(b.Text, b.TextSize, b.Font, Vector2.new(10000, 10000)).X
+		local x = if b.TextXAlignment == Enum.TextXAlignment.Left then 0 elseif b.TextXAlignment == Enum.TextXAlignment.Right then 1 else 0.5
+		l.AnchorPoint = Vector2.new(x, 0)
+		l.Position = UDim2.new(x, (x * 2 - 1) * 7, 0.5, math.round(b.TextSize * 0.45))
+		l.Size = UDim2.fromOffset(w + 14, math.max(8, math.round(b.TextSize * 0.42)))
+		l.Visible = true
+	end
+	b.MouseEnter:Connect(function() over = true; tint(); under(true) end)
+	b.MouseLeave:Connect(function() over = false; tint(); under(false) end)
+	for _, p in { "Text", "TextSize" } do -- слово сменилось под курсором
+		b:GetPropertyChangedSignal(p):Connect(function() if over then under(true) end end)
+	end
 end
 
 -- окно без фона: за ним мир размыт и притемнён, само оно проявляется и чуть вырастает
@@ -552,8 +795,12 @@ local function windowOf(win: GuiObject)
 	win.Active = true
 	local s = Instance.new("UIScale"); s.Name = "Grow"; s.Parent = win
 	local dim = Instance.new("Frame"); dim.Name = "Dim"; dim.AnchorPoint = Vector2.new(0.5, 0.5); dim.Position = UDim2.fromScale(0.5, 0.5); dim.Size = UDim2.fromScale(3, 3)
-	dim.BackgroundColor3 = T.Dim; dim.BackgroundTransparency = 1; dim.BorderSizePixel = 0; dim.ZIndex = win.ZIndex - 1; dim:SetAttribute("Skinned", true)
+	dim.BackgroundColor3 = T.Dim; dim.BackgroundTransparency = 1; dim.BorderSizePixel = 0; dim.ZIndex = win.ZIndex - 2; dim:SetAttribute("Skinned", true)
 	dim.Parent = win.Parent
+	-- рисованный вид: под текстом пятно краски с рваным краем
+	local wash = Ui.brush(win, "Wash", { Name = "Wash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 64, 1, 44),
+		ImageColor3 = Color3.fromRGB(52, 66, 104), ImageTransparency = Ui.WASH, ZIndex = win.ZIndex - 1 })
+	Ui.onPaint(wash, function(on) wash.Visible = on end)
 	local function sync()
 		local on = win.Visible
 		if (opened[win] == true) == on then return end

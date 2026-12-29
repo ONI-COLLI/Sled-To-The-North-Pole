@@ -154,6 +154,7 @@ local function remember(tab: string, item: any)
 	refresh()
 end
 local function send(tab: string, item: any, act: string?)
+	if tab == "Tools" and item.Id == "paint" then Ui.setPainted(not Ui.painted()) return end
 	action:FireServer(tab, item.Id, act, biome)
 	find:ReleaseFocus()
 	menu.Visible = false
@@ -200,7 +201,7 @@ local function tabButton(id: string, name: string, icon: string, order: number)
 end
 
 -- плитки-выключатели: зелёные, пока включено
-local SWITCH: {[string]: string} = { god = "AdminGod", guide = "AdminGuide" }
+local SWITCH: {[string]: string} = { god = "AdminGod", guide = "AdminGuide", paint = "PaintUi" }
 local lit: {[string]: TextButton} = {}
 local function showLit() for id, b in lit do b.BackgroundColor3 = if player:GetAttribute(SWITCH[id]) then C.Green else C.Row end end
 local here: Group

@@ -29,6 +29,7 @@ back:SetAttribute("NoSkin", true); back.Parent = gui
 local c1 = Instance.new("UICorner"); c1.CornerRadius = UDim.new(1, 0); c1.Parent = back
 local fill = Instance.new("Frame"); fill.BorderSizePixel = 0; fill.Size = UDim2.fromScale(1, 1); fill.Parent = back
 local c2 = Instance.new("UICorner"); c2.CornerRadius = UDim.new(1, 0); c2.Parent = fill
+local brush = Ui.paintBar(back, fill)
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local FRESH = Color3.fromRGB(120, 220, 255)
@@ -42,7 +43,9 @@ RunService.RenderStepped:Connect(function(dt)
 	alpha += (want - alpha) * (1 - math.exp(-dt * 6))
 	fill.Size = UDim2.fromScale(shown, 1)
 	fill.BackgroundColor3 = if player:GetAttribute("Tired") then TIRED else FRESH
-	back.BackgroundTransparency = 0.35 + 0.65 * alpha
-	fill.BackgroundTransparency = alpha
+	if not brush(alpha) then
+		back.BackgroundTransparency = 0.35 + 0.65 * alpha
+		fill.BackgroundTransparency = alpha
+	end
 	back.Visible = alpha < 0.98
 end)

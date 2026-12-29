@@ -56,7 +56,8 @@ local function counter(icon: string, order: number): TextLabel
 	cl.SortOrder = Enum.SortOrder.LayoutOrder; cl.Padding = UDim.new(0, 4); cl.Parent = cell
 	local l = label(cell, "0", 18, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1})
 	Ui.ink(l)
-	Ui.icon(cell, icon, {Size = UDim2.fromOffset(20, 20), LayoutOrder = 2})
+	local sign = Ui.icon(cell, icon, {LayoutOrder = 2})
+	Ui.onPaint(sign, function(on) sign.Size = UDim2.fromOffset(if on then 24 else 20, if on then 24 else 20) end)
 	return l
 end
 -- число докручивается до нового и подпрыгивает, когда прибавилось
