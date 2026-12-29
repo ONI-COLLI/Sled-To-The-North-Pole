@@ -438,7 +438,7 @@ local label: BillboardGui? = nil
 local function sign(center: Vector3)
 	local host = label and label.Parent
 	if host and host.Parent then return end
-	local p = Vfx.ghost(Vector3.one, workspace.CurrentCamera); p.Name = "NewYearSign"; p.Position = center + Vector3.new(0, 36, -75) -- над площадками групп: туда смотрят при входе
+	local p = Vfx.ghost(Vector3.one, workspace.CurrentCamera); p.Name = "NewYearSign"; p.Position = center + Vector3.new(0, 44, -75) -- над площадками групп, выше звезды ёлки: туда смотрят при входе
 	local bb = Instance.new("BillboardGui"); bb.Size = UDim2.fromScale(42, 11.5); bb.LightInfluence = 0; bb.MaxDistance = 190
 	local function line(y: number, h: number, color: Color3): TextLabel
 		local t = Instance.new("TextLabel"); t.BackgroundTransparency = 1; t.Position = UDim2.fromScale(0, y); t.Size = UDim2.fromScale(1, h); t.Font = Ui.Font; t.TextScaled = true; t.TextColor3 = color

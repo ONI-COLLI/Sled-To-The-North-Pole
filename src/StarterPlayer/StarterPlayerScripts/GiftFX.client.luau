@@ -148,15 +148,23 @@ for _, m in CollectionService:GetTagged("Gift") do added(m) end
 
 ---------------------------------------------------------------- ёлка
 local SEE = 420 -- с какого расстояния она оживает
-type Tree = { m: Model, at: Vector3, tall: number, host: BasePart, motes: {{ move: (Vector3) -> (), tr: Trail, k: number }}, light: PointLight, halo: (number, Vector3?) -> (), seed: number }
+type Tree = { m: Model, at: Vector3, tall: number, host: BasePart, motes: {{ move: (Vector3) -> (), tr: Trail, k: number }}, light: PointLight, halo: (number, Vector3?) -> (), seed: number, lamps: {[string]: {ParticleEmitter}} }
 local trees: {[Model]: Tree} = {}
+local LIT = { BulbsA = rgb(255, 206, 84), BulbsB = rgb(255, 84, 104) } :: {[string]: Color3}
+-- где в модели ёлки висят лампочки (x, y, z подряд): вокруг горящих вспыхивает мягкий свет
+local LAMPS = {
+	BulbsA = { -0.88, 12.60, 0.47, 0.56, 11.54, -1.68, -1.53, 10.64, 1.31, 2.23, 10.32, 0.14, -1.38, 9.46, -2.12, -1.88, 9.13, 2.05, 2.54, 8.68, 1.52, 1.23, 7.64, -2.51, -2.88, 7.35, -1.04, -1.22, 6.98, 3.15, 3.14, 7.01, 2.00,
+		2.32, 6.12, -2.28, -2.09, 5.80, -3.04, -3.75, 5.66, 1.41, 0.01, 5.19, 4.17, 4.02, 5.20, 1.97, 3.33, 4.12, -1.95, -0.79, 3.88, -4.06, -4.39, 3.25, -1.03, -3.38, 3.23, 3.52, 1.11, 3.10, 4.93 },
+	BulbsB = { 1.17, 11.81, 0.63, -1.36, 10.77, -1.01, 0.66, 10.42, 1.97, 1.55, 10.36, -1.74, -2.50, 9.30, -0.32, 0.53, 8.99, 2.75, 2.93, 8.65, -0.75, -1.11, 7.49, -2.71, -2.83, 7.16, 1.36, 1.15, 6.89, 3.38, 3.59, 6.89, -0.33,
+		0.12, 5.88, -3.39, -3.54, 5.55, -1.04, -2.38, 5.54, 3.45, 2.46, 5.32, 3.69, 4.20, 4.82, 0.10, 1.64, 4.00, -3.81, -2.98, 3.49, -3.01, -4.53, 3.14, 1.31, -1.39, 3.36, 4.97, 3.26, 3.06, 3.81 },
+} :: {[string]: {number}}
 local function wake(m: Model)
 	local at, tall = m:GetAttribute("At") :: Vector3?, (m:GetAttribute("Tall") :: number?) or 15
 	if not at or trees[m] then return end
 	local host = Vfx.ghost(Vector3.new(9, 1, 9) * (tall / 15), workspace.CurrentCamera); host.Name = "TreeShine"; host.Position = at + UP * (tall + 1)
-	local star = Vfx.ghost(Vector3.one, host); star.Position = at + UP * (tall - 0.9)
+	local star = Vfx.ghost(Vector3.one, host); star.Position = at + UP * tall * 0.925
 	-- снежок и золотая пыль сыплются с веток
-	Vfx.emitter(host, { tex = "snow", color = Vfx.tint(WHITE, WARM), size = {0, 0, 0.1, 0.55, 1, 0.35}, alpha = {0, 0, 0.8, 0.1, 1, 1}, life = {4, 6}, speed = {1.6, 2.8}, spread = {10, 10}, rate = 7, dir = Enum.NormalId.Bottom, glow = 0.3, light = 0.3, spin = 60 })
+	Vfx.emitter(host, { tex = "snow", color = Vfx.tint(WHITE, WARM), size = {0, 0, 0.1, 0.34, 1, 0.22}, alpha = {0, 0.1, 0.8, 0.2, 1, 1}, life = {4, 7}, speed = {1.8, 3.2}, spread = {16, 16}, rate = 8, dir = Enum.NormalId.Bottom, glow = 0.3, light = 0.3, spin = 60 })
 	Vfx.emitter(host, { tex = "orb", color = Vfx.tint(WARM, GOLD), size = {0, 0, 0.2, 0.42, 1, 0}, alpha = {0, 0, 1, 0.3}, life = {3, 5}, speed = {1.8, 3.4}, spread = {14, 14}, rate = 9, dir = Enum.NormalId.Bottom, glow = 0.5, light = 0, bright = 1.6 })
 	Vfx.emitter(star, { tex = "star", color = Vfx.tint(WHITE, WARM, GOLD), size = {0, 0, 0.4, 5.5, 1, 0}, alpha = {0, 0.1, 1, 0.4}, life = {0.9, 1.3}, speed = {0, 0}, rate = 1.3, glow = 0.6, light = 0, spin = 25, bright = 1.8, z = 1.5 })
 	Vfx.emitter(star, { tex = "star", color = Vfx.tint(WARM, GOLD), size = {0, 0, 0.3, 0.9, 1, 0}, alpha = {0, 0, 1, 0.3}, life = {0.7, 1.4}, speed = {2, 5}, rate = 7, glow = 0.5, light = 0, accel = UP * -3, bright = 1.6 })
@@ -167,12 +175,24 @@ local function wake(m: Model)
 		local move, tr = mote(host, c, WHITE:Lerp(c, 0.35), 0.24, 0.9)
 		motes[i] = { move = move, tr = tr, k = -1 }
 	end
-	trees[m] = { m = m, at = at, tall = tall, host = host, motes = motes, light = light, halo = Vfx.halo(star, 9, GOLD, 460), seed = math.random() * 9 }
+	local lamps: {[string]: {ParticleEmitter}} = {}
+	local cf, k = m:GetPivot(), m:GetScale()
+	for name, list in LAMPS do
+		local set = {}
+		if m:GetAttribute("Own") then
+			for i = 1, #list, 3 do
+				local a = Instance.new("Attachment"); a.Parent = host
+				a.WorldPosition = (cf * CFrame.new(Vector3.new(list[i], list[i + 1], list[i + 2]) * k)).Position
+				table.insert(set, Vfx.emitter(a, { tex = "orb", color = Vfx.tint(LIT[name]), size = {0, 1.2 * k, 0.5, 1.7 * k, 1, 1.2 * k}, alpha = {0, 1, 0.25, 0.35, 0.7, 0.35, 1, 1}, life = {0.95, 0.95}, speed = {0.01, 0.01}, rate = 0, glow = 0.8, light = 0, z = 0.6, bright = 1.4 }))
+			end
+		end
+		lamps[name] = set
+	end
+	trees[m] = { lamps = lamps, m = m, at = at, tall = tall, host = host, motes = motes, light = light, halo = Vfx.halo(star, 9, GOLD, 460), seed = math.random() * 9 }
 end
 local function sleep(t: Tree) t.host:Destroy(); trees[t.m] = nil end
 
 -- гирлянда: лампочки A и B горят по очереди
-local LIT = { BulbsA = rgb(255, 206, 84), BulbsB = rgb(255, 84, 104) } :: {[string]: Color3}
 local turnAt, turn = 0, false
 local lookAt = 0
 RunService.PreRender:Connect(function()
@@ -211,14 +231,15 @@ RunService.PreRender:Connect(function()
 			if u < w.k then w.tr:Clear() end
 			w.k = u
 			local a = u * 6 * math.pi + i * 2.1
-			local r = (0.5 + 5.9 * u ^ 0.9) * t.tall / 15
+			local r = (0.9 + 6.3 * u ^ 0.9) * t.tall / 15 -- снаружи шаров и бантов
 			w.move(t.at + Vector3.new(math.cos(a) * r, (t.tall - 1.2) * (1 - u) + 0.8, math.sin(a) * r))
 		end
 	end
 	if now > turnAt then
 		turnAt = now + 0.75; turn = not turn
-		for m in trees do
+		for m, t in trees do
 			for name, c in LIT do
+				if (name == "BulbsA") == turn and (t.at - eye).Magnitude < 170 then for _, e in t.lamps[name] do e:Emit(1) end end
 				local p = m:FindFirstChild(name)
 				if p and p:IsA("BasePart") then
 					TweenService:Create(p, TweenInfo.new(0.3), { Color = if (name == "BulbsA") == turn then c else c:Lerp(rgb(60, 34, 40), 0.72) }):Play()

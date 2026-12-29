@@ -17,10 +17,10 @@ end
 local function source(): Model?
 	local models = ServerStorage:FindFirstChild("Models")
 	local own = models and models:FindFirstChild("NewYear") and models.NewYear:FindFirstChild("NewYearTree")
-	-- своя ещё не загружена: ёлка из лобби
+	-- своей нет: ёлка из лобби
 	return own or (models and models:FindFirstChild("Lobby") and models.Lobby:FindFirstChild("ChristmasTree"))
 end
--- cf — точка на земле, перёд ёлки в -Z. boxes — сколько коробок положить под неё для вида: их не берут
+-- cf — точка на земле, звезда смотрит в -Z (она плоская: сбоку её не видно). boxes — сколько коробок положить под неё для вида: их не берут
 function Festive.tree(cf: CFrame, parent: Instance, tall: number?, boxes: number?): Model?
 	local src = if Season.newYear() then source() else nil
 	if not src then return nil end
@@ -28,7 +28,8 @@ function Festive.tree(cf: CFrame, parent: Instance, tall: number?, boxes: number
 	local m = src:Clone(); m.Name = "NewYearTree"
 	quiet(m)
 	m:ScaleTo(m:GetScale() * high / math.max(1, m:GetExtentsSize().Y))
-	m:PivotTo(cf)
+	-- в модели звезда стоит под 45°: доворачиваем её лицом в -Z
+	m:PivotTo(if src.Name == "NewYearTree" then cf * CFrame.Angles(0, math.pi / 4, 0) else cf)
 	-- держит только ствол: к подаркам подходят вплотную
 	local k = high / 15
 	local trunk = Instance.new("Part"); trunk.Name = "Trunk"; trunk.Shape = Enum.PartType.Cylinder; trunk.Size = Vector3.new(12, 2, 2) * k
@@ -47,7 +48,7 @@ function Festive.tree(cf: CFrame, parent: Instance, tall: number?, boxes: number
 		b:PivotTo(at * b:GetPivot():ToObjectSpace(mid):Inverse())
 		b.Parent = m
 	end
-	m:SetAttribute("At", cf.Position); m:SetAttribute("Tall", high)
+	m:SetAttribute("At", cf.Position); m:SetAttribute("Tall", high); m:SetAttribute("Own", src.Name == "NewYearTree")
 	m.Parent = parent
 	CollectionService:AddTag(m, "NewYearTree")
 	return m

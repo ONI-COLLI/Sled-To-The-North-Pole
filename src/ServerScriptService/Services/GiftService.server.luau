@@ -152,8 +152,8 @@ local function newYearTree(sec: any, d: number): boolean
 		end
 		spot = Vector3.new(spot.X, y, spot.Z)
 		if not flat or onRoad(spot) or not empty(spot) then continue end
-		-- звезда плоская: лицом к дороге
-		local cf = CFrame.lookAlong(Vector3.new(spot.X, math.max(low, y - 0.5), spot.Z), -away * FLAT) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0)
+		-- звезда плоская: лицом к тем, кто едет навстречу, чуть к дороге
+		local cf = CFrame.lookAlong(Vector3.new(spot.X, math.max(low, y - 0.5), spot.Z), ((-dir - away * 0.7) * FLAT).Unit) * CFrame.Angles(0, rng:NextNumber(-0.25, 0.25), 0)
 		if not Festive.tree(cf, sec.folder) then return true end
 		local n, turn = rng:NextInteger(G.PineGifts[1], G.PineGifts[2]), rng:NextNumber(0, 6.28)
 		for k = 1, n do
