@@ -103,6 +103,16 @@ local far = Ui.label(mark, "", 16, { Size = UDim2.new(1, 0, 0, 18), Position = U
 Ui.ink(far).Thickness = 2
 local arrow = Ui.label(mark, "▼", 50, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(52, 52), TextColor3 = ORANGE })
 Ui.ink(arrow).Thickness = 3
+-- рисованный вид: четыре стрелки на листе 512 (blender/ui_arrow.py), снег на них всегда сверху, поэтому не поворачиваем одну.
+-- Нет картинки — остаётся прежняя
+local ARROW, RAY = "", ""
+local AIM = { down = Vector2.new(0, 0), up = Vector2.new(256, 0), right = Vector2.new(0, 256), left = Vector2.new(256, 256) }
+local drawn = Instance.new("ImageLabel"); drawn.Name = "Arrow"; drawn.BackgroundTransparency = 1; drawn.AnchorPoint = Vector2.new(0.5, 0.5)
+drawn.Size = UDim2.fromOffset(68, 68); drawn.Image = ARROW; drawn.ImageRectSize = Vector2.new(256, 256); drawn.Parent = mark
+Ui.onPaint(drawn, function(on)
+	on = on and ARROW ~= ""
+	drawn.Visible = on; arrow.Visible = not on
+end)
 markGui.Parent = player.PlayerGui
 local target: BasePart? = nil
 
@@ -112,6 +122,13 @@ foot.Name = "TutorialFoot"; top.Name = "TutorialTop"; foot.Parent = workspace.Te
 local ray = Instance.new("Beam"); ray.Name = "TutorialRay"; ray.Attachment0 = foot; ray.Attachment1 = top; ray.FaceCamera = true; ray.Segments = 1
 ray.Width0 = 2.6; ray.Width1 = 1.4; ray.LightEmission = 0.4; ray.LightInfluence = 0; ray.Color = ColorSequence.new(ORANGE); ray.Enabled = false
 ray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) })
+Ui.onPaint(ray, function(on)
+	on = on and RAY ~= ""
+	ray.Texture = if on then RAY else ""; ray.TextureMode = Enum.TextureMode.Stretch; ray.TextureSpeed = 0
+	ray.Width0 = if on then 6 else 2.6; ray.Width1 = if on then 5 else 1.4
+	ray.Color = ColorSequence.new(if on then Color3.fromRGB(255, 226, 170) else ORANGE)
+	ray.Transparency = if on then NumberSequence.new(0.15) else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) })
+end)
 ray.Parent = workspace.Terrain
 local ring = Outline.new(ORANGE, 1)
 
@@ -194,6 +211,8 @@ RunService.PreRender:Connect(function()
 	mark.Position = UDim2.fromOffset(x, math.clamp(y, TOP, vp.Y - LOW))
 	arrow.Rotation = if side ~= 0 then -90 * side elseif over then 180 else 0
 	arrow.Position = if side ~= 0 then UDim2.new(0.5, side * (62 + bob), 0, 21) else UDim2.new(0.5, 0, 1, -26 + bob)
+	drawn.Position = arrow.Position
+	drawn.ImageRectOffset = if side > 0 then AIM.right elseif side < 0 then AIM.left elseif over then AIM.up else AIM.down
 end)
 
 ---------------------------------------------------------------- вспомогательное
