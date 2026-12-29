@@ -199,8 +199,10 @@ local function tabButton(id: string, name: string, icon: string, order: number)
 	end)
 end
 
-local god: TextButton? = nil
-local function showGod() if god then god.BackgroundColor3 = if player:GetAttribute("AdminGod") then C.Green else C.Row end end
+-- плитки-выключатели: зелёные, пока включено
+local SWITCH: {[string]: string} = { god = "AdminGod", guide = "AdminGuide" }
+local lit: {[string]: TextButton} = {}
+local function showLit() for id, b in lit do b.BackgroundColor3 = if player:GetAttribute(SWITCH[id]) then C.Green else C.Row end end
 local here: Group
 local built = false
 local function build()
@@ -221,13 +223,13 @@ local function build()
 			local g = by[title]
 			if not g then order += 1; g = newGroup(tab.Id, title, order); by[title] = g end
 			local r = addTile(g, tab.Id, item, k)
-			if tab.Id == "Tools" and item.Id == "god" then god = r end
+			if tab.Id == "Tools" and SWITCH[item.Id] then lit[item.Id] = r end
 		end
 	end
-	showGod()
+	showLit()
 	refresh()
 end
-player:GetAttributeChangedSignal("AdminGod"):Connect(showGod)
+for _, name in SWITCH do player:GetAttributeChangedSignal(name):Connect(showLit) end
 find:GetPropertyChangedSignal("Text"):Connect(refresh)
 gui.Parent = player:WaitForChild("PlayerGui")
 

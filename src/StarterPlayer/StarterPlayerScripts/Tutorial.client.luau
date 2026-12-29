@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -255,10 +256,12 @@ local bye = 0 -- до какого времени показывать прощ�
 local function finish(goodbye: boolean)
 	finished = true
 	if goodbye then bye = os.clock() + 6 end
+	if player:GetAttribute("AdminGuide") then Remotes:WaitForChild("AdminAction"):FireServer("Tools", "guide") end -- прошёл до конца: плитка в админке гаснет
 end
 
 local function lobbyStep(): Card?
-	if player:GetAttribute("TripM") then return nil end -- поездка уже есть: её предлагает карточка RejoinHud
+	local trip = player:GetAttribute("TripM") ~= nil
+	if trip and not player:GetAttribute("AdminGuide") then return nil end -- поездка уже есть: её предлагает карточка RejoinHud
 	local index = player:GetAttribute("PartyPad")
 	local zone: BasePart?, bd = nil, math.huge
 	local r = root()
@@ -279,6 +282,7 @@ local function lobbyStep(): Card?
 		}, target = zone }
 	end
 	if not zone or zone:GetAttribute("GoAt") or zone:GetAttribute("Busy") then return nil end
+	if trip and zone:GetAttribute("Owner") == player.UserId then return { n = 2, title = "Continue your saved trip. A new run would replace it" } end
 	if zone:GetAttribute("Owner") == player.UserId then return { n = 2, title = "Press GO! on the right to leave. Friends can get in too" } end
 	return { n = 2, title = ("Wait for %s to start"):format(tostring(zone:GetAttribute("OwnerName") or "the owner")) }
 end
@@ -330,11 +334,12 @@ end
 
 local outAt: number? = nil -- когда вышел из саней
 local metAt: number? = nil -- на каком метре въехали в первый лагерь
+local fromStage: number? = nil -- на каком участке обучение включили из админки: ведёт до ближайшего лагеря
 local function roadStep(): Card?
 	local seated, driver = seat()
 	local campAt, dist = num("CampAt"), num("Distance")
 	-- въехали в первый лагерь на пути: номер участка вырос
-	local first = math.ceil(math.max(1, num("StartStage")) / EVERY) * EVERY
+	local first = math.ceil(math.max(1, fromStage or num("StartStage")) / EVERY) * EVERY
 	if num("Stage") > first then
 		-- в самом лагере сани могут ещё раз тронуться: прощаемся, только когда он позади
 		metAt = metAt or dist
@@ -419,8 +424,9 @@ end)
 -- груз, который лежит у саней после аварии: только то, что на них ехало, а не находки у дороги
 local rode: {[Instance]: boolean} = setmetatable({}, { __mode = "k" }) :: any
 task.spawn(function()
-	while not done.spill do
+	while true do
 		task.wait(1)
+		if done.spill then continue end
 		for _, m in CollectionService:GetTagged("Prop") do if m:GetAttribute("Attached") then rode[m] = true end end
 	end
 end)
@@ -597,6 +603,30 @@ local function pick(): Card?
 	end
 	return guide()
 end
+
+---------------------------------------------------------------- кнопка в админке
+-- включили: обучение с начала, чей бы ни был профиль; выключили: карточка гаснет.
+-- С площадки в лобби поездка уходит на другой сервер, атрибут там пропадает: включение помнит TeleportSetting
+local function switch()
+	local on = player:GetAttribute("AdminGuide") == true
+	pcall(function() TeleportService:SetTeleportSetting("AdminGuide", on) end)
+	finished = not on
+	if not on then return end
+	newbie = true
+	table.clear(done); table.clear(timed)
+	step, wasTitle, cheer, bye = 0, "", 0, 0
+	outAt, metAt = nil, nil
+	local st, stage = info:GetAttribute("State"), num("Stage")
+	fromStage = if st == "Riding" then stage elseif st == "Camp" then math.max(1, stage - 1) else nil
+end
+player:GetAttributeChangedSignal("AdminGuide"):Connect(switch)
+info:GetAttributeChangedSignal("State"):Connect(function()
+	if info:GetAttribute("State") == "Waiting" then fromStage = nil end
+end)
+task.spawn(function()
+	local ok, was = pcall(function() return TeleportService:GetTeleportSetting("AdminGuide") end)
+	if ok and was == true and not player:GetAttribute("AdminGuide") then Remotes:WaitForChild("AdminAction"):FireServer("Tools", "guide") end
+end)
 
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)

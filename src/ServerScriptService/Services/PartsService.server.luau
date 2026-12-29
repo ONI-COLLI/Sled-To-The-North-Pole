@@ -1214,7 +1214,9 @@ local function firstKit()
 	local host = workspace:GetAttribute("TripOwner")
 	local new = false
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("InLobby") or p:GetAttribute("DataLoaded") ~= true or (host and p.UserId ~= host) then continue end
+		if p:GetAttribute("InLobby") or p:GetAttribute("DataLoaded") ~= true then continue end
+		if p:GetAttribute("AdminGuide") then new = true end -- обучение включили из админки
+		if host and p.UserId ~= host then continue end
 		local ls = p:FindFirstChild("leaderstats")
 		local best = ls and ls:FindFirstChild("Best Stage")
 		if best and (best :: IntValue).Value == 0 or workspace:GetAttribute("ForceTutorial") == true then new = true end

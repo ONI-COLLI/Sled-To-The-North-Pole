@@ -399,6 +399,12 @@ local TOOL: {[string]: (Player) -> ()} = {
 		setGod(p, on)
 		tell(p, if on then "God mode is on" else "God mode is off", "good")
 	end,
+	-- обучение новичка на экране админа (Tutorial); на старте детали ложатся к саням (PartsService, firstKit)
+	guide = function(p)
+		local on = not p:GetAttribute("AdminGuide")
+		p:SetAttribute("AdminGuide", if on then true else nil)
+		tell(p, if on then "Tutorial is on" else "Tutorial is off", "good")
+	end,
 	build = function(p) workspace:SetAttribute("DebugSled", "build"); tell(p, "The sled is built", "good") end,
 	heal = function(p)
 		for _, q in crew() do
@@ -502,8 +508,8 @@ action.OnServerEvent:Connect(function(p: Player, tabId: any, id: any, act: any, 
 			local opts: {[string]: string} = {}
 			for _, a in item.Acts or {} do if a[1] == act then opts.Act = act end end
 			if type(biome) == "string" and BIOME[biome] then opts.Biome = biome end
-			-- помощь админки: этот забег без рекордов и разовых наград (скин ни на что не влияет)
-			if item.Do ~= "Skin" and not RunState.tainted then
+			-- помощь админки: этот забег без рекордов и разовых наград (скин и обучение ни на что не влияют)
+			if item.Do ~= "Skin" and id ~= "guide" and not RunState.tainted then
 				RunState.tainted = true
 				tell(p, "Admin tools used: no records or first-time rewards in this run", "warn")
 			end
