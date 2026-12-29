@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Aim = require(ReplicatedStorage.Shared.Aim)
 local RunState = require(script.Parent.RunState)
 local L = Config.Loot
 local Remotes = ReplicatedStorage.Remotes
@@ -36,6 +37,7 @@ local function setupCrate(crate: Instance)
 		-- меток над ящиком нет: просто ящик
 		np.Triggered:Connect(function(player)
 			if crate:GetAttribute("Opened") then return end
+			if not crate:GetAttribute("NoLook") and not Aim.clear(player.Character, crate) then return end -- не сквозь стену
 			local locked = crate:GetAttribute("Locked") -- почему заперт (метеостанция)
 			if locked then Remotes.Notify:FireClient(player, locked, "warn") return end
 			crate:SetAttribute("Opened", true)

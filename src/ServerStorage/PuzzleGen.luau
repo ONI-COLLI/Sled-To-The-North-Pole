@@ -40,7 +40,7 @@ return function(h: { ghost: (string, CFrame, Instance) -> BasePart, light: (CFra
 		page(c, CFrame.new(3.5, 1.6, 2.5))
 	end
 
-	-- за дверью склад. Код из трёх цифр написан снаружи, по цифре на стене
+	-- за дверью склад. Код из трёх цифр — на листке в одном из домов по пути (PuzzleService)
 	function FILL.Bunker(c)
 		Dress.place("BunkerDoor", c.L * CFrame.new(0, 0.1, -8.4), c.m)
 		prize(c, CFrame.new(-0.9, 0.4, 5.3), "It will not budge") -- слева стол с рацией, справа шкаф

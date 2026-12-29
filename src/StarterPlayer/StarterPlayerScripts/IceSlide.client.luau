@@ -11,6 +11,11 @@ if not S.Enabled or not S.IceSlide then return end
 local player = Players.LocalPlayer
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
+-- группа Carried видит и каркас, и доски саней с прицепом (PropService)
+local deckParams = RaycastParams.new()
+deckParams.FilterType = Enum.RaycastFilterType.Include
+deckParams.CollisionGroup = "Carried"
+deckParams.RespectCanCollide = true
 local slide: Vector3? = nil -- текущая скорость скольжения, nil — не на льду
 
 RunService:BindToRenderStep("IceSlide", Enum.RenderPriority.Character.Value, function(dt)
@@ -22,6 +27,12 @@ RunService:BindToRenderStep("IceSlide", Enum.RenderPriority.Character.Value, fun
 	rayParams.FilterDescendantsInstances = {track}
 	local hit = workspace:Raycast(root.Position, Vector3.new(0, -8, 0), rayParams)
 	if not hit or hit.Instance:GetAttribute("Surface") ~= "Ice" then slide = nil return end
+	-- лёд под полозьями, а ноги на санях: там не скользят
+	local sled = workspace:FindFirstChild("Sled")
+	if sled then
+		deckParams.FilterDescendantsInstances = {sled}
+		if workspace:Raycast(root.Position, Vector3.new(0, -hit.Distance, 0), deckParams) then slide = nil return end
+	end
 
 	local v = slide or root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 	local dir = hum.MoveDirection

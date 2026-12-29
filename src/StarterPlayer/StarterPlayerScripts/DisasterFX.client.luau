@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Vfx = require(Shared:WaitForChild("Vfx"))
+local Shelter = require(Shared:WaitForChild("Shelter")) -- под крышей ивент почти не виден и слышен глуше
 local E = Config.Events :: any
 local info = ReplicatedStorage:WaitForChild("RunInfo")
 local Fx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DisasterFx", 60) :: RemoteEvent
@@ -52,9 +53,10 @@ local function airStep(dt: number)
 	local moved = (pos - camWas) / math.max(dt, 1 / 240)
 	camWas = pos
 	if moved.Magnitude < 250 then camV = camV:Lerp(moved, math.min(1, dt * 4)) end
-	flakes.Rate = if a then a.flakes or 0 else 0; gust.Rate = if a then a.gust or 0 else 0; embers.Rate = if a then a.embers or 0 else 0
+	local open, loud = Shelter.felt(0), Shelter.felt(0.3)
+	flakes.Rate = if a then (a.flakes or 0) * open else 0; gust.Rate = if a then (a.gust or 0) * open else 0; embers.Rate = if a then (a.embers or 0) * open else 0
 	roarV += ((if a then a.roar or 0 else 0) - roarV) * math.min(1, dt * 1.2)
-	roar:set(roarV * (0.85 + 0.25 * math.noise(os.clock() * 0.5, 4)))
+	roar:set(roarV * (0.85 + 0.25 * math.noise(os.clock() * 0.5, 4)) * loud)
 	if not a then return end
 	windAng += dt * math.noise(os.clock() * 0.2, 8) * 0.5
 	local dir = Vector3.new(math.cos(windAng), 0, math.sin(windAng))
@@ -68,7 +70,7 @@ local function airStep(dt: number)
 	flakes.Speed = NumberRange.new(v.Magnitude * 0.8, v.Magnitude * 1.2); gust.Speed = flakes.Speed
 	if (a.roar or 0) > 0.3 and os.clock() > gustAt then
 		gustAt = os.clock() + rng:NextNumber(3.5, 8)
-		Sfx.play("Gust", nil, 0.5 + 0.4 * (a.roar or 0), rng:NextNumber(0.85, 1.1))
+		Sfx.play("Gust", nil, (0.5 + 0.4 * (a.roar or 0)) * loud, rng:NextNumber(0.85, 1.1))
 	end
 end
 
@@ -80,9 +82,10 @@ frost.Image = Vfx.TEX.frost; frost.ImageTransparency = 1; frost.Visible = false;
 local frostV, chillFrom, chillTo, chillHit = 0, 0, 0, 0
 local function frostStep(dt: number)
 	local a = AIR[event]
-	local want = if a then a.frost or 0 else 0
+	local felt = Shelter.felt(0.1)
+	local want = if a then (a.frost or 0) * felt else 0
 	local now = os.clock()
-	if now < chillTo then want = math.max(want, 0.35 + 0.6 * (now - chillFrom) / (chillTo - chillFrom)) end
+	if now < chillTo then want = math.max(want, (0.35 + 0.6 * (now - chillFrom) / (chillTo - chillFrom)) * (if Shelter.tent then 1 else felt)) end
 	want = math.max(want, chillHit)
 	chillHit = math.max(0, chillHit - dt * 0.28)
 	local warmth = (player:GetAttribute("Warmth") :: number?) or 100
@@ -316,7 +319,7 @@ local function strike(pos: Vector3, r: number, aimed: boolean)
 	Vfx.bolt(from, pos, rgb(120, 165, 255), if aimed then 1.5 else 1.1)
 	Vfx.impact("bolt", pos, r)
 	local d = (eye() - pos).Magnitude
-	Vfx.flash(0.34 * math.clamp(1.15 - d / 420, 0.15, 1), rgb(200, 220, 255), 0.4)
+	Vfx.flash(0.34 * math.clamp(1.15 - d / 420, 0.15, 1) * Shelter.felt(0.1), rgb(200, 220, 255), 0.4)
 	Sfx.play("Zap", pos, 1.1, 1, 200)
 	task.delay(math.min(0.8, d / 900), function() Sfx.play(if d < 150 then "Thunder" else "ThunderFar", nil, math.clamp(1.15 - d / 500, 0.35, 1)) end)
 	if not aimed then burnTree(pos) end
@@ -415,6 +418,7 @@ local function chill(time: number)
 	-- холод ползёт по земле к ногам
 	for i = 1, math.floor(time / 0.25) do
 		local k = i * 0.25 / time
+		if Shelter.felt(0) < 0.5 and not Shelter.tent then Vfx.tremble("Chill", 0); task.wait(0.25) continue end
 		for _ = 1, 2 do
 			local a = rng:NextNumber(0, 6.28)
 			local at = eye() + camV * 0.6 + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(16, 46)
@@ -532,7 +536,7 @@ RunService.PreRender:Connect(function(dt)
 		if event == "Thunder" then
 			-- зарница за горами: сначала свет, потом далёкий раскат
 			nextSky = since + rng:NextNumber(2.5, 6)
-			Vfx.flash(rng:NextNumber(0.05, 0.12), rgb(190, 210, 255), 0.25)
+			Vfx.flash(rng:NextNumber(0.05, 0.12) * Shelter.felt(0.1), rgb(190, 210, 255), 0.25)
 			task.delay(rng:NextNumber(0.8, 1.8), function() Sfx.play("ThunderFar", nil, 0.45, rng:NextNumber(0.8, 1)) end)
 		elseif event == "ThinIce" then nextSky = since + rng:NextNumber(3, 6); Sfx.play("IceGroan", nil, 0.7, rng:NextNumber(0.8, 1.1))
 		else nextSky = since + 1 end

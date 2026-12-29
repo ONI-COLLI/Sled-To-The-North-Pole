@@ -508,6 +508,7 @@ end
 
 -- есть ли такой инструмент на санях или в руках
 local function onBoard(id: string): boolean
+	for i = 1, 3 do if player:GetAttribute("Belt" .. i) == id then return true end end -- за спиной (BeltService)
 	for _, m in CollectionService:GetTagged("Prop") do
 		if m:GetAttribute("ItemId") == id and (m:GetAttribute("Attached") or m:GetAttribute("Holder")) then return true end
 	end

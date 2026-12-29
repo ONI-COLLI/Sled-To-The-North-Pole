@@ -250,7 +250,10 @@ local function setupSled(sled: Instance)
 		local at = hum.SeatPart :: any
 		if at and at.Occupant == hum then
 			-- встать; на ходу с саней прыгают на Space
-			if at:IsDescendantOf(sled) and base.AssemblyLinearVelocity.Magnitude < Config.Sled.ExitSpeed then hum.Sit = false end
+			if at:IsDescendantOf(sled) then
+				if base.AssemblyLinearVelocity.Magnitude < Config.Sled.ExitSpeed then hum.Sit = false
+				else RunState.hint(p, "Too fast to get up. Slow down or jump off") end
+			end
 			return
 		end
 		local lp = base.CFrame:PointToObjectSpace(root.Position)

@@ -190,6 +190,8 @@ end
 closeBtn.Activated:Connect(function() wbWin.Visible = false end)
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	if prompt:GetAttribute("OpensUI") == "Workbench" then
+		-- пришли пешком, а сани не в лагере: купить нельзя, и окно само закрылось бы
+		if info:GetAttribute("State") ~= "Camp" then notify("Stop the sled in the camp first", "warn") return end
 		refreshWorkbench()
 		wbWin.Visible = true
 	end

@@ -44,6 +44,7 @@ local tired: {[Player]: boolean} = {}
 local restAt: {[Player]: number} = {}
 sprintRemote.OnServerEvent:Connect(function(p: Player, on: any)
 	wantSprint[p] = if on == true then true else nil
+	if on == true and p:GetAttribute("CarrySlow") then RunState.hint(p, "You can't run while carrying this", "info") end
 end)
 -- множитель скорости на этот шаг; выносливость меняется здесь же
 local function sprintMul(p: Player, hum: Humanoid, root: BasePart, dt: number, now: number, ice: boolean?): number
@@ -118,9 +119,18 @@ local function roadHalfWidth(): number
 	return 30
 end
 
+-- ноги на санях или прицепе — не на льду, даже если сани стоят на нём (то же в IceSlide)
+local deckParams = RaycastParams.new()
+deckParams.FilterType = Enum.RaycastFilterType.Include
+deckParams.CollisionGroup = "Carried"
+deckParams.RespectCanCollide = true
 local function onIce(root: BasePart): boolean
 	local hit = workspace:Raycast(root.Position, Vector3.new(0, -8, 0), rayParams)
-	return hit ~= nil and hit.Instance:GetAttribute("Surface") == "Ice"
+	if not hit or hit.Instance:GetAttribute("Surface") ~= "Ice" then return false end
+	local sled = RunState.sled()
+	if not sled then return true end
+	deckParams.FilterDescendantsInstances = {sled}
+	return workspace:Raycast(root.Position, Vector3.new(0, -hit.Distance, 0), deckParams) == nil
 end
 
 -- в подземелье нет ветра: холод там как у дороги (пол DungeonGen помечен Surface = "Floor")

@@ -65,7 +65,8 @@ RunService.RenderStepped:Connect(function(dt)
 			if weld and weld.Enabled and box and size then
 				local at = Grip.front(size) + Vector3.yAxis * math.clamp(look.Y, -0.5, 0.6) * 0.5
 				local first = player:GetAttribute("FirstPerson") ~= false
-				local target = Grip.clear(root, char, m, if first then Grip.view(camera.CFrame, size) else root.CFrame * CFrame.new(at), size, dt)
+				local target = Grip.clear(root, char, m, if first then Grip.view(camera.CFrame, size) else root.CFrame * CFrame.new(at), size, dt,
+					size.Z / 2 + (if first then 1 else 0.7)) -- ближний край всегда перед грудью: большой мотор у саней оказывался вокруг игрока, а руки — за спиной
 				Grip.mine = root.CFrame:ToObjectSpace(target)
 				short = true
 			end

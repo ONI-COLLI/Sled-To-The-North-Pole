@@ -165,7 +165,7 @@ return {
 	-- Step — через сколько метров дороги место с подарком, First — не раньше, Camp — не ближе к лагерю, Side — от края дороги, Tree — доля мест под обычным деревом,
 	-- Pair — шанс, что лежат два рядом, House — у построек: шанс, что подарок есть, и шанс второго; Gold — доля золотых (они только красивее), Ahead — не появляются ближе к саням.
 	-- Новогодние ёлки: Pine — через сколько метров, PineSide — от края дороги, PineGifts — сколько подарков под ёлкой
-	Gifts = { Step = {700, 1200}, First = 450, Camp = 240, Side = {5, 15}, Tree = 0.45, Pair = 0.35, House = {0.85, 0.5}, Pine = {2400, 4000}, PineSide = {16, 34}, PineGifts = {1, 5}, Gold = 0.12, Ahead = 420 },
+	Gifts = { Step = {550, 950}, First = 450, Camp = 240, Side = {5, 15}, Tree = 0.45, Pair = 0.6, House = {0.85, 0.5}, Pine = {6500, 9500}, PineSide = {16, 34}, PineGifts = {1, 5}, Gold = 0.12, Ahead = 420 },
 	-- Bells = true у раскраски, роли и саней: цена в новогодних подарках (в сохранении поле Chimes), купить можно только в праздник
 	-- роль «Pyrotechnician» (PyroService): Light — сколько секунд висят огни, Radius — кого пугает, Calm — сколько секунд звери не нападают
 	Firework = { Cooldown = 45, Light = 10, Radius = 170, Calm = 8 },
@@ -427,6 +427,7 @@ Cargo = {
 	Start = {"Axe", "Food", "Firewood"}, -- остальное находят в пути
 	GrabRange = 14, -- с какого расстояния можно схватить предмет
 	ThrowSpeed = 45,
+	BeltKg = 6.5, -- тяжелее этого за спину не убрать (Shared/Belt)
 	-- зона саней, в которой можно прикрепить предмет (в координатах Base)
 	AttachZone = { Min = Vector3.new(-5, -2, -11), Max = Vector3.new(5, 7, 16) },
 	-- вес в руках, кг (Shared/Heft): лёгкое прилипает к руке, тяжёлое отстаёт, качается и замедляет шаг
@@ -435,7 +436,7 @@ Cargo = {
 		Sausages = 0.8, Apple = 0.2, Honey = 1.1, GiftRed = 2.2, GiftBlue = 2.2, GiftGold = 2.6, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
 		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2, Stone = 12, Planks = 9,
 		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8,
-		GingerMan = 0.4, Donut = 0.3, SweetCupcake = 0.3, CottonCandy = 0.1, HotChoco = 0.8, StickyGum = 0.3, FizzBottle = 1.6, GumBomb = 1.4, GumBlaster = 2.8 },
+		GingerMan = 0.4, Donut = 0.3, SweetCupcake = 0.3, CottonCandy = 0.1, HotChoco = 0.8, StickyGum = 0.3, FizzBottle = 1.6, GumBomb = 1.4, GumBlaster = 2.8, BunkerNote = 0.1 },
 	AttachHold = 1, -- сколько держать ЛКМ, чтобы прикрепить предмет к саням
 	HotItems = { ColdWater = 14, IcePop = 8, Watermelon = 8 }, -- в ящиках жаркой местности добавляются к обычным
 	-- лут конфетной долины: CandyShare — доля предметов отсюда в пряничном сундуке, CandyChance — шанс, что предмет вообще есть
@@ -474,6 +475,7 @@ Cargo = {
 		Honey    = { Title = "Jar of Honey", Icon = "🍲", Text = "+30 warmth, the cold bites half as hard for 60 s", Warmth = 30, Insulate = {0.5, 60} },
 		EnergyBar = { Title = "Energy Bar", Icon = "🍲", Text = "+15 warmth, run faster for 45 s", Warmth = 15, Speed = {1.2, 45} },
 		-- Cool — сколько жары снимает за раз
+		BunkerNote = { Title = "Bunker Paper", Icon = "🗝", Text = "The door code of an old bunker" }, -- PuzzleService
 		ColdWater = { Title = "Cold Water", Icon = "❄", Text = "3 sips, -35 heat each", Cool = 35, Sips = 3 },
 		IcePop   = { Title = "Ice Pop", Icon = "❄", Text = "-45 heat", Cool = 45 },
 		Watermelon = { Title = "Watermelon", Icon = "❄", Text = "2 bites, -30 heat each", Cool = 30, Sips = 2 },
@@ -596,11 +598,13 @@ Dungeon = {
 -- что даёт постройка местности: один раз на постройку
 Wonders = { Flakes = 3, Hold = 1.5, MineScrap = 20, PalaceFlakes = 10, DigScrap = 22, ForgeScrap = 10, ClockScrap = 18, Morning = 8 },
 -- загадки: награда всем, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
-Puzzles = { Flakes = 10, Scrap = {28, 40}, PlateKg = 2, WrongCold = 10 },
+Puzzles = { Flakes = 10, Scrap = {28, 40}, PlateKg = 2, WrongCold = 10,
+	-- листок с кодом бункера: не ближе NoteAhead к саням; дальше NoteFar от двери — оставлен. У двери ждут столько секунд — появляется новый
+	NoteAhead = 150, NoteFar = 400, NoteLost = 30, NoteLeft = 120 },
 Journal = { Flakes = 5, Chance = 0.4, Show = 14, Pages = {
 	{ "Nov 3, 1928", "Six of us, two sleds, one map drawn by a man who never came home. The Pole hums at night, he wrote. We laughed." },
 	{ "Nov 19, 1928", "Old stones stand along the road. Touch them in the order the wall shows and they sing. Eriksen wept and could not say why." },
-	{ "Dec 2, 1928", "We dug the bunker for the winter. I painted the door code outside, one number on each wall. My memory freezes first." },
+	{ "Dec 2, 1928", "We dug the bunker for the winter. I wrote the door code on a paper and left it in a house on the road. My memory freezes first." },
 	{ "Dec 9, 1928", "The dogs refuse to pull. Something white walks behind us and never leaves tracks. It keeps its distance. For now." },
 	{ "Dec 14, 1928", "Two fires melt the shrine. Inside we found gifts. Fresh paper. No footprints but ours." },
 	{ "Dec 17, 1928", "The ground burns under the ice. The mountain is awake. Halvorsen says it is not a mountain at all, it is a chimney." },

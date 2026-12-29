@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local O = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")).OffRoad
 local Sfx = require(ReplicatedStorage.Shared:WaitForChild("Sfx"))
+local Shelter = require(ReplicatedStorage.Shared:WaitForChild("Shelter"))
 local player = Players.LocalPlayer
 
 local SFX = {
@@ -216,7 +217,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local k = math.clamp(speed / 90, 0, 1)
 	local blend = math.clamp(dt * 4, 0, 1)
 	-- вдали от дороги ветер воет и на месте
-	local w = math.max(k, 1.4 * math.clamp((((player:GetAttribute("RoadDist") :: number?) or 0) - O.HintAt) / (O.FullAt - O.HintAt), 0, 1))
+	local w = math.max(k, 1.4 * math.clamp((((player:GetAttribute("RoadDist") :: number?) or 0) - O.HintAt) / (O.FullAt - O.HintAt), 0, 1) * Shelter.felt(0.3))
 	windVol += ((0.06 + 0.5 * w) - windVol) * blend
 	wind:set(windVol, 0.85 + 0.35 * w)
 	slide.Volume += ((if grounded then 0.8 * math.clamp(speed / 40, 0, 1) else 0) - slide.Volume) * math.clamp(dt * 10, 0, 1)

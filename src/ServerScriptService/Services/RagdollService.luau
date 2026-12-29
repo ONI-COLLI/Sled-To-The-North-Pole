@@ -78,18 +78,36 @@ function RagdollService.disable(char: Model)
 	end)
 end
 
--- встаём, когда тело остановилось (но не раньше minTime и не позже maxTime)
+-- лежит ли тело на чём-то и с какой скоростью едет эта опора (сани)
+local floorRay = RaycastParams.new()
+floorRay.FilterType = Enum.RaycastFilterType.Exclude
+floorRay.RespectCanCollide = true
+-- другие упавшие и вещи в полёте телу не опора: иначе вставал бы прямо в воздухе
+pcall(function()
+	if game:GetService("PhysicsService"):IsCollisionGroupRegistered("Ragdoll") then floorRay.CollisionGroup = "Ragdoll" end
+end)
+local function floorUnder(char: Model, torso: BasePart): Vector3?
+	floorRay.FilterDescendantsInstances = { char }
+	local hit = workspace:Raycast(torso.Position, Vector3.new(0, -3.4, 0), floorRay)
+	return hit and (hit.Instance :: BasePart):GetVelocityAtPosition(hit.Position)
+end
+
+-- встаём сразу, как тело отскакало своё и легло (RagdollClient гасит скорость сам), но не позже maxTime.
+-- minTime длиннее SOON не ждём: лежать и ждать скучно
+local SOON = 0.6
 function RagdollService.recover(char: Model, minTime: number, maxTime: number, onDone: (() -> ())?)
 	task.spawn(function()
 		local t0 = os.clock()
 		local still = 0
-		task.wait(minTime)
+		task.wait(math.min(minTime, SOON))
 		while char.Parent and RagdollService.isRagdolled(char) and os.clock() - t0 < maxTime do
 			local torso = (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")) :: BasePart?
-			local v = if torso then torso.AssemblyLinearVelocity.Magnitude else 0
-			still = if v < 5 then still + 0.1 else 0
-			if still >= 0.4 then break end
-			task.wait(0.1)
+			local floor = torso and floorUnder(char, torso)
+			local v = if torso then (torso.AssemblyLinearVelocity - (floor or Vector3.zero)).Magnitude else 0
+			local dt = task.wait(0.05)
+			still = if v < 5 then still + dt else 0
+			-- в верхней точке полёта скорость тоже мала: без опоры ждём дольше (повис на чём-то)
+			if still >= (if floor then 0.1 else 0.5) then break end
 		end
 		if char.Parent then RagdollService.disable(char) end
 		if onDone then onDone() end

@@ -1,7 +1,7 @@
 --!strict
 -- Загадки в местах у дороги (ставит PuzzleGen) и страницы дневника экспедиции.
 --  Runes  — нажать четыре камня в порядке, который показан на стене; ошибся — гаснут, обдаёт холодом
---  Bunker — код из трёх цифр на двери; цифры написаны снаружи на стенах
+--  Bunker — код из трёх цифр на двери; он записан на листке (предмет BunkerNote), который лежит в доме по пути
 --  Shrine — зажечь факелом четыре жаровни, пока первая не погасла: лёд растает
 --  Vault  — держать нажатыми обе плиты: встать или положить что-то тяжёлое
 --  Lab    — рычаги переключают соседние лампы, нужны все четыре
@@ -14,6 +14,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunState = require(script.Parent.RunState)
 local Dress = require(ServerStorage.Dress)
+local Settle = require(ServerStorage.Settle)
 local Z, J = Config.Puzzles, Config.Journal
 local Remotes = ReplicatedStorage.Remotes
 local Fx = Instance.new("RemoteEvent"); Fx.Name = "PuzzleFx"; Fx.Parent = Remotes
@@ -151,11 +152,190 @@ local function digitFace(size: Vector3, cf: CFrame, parent: Instance, back: Colo
 	return p, t
 end
 local ROMAN = {"I", "II", "III"}
+-- Код записан на листке. Лист лежит в доме, мимо которого едут до бункера; нет такого дома — у самой двери.
+-- Потеряли или оставили далеко позади — через время у двери появится новый
+type Bunker = { m: Model, L: CFrame, code: number, where: string, found: boolean, wait: number, told: {[Player]: boolean} }
+local bunkers: {Bunker} = {}
+local UP = Vector3.yAxis
+local HOUSE = { Hut = true, Gas = true, Dungeon = true, Lab = true, Sawmill = true, Lodge = true, Ship = true, Mine = true, Temple = true, Palace = true, Forge = true,
+	BurntHall = true, Bathhouse = true, MushHouse = true, MushGrotto = true, MushVillage = true, ClockTower = true, Workshop = true }
+local SHUT = { Bunker = true, Vault = true, Shrine = true } -- закрыты своей загадкой: листок туда не кладём
+
+local function notes(): {Model}
+	local list = {}
+	for _, n in CollectionService:GetTagged("Prop") do
+		if not n:IsA("Model") or n:GetAttribute("ItemId") ~= "BunkerNote" then continue end
+		-- листок за спиной лежит в ServerStorage без PrimaryPart (BeltService), но он у игрока
+		if n:GetAttribute("OnBelt") or (n.PrimaryPart and n:IsDescendantOf(workspace) and not n:GetAttribute("CrowCarried")) then table.insert(list, n) end
+	end
+	return list
+end
+local function owned(code: number): boolean
+	for _, b in bunkers do if b.code == code then return true end end
+	return false
+end
+local function newCode(): number
+	while true do
+		local code = rng:NextInteger(1, 9) * 100 + rng:NextInteger(1, 9) * 10 + rng:NextInteger(1, 9)
+		local free = not owned(code)
+		for _, n in notes() do if n:GetAttribute("Code") == code then free = false end end
+		if free then return code end
+	end
+end
+-- бункер ещё впереди или рядом
+local function ahead(b: Bunker): boolean
+	return ((b.m:GetAttribute("Dist") :: number?) or math.huge) > ((RunState.get("Distance") :: number?) or 0) - 300
+end
+
+-- места, мимо которых проедут до бункера: сначала дома, потом остальные, ближние чаще
+local function hostsOf(b: Bunker): {Model}
+	local dist, fork = (b.m:GetAttribute("Dist") :: number?) or 0, b.m:GetAttribute("Fork")
+	local from = math.max((RunState.get("Distance") :: number?) or 0, (RunState.get("StartDist") :: number?) or 0) + Z.NoteAhead
+	local list: {Model}, rank: {[Model]: number} = {}, {}
+	for _, h in CollectionService:GetTagged("RoadPlace") do
+		local kind, at, side = h:GetAttribute("Kind") :: string?, h:GetAttribute("Dist") :: number?, h:GetAttribute("Fork")
+		if not h:IsA("Model") or not h:IsDescendantOf(workspace) or not kind or not at or SHUT[kind] or at < from or at > dist - 60 then continue end
+		if side ~= nil and (side ~= fork or h.Parent ~= b.m.Parent) then continue end -- стоит на другой дороге развилки
+		rank[h] = (if HOUSE[kind] then 0 else 1e6) + (dist - at) * rng:NextNumber(0.5, 1.5)
+		table.insert(list, h)
+	end
+	table.sort(list, function(x, y) return rank[x] < rank[y] end)
+	return list
+end
+
+local floorRay = RaycastParams.new(); floorRay.FilterType = Enum.RaycastFilterType.Exclude; floorRay.RespectCanCollide = true
+local solid = OverlapParams.new(); solid.FilterType = Enum.RaycastFilterType.Exclude; solid.RespectCanCollide = true; solid.MaxParts = 1
+solid.FilterDescendantsInstances = { workspace.Terrain }
+local function skipThings()
+	local skip: {Instance} = CollectionService:GetTagged("Prop")
+	for _, x in CollectionService:GetTagged("LootCrate") do table.insert(skip, x) end
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
+	local sled = RunState.sled(); if sled then table.insert(skip, sled) end
+	floorRay.FilterDescendantsInstances = skip
+end
+-- листок ляжет сюда: ровно, свободно, и пол видимый (у построек бывают невидимые коробки, на них он висел бы в воздухе)
+local function flat(hit: RaycastResult?, slope: number): boolean
+	return hit ~= nil and hit.Normal.Y > slope and hit.Instance.Name ~= "Road" and hit.Material ~= Enum.Material.Water
+		and #workspace:GetPartBoundsInBox(CFrame.new(hit.Position + UP * 1.3), Vector3.new(1.6, 1.8, 1.6), solid) == 0
+		and math.abs(Settle.spot(hit.Position).Y - hit.Position.Y) < 0.5
+end
+-- пол внутри: в пределах видимости от вещей и ящиков, которые там уже лежат, — значит, до него можно дойти
+local function floorIn(h: Model): RaycastResult?
+	local pad = h:FindFirstChild("Pad")
+	if not pad or not pad:IsA("BasePart") then return nil end
+	local list: {Vector3} = {}
+	for _, x in CollectionService:GetTagged("LootCrate") do
+		if x:IsA("BasePart") and x:IsDescendantOf(h) and not x:GetAttribute("Locked") and not x:GetAttribute("NoLook") then table.insert(list, x.Position) end
+	end
+	for _, x in CollectionService:GetTagged("Prop") do
+		if x:IsA("Model") and x.PrimaryPart and x.PrimaryPart.Anchored and not CollectionService:HasTag(x, "Gift") and (x.PrimaryPart.Position - pad.Position).Magnitude < 65 then
+			table.insert(list, x.PrimaryPart.Position)
+		end
+	end
+	if #list == 0 then return nil end
+	skipThings()
+	for try = 1, 120 do
+		if try % 20 == 0 then task.wait(); skipThings() end
+		local under = workspace:Raycast(list[rng:NextInteger(1, #list)] + UP * 0.3, UP * -9, floorRay)
+		if not under then continue end
+		local a = rng:NextNumber(0, 6.28)
+		local eye, step = under.Position + UP * 1.4, Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(1.5, 7)
+		if workspace:Raycast(eye, step, floorRay) then continue end -- за стеной
+		local hit = workspace:Raycast(eye + step, UP * -6, floorRay)
+		if not hit or not flat(hit, 0.95) then continue end
+		if try <= 80 and not workspace:Raycast(hit.Position + UP, UP * 24, floorRay) then continue end -- сначала ищем под крышей
+		return hit
+	end
+	return nil
+end
+
+local function putNote(b: Bunker, at: Vector3, up: Vector3, parent: Instance)
+	local n = RunState.MakeProp:Invoke("BunkerNote", CFrame.new(at)) :: Model?
+	local h = n and n.PrimaryPart
+	if not n or not h then return end
+	local a = rng:NextNumber(0, 6.28)
+	n:PivotTo(CFrame.fromMatrix(at + up * 0.13, Vector3.new(math.cos(a), 0, math.sin(a)):Cross(up).Unit, up))
+	h.Anchored = true -- лежит, пока не взяли, как вся добыча
+	n:SetAttribute("Code", b.code)
+	n.Parent = parent
+end
+local function byDoor(b: Bunker)
+	local parent = b.m.Parent
+	if not parent then return end
+	skipThings()
+	for _ = 1, 40 do
+		local from = b.L * Vector3.new(rng:NextNumber(4, 11) * (if rng:NextNumber() < 0.5 then -1 else 1), 5, rng:NextNumber(-21, -14))
+		local hit = workspace:Raycast(from, UP * -15, floorRay)
+		if hit and flat(hit, 0.85) then putNote(b, hit.Position, hit.Normal, parent) return end
+	end
+	putNote(b, b.L * Vector3.new(3, 0, -14), UP, parent)
+end
+local function hideNote(b: Bunker)
+	for _, h in hostsOf(b) do
+		local hit = floorIn(h)
+		local parent = h.Parent
+		if not hit or not parent then continue end
+		local kind = h:GetAttribute("Kind") :: string
+		b.where = if kind == "Dungeon" or kind == "MushGrotto" then "in a dungeon on the way" elseif HOUSE[kind] then "in a house on the way" else "in a place on the way"
+		putNote(b, hit.Position, hit.Normal, parent)
+		return
+	end
+	byDoor(b)
+end
+
+-- раз в секунду: где листок, кому подсказать, не пора ли положить новый
+local function watchNote(b: Bunker)
+	local mine: Model?, held, spare: Model? = nil, false, nil
+	for _, n in notes() do
+		local code = (n:GetAttribute("Code") :: number?) or 0
+		local taken = n:GetAttribute("Holder") ~= nil or n:GetAttribute("Attached") == true
+		if code == 0 and ahead(b) then code = b.code; n:SetAttribute("Code", code) end -- пустой листок из админки
+		if code == b.code then
+			if taken or not mine then mine = n; held = taken end
+		elseif code ~= 0 and taken and not owned(code) then spare = n end
+	end
+	-- везут листок от бункера, которого уже нет (проехали или продолжили поездку): он откроет этот
+	if spare and ahead(b) and not (mine and b.found) then
+		if mine then mine:Destroy() end
+		b.code = spare:GetAttribute("Code") :: number
+		mine = spare; held = true
+	end
+	if held and mine and not b.found then
+		b.found = true
+		local id = mine:GetAttribute("Holder")
+		local p = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+		if p then notify(p, "This paper has the door code of an old bunker", "good") end
+	end
+	local door = (b.L * CFrame.new(0, 3, -10)).Position
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		if b.told[p] or not c or (c:GetPivot().Position - door).Magnitude > 22 then continue end
+		b.told[p] = true
+		notify(p, if held then "Locked. Turn the dials to the code on your paper" else "Locked. The code is on a paper " .. b.where, "info")
+	end
+	-- листка нет или он далеко (или на дне пропасти), а у двери ждут
+	local pos = mine and mine:GetPivot().Position
+	local lost = pos == nil or (mine :: Model):GetAttribute("Holder") == nil and ((pos - door).Magnitude > Z.NoteFar or door.Y - pos.Y > 90)
+	if not lost then b.wait = 0 return end
+	if not near(door, 60) then return end
+	b.wait += 1
+	if b.wait < (if mine then Z.NoteLeft else Z.NoteLost) then return end
+	b.wait = 0
+	if mine and RunState.TakeProp:Invoke(mine) then mine:Destroy() end
+	b.where = "near the door"
+	byDoor(b)
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		if c and (c:GetPivot().Position - door).Magnitude < 90 then notify(p, "The wind brought a paper with the code. It is near the bunker door", "good") end
+	end
+end
 function START.Bunker(m, L)
 	local door = named(m, "BunkerDoor")[1]
 	if not door then return end
-	local code, now, faces = {}, {}, {}
-	for i = 1, 3 do code[i] = rng:NextInteger(1, 9); repeat now[i] = rng:NextInteger(1, 9) until now[i] ~= code[i] end
+	local b: Bunker = { m = m, L = L, code = newCode(), where = "near the door", found = false, wait = 0, told = {} }
+	table.insert(bunkers, b)
+	local now, faces = {}, {}
+	for i = 1, 3 do repeat now[i] = rng:NextInteger(1, 9) until now[i] ~= b.code // 10 ^ (3 - i) % 10 end
 	for i = 1, 3 do
 		local dial = Instance.new("Model"); dial.Name = "Dial"; dial.Parent = door
 		local cf = door:GetPivot() * CFrame.new(1.4 - (i - 1) * 1.4, 2.9, -0.98)
@@ -168,25 +348,29 @@ function START.Bunker(m, L)
 			now[i] = now[i] % 9 + 1
 			faces[i].Text = tostring(now[i])
 			sound("click", cf.Position)
-			for k = 1, 3 do if now[k] ~= code[k] then return end end
+			if now[1] * 100 + now[2] * 10 + now[3] ~= b.code then return end
 			for _, d in door:GetDescendants() do if d:IsA("ProximityPrompt") then d.Enabled = false end end
 			solve(m, "🔓 The bunker is open!", L.Position)
 			sound("door", cf.Position)
 			slide(door, door:GetPivot() * CFrame.new(0, -9.6, 0), 2.2)
+			-- листок своё отслужил
+			for _, n in notes() do
+				if n:GetAttribute("Code") == b.code and (n:GetAttribute("OnBelt") or RunState.TakeProp:Invoke(n)) then n:Destroy() end
+			end
 		end)
 	end
-	-- цифры краской на стенах: слева, справа и сзади, по лучу до бетона
-	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = {m}
-	local sides = {{Vector3.new(-34, 5.6, 1), Vector3.new(1, 0, 0)}, {Vector3.new(34, 5.6, 1), Vector3.new(-1, 0, 0)}, {Vector3.new(4, 5.6, 32), Vector3.new(0, 0, -1)}}
-	rng:Shuffle(sides)
-	for i, s in sides do
-		local hit = workspace:Raycast(L * s[1], L:VectorToWorldSpace(s[2]) * 34, rp)
-		local out = -L:VectorToWorldSpace(s[2])
-		local pos = if hit then hit.Position else L * (s[1] + s[2] * 20)
-		local plate, text = digitFace(Vector3.new(2.6, 3.2, 0.2), CFrame.lookAt(pos + out * 0.12, pos + out), m, Color3.fromRGB(214, 178, 52), Color3.fromRGB(36, 34, 30))
-		plate.Name = "Clue"
-		text.Text = ROMAN[i] .. "\n" .. code[i]
-	end
+	task.spawn(function()
+		-- участок ещё обставляют: ждём, пока он готов и вещи в домах легли
+		local t0 = os.clock()
+		while m.Parent and not m.Parent:GetAttribute("Places") and os.clock() - t0 < 90 do task.wait(0.5) end
+		task.wait(1)
+		if m.Parent then hideNote(b) end
+		while m.Parent and not m:GetAttribute("Solved") do
+			task.wait(1)
+			if m.Parent and not m:GetAttribute("Solved") then watchNote(b) end
+		end
+		table.remove(bunkers, table.find(bunkers, b))
+	end)
 end
 
 ---------------------------------------------------------------- святилище

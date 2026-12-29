@@ -330,6 +330,8 @@ function PlaceGen.build(a: Args): {Model}
 
 		local m = Instance.new("Model"); m.Name = "Place_" .. kind
 		m:SetAttribute("Stage", a.stage); m:SetAttribute("Kind", kind)
+		m:SetAttribute("Dist", math.floor(at)); m:SetAttribute("Fork", road.side) -- где стоит: листок с кодом бункера кладут до него (PuzzleService)
+		CollectionService:AddTag(m, "RoadPlace")
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		local pad = part("Part", "Pad", Vector3.new(hx * 2, 1, hz * 2), padCF * CFrame.new(0, -0.5, 0), m) -- только отметка места
 		pad.Transparency = 1; pad.CanCollide = false; pad.CanQuery = false; pad.CanTouch = false; pad.CastShadow = false

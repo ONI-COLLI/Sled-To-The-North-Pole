@@ -7,6 +7,7 @@
 local Shared = script.Parent
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Vfx = require(Shared:WaitForChild("Vfx"))
+local Shelter = require(Shared:WaitForChild("Shelter"))
 local rgb = Color3.fromRGB
 
 local Aurora = {}
@@ -125,6 +126,7 @@ function Aurora.step(dt: number, on: boolean, cpos: Vector3): Color3
 		if chimeAt > 0 then Sfx.play("Triangle", nil, 0.12, 0.55 + math.random() * 0.35) end
 		chimeAt = t + 5 + math.random() * 7
 	end
+	dustFx.Rate = 34 * shown / 24 * Shelter.felt(0) -- под крышей пыль не летит
 	host.CFrame = CFrame.new(cpos); stars.CFrame = CFrame.new(cpos + Vector3.yAxis * 520); dust.CFrame = CFrame.new(cpos + Vector3.yAxis * 4)
 	for i, b in glows do b.Brightness = alpha * (0.55 + 0.25 * math.sin(t * 0.23 + i * 1.9)) end
 

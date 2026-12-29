@@ -12,6 +12,8 @@ local COLOR = Color3.fromRGB(0, 150, 255)
 local ghost: Model? = nil
 local line: Highlight? = nil
 local source: Model? = nil
+local placeOf: any = nil -- место, по которому собран контур: пока деталь несут, оно может смениться
+local function spotOf(m: Model): any return m:GetAttribute("SlotCF") or m:GetAttribute("GhostName") end
 local parts: {BasePart} = {}
 local offsets: {CFrame} = {} -- в осях Base
 local places: {CFrame} = {}
@@ -26,7 +28,7 @@ local function carried(): Model?
 	local c = player.Character
 	if not c then return nil end
 	for _, m in c:GetChildren() do
-		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) and (m:GetAttribute("SlotCF") or m:GetAttribute("GhostName")) and m.PrimaryPart and not m:GetAttribute("Flying") then return m end
+		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) and (m:GetAttribute("SlotCF") or m:GetAttribute("GhostName")) and m.PrimaryPart and not m:GetAttribute("Flying") and not m:GetAttribute("Why") then return m end
 	end
 	return nil
 end
@@ -70,7 +72,7 @@ local function build(m: Model)
 	h.Adornee = g
 	h.Parent = g
 	g.Parent = workspace -- локально, другим не видно
-	ghost, line, source = g, h, m
+	ghost, line, source, placeOf = g, h, m, spotOf(m)
 end
 
 RunService.RenderStepped:Connect(function()
@@ -80,7 +82,7 @@ RunService.RenderStepped:Connect(function()
 		if ghost then clear() end
 		return
 	end
-	if m ~= source then build(m) end
+	if m ~= source or spotOf(m) ~= placeOf then build(m) end
 	local h = line
 	if not h then return end
 	local cf = base.CFrame

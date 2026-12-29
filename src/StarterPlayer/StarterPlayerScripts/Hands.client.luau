@@ -88,6 +88,7 @@ local function collectProps()
 end
 
 -- вещь у руки: крепление ставим туда, где ей место, и говорим, где при этом кисти (в осях тела)
+local CHEST = -0.65 -- ближе к телу кисти с вещью в двух руках не подходят (вперёд -Z)
 local FLY = 0.22 -- взятая вещь подлетает к руке, а не прыгает в неё
 -- свой вид изнутри: вещь стоит перед камерой, а не в кисти, руки рисует ViewArms
 local function viewFirst(char: Model, hum: Humanoid): boolean
@@ -349,17 +350,21 @@ local function holdItem(rig: Rig, m: Model, weld: Weld, dt: number): (CFrame?, C
 	-- руки коротки — придвигаем вещь к телу, чтобы обе кисти лежали на ней (хозяин от первого лица видит её дальше)
 	local arms = Grip.arms(char)
 	local need = 0
+	-- но кисти не ближе груди: не доставая вбок, поиск проскакивал плечо и заводил руки за спину
+	local l0, r0 = Grip.pair(pose, bsize, hl, hr, thick)
+	local most = math.clamp(CHEST - math.max(l0.Z, r0.Z), 0, 2.6)
 	for _ = 1, 5 do
 		local a, b = Grip.pair(pose + Vector3.zAxis * need, bsize, hl, hr, thick)
 		local over = math.max((a.Position - arms.left).Magnitude, (b.Position - arms.right).Magnitude) - arms.reach
 		if over <= 0.01 then break end
-		need = math.min(need + over * 1.3, 2.6)
+		need = math.min(need + over * 1.3, most)
 	end
 	rig.pull = if fresh then need else rig.pull + (need - rig.pull) * (1 - math.exp(-dt * 10))
 	pose += Vector3.zAxis * rig.pull
 	if mine then Grip.shown = pose end
 	weld.C0 = rig.from:Lerp(pose * (box or CFrame.identity):Inverse(), k)
-	return Grip.pair(pose, bsize, hl, hr, thick)
+	local l, r = Grip.pair(pose, bsize, hl, hr, thick)
+	return l + Vector3.zAxis * math.min(0, CHEST - l.Z), r + Vector3.zAxis * math.min(0, CHEST - r.Z)
 end
 
 -- руки за работой, без вещи: толкают сани или тянутся к подсказке (точки в мире)

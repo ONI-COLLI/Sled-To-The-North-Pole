@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Belt = require(Shared:WaitForChild("Belt"))
 local Controls = require(Shared:WaitForChild("Controls"))
 local Ui = require(Shared:WaitForChild("Ui"))
 local ITEMS = Config.Cargo.Items :: {[string]: any}
@@ -111,10 +112,11 @@ local function options(): {string}
 		if def and def.Gun then
 			table.insert(list, "Shoot")
 			if not def.NoAim then table.insert(list, "Aim") end
-			if not spot and ((item:GetAttribute("Ammo") :: number?) or 0) < def.Mag then table.insert(list, "Reload") end
+			if ((item:GetAttribute("Ammo") :: number?) or 0) < def.Mag then table.insert(list, "Reload") end
 		else table.insert(list, "Use") end
 		if spot then table.insert(list, "Put"); table.insert(list, "Turn") end
 		table.insert(list, "Drop")
+		if def and not Belt.why(item:GetAttribute("ItemId") :: string) then table.insert(list, "Stow") end
 		if hum.SeatPart then table.insert(list, "Bail")
 		else
 			if nearSled(root) then table.insert(list, "Sit") end

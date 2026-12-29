@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Shelter = require(ReplicatedStorage.Shared.Shelter)
 local RunState = require(script.Parent.RunState)
 local O = Config.OffRoad
 local FLAT = Vector3.new(1, 0, 1)
@@ -79,7 +80,7 @@ while true do
 		if sled and base and not hum.SeatPart and not RunState.onTrail(root.Position) then
 			local far = (root.Position - base.Position).Magnitude
 			local s = math.clamp((far - O.SledAt) / (O.SledFull - O.SledAt), 0, 1) * O.SledMax
-			if far > O.SledAt - 90 and s >= storm then
+			if far > O.SledAt - 90 and s >= storm and not Shelter.roofed(char :: Model, sled) then -- в доме и подземелье пережидают
 				if not lost[p] then
 					lost[p] = true
 					Notify:FireClient(p, if RunState.get("Hot") then "You are far from the sled: scorching wind is coming. Go back!" else "You are far from the sled: a blizzard is coming. Go back!", "warn")

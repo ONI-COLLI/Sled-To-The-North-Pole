@@ -25,6 +25,15 @@ function RunState.giveAll(text: string, amount: number, kind: string, who: ((Pla
 	end
 end
 Monetization.setOwedHandler(function(p, amount) RunState.give(p, amount, true) end)
+-- отказ не должен быть молчаливым: говорим игроку, почему не вышло. Одно и то же — не чаще раза в 4 секунды
+local hinted: {[Player]: { text: string, at: number }} = {}
+Players.PlayerRemoving:Connect(function(p) hinted[p] = nil end)
+function RunState.hint(p: Player, text: string, kind: string?)
+	local h = hinted[p]
+	if h and h.text == text and os.clock() - h.at < 4 then return end
+	hinted[p] = { text = text, at = os.clock() }
+	ReplicatedStorage.Remotes.Notify:FireClient(p, text, kind or "warn")
+end
 RunState.info = info
 -- этот забег: свои метры и гибели игроков (ключ — UserId), кто вышел замёрзшим
 RunState.own = {} :: {[number]: number}
@@ -68,6 +77,9 @@ RunState.BackToLobby = Instance.new("BindableFunction") -- (): boolean — ув�
 RunState.Forecast = Instance.new("BindableFunction") -- (n): {string} — погода на следующих n участках (отвечает EventService)
 RunState.TakeProp = Instance.new("BindableFunction") -- (prop): boolean — забрать предмет из рук, с саней или с земли; уничтожает тот, кто забрал (отвечает PropService)
 RunState.StowProp = Instance.new("BindableFunction") -- (prop): boolean — уложить лежащий предмет на сани, если есть место (отвечает PropService)
+-- пояс (просит BeltService, отвечает PropService): (player, "put"): Model?, почему нельзя — убрать вещь из рук;
+-- (player, "take", prop, cframe): Model? — достать в руки; (player, "drop", prop, cframe) — уронить
+RunState.BeltProp = Instance.new("BindableFunction")
 RunState.section = nil :: any -- текущий участок трассы (ставит RunManager)
 RunState.biomeId = nil :: ((number) -> string)? -- номер участка -> местность (ставит RunManager)
 RunState.admin = {} :: any -- команды админки (ставит RunManager): show, jump, near, restart

@@ -51,7 +51,7 @@ Remotes.RequestUpgrade.OnServerInvoke = function(p: Player, id: any)
 	if type(id) ~= "string" then return false, "Bad request" end
 	local up = (Config.Upgrades :: any)[id]
 	if not up then return false, "Unknown upgrade" end
-	if RunState.get("State") ~= "Camp" then return false, "The sled already left the camp" end
+	if RunState.get("State") ~= "Camp" then return false, "Stop the sled in the camp first" end
 	if not nearWorkbench(p) then return false, "Go to the workbench" end
 	local level = (RunState.upgrades[id] or 0) + 1
 	local cost = up.Cost[level]

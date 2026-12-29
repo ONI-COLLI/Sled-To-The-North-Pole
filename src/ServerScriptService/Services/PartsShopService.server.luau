@@ -29,7 +29,7 @@ buy.OnServerInvoke = function(p: Player, id: any): (boolean, string)
 	lastCall[p] = now
 	local cost = if type(id) == "string" then (L.ShopCost :: {[string]: number})[id] else nil
 	if not cost then return false, "This part is not for sale" end
-	if RunState.get("State") ~= "Camp" then return false, "The sled already left the camp" end
+	if RunState.get("State") ~= "Camp" then return false, "Stop the sled in the camp first" end
 	if not nearWorkbench(p) then return false, "Go to the workbench" end
 	if not RunState.spendScrap(cost) then return false, ("Need %d ⚙ scrap"):format(cost) end
 	local ok, reason = give:Invoke(p, id)

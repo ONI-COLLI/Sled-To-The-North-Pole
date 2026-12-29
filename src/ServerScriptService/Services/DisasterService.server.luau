@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Shelter = require(ReplicatedStorage.Shared.Shelter)
 local RunState = require(script.Parent.RunState)
 local SledLook = require(script.Parent.SledLook)
 local E = Config.Events :: any
@@ -399,6 +400,8 @@ local function freeze(since: number)
 			tell(w.p, "The fire kept you warm", "good"); Fx:FireClient(w.p, "freeze", true)
 			continue
 		end
+		-- в доме и подземелье волна не достаёт
+		if Shelter.roofed(w.root.Parent :: Model, RunState.sled()) then tell(w.p, "The roof kept the cold out", "good") continue end
 		local near = 0
 		for _, o in all do if o ~= w and (o.root.Position - w.root.Position).Magnitude < D.Huddle then near += 1 end end
 		local loss = D.Cold * (if near > 0 then 0.55 else 1)

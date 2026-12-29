@@ -3,16 +3,18 @@
 -- их носят, кладут на сани, при аварии они слетают, в пропасть падают. Сохраняет их только лагерь: там они исчезают и записываются
 -- каждому в поездке, один к одному (DataService.addChimes). Не довёз — пропали: в запись поездки подарки не идут (RunSave).
 -- Дни праздника проверяет Season. Числа — Config.Gifts. Рисует GiftFX.
--- Для проверок: workspace.DebugDry = true — подарки не записывать.
+-- Для проверок в Studio: workspace.DebugDry = true — подарки не записывать.
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Season = require(ReplicatedStorage.Shared.Season)
 local Festive = require(ServerStorage:WaitForChild("Festive"))
+local Settle = require(ServerStorage:WaitForChild("Settle"))
 local DataService = require(script.Parent.DataService)
 local RunState = require(script.Parent.RunState)
 local G = Config.Gifts
@@ -27,6 +29,11 @@ if RunState.Kind == "Lobby" then return end
 ---------------------------------------------------------------- где лежат
 local op = OverlapParams.new(); op.FilterType = Enum.RaycastFilterType.Exclude; op.RespectCanCollide = true; op.MaxParts = 1
 op.FilterDescendantsInstances = { workspace.Terrain }
+-- PropService кладёт коробку на первую видимую поверхность сверху (Settle). У моделей форма для лучей грубее вида: если она
+-- выше или ниже нашего пола, подарок повис бы в воздухе или утонул — такое место не берём
+local function rests(at: Vector3): boolean
+	return (Settle.spot(at + UP * 0.3) - at).Magnitude < 0.4
+end
 -- ровное и пустое место под коробку
 local function free(at: Vector3): Vector3?
 	local ground = RunState.field.ground
@@ -38,7 +45,8 @@ local function free(at: Vector3): Vector3?
 		if not h or math.abs(h - y) > 1 then return nil end
 	end
 	if #workspace:GetPartBoundsInBox(CFrame.new(at.X, y + 1.6, at.Z), Vector3.new(2.4, 2.2, 2.4), op) > 0 then return nil end
-	return Vector3.new(at.X, y, at.Z)
+	local spot = Vector3.new(at.X, y, at.Z)
+	return if rests(spot) then spot else nil
 end
 local function put(folder: Instance, at: Vector3)
 	local spot = Instance.new("Model"); spot.Name = "GiftSpot"
@@ -170,17 +178,23 @@ end
 ---------------------------------------------------------------- в домах и у построек
 -- Ищем от вещей и ящиков, что там уже лежат: раз до них можно дойти, то и до пола в пределах видимости от них — тоже
 local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude; rp.RespectCanCollide = true
-local function floorNear(from: Vector3, roof: boolean): Vector3?
+-- low — самая низкая вещь рядом: выше неё не пол, а мебель, станок или пустой край чужой модели
+local function floorNear(from: Vector3, low: number, roof: boolean): Vector3?
 	local a = rng:NextNumber(0, 6.28)
 	local step = Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(2.4, 8)
 	local eye = from + UP * 1.4
 	if workspace:Raycast(eye, step, rp) then return nil end -- за стеной
 	local hit = workspace:Raycast(eye + step, UP * -6, rp)
-	if not hit or hit.Normal.Y < 0.9 or hit.Instance.Name == "Road" or hit.Material == Enum.Material.Water then return nil end
+	if not hit or hit.Normal.Y < (if hit.Instance == workspace.Terrain then 0.9 else 0.96) or hit.Instance.Name == "Road" or hit.Material == Enum.Material.Water then return nil end
 	local at = hit.Position
+	if at.Y > low + 1 then return nil end
 	if roof and not workspace:Raycast(at + UP, UP * 24, rp) then return nil end
 	if #workspace:GetPartBoundsInBox(CFrame.new(at + UP * 1.4), Vector3.new(2, 2, 2), op) > 0 then return nil end
-	return at
+	for k = 0, 3 do -- пол есть со всех сторон: не узкий выступ и не край
+		local side = k * math.pi / 2
+		if not workspace:Raycast(at + Vector3.new(math.cos(side) * 1.8, 1, math.sin(side) * 1.8), UP * -2.2, rp) then return nil end
+	end
+	return if rests(at) then at else nil
 end
 -- Участок раскладываем один раз: иначе выброшенная игроком вещь заводила бы рядом новые подарки.
 -- Продолжение за развилкой строится позже, в своей папке внутри участка: её раскладываем отдельно. Выброшенные вещи лежат не в ней
@@ -237,8 +251,13 @@ local function houses(sec: any)
 		for try = 1, 90 do
 			if #got >= want then break end
 			if try % 15 == 0 then task.wait() end
-			local floor = workspace:Raycast(group[rng:NextInteger(1, #group)] + UP * 0.3, UP * -9, rp)
-			local at = floor and floorNear(floor.Position, try <= 60) -- сначала под крышей, потом где получится
+			local from = group[rng:NextInteger(1, #group)]
+			local low = from.Y
+			for _, q in group do
+				if from.Y - q.Y < 6 and ((q - from) * FLAT).Magnitude < 24 then low = math.min(low, q.Y) end
+			end
+			local floor = workspace:Raycast(from + UP * 0.3, UP * -9, rp)
+			local at = floor and floorNear(floor.Position, low, try <= 60) -- сначала под крышей, потом где получится
 			if not at then continue end
 			local clear = true
 			for _, q in got do if (q - at).Magnitude < 3 then clear = false end end
@@ -254,7 +273,7 @@ local function along(sec: any, key: any, start: number)
 	local sp = sec.spine
 	if #sp < 2 then return end
 	local from, last = math.max(sp[1].dist, start + G.First), sp[#sp].dist - 80
-	local at = pine[key] or (from + rng:NextNumber(150, G.Pine[1]))
+	local at = math.max(pine[key] or (from + rng:NextNumber(150, G.Pine[1])), from)
 	while at < last do
 		local ok = soon(at) or newYearTree(sec, at)
 		at += if ok then rng:NextNumber(G.Pine[1], G.Pine[2]) else 400
@@ -282,17 +301,26 @@ end
 local function scatter()
 	if not Season.newYear() or not RunState.field.roadPoint then return end
 	local start = (RunState.get("StartDist") :: number?) or 0
-	for _, sec in table.clone(RunState.sections) do
+	local list, order = table.clone(RunState.sections), {}
+	for i in list do table.insert(order, i) end
+	table.sort(order) -- у продолженной поездки участки идут не с первого, и порядок обхода любой, а шаг ёлок берём у предыдущего
+	for _, i in order do
+		local sec = list[i]
 		if not sec.spine or not sec.folder.Parent or growing(sec) then continue end
+		-- шаг ёлок общий на всю дорогу: раньше каждый участок и каждая дорога развилки начинали его заново
+		local before = list[i - 1]
+		if not pine[sec] and before then pine[sec] = pine[before] end
 		along(sec, sec, start)
 		-- обе дороги развилки уже стоят: раскладываем и на них, какую бы ни выбрали
 		local fk = sec.fork
 		if fk and not fk.chosen then
+			local plan = pine[sec]
 			for _, road in fk.roads do
+				pine[road] = pine[road] or plan
 				along({ spine = table.clone(road.pts), folder = sec.folder, biome = sec.biome, roadSpans = sec.roadSpans }, road, start)
 				-- выбранная дорога станет частью участка: дальше продолжим с её конца
 				local stop = road.pts[#road.pts].dist
-				upto[sec] = math.max(upto[sec] or 0, stop); pine[sec] = math.max(pine[sec] or 0, stop)
+				upto[sec] = math.max(upto[sec] or 0, stop); pine[sec] = math.max(pine[sec] or 0, pine[road] or stop)
 			end
 		end
 		if not growing(sec) and sec.folder.Parent then houses(sec) end -- дорогу могли выбрать, пока мы ждали
@@ -337,7 +365,8 @@ local function deliver(list: {Model}, where: string)
 	if #took == 0 then return end
 	Fx:FireAllClients(took)
 	local what = if sum == 1 then "🎁 A gift is safe " .. where else ("🎁 %d gifts are safe %s"):format(sum, where)
-	local dry = RunState.tainted or workspace:GetAttribute("DebugDry") == true
+	-- поездка с помощью админки подарки тоже записывает, как и снежинки: иначе сдал, а число снизу не выросло
+	local dry = RunService:IsStudio() and workspace:GetAttribute("DebugDry") == true
 	for _, p in Players:GetPlayers() do
 		if p:GetAttribute("InLobby") == true then continue end
 		if dry then Remotes.Notify:FireClient(p, what .. " (test)", "good") continue end

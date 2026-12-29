@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shelter = require(ReplicatedStorage.Shared:WaitForChild("Shelter")) -- под крышей ивент почти не виден
 local O = Config.OffRoad
 local DN = Config.DayNight
 local player = Players.LocalPlayer
@@ -194,6 +195,7 @@ onBiome()
 -- цель на этот кадр: смесь дня и ночи, поверх — вид ивента
 local function goal(n: number): any
 	local g = {}
+	local felt = Shelter.felt(0.1)
 	for key in INST do
 		local b = air[key]
 		if b then
@@ -204,6 +206,7 @@ local function goal(n: number): any
 				g[key][prop] = if nv ~= nil then mix(v, nv, n) else v
 				local over = look and look[key] and look[key][prop]
 				if over ~= nil then
+					local plain = g[key][prop]
 					if look.night then
 						g[key][prop] = over
 					elseif typeof(over) == "Color3" then
@@ -213,6 +216,8 @@ local function goal(n: number): any
 					else
 						g[key][prop] = over
 					end
+					-- сияние и полночь светлее обычной ночи: их под крышей не гасим
+					if not look.night then g[key][prop] = mix(plain, g[key][prop], felt) end
 				end
 			end
 		end
@@ -315,6 +320,8 @@ local function nearLanterns(): boolean
 end
 -- вдали от дороги (RoadDist от OffRoadService) метель только у этого игрока: нарастает от подсказки до белой мглы
 local wild = 0
+local snowRate = 0 -- сколько снега снаружи; под крышей снег не идёт
+local whiteK = Instance.new("NumberValue") -- сила белой мглы снаружи
 local white = Instance.new("Frame")
 white.Size = UDim2.fromScale(1, 1); white.BackgroundColor3 = Color3.fromRGB(232, 240, 250); white.BackgroundTransparency = 1; white.BorderSizePixel = 0
 local whiteGui = Instance.new("ScreenGui"); whiteGui.Name = "WhiteOut"; whiteGui.ResetOnSpawn = false; whiteGui.IgnoreGuiInset = true; whiteGui.DisplayOrder = -5
@@ -379,10 +386,10 @@ local function refresh(time: number)
 		applyLook(LOOKS[if lit then "BlizzardLit" else current], time)
 	end
 	local avaWhite = if current == "Avalanche" then 0.08 + 0.2 * avaK elseif current == "AvalancheWarn" then 0.04 else 0
-	snow.Rate = math.max(if current == "Blizzard" then 420 elseif current == "Gale" then 240 elseif current == "Tornado" then 160 elseif current == "DeepFreeze" then 130 else 0, 1500 * wild)
+	snowRate = math.max(if current == "Blizzard" then 420 elseif current == "Gale" then 240 elseif current == "Tornado" then 160 elseif current == "DeepFreeze" then 130 else 0, 1500 * wild)
 	snow.Size = NumberSequence.new(2.2 + 1.4 * wild)
-	TweenService:Create(white, TweenInfo.new(time), {BackgroundTransparency = 1 - math.max(0.65 * wild ^ 1.5, avaWhite),
-		BackgroundColor3 = if dry then (if lastNight then Color3.fromRGB(84, 70, 62) else dust) elseif lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
+	TweenService:Create(whiteK, TweenInfo.new(time), {Value = math.max(0.65 * wild ^ 1.5, avaWhite)}):Play()
+	TweenService:Create(white, TweenInfo.new(time), {BackgroundColor3 = if dry then (if lastNight then Color3.fromRGB(84, 70, 62) else dust) elseif lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)}):Play()
 end
 player:GetAttributeChangedSignal("RoadDist"):Connect(function()
 	local d = (player:GetAttribute("RoadDist") :: number?) or 0
@@ -438,6 +445,9 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 	local look = cam.CFrame.LookVector * Vector3.new(1, 0, 1)
 	look = if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
 	-- снег вокруг камеры, с ветром навстречу
+	local felt, open = Shelter.felt(0.1), Shelter.felt(0)
+	snow.Rate = snowRate * open
+	white.BackgroundTransparency = 1 - whiteK.Value * felt
 	if snow.Rate > 0 then
 		snowPart.CFrame = CFrame.new(cpos + Vector3.new(0, 18, 0) + look * 20)
 		local wind = info:GetAttribute("Wind") :: Vector3?
@@ -454,6 +464,7 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 		avaTarget, dustRate = 0.4 + 0.6 * k, 300 + 900 * k
 	end
 	avaVis += (avaTarget - avaVis) * math.min(1, dt * 2)
+	dustRate *= open
 	if dust.Rate ~= dustRate then dust.Rate = dustRate end
 	local camVel = if dt > 0 then (cpos - lastCam) / dt else Vector3.zero
 	lastCam = cpos
@@ -473,7 +484,7 @@ RunService:BindToRenderStep("WeatherFX", Enum.RenderPriority.Camera.Value + 1, f
 		dustPart.CFrame = CFrame.lookAt(from, from + dir)
 	end
 	if avaVis > 0.01 then
-		local a = math.min(0.9, avaVis * (0.85 + 0.3 * math.noise(os.clock() * 0.9, 7.3))) -- порывы
+		local a = math.min(0.9, avaVis * (0.85 + 0.3 * math.noise(os.clock() * 0.9, 7.3))) * felt -- порывы
 		local col = if lastNight then Color3.fromRGB(70, 84, 112) else Color3.fromRGB(232, 240, 250)
 		for _, e in avaEdges do
 			e.frame.BackgroundTransparency = 1 - a * e.mul

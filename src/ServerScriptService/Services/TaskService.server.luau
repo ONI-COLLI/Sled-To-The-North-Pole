@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Shelter = require(ReplicatedStorage.Shared.Shelter)
 local RunState = require(script.Parent.RunState)
 local Dress = require(ServerStorage.Dress)
 local C = Config.Tasks
@@ -269,7 +270,7 @@ function START.PowerGate(t)
 		return pr :: ProximityPrompt
 	end
 	local function plug(p: Player)
-		if p ~= who then return end
+		if p ~= who then RunState.hint(p, "Only the one carrying the cable can plug it in") return end
 		local from, to = nodes[at], nodes[at + 1]
 		free()
 		cable(from.at, to.at, (from.pos - to.pos).Magnitude * 1.006)
@@ -569,7 +570,7 @@ while true do
 				end
 			end
 		end
-		local safe = k > 0 and warmAt((r :: BasePart).Position)
+		local safe = k > 0 and (warmAt((r :: BasePart).Position) or Shelter.roofed(p.Character :: Model, RunState.sled()))
 		local want = if k > 0 then (if safe then 0.25 else k) else nil
 		if p:GetAttribute("TrailWind") ~= want then p:SetAttribute("TrailWind", want) end
 		if k > 0 and not safe then

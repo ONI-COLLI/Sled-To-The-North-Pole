@@ -10,6 +10,7 @@ local Sfx = require(Shared:WaitForChild("Sfx"))
 local Bells = require(Shared:WaitForChild("Bells"))
 local Ui = require(Shared:WaitForChild("Ui"))
 local Vfx = require(Shared:WaitForChild("Vfx"))
+local Shelter = require(Shared:WaitForChild("Shelter"))
 local Fx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TaskFx") :: RemoteEvent
 local player = Players.LocalPlayer
 local SNOW, ICE = Color3.fromRGB(240, 246, 253), Color3.fromRGB(170, 222, 250)
@@ -66,7 +67,7 @@ local clock = 0
 RunService.Heartbeat:Connect(function(dt)
 	clock += dt
 	if clock > 0.2 then clock = 0; refresh() end
-	local want = (player:GetAttribute("TrailWind") :: number?) or 0
+	local want = ((player:GetAttribute("TrailWind") :: number?) or 0) * Shelter.felt(0) -- в доме ветра нет
 	wind += (want - wind) * math.min(1, dt * 1.6)
 	local cam = workspace.CurrentCamera
 	if wind < 0.02 or not cam then flakes.Rate = 0; streak.Rate = 0; calmSound() return end

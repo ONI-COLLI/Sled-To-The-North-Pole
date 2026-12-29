@@ -33,7 +33,7 @@ export type Save = {
 }
 
 -- у вещи не больше одного такого числа: удары топора, патроны, глотки, сколько гореть
-local COUNTS = { "Chops", "Ammo", "Rounds", "Sips", "Burn" }
+local COUNTS = { "Chops", "Ammo", "Rounds", "Sips", "Burn", "Code" }
 
 -- число для записи: два знака; NaN и бесконечность в хранилище не пишутся
 local function num(v: any): number?

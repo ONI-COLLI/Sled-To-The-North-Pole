@@ -8,6 +8,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Shelter = require(ReplicatedStorage.Shared.Shelter)
 local RunState = require(script.Parent.RunState)
 local W = Config.Warmth
 local HT = Config.Heat
@@ -259,7 +260,9 @@ while true do
 			elseif hot > 0 and not lobby then
 				delta = HT.WarmBack * hot -- в жару не мёрзнут
 			elseif state == "Riding" and not lobby then
-				local cold = ((RunState.get("ColdMul") :: number?) or 1) * (if RunState.get("Night") then DN.ColdMul else 1) -- метель и ночь
+				local storm = (RunState.get("ColdMul") :: number?) or 1
+				if storm > 1 and Shelter.roofed(char, RunState.sled()) then storm = 1 end -- в доме, пещере и тоннеле метель не студит
+				local cold = storm * (if RunState.get("Night") then DN.ColdMul else 1) -- метель и ночь
 				local far = W.FarCold * math.min(1, ((RunState.get("Distance") :: number?) or 0) / W.FarAt)
 				cold += if hum.SeatPart then far else far / 4 -- чем ближе полюс, тем холоднее; пешком не так продувает
 				if cold > 1 and hum.SeatPart then
