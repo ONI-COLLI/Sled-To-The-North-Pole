@@ -1,6 +1,6 @@
 --!strict
 -- Чёрный круг: темнота сходится от углов экрана к середине и так же расходится. Пока экран закрыт, на нём
--- подпись и бегущее кольцо. Тот же вид у экрана загрузки (ReplicatedFirst.Loader), поэтому переезд выглядит одним кадром.
+-- подпись и ледяной кубик. С такого же кубика начинается экран загрузки (ReplicatedFirst.LoadScene), поэтому переезд выглядит одним кадром.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
@@ -25,17 +25,15 @@ local function text(size: number, y: number, color: Color3): TextLabel
 	t.Font = Enum.Font.FredokaOne; t.TextSize = size; t.TextColor3 = color; t.TextWrapped = true; t.Parent = full
 	return t
 end
-local head = text(30, 74, Color3.new(1, 1, 1))
-local note = text(17, 108, Color3.fromRGB(150, 170, 196))
-local wheel = Instance.new("Frame"); wheel.AnchorPoint = Vector2.new(0.5, 0.5); wheel.Position = UDim2.new(0.5, 0, 0.5, -6); wheel.Size = UDim2.fromOffset(74, 74); wheel.BackgroundTransparency = 1; wheel.Parent = full
-local turn: UIGradient
-do
-	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = wheel
-	local s = Instance.new("UIStroke"); s.Thickness = 6; s.Color = Color3.fromRGB(150, 205, 255); s.Parent = wheel
-	turn = Instance.new("UIGradient")
-	turn.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.25), NumberSequenceKeypoint.new(0.75, 0.9), NumberSequenceKeypoint.new(1, 0.9) })
-	turn.Parent = s
-end
+local head = text(30, 0, Color3.new(1, 1, 1))
+local note = text(17, 34, Color3.fromRGB(150, 170, 196))
+head.Position = UDim2.fromScale(0.5, 0.74); note.Position = UDim2.new(0.5, 0, 0.74, 34)
+-- камера, свет и размер как в LoadScene
+local view = Instance.new("ViewportFrame"); view.Size = UDim2.fromScale(1, 1); view.BackgroundTransparency = 1; view.BorderSizePixel = 0
+view.Ambient = Color3.fromRGB(168, 178, 198); view.LightColor = Color3.fromRGB(196, 190, 180); view.LightDirection = Vector3.new(-0.7, -1.2, -0.9); view.Parent = full
+local cam = Instance.new("Camera"); cam.FieldOfView = 40; cam.CFrame = CFrame.new(0, 0, 20); cam.Parent = view
+view.CurrentCamera = cam
+local cube = Instance.new("Part"); cube.Anchored = true; cube.Size = Vector3.one * 3.2; cube.Material = Enum.Material.SmoothPlastic; cube.Color = Color3.fromRGB(94, 138, 200); cube.CFrame = CFrame.Angles(0.5, 0, 0.2); cube.Parent = view
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local now = 1 -- 1 — открыто, 0 — темно
@@ -91,6 +89,6 @@ function Iris.carry()
 end
 
 RunService.RenderStepped:Connect(function()
-	if full.Visible then turn.Rotation = os.clock() * 260 % 360 end
+	if full.Visible then local a = os.clock() * 1.5 cube.CFrame = CFrame.Angles(0.5 + a * 0.6, a, 0.2) end
 end)
 return Iris

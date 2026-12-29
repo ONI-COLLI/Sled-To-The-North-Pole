@@ -77,6 +77,7 @@ local wantGo: number? = nil
 local startRun = Instance.new("RemoteEvent"); startRun.Name = "StartRun"; startRun.Parent = Remotes
 startRun.OnServerEvent:Connect(function(p: Player)
 	if p:GetAttribute("InLobby") then return end -- из лобби забег не начинают: его двор старта стоит на том же сервере
+	if workspace:GetAttribute("GateNeed") and not workspace:GetAttribute("GateOpen") then return end -- друзья ещё на экране загрузки (LoadGate, не дольше минуты)
 	local c = p.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
@@ -991,6 +992,7 @@ local function tick()
 			elseif not built and not (driver and driver.Occupant) then "Find the other parts, or press F to sit and go like this"
 			elseif not (driver and driver.Occupant) then "Press F at the sled to sit down!"
 			elseif launchAt then "Cross the line to start the run"
+			elseif workspace:GetAttribute("GateNeed") and not workspace:GetAttribute("GateOpen") then "Waiting for friends to load..."
 			else "Driver: press W to go!"
 		if RunState.get("Message") ~= msg then RunState.set("Message", msg) end
 		for _, p in players do

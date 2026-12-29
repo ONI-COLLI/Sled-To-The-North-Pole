@@ -298,11 +298,11 @@ end
 ---------------------------------------------------------------- отъезд
 -- Поездку записывают в лагерях тому, кто собрал группу (Owner). Trip — её номер, если продолжают старую.
 -- Shut — хозяин закрыл группу: попутчиков из лобби не зовём; Pals — зовём только его друзей (RejoinService)
-local function runOptions(host: Player, trip: string?, mode: string): TeleportOptions
+local function runOptions(host: Player, trip: string?, mode: string, size: number): TeleportOptions
 	local options = Instance.new("TeleportOptions")
 	local run = HttpService:GenerateGUID(false)
 	options.ReservedServerId = run
-	options:SetTeleportData({ Host = host.UserId, Run = run, Owner = host.UserId, Trip = trip, Shut = mode == "Closed", Pals = mode == "Friends", At = os.time() })
+	options:SetTeleportData({ Host = host.UserId, Run = run, Owner = host.UserId, Trip = trip, Shut = mode == "Closed", Pals = mode == "Friends", At = os.time(), Size = size }) -- Size: скольких ждать на экране загрузки (LoadGate)
 	return options
 end
 
@@ -341,7 +341,7 @@ RunState.StartTrip.OnInvoke = function(p: Player): boolean
 		return true
 	end
 	if not saveAll({p}) then return stay("Couldn't save your progress. Try again") end
-	if not send({p}, runOptions(p, trip.Id, "Open")) then return stay("Couldn't start the trip. Try again") end
+	if not send({p}, runOptions(p, trip.Id, "Open", 1)) then return stay("Couldn't start the trip. Try again") end
 	going[p] = nil
 	return true
 end
@@ -388,7 +388,7 @@ local function launch(pad: Pad)
 	if #list == 0 then return end
 	-- новый хозяин мог бы так потерять свою поездку: его про новый забег не спрашивали
 	if pad.owner ~= owner then cancel("The group owner left") return end
-	if not send(list, runOptions(owner, id, pad.mode)) then cancel("Couldn't start the run. Try again") end
+	if not send(list, runOptions(owner, id, pad.mode, #list)) then cancel("Couldn't start the run. Try again") end
 end
 
 local lastCall: {[Player]: number} = {}
