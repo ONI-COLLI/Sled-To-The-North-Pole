@@ -15,6 +15,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Controls = require(Shared:WaitForChild("Controls"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Ui = require(Shared:WaitForChild("Ui"))
+local Outline = require(Shared:WaitForChild("Outline"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local player = Players.LocalPlayer
@@ -91,13 +92,58 @@ end
 ---------------------------------------------------------------- метка на цели: над ней, а если она не в кадре — у края экрана
 local markGui = Instance.new("ScreenGui"); markGui.Name = "TutorialMark"; markGui.ResetOnSpawn = false; markGui.DisplayOrder = 1
 markGui.IgnoreGuiInset = true; markGui:SetAttribute("NoSkin", true); markGui.Enabled = false
-local mark = Instance.new("Frame"); mark.AnchorPoint = Vector2.new(0.5, 0.5); mark.Size = UDim2.fromOffset(60, 50); mark.BackgroundTransparency = 1; mark.Parent = markGui
-local arrow = Ui.label(mark, "▼", 26, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(28, 28), TextColor3 = GOLD })
-Ui.ink(arrow)
-local far = Ui.label(mark, "", 14, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 6) })
-Ui.ink(far)
+-- значок и название цели, под ними большая стрелка. Оранжевый, а не золотой: на снегу золото теряется
+local ORANGE = Color3.fromRGB(255, 138, 20)
+local TALL = 132
+local mark = Instance.new("Frame"); mark.AnchorPoint = Vector2.new(0.5, 1); mark.Size = UDim2.fromOffset(180, TALL); mark.BackgroundTransparency = 1; mark.Parent = markGui
+local badge = Ui.icon(mark, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(42, 42) })
+local name = Ui.label(mark, "", 20, { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 42) })
+Ui.ink(name).Thickness = 2.4
+local far = Ui.label(mark, "", 16, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 63) })
+Ui.ink(far).Thickness = 2
+local arrow = Ui.label(mark, "▼", 50, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(52, 52), TextColor3 = ORANGE })
+Ui.ink(arrow).Thickness = 3
 markGui.Parent = player.PlayerGui
 local target: BasePart? = nil
+
+-- столб света над далёкой целью и контур вокруг близкой
+local foot, top = Instance.new("Attachment"), Instance.new("Attachment")
+foot.Name = "TutorialFoot"; top.Name = "TutorialTop"; foot.Parent = workspace.Terrain; top.Parent = workspace.Terrain
+local ray = Instance.new("Beam"); ray.Name = "TutorialRay"; ray.Attachment0 = foot; ray.Attachment1 = top; ray.FaceCamera = true; ray.Segments = 1
+ray.Width0 = 2.6; ray.Width1 = 1.4; ray.LightEmission = 0.4; ray.LightInfluence = 0; ray.Color = ColorSequence.new(ORANGE); ray.Enabled = false
+ray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) })
+ray.Parent = workspace.Terrain
+local ring = Outline.new(ORANGE, 1)
+
+-- что это за цель: значок, название, что обвести
+local function describe(t: BasePart): (string, string, Instance?)
+	if t:HasTag("PartyPad") then return "🛷", "Start here", nil end
+	if t:HasTag("Campfire") then return "🔥", "Fire", nil end
+	if t:HasTag("Workbench") then return "🔧", "Workbench", t.Parent end
+	if t:HasTag("LootCrate") then return "📦", "Crate", t end
+	if t:HasTag("SkinShop") then return "🛷", "Workshop", nil end
+	if t.Name == "DriverSeat" then return "🪑", "Front seat", nil end
+	local m: Instance? = t
+	while m and m ~= workspace do
+		local kit, item = m:GetAttribute("KitPart"), m:GetAttribute("ItemId")
+		if m.Name == "KitGhost" then return "🔧", "Put it here", nil end
+		if m.Name == "Sled" then return "🛷", "Your sled", nil end
+		if m.Name == "Wolves" then return "🐺", "Wolves", nil end
+		if m:HasTag("Barrier") then return "⚠", "Road blocked", nil end
+		if type(kit) == "string" and Config.Kit.Items[kit] then
+			local d = Config.Kit.Items[kit]
+			return if d.Group == "Seats" then "🪑" else "🎿", d.Title, m
+		end
+		if type(item) == "string" then
+			local d = (Config.Cargo.Items :: any)[item]
+			return (d and d.Icon) or "📦", (d and d.Title) or item, m
+		end
+		m = m.Parent
+	end
+	return "★", "Here", nil
+end
+local shown: BasePart? = nil
+local round: Instance? = nil
 
 local function root(): BasePart?
 	local c = player.Character
@@ -108,28 +154,46 @@ RunService.PreRender:Connect(function()
 	local t, cam = target, workspace.CurrentCamera
 	local on = t ~= nil and t:IsDescendantOf(workspace) and cam ~= nil and gui.Enabled
 	markGui.Enabled = on
-	if not on or not t or not cam then return end
+	if not on or not t or not cam then
+		ray.Enabled = false; ring:set(nil); shown = nil
+		return
+	end
+	if shown ~= t then
+		shown = t
+		local icon, text, what = describe(t)
+		Ui.setIcon(badge, icon); name.Text = text; round = what
+	end
 	local r = root()
 	local d = if r then (t.Position - r.Position).Magnitude else 0
 	far.Text = if d > 25 then ("%d m"):format(math.round(d / 5) * 5) else ""
+	ring:set(if d < 120 then round else nil)
+	local head = t.Position + Vector3.yAxis * t.Size.Y / 2
+	ray.Enabled = d > 14
+	if ray.Enabled then
+		foot.WorldPosition = head
+		top.WorldPosition = head + Vector3.yAxis * math.clamp(d * 0.5, 16, 60)
+	end
 	local vp = cam.ViewportSize
-	local at = t.Position + Vector3.yAxis * (t.Size.Y / 2 + 1.6 + math.sin(os.clock() * 4) * 0.25)
-	local p = cam:WorldToViewportPoint(at)
-	local MX, TOP, LOW = 70, 90, 120
-	local x, y, turn = p.X, p.Y - 14, 0
+	local p = cam:WorldToViewportPoint(head + Vector3.yAxis * 0.8)
+	local bob = math.sin(os.clock() * 5) * 5
+	local MX, TOP, LOW = 110, 80 + TALL, 150
+	local x, y, side = p.X, p.Y - 6, 0
 	if p.Z <= 0 then
 		-- за спиной: подсказываем, в какую сторону повернуться
-		local right = cam.CFrame:PointToObjectSpace(at).X >= 0
-		x, y, turn = if right then vp.X - MX else MX, vp.Y * 0.55, if right then -90 else 90
+		side = if cam.CFrame:PointToObjectSpace(head).X >= 0 then 1 else -1
+		y = vp.Y * 0.55
 	elseif x < MX or x > vp.X - MX then
-		turn = if x < MX then 90 else -90
-		x, y = math.clamp(x, MX, vp.X - MX), math.clamp(y, TOP, vp.Y - LOW)
-	else
-		if y < TOP then turn = 180 end
-		y = math.clamp(y, TOP, vp.Y - LOW)
+		side = if x < MX then -1 else 1
 	end
-	mark.Position = UDim2.fromOffset(x, y)
-	arrow.Rotation = turn
+	if side ~= 0 then
+		x = if side > 0 then vp.X - MX else MX
+		if side < 0 then y = math.max(y, vp.Y * 0.45 + TALL) end -- слева висит карточка шага: метка под ней
+	end
+	-- цель выше экрана: стрелка смотрит вверх
+	local over = side == 0 and y < TOP - TALL * 0.6
+	mark.Position = UDim2.fromOffset(x, math.clamp(y, TOP, vp.Y - LOW))
+	arrow.Rotation = if side ~= 0 then -90 * side elseif over then 180 else 0
+	arrow.Position = if side ~= 0 then UDim2.new(0.5, side * (62 + bob), 0, 21) else UDim2.new(0.5, 0, 1, -26 + bob)
 end)
 
 ---------------------------------------------------------------- вспомогательное

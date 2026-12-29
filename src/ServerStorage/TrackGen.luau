@@ -60,6 +60,7 @@ TrackGen.ORDER = {"Forest", "Taiga", "Frozen", "Canyon", "Rocky"} -- обычн�
 TrackGen.STRANGE = {"Glacier", "Volcano", "Burnt", "Bones", "Candy", "Springs", "Mushroom", "Clockwork"}
 
 local OVERLAP = 6
+local LAP = 2.5 -- нахлёст обычного полотна: чем он короче, тем меньше излом следов на повороте. Наружный край расходится до 1,7 (turn: шаг 2,5°)
 local recent: {string} = {} -- какие опасности дороги (RoadGen) были последними, помним и между участками
 local JOINT_DROP = 0.1 -- меньше нельзя: на перекрытии текстура дороги рисуется дважды и видны полосы
 local LEVEL_STEP = 0.004 -- насколько выравнивается наклон дороги вбок на одном стыке (рад)
@@ -465,7 +466,7 @@ function TrackGen.new(seed: number)
 		end
 
 		-- один кусок дороги
-		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: {[string]: any}?, bank: number? } -- bank — наклон полотна вбок (синус), набирается по чуть-чуть на каждом куске
+		type PieceOpts = { width: number?, bridge: boolean?, camp: boolean?, noObst: boolean?, noDecor: boolean?, tr: boolean?, drift: boolean?, gap: number?, rope: {[string]: any}?, bank: number?, flare: number? } -- bank — наклон полотна вбок (синус), набирается по чуть-чуть на каждом куске
 		local piece: (Cursor, number, number, Env, PieceOpts) -> CFrame
 		-- дорога прошлой местности: в начале участка плавно сменяется своей (картинки накладываются одна на другую)
 		local prevB: Biome? = if o.continued and (o :: any).prevBiome and (o :: any).prevBiome ~= biome.Id then TrackGen.BIOMES[(o :: any).prevBiome] else nil
@@ -484,6 +485,24 @@ function TrackGen.new(seed: number)
 				Dress.fit(set .. (if sx * (k0 - 0.5) > 0 then "A" else "B"), edge * CFrame.new(sx * w / 2, 0, 0) * CFrame.Angles(0, 0, -sx * SHOULDER_TILT) * CFrame.new(sx * SHOULDER / 2, 0.02, 0), Obst, Vector3.new((SHOULDER + 0.8) / 24, 1, 1), tint)
 			end
 		end
+		-- новый кусок лежит чуть ниже прошлого, и на стыке видна полоска-ступенька. Её накрывает тонкая накладка без физики:
+		-- от края прошлого куска полого уходит под новый. from — край прошлого (верх, середина), to — верх нового, look — с кого взять вид
+		local function seam(from: CFrame, to: CFrame, w: number, len: number, look: BasePart)
+			local function above(z: number): number
+				return math.max(to:PointToObjectSpace((from * CFrame.new(-w / 2, 0, z)).Position).Y, to:PointToObjectSpace((from * CFrame.new(w / 2, 0, z)).Position).Y)
+			end
+			local step = above(0)
+			if step < 0.02 or step > 2 then return end
+			local reach = math.min(math.clamp(step * 24, 2, 10), len - 0.5)
+			if reach < 1 then return end
+			local p = part({Name = "Seam", Size = Vector3.new(w, 1, reach), CFrame = from * CFrame.Angles(-math.atan((math.max(above(-reach), 0) + 0.04) / reach), 0, 0) * CFrame.new(0, -0.5, -reach / 2),
+				Color = look.Color, Material = look.Material, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false}, Road)
+			for _, t in look:GetChildren() do
+				if t:IsA("Texture") then
+					local own = t:Clone(); own.StudsPerTileU = w; own.OffsetStudsV = (t.OffsetStudsV + LAP) % TEX_LEN; own.Parent = p
+				end
+			end
+		end
 		function piece(c: Cursor, len: number, slopeDeg: number, env: Env, opts: PieceOpts): CFrame
 			-- дорога становится круче: уклон меняем по 1° на коротких кусках, иначе на перегибе торчит край предыдущего куска
 			if not opts.camp and not opts.tr and c.slope and slopeDeg > c.slope + 1.2 then
@@ -494,6 +513,7 @@ function TrackGen.new(seed: number)
 				end
 			end
 			c.slope = slopeDeg
+			local OVERLAP = if opts.bridge or opts.gap or opts.camp then OVERLAP else LAP
 			local s = math.rad(slopeDeg)
 			local fwd = CFrame.Angles(0, c.yaw, 0).LookVector
 			local dir = (fwd * math.cos(s) + Vector3.new(0, -math.sin(s), 0)).Unit
@@ -545,6 +565,8 @@ function TrackGen.new(seed: number)
 			-- начало и конец пропасти
 			local open = opts.gap ~= nil or opts.bridge == true
 			local cc = c :: any
+			local last = cc.last -- край прошлого куска, если это обычное полотно (seam)
+			cc.last = nil
 			if open and not cc.open and cc.edge then
 				brink(cc.edge, cc.edgeW, cc.edgeWide)
 				if opts.rope then Dress.put("RopePost", cc.edge * CFrame.new(0, 0, 2.5), Obst) end
@@ -593,10 +615,24 @@ function TrackGen.new(seed: number)
 			end
 			if not opts.bridge then
 				local full = len + OVERLAP
-				local function shoulder(size: Vector3, offset: CFrame)
-					part({Name = "Shoulder", Size = size, CFrame = cf * offset, Color = ROADC, Material = ROADM}, Road)
+				local function shoulder(size: Vector3, offset: CFrame): BasePart
+					return part({Name = "Shoulder", Size = size, CFrame = cf * offset, Color = ROADC, Material = ROADM}, Road)
 				end
 				local sw = if faint then 5 else SHOULDER
+				local now = { top = cf * CFrame.new(0, 0, -full / 2), w = w, sw = sw, side = {} :: {[number]: CFrame} }
+				local flare = opts.flare or 0
+				local splay = math.atan(flare / len)
+				-- длина обочины: повёрнутой нужен запас, чтобы у наружного края не было щели
+				local long = full / math.cos(splay) + 2 * math.max(0, sw * math.tan(math.abs(splay)) - 1)
+				-- верх обочины, её середина (от cf)
+				local function rim(sx: number): CFrame
+					return CFrame.new(sx * (w - math.abs(flare)) / 2, 0, 0) * CFrame.Angles(0, -sx * splay, 0) * CFrame.Angles(0, 0, -sx * SHOULDER_TILT) * CFrame.new(sx * sw / 2, 0, 0)
+				end
+				local function sides(sx: number, look: BasePart)
+					local top = cf * rim(sx)
+					now.side[sx] = top * CFrame.new(0, 0, -long / 2)
+					if last and last.side[sx] and last.sw == sw and not opts.camp then seam(last.side[sx], top, sw, len, look) end
+				end
 				local curbs = if prevB and mine < 0.5 then prevB.curb else biome.curb
 				for _, sx in {-1, 1} do
 					if thin then break end
@@ -604,13 +640,16 @@ function TrackGen.new(seed: number)
 					if curb then
 						-- полосатая обочина: куски двух цветов по очереди
 						local n = math.max(1, math.round(full / 20))
+						local first: BasePart? = nil
 						for k = 1, n do
-							part({Name = "Shoulder", Size = Vector3.new(sw, 3, full / n), Color = curb[(math.floor(c.dist / 20 + 0.5) + k) % 2 + 1], Material = Enum.Material.SmoothPlastic,
-								CFrame = cf * CFrame.new(sx * w / 2, 0, full / 2 - (k - 0.5) * full / n) * CFrame.Angles(0, 0, -sx * SHOULDER_TILT) * CFrame.new(sx * sw / 2, -1.5, 0)}, Road)
+							local b = part({Name = "Shoulder", Size = Vector3.new(sw, 3, long / n), Color = curb[(math.floor(c.dist / 20 + 0.5) + k) % 2 + 1], Material = Enum.Material.SmoothPlastic,
+								CFrame = cf * rim(sx) * CFrame.new(0, -1.5, long / 2 - (k - 0.5) * long / n)}, Road)
+							first = first or b
 						end
+						sides(sx, first :: BasePart)
 						continue
 					end
-					shoulder(Vector3.new(sw, 3, full), CFrame.new(sx * w / 2, 0, 0) * CFrame.Angles(0, 0, -sx * SHOULDER_TILT) * CFrame.new(sx * sw / 2, -1.5, 0))
+					sides(sx, shoulder(Vector3.new(sw, 3, long), rim(sx) * CFrame.new(0, -1.5, 0)))
 				end
 				if opts.camp then
 					-- лагерь шире дороги: пологий заезд и с торцов
@@ -637,6 +676,8 @@ function TrackGen.new(seed: number)
 					tx.Parent = road
 					end
 				end
+				if last then seam(last.top, cf, last.w, len, road) end
+				if not opts.camp then cc.last = now end
 			end
 			end
 
@@ -699,7 +740,8 @@ function TrackGen.new(seed: number)
 		-- дорога плавно меняет ширину
 		local function taper(c: Cursor, len: number, w0: number, w1: number, slope: number, env: Env)
 			local n = math.max(2, math.ceil(math.abs(w1 - w0) / 2)) -- мелкими шагами: край без ступенек
-			for k = 1, n do piece(c, len / n, slope, env, {width = w0 + (w1 - w0) * k / n, noObst = true}) end
+			-- flare: на сколько за кусок отходит каждый край. Обочина идёт вдоль этой линии, а не лесенкой
+			for k = 1, n do piece(c, len / n, slope, env, {width = w0 + (w1 - w0) * k / n, noObst = true, flare = (w1 - w0) / n / 2}) end
 		end
 
 		-- стоянка с лутом рядом с куском дороги cf (центр куска на поверхности)

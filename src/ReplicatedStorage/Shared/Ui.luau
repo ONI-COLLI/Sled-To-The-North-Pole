@@ -120,6 +120,7 @@ local function setIcon(img: ImageLabel, emoji: string)
 	if n then img.ImageRectOffset = Vector2.new(n % 8 * 128, n // 8 * 128) end
 end
 
+Ui.setIcon = setIcon
 function Ui.icon(parent: Instance, emoji: string, props: {[string]: any}?): ImageLabel
 	local img = Instance.new("ImageLabel")
 	img.Name = "Icon"
