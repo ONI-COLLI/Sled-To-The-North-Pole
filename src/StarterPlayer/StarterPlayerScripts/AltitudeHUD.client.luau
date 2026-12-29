@@ -98,6 +98,7 @@ RunService.Heartbeat:Connect(function()
 	local d = (info:GetAttribute("Distance") :: number?) or 0
 	local startD = (info:GetAttribute("StartDist") :: number?) or 0
 	if d < startD then d = startD end
+	if info:GetAttribute("Mode") == "Endless" then return end -- высота считается до полюса, а его тут нет
 	local alt = altitudeFor(d)
 
 	if nextMilestone == nil then

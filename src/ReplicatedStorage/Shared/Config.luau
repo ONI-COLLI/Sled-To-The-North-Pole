@@ -309,6 +309,23 @@ return {
 		Every = 25,  -- как часто обновлять запись, секунд
 		Crew = 12,   -- столько попутчиков помнит поездка: их зовут, когда хозяин её продолжает
 	},
+-- режим забега: его выбирает хозяин группы в лобби (PartyService), лежит в RunInfo.Mode. Medium — обычная игра, все множители 1.
+-- Mul — снежинки, кроме разовых наград (RunState.give). Grow — в Endless +0,1 за каждые 10 км, но не больше MulMax.
+-- Cold — холод и жара (выше 1,5 нельзя: печка перестанет греть), Wear — урон и износ деталей, Loot — лом и вещи, Back — тепло после гибели,
+-- Events — шанс непогоды. Over — сколько прибавить в Endless, пока сложность растёт с 1 до 2.
+-- Сложность участка: From на втором, 1 на FullAt, не больше Max (RunState.diff). Первый участок у всех одинаковый: его строят до выбора режима.
+-- Road (TrackGen.knobs): Gap — промежутки между опасностями, Wide — ширина дороги, Abyss — обрывы, Level — раньше или позже трудные виды, Soft — опасности местностей в лёгком виде.
+-- Pole — полюс идёт в счёт (звезда, Aurora, стенд рекордов, Endless). NoPole — дорога без конца. Poles — сколько раз сначала дойти до полюса
+ModeOrder = { "Easy", "Medium", "Hard", "Endless" },
+Modes = {
+	Easy = { Title = "Easy", Pay = "x0.6 snowflakes", Text = "Warm and calm. No Pole star", Mul = 0.6, Cold = 0.7, Wear = 0.6, Loot = 1.25, Back = 1.5, Events = 0.7,
+		From = 0, FullAt = 24, Max = 0.6, Pole = false, Road = { Gap = 1.6, Wide = 1.15, Abyss = 0.6, Level = 0.6, Soft = true } },
+	Medium = { Title = "Medium", Pay = "x1 snowflakes", Text = "The usual road", Mul = 1, From = 0, FullAt = 14, Max = 1, Pole = true, Road = {} },
+	Hard = { Title = "Hard", Pay = "x1.6 snowflakes", Text = "Cold, narrow road, less loot", Mul = 1.6, Cold = 1.25, Wear = 1.35, Loot = 0.85,
+		From = 0.25, FullAt = 10, Max = 1, Pole = true, Road = { Gap = 0.7, Wide = 0.9, Abyss = 1.6, Level = 1.6 } },
+	Endless = { Title = "Endless", Pay = "x1 to x3 snowflakes", Text = "No finish, harder and harder", Mul = 1, Grow = 0.1, MulMax = 3, Over = { Cold = 0.25, Wear = 0.2, Loot = -0.15 },
+		From = 0, FullAt = 14, Max = 2, Pole = false, NoPole = true, Poles = 1, Road = {} },
+} :: {[string]: any},
 -- сложность растёт с номером участка: d = 0 на первом, d = 1 на FullAt и дальше
 Difficulty = {
 	FullAt = 14,
@@ -319,6 +336,9 @@ Difficulty = {
 	ExtraWolfPacks = 2, -- дополнительные стаи на участке
 	WolfCountAdd = 2, WolfSpeedAdd = 5,
 	EventChanceAdd = 0.25,
+	-- Endless дальше FullAt: сложность растёт с 1 до 2 к участку OverAt (~200 км). При 2: промежутки между опасностями x(1 - OverGap), дорога x(1 - OverWide), обрывов x(1 + OverAbyss)
+	OverAt = 56, OverGap = 0.5, OverWide = 0.3, OverAbyss = 0.8,
+	WidthMin = 34, EdgeMin = 21, -- уже этого обычная дорога и дорога над пропастью от режима не становятся
 	AvalancheSpeedAdd = 5, AvalancheMaxAdd = 3,
 },
 -- день и ночь (TZ_Stages, этап 1): часы забега ведёт DayNightService, свет рисует WeatherFX.

@@ -238,7 +238,7 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 		if p:GetAttribute("Class") == "Firekeeper" then extra *= Config.ClassBonus.FirekeeperDrain end
 		if extra > 0 then
 			local w = (p:GetAttribute("Warmth") :: number?) or Config.Warmth.Max
-			p:SetAttribute("Warmth", math.max(0, w - extra * 0.25))
+			p:SetAttribute("Warmth", math.max(0, w - extra * RunState.mul("Cold") * 0.25))
 		end
 	end
 

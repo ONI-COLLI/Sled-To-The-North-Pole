@@ -173,7 +173,7 @@ RunService:BindToRenderStep("LobbyScene", Enum.RenderPriority.Camera.Value + 3, 
 		slid = true
 		Sfx.play("SleighBells", nil, 0.7)
 		wind = Sfx.bed("WindCold")
-		Iris.say("Off to the North Pole", RIDE_TIPS[math.random(#RIDE_TIPS)])
+		Iris.say(if pad.zone:GetAttribute("RunMode") == "Endless" then "Off on the endless road" else "Off to the North Pole", RIDE_TIPS[math.random(#RIDE_TIPS)])
 		Iris.carry()
 	elseif not t0 and slid and player:GetAttribute("PartyPad") ~= nil then
 		slid, gone = false, false -- отменили или уехать не вышло

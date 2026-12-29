@@ -26,6 +26,7 @@ end
 
 -- километры по десяткам: значений поля должно быть немного
 local function band(km: number): string
+	if km >= 100 then return "100+ km" end
 	local k = math.clamp(km // 10 * 10, 0, 90)
 	return ("%d-%d km"):format(k, k + 10)
 end

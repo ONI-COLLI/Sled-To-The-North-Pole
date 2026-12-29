@@ -13,6 +13,7 @@ local R: {[string]: (X) -> ()} = {}
 local SAFE = { noObst = true }
 local BARE = { noObst = true, noDecor = true }
 local DEPTH = 130 -- глубина провала под рваной дорогой
+local EDGE = require(game:GetService("ReplicatedStorage").Shared.Config).Difficulty.EdgeMin
 
 local function coin(x: X): number return if x.rng:NextNumber() < 0.5 then -1 else 1 end
 local function home(x: X): number return if x.relYaw(x.cur) > 0 then -1 else 1 end
@@ -23,6 +24,11 @@ local function env(x: X, more: {[string]: any}): any
 	return e
 end
 local function by(x: X, list: {any}): any return list[x.level] end
+-- ширина с поправкой режима (x.wide): Easy шире, Hard и Endless уже, но не уже EdgeMin. Что и так уже — не трогаем
+local function wide(x: X, list: {number}): number
+	local w, k = by(x, list), (x :: any).wide or 1
+	return if k == 1 then w else math.max(math.min(w, EDGE), w * k)
+end
 -- точка возврата прямо перед опасным куском, на нём самом их нет
 local function enter(x: X) x.cur.sinceCp = 250; x.piece(x.cur, 20, 4, x.base, SAFE); x.cur.sinceCp = -5000 end
 local function leave(x: X) x.cur.sinceCp = 250 end
@@ -31,7 +37,7 @@ local function leave(x: X) x.cur.sinceCp = 250 end
 function R.knife(x: X)
 	local c, rng = x.cur, x.rng
 	local w = x.base.width
-	local thin = by(x, {13, 11.5, 10.5})
+	local thin = wide(x, {13, 11.5, 10.5})
 	x.straight(c, 50, 4, x.base, SAFE)
 	enter(x)
 	local e = env(x, { width = thin })
@@ -56,7 +62,7 @@ function R.torn(x: X)
 	local c, rng = x.cur, x.rng
 	local w = x.base.width
 	local n = by(x, {2, 3, 3})
-	local W = by(x, {18, 15.5, 13.5})
+	local W = wide(x, {18, 15.5, 13.5})
 	-- полоса длиннее двух стыков: в своём ряду она рвётся по-настоящему, прямо не проехать
 	local touch, steps, seg = by(x, {95, 72, 64}), by(x, {2, 3, 4}), by(x, {240, 192, 176})
 	local CRACK = 0.5
@@ -213,7 +219,7 @@ end
 function R.rivers(x: X)
 	local c, rng = x.cur, x.rng
 	local w = x.base.width
-	local W, len, speed = by(x, {42, 37, 31}), by(x, {28, 33, 40}), by(x, {11, 13, 14})
+	local W, len, speed = wide(x, {42, 37, 31}), by(x, {28, 33, 40}), by(x, {11, 13, 14})
 	x.straight(c, 50, 4, x.base, SAFE)
 	enter(x)
 	local e = env(x, { width = W })
@@ -240,7 +246,7 @@ end
 function R.tilt(x: X)
 	local c, rng = x.cur, x.rng
 	local w = x.base.width
-	local W, ang = by(x, {33, 29, 26}), math.rad(by(x, {8, 10, 11.5}))
+	local W, ang = wide(x, {33, 29, 26}), math.rad(by(x, {8, 10, 11.5}))
 	x.straight(c, 50, 4, x.base, SAFE)
 	enter(x)
 	local e = env(x, { width = W })
@@ -271,7 +277,7 @@ end
 function R.cloud(x: X)
 	local c, rng = x.cur, x.rng
 	local w = x.base.width
-	local W = by(x, {38, 33, 28})
+	local W = wide(x, {38, 33, 28})
 	x.straight(c, 70, 4, x.base, SAFE)
 	enter(x)
 	x.taper(c, 60, w, W, 4, x.base)

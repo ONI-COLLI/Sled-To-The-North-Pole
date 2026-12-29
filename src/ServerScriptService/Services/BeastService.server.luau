@@ -903,7 +903,7 @@ local function planFor(stage: number, sec: any): {Meet}
 	for k, v in ((B.Where :: any)[sec.biome.Id] or {}) :: {[string]: number} do weights[k] = v end
 	if stage < B.Yeti.From then weights.Yeti = nil :: any end
 	local D = Config.Difficulty
-	local diff = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
+	local diff = math.min(RunState.diff(stage), math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)) -- зверей не больше, чем в Medium
 	local n = math.floor(B.PerSection[1] + (B.PerSection[2] - B.PerSection[1]) * diff + 0.5)
 	local from, to = sec.startDist + (if stage == 1 then 700 else 260), sec.endDist - 420
 	local last = ""

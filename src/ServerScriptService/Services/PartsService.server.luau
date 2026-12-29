@@ -1400,10 +1400,10 @@ local function spawnForSection(sec: any)
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = { workspace.Terrain }
-	for k = 1, L.SpawnPerSection do
+	for k = 1, math.floor(L.SpawnPerSection * RunState.mul("Loot") + math.random()) do
 		local id = pickPart()
 		if not id then return end
-		local idx = math.clamp(math.floor(#sec.spine * (0.25 + 0.4 * (k - 1) + 0.1 * math.random())), 1, #sec.spine - 1)
+		local idx = math.clamp(math.floor(#sec.spine * (0.25 + 0.4 * ((k - 1) % 2) + (if k > 2 then 0.17 else 0) + 0.1 * math.random())), 1, #sec.spine - 1)
 		local a, b = sec.spine[idx], sec.spine[idx + 1]
 		local dir = Vector3.new(b.pos.X - a.pos.X, 0, b.pos.Z - a.pos.Z)
 		if dir.Magnitude < 0.1 then dir = Vector3.new(0, 0, -1) else dir = dir.Unit end

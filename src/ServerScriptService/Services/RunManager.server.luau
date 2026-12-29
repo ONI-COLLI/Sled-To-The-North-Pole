@@ -228,6 +228,8 @@ local function spawnSled(again: boolean?): Model
 end
 
 ---------------------------------------------------------------- участки
+-- бесконечный режим: полюса на дороге нет. Полюс, заказанный админкой, строится всегда
+local function endless(): boolean return RunState.mode().NoPole == true and not (showing and showing.final) end
 local function biomeFor(i: number): string
 	if biomes[i] then return biomes[i] end
 	if i == 1 then
@@ -237,7 +239,7 @@ local function biomeFor(i: number): string
 		return biomes[i]
 	end
 	-- обычная и необычная местность чередуются, без повторов, пока не пройдены все; у полюса — рождественская долина
-	if (i - 1) * (T.SectionLength[1] + T.SectionLength[2]) / 2 > T.FinishDistance - 7000 then biomes[i] = "Candy" return "Candy" end
+	if not endless() and (i - 1) * (T.SectionLength[1] + T.SectionLength[2]) / 2 > T.FinishDistance - 7000 then biomes[i] = "Candy" return "Candy" end
 	local list = if i % 2 == 0 then TrackGen.STRANGE else TrackGen.ORDER
 	local seen: {[string]: number} = {}
 	for k = 1, i - 1 do local b = biomeFor(k); seen[b] = (seen[b] or 0) + 1 end
@@ -303,8 +305,13 @@ local function landmarkFor(i: number, startDist: number, len: number): any
 		return if id then {Id = id, Km = 0} else nil
 	end
 	for _, d in LC.List do
-		local at = d.Km * 1000
-		if not landmarksDone[d.Id] and at < startDist + len - 500 and at > startDist - 1500 then return d end
+		-- без полюса большие места повторяются каждые 100 км
+		local lap = if endless() then (startDist + len) // T.FinishDistance else 0
+		local id = if lap > 0 then ("%s#%d"):format(d.Id, lap) else d.Id
+		local at = d.Km * 1000 + lap * T.FinishDistance
+		if not landmarksDone[id] and at < startDist + len - 500 and at > startDist - 1500 then
+			return if lap > 0 then {Id = d.Id, Km = at / 1000, Key = id} else d
+		end
 	end
 	return nil
 end
@@ -379,6 +386,8 @@ local function crossedLine(pos: Vector3): boolean
 	return pos.Z < START.Z - LINE or (pos - START).Magnitude > 170 -- съехали мимо дороги: тоже поехали
 end
 
+-- ширина дороги участка с учётом режима
+local function widthFor(i: number): number return TrackGen.width(biomeFor(i), TrackGen.knobs(i, RunState.mode().Road, RunState.diff(i))) end
 local function buildSection(i: number)
 	if sections[i] or building[i] then return end
 	local prev = sections[i - 1]
@@ -389,7 +398,7 @@ local function buildSection(i: number)
 	local startDist = if prev then prev.endDist else estStart(i)
 	local len = lenFor(i)
 	-- участок с Северным полюсом (после него дорога продолжается)
-	local final = startDist < T.FinishDistance and startDist + len + 400 >= T.FinishDistance
+	local final = not endless() and startDist < T.FinishDistance and startDist + len + 400 >= T.FinishDistance
 	if final then len = math.max(600, T.FinishDistance - startDist - 160) end
 	-- новый участок начинается ровно там, где кончился предыдущий (выезд из лагеря)
 	local origin = if prev then (prev :: any).endPos else START
@@ -402,10 +411,10 @@ local function buildSection(i: number)
 	local ok, res = pcall(function()
 		return gen.build({ index = i, origin = origin, yaw = yaw, center = CENTER, ring = RING, continued = prev ~= nil,
 			startDist = startDist, length = len, final = final, biome = biomeFor(i), parent = Track, platform = false, landmark = lm, task = job,
-			nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cancelled = function() return myGen ~= generation end,
+			nextWidth = widthFor(i + 1), startW = if prev then (prev :: any).endW else nil, mode = RunState.mode(), cancelled = function() return myGen ~= generation end,
 			camp = final or hasCamp(i) or (spec ~= nil and spec.camp == true), show = spec, campNo = i // T.CampEvery, afterCamp = prev ~= nil and (prev :: any).campCF ~= nil,
 			nextBiome = biomeFor(i + 1), prevBiome = if i > startStage then biomeFor(i - 1) else nil,
-			difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
+			difficulty = RunState.diff(i) })
 	end)
 	if myGen ~= generation then
 		if ok then TrackGen.clearTerrain(res); (res :: any).folder:Destroy() end
@@ -417,7 +426,7 @@ local function buildSection(i: number)
 	if not ok then warn("[RunManager] section build failed: " .. tostring(res)) return end
 	sections[i] = res :: any
 	if i == startStage then paintLine(res) end
-	if lm then landmarksDone[lm.Id] = i end
+	if lm then landmarksDone[lm.Key or lm.Id] = i end
 end
 
 -- остаток участка от выбранной дороги: до лагеря включительно
@@ -432,9 +441,9 @@ local function buildTail(sec: any, road: any)
 		local ok, res = pcall(function()
 			return gen.build({ index = i, origin = road.cursor.P, yaw = road.cursor.yaw, center = CENTER, ring = RING, continued = true,
 				startDist = from, length = math.max(700, fk.endAt - from), final = false, biome = biomeFor(i), parent = sec.folder, platform = false,
-				nextWidth = TrackGen.BIOMES[biomeFor(i + 1)].width, cursor = road.cursor, deadEnds = deadEnds, wolfAts = fk.wolfAts, cancelled = function() return myGen ~= generation end,
+				nextWidth = widthFor(i + 1), mode = RunState.mode(), cursor = road.cursor, deadEnds = deadEnds, wolfAts = fk.wolfAts, cancelled = function() return myGen ~= generation end,
 				camp = hasCamp(i), campNo = i // T.CampEvery, nextBiome = biomeFor(i + 1),
-				difficulty = math.clamp((i - 1) / (Config.Difficulty.FullAt - 1), 0, 1) })
+				difficulty = RunState.diff(i) })
 		end)
 		if myGen ~= generation then
 			if ok then TrackGen.clearTerrain(res); res.folder:Destroy() end
@@ -447,7 +456,7 @@ local function buildTail(sec: any, road: any)
 			for _, c in res.checkpoints do table.insert(sec.checkpoints, c) end
 			for _, q in res.roadSpans do table.insert(sec.roadSpans, q) end
 			for _, b in res.terrain do table.insert(sec.terrain, b) end
-			for _, key in {"endDist", "endTrigger", "parking", "endPos", "endYaw", "campCF"} do sec[key] = res[key] end
+			for _, key in {"endDist", "endTrigger", "parking", "endPos", "endYaw", "campCF", "endW"} do sec[key] = res[key] end
 			sec.fork = nil
 			if RunState.section == sec and hasCamp(i) then RunState.set("CampAt", math.floor(sec.endDist)) end -- до выбора дороги конец был примерный
 			buildSection(i + 1)
@@ -594,7 +603,8 @@ local function depart()
 	-- цель забега: одной строкой при выезде
 	if fromStart then
 		RunState.set("CampAt", estStart(math.ceil(stage / T.CampEvery) * T.CampEvery + 1)) -- до первого лагеря (Tutorial)
-		local goal = ("Reach the North Pole: %d snowflakes, %d more if you never die"):format(Config.Rewards.Finish, Config.Rewards.NoDeath)
+		local goal = if endless() then "Ride as far as you can: every 10 km pays more snowflakes"
+			else ("Reach the North Pole: %d snowflakes, %d more if you never die"):format(RunState.scaled(Config.Rewards.Finish), RunState.scaled(Config.Rewards.NoDeath))
 		RunState.set("Message", goal)
 		task.delay(9, function() if RunState.get("Message") == goal then RunState.set("Message", "") end end)
 	end
@@ -626,7 +636,9 @@ local function nextMark(p: Player): {number}?
 	for _, m in RW.Marks do
 		if not DataService.hasMark(p, tostring(m[1])) then return m end
 	end
-	return if DataService.hasMark(p, "Pole") then nil else { T.FinishDistance / 1000, RW.Finish + RW.FirstPole }
+	if endless() or DataService.hasMark(p, "Pole") then return nil end
+	if RunState.get("State") == "Finished" and not RunState.mode().Pole then return nil end -- полюс в Easy не в счёт, но до него уже доехали
+	return { T.FinishDistance / 1000, RunState.scaled(RW.Finish) + (if RunState.mode().Pole then RW.FirstPole else 0) }
 end
 -- сани проехали step метров: их засчитываем тем, кто едет или идёт рядом
 local function addOwn(pos: Vector3, step: number)
@@ -648,7 +660,8 @@ local function died(p: Player, char: Model)
 	if not inRun(p) then return end
 	local n = (RunState.deaths[p.UserId] or 0) + 1
 	RunState.deaths[p.UserId] = n
-	local back = math.clamp((p:GetAttribute("Warmth") :: number?) or 100, R.Back.Min[math.min(n, #R.Back.Min)], R.Back.Max)
+	local soft = RunState.mul("Back") -- в Easy возвращаются теплее
+	local back = math.floor(math.clamp((p:GetAttribute("Warmth") :: number?) or 100, R.Back.Min[math.min(n, #R.Back.Min)] * soft, R.Back.Max * soft))
 	RunState.back[p.UserId] = back
 	Remotes.Notify:FireClient(p, ("You will come back cold: %d warmth. Eat or find a fire!"):format(back), "warn")
 	local cause = (char:GetAttribute("DeathCause") :: string?) or (if char:GetAttribute("Burning") then "heat" elseif p:GetAttribute("Storm") then "far from the road" else "other")
@@ -662,7 +675,7 @@ Players.PlayerRemoving:Connect(function(p)
 	if frozen then RunState.cold[p.UserId] = true end
 	RunState.keepWarmth(p)
 	if not RunState.tainted then DataService.recordDistance(p, math.floor(ownOf(p))) end
-	Stats.event(p, "LeftRun", ownOf(p) / 1000, biomeNow(), if frozen then "frozen" elseif (RunState.deaths[p.UserId] or 0) > 0 then "after dying" else "alive")
+	Stats.event(p, "LeftRun", ownOf(p) / 1000, biomeNow(), (if frozen then "frozen" elseif (RunState.deaths[p.UserId] or 0) > 0 then "after dying" else "alive") .. " " .. RunState.modeId())
 end)
 
 local function showResults(success: boolean, reason: string?)
@@ -670,14 +683,16 @@ local function showResults(success: boolean, reason: string?)
 	for _, p in Players:GetPlayers() do
 		local mark = if RunState.tainted then nil else nextMark(p)
 		Stats.earned(p, RunState.earned[p] or 0, (p:GetAttribute("Snowflakes") :: number?) or 0, if success then "Run finished" else "Run failed")
-		if inRun(p) or success then Stats.event(p, "RunOver", ownOf(p) / 1000, biomeNow(), if success then "pole" else "froze") end
+		if inRun(p) or success then Stats.event(p, "RunOver", ownOf(p) / 1000, biomeNow(), (if success then "pole " else "froze ") .. RunState.modeId()) end
 		Remotes.RunResult:FireClient(p, {
 			nextKm = mark and mark[1], nextFlakes = mark and mark[2],
 			success = success,
 			reason = reason,
 			stages = (if success then stage else stage - 1) // T.CampEvery,
 			distance = math.floor(runDist),
-			totalDistance = T.FinishDistance,
+			totalDistance = if endless() then nil else T.FinishDistance,
+			mode = RunState.modeId(), mul = RunState.pay(),
+			best = math.max(math.floor(ownOf(p)), DataService.bestDistance(p)),
 			earned = RunState.earned[p] or 0,
 			time = math.floor(os.clock() - runStart),
 			restartIn = if success then R.RestartDelay - R.FinishShow else 10,
@@ -739,9 +754,13 @@ local function completeStage(stage: number)
 			local prize = math.floor(RW.Finish * (if showing then 1 else math.clamp(km / RW.FullKm, 0, 1)))
 			local first = 0
 			if not RunState.tainted and km >= RW.PoleKm then
-				DataService.recordFinish(p)
 				Stats.step(p, "North Pole")
-				if DataService.takeMark(p, "Pole") then first = RW.FirstPole end
+				if RunState.mode().Pole then
+					DataService.recordFinish(p)
+					if DataService.takeMark(p, "Pole") then first = RW.FirstPole end
+				else
+					Remotes.Notify:FireClient(p, "You made it! Now try Medium: that Pole gives a star and opens Endless", "info")
+				end
 			end
 			local got = RunState.give(p, prize) + RunState.give(p, first, true)
 			if not RunState.tainted and km >= RW.PoleKm and (RunState.deaths[p.UserId] or 0) == 0 then
@@ -783,9 +802,11 @@ local function completeStage(stage: number)
 	slowSince = nil
 	RunState.set("Stage", stage + 1)
 	if camp then
-		local tip = if runDist < Config.Warmth.FarAt then "Warm up here: it gets colder further north" else "Stop here to warm up and upgrade the sled"
+		-- дорога всё время спускается, ниже -50000 движок удаляет детали. Продолженная поездка снова начинается наверху
+		local tip = if sled and sled.PrimaryPart and sled.PrimaryPart.Position.Y < -44000 then "This is the bottom of the world: leave the game here, your trip is saved, and press Continue"
+			elseif runDist < Config.Warmth.FarAt then "Warm up here: it gets colder further north" else "Stop here to warm up and upgrade the sled"
 		for _, p in Players:GetPlayers() do
-			Remotes.Notify:FireClient(p, ("Camp %d! +%d snowflakes. %s"):format(stage // T.CampEvery, paid[p] or reward, tip), "good")
+			Remotes.Notify:FireClient(p, ("Camp %d! +%d snowflakes. %s"):format(stage // T.CampEvery, paid[p] or RunState.scaled(reward), tip), "good")
 		end
 	else
 		notifyAll(("%s ahead. The next camp is far"):format(TrackGen.BIOMES[biomeFor(stage + 1)].Title), "stage")
@@ -1129,6 +1150,7 @@ local function tick()
 	elseif state == "Riding" and sec then
 		local pos = base.Position
 		local stage = RunState.get("Stage") :: number
+		if pos.Y < -49000 then failRun("You reached the very bottom of the world") return end -- ниже -50000 сани пропали бы (~470 км без остановки)
 		chooseRoad(sec, pos)
 		updateDistance(sec, pos)
 		-- остановились в лагере → режим лагеря (костёр, верстак, ящики)

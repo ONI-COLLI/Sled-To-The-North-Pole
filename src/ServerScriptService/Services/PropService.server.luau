@@ -1361,7 +1361,7 @@ RunState.CrateOpened.Event:Connect(function(p: Player, crate: BasePart)
 	-- компании нужно больше тепла, чем одиночке: за каждого лишнего игрока шанс ещё и еды
 	local crew = 0
 	for _, q in Players:GetPlayers() do if not q:GetAttribute("InLobby") then crew += 1 end end
-	if rng:NextNumber() < (crew - 1) * C.PartyFood then
+	if rng:NextNumber() < (crew - 1) * C.PartyFood * RunState.mul("Loot") then
 		local food = weightedPick(C.PartyFoods)
 		local m = makeProp(food, CFrame.new(crate.Position))
 		m.Parent = sectionFolder()
@@ -1369,7 +1369,7 @@ RunState.CrateOpened.Event:Connect(function(p: Player, crate: BasePart)
 		task.spawn(toss, m, crate, p, 2, 2)
 		Remotes.Notify:FireAllClients(("%s found %s %s!"):format(p.DisplayName, ITEMS[food].Icon, ITEMS[food].Title), "good")
 	end
-	if not sure and rng:NextNumber() > (if candy then C.CandyChance else C.CrateItemChance + C.CrateFarAdd * far) then return end
+	if not sure and rng:NextNumber() > (if candy then C.CandyChance else C.CrateItemChance + C.CrateFarAdd * far) * RunState.mul("Loot") then return end
 	for i = 1, sure or 1 do
 		if i > 1 then task.wait(0.12) end
 		local id = weightedPick(if candy and rng:NextNumber() < C.CandyShare then C.CandyItems elseif RunState.get("Hot") and rng:NextNumber() < 0.4 then C.HotItems else C.CrateItems)

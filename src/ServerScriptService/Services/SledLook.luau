@@ -12,6 +12,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
+local RunState = require(script.Parent.RunState)
 
 local SledLook = {}
 
@@ -666,7 +667,7 @@ function SledLook.wear(sled: Model, slot: string, amount: number)
 	local id = sled:GetAttribute("Slot_" .. slot) :: string?
 	local def = id and PARTS[id]
 	if not def or not def.Icon or sled:GetAttribute("Broke_" .. slot) or sled:GetAttribute("Knock_" .. slot) then return end
-	local w = math.max(0, ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) - amount / qOf(sled, slot))
+	local w = math.max(0, ((sled:GetAttribute("Wear_" .. slot) :: number?) or 100) - amount * RunState.mul("Wear") / qOf(sled, slot))
 	sled:SetAttribute("Wear_" .. slot, w)
 	if w > 0 then return end
 	if slot == "Hitch" then breakSlot(sled, slot, def) else knock(sled, "Slot", slot, true) end
@@ -738,7 +739,7 @@ function SledLook.tear(sled: Model, count: number)
 		local pick = table.remove(list, math.random(1, #list)) :: any
 		if pick.weld and math.random() < Config.Crash.WeldHold then continue end
 		-- отрыв тоже изнашивает: раньше сорванная деталь возвращалась на сани такой же целой
-		local hp = math.max(0, ((sled:GetAttribute(pick.attr) :: number?) or 100) - Config.Crash.TearWear / pick.q)
+		local hp = math.max(0, ((sled:GetAttribute(pick.attr) :: number?) or 100) - Config.Crash.TearWear * RunState.mul("Wear") / pick.q)
 		sled:SetAttribute(pick.attr, hp)
 		knock(sled, pick.kind, pick.name, hp <= 0, hp <= 0)
 	end
@@ -778,7 +779,7 @@ end
 function SledLook.damage(sled: Model, amount: number, at: Vector3?, splash: number?)
 	local base = sled.PrimaryPart
 	if not base or amount <= 0 then return end
-	amount *= (sled:GetAttribute("PartArmor") :: number?) or 1
+	amount *= ((sled:GetAttribute("PartArmor") :: number?) or 1) * RunState.mul("Wear") -- режим забега
 	local list = targets(sled, base)
 	if #list == 0 then return end
 	-- ближняя к удару, с разбросом: иначе лобовой удар всегда бил бы одну и ту же деталь

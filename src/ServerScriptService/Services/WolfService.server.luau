@@ -211,7 +211,7 @@ local function spawnPack(at: Vector3, look: Vector3, denAt: Vector3?, forceAlpha
 	-- на дальних участках стая больше и быстрее
 	local D = Config.Difficulty
 	local st = (game.ReplicatedStorage.RunInfo:GetAttribute("Stage") :: number?) or 1
-	local diff = math.clamp((st - 1) / (D.FullAt - 1), 0, 1)
+	local diff = math.min(RunState.diff(st), math.clamp((st - 1) / (D.FullAt - 1), 0, 1)) -- волков не больше, чем в Medium
 	packCount = W.Count + math.floor(D.WolfCountAdd * diff + 0.5) + (if RunState.get("Night") then Config.DayNight.PackAdd else 0)
 	packSpeed = W.Speed + D.WolfSpeedAdd * diff
 	local withAlpha = A.Enabled and st >= A.From and (RunState.get("Night") == true or math.random() < A.DayChance) or (A.Enabled and forceAlpha == true)

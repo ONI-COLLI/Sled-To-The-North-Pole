@@ -64,6 +64,13 @@ local sizeStep = stepper("Players", function(dir)
 	if v ~= most then send("max", v) end
 end)
 local modeStep = stepper("Join", function(dir) send("mode", MODES[(modeAt - 1 + dir) % #MODES + 1][1]) end)
+-- режим забега (Config.Modes). Под строкой — сколько снежинок и чем отличается; это видят и пассажиры
+local ORDER = Config.ModeOrder
+local level = 2
+local levelStep = stepper("Mode", function(dir) send("level", ORDER[(level - 1 + dir) % #ORDER + 1]) end)
+local GOLD = Color3.fromRGB(255, 214, 102)
+local payText = Ui.label(dock, "", 17, { TextXAlignment = LEFT, TextColor3 = GOLD }); payText.Size = UDim2.fromOffset(INNER, 20)
+local levelText = Ui.label(dock, "", 14, { TextXAlignment = LEFT, TextColor3 = Color3.fromRGB(206, 216, 228), TextTruncate = Enum.TextTruncate.AtEnd }); levelText.Size = UDim2.fromOffset(INNER, 16)
 local names = Ui.label(dock, "", 16, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(206, 216, 228), TextTruncate = Enum.TextTruncate.AtEnd })
 local note = Ui.label(dock, "", 14, { TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Grey, TextWrapped = true })
 -- у хозяина есть поездка в лагере: сначала — продолжить её, едет вся группа
@@ -89,15 +96,17 @@ local function refresh()
 	cancel.Visible = goAt ~= nil
 	cancel.Text = if mine() then "Cancel" else "Leave"
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch -- пальцу нужны кнопки выше
+	local id = (z:GetAttribute("RunMode") :: string?) or "Medium"
+	local run = (Config.Modes :: any)[id]
 	if goAt then
 		local left = math.max(1, math.ceil(goAt - workspace:GetServerTimeNow()))
 		local m = z:GetAttribute("TripM") :: number?
-		pillText.Text = ("Leaving in %d"):format(left) .. (if m then ("  ·  %.1f km"):format(m / 1000) else "")
-		pill.Size = UDim2.fromOffset(if m then 330 else 250, if touch then 40 else 30)
+		pillText.Text = ("Leaving in %d"):format(left) .. (if m then ("  ·  %.1f km"):format(m / 1000) else "") .. "  ·  " .. run.Title
+		pill.Size = UDim2.fromOffset(if m then 430 else 340, if touch then 40 else 30)
 		cancel.Size = UDim2.fromOffset(76, if touch then 32 else 24)
 		pillText.Size = UDim2.new(1, -84, 1, 0)
 	elseif busy then
-		pillText.Text = "Off to the North Pole!"
+		pillText.Text = if run.NoPole then "Off on the endless road!" else "Off to the North Pole!"
 		pill.Size = UDim2.fromOffset(300, 30); pillText.Size = UDim2.fromScale(1, 1)
 	end
 	if not docked then return end
@@ -122,10 +131,15 @@ local function refresh()
 	names.Text = table.concat(list, "\n")
 	names.Size = UDim2.fromOffset(INNER, #list * 19)
 	put(names, #list * 19, 10)
-	for _, g in { sizeStep.row, modeStep.row, keepOn, go, note } :: {GuiObject} do g.Visible = false end
+	for _, g in { sizeStep.row, modeStep.row, levelStep.row, keepOn, go, note } :: {GuiObject} do g.Visible = false end
 	local low = if touch then 36 else 26
 	local high = if touch then 40 else 34
 	local half = (INNER - 6) / 2
+	-- закрытый режим: хозяин ещё не дошёл до полюса. Проверяет сервер (PartyService: locked)
+	local shut = own and run.Poles ~= nil and not table.find(Config.Party.Admins, player.UserId) and ((player:GetAttribute("Finishes") :: number?) or 0) < run.Poles
+	payText.Text = if shut then "Locked" elseif own then run.Pay else run.Title .. ": " .. run.Pay
+	payText.TextColor3 = if shut then C.Grey else GOLD
+	levelText.Text = if shut then "Reach the North Pole first" else run.Text
 	if own then
 		least, most = count, max
 		sizeStep.value.Text = tostring(max)
@@ -136,7 +150,14 @@ local function refresh()
 		for i, m in MODES do if m[1] == z:GetAttribute("Mode") then modeAt = i end end
 		modeStep.value.Text = MODES[modeAt][2]
 		modeStep.row.Size = UDim2.fromOffset(INNER, low)
-		put(modeStep.row, low, 10)
+		put(modeStep.row, low, 4)
+		level = table.find(ORDER, id) or 2
+		levelStep.value.Text = run.Title
+		levelStep.value.TextTransparency = if shut then 0.5 else 0
+		levelStep.row.Size = UDim2.fromOffset(INNER, low)
+		put(levelStep.row, low, 2)
+		put(payText, 20, 0)
+		put(levelText, 16, 10)
 		local meters = player:GetAttribute("TripM") :: number?
 		if meters then
 			local sure = ((player:GetAttribute("AskNewRun") :: number?) or 0) > workspace:GetServerTimeNow()
@@ -144,19 +165,21 @@ local function refresh()
 			keepOn.Size = UDim2.fromOffset(INNER, high)
 			put(keepOn, high, 6)
 			go.Text = if sure then "Yes, new" else "New run"; go.TextSize = 18; go.Size = UDim2.fromOffset(half, low + 2)
-			go.BackgroundColor3 = if sure then C.Red else C.Blue
+			go.BackgroundColor3 = if shut then C.Row elseif sure then C.Red else C.Blue
 			put(go, low + 2, -1)
 			out.Size = UDim2.fromOffset(half, low + 2)
 			put(out, low + 2, 5, half + 6)
-			note.Text = if sure then "Your saved trip will be gone. Press again" else "New run replaces your saved trip"
+			note.Text = if sure then "Your saved trip will be gone. Press again" else ("Saved trip: %s. New run replaces it"):format((Config.Modes :: any)[player:GetAttribute("TripMode") or "Medium"].Title)
 			note.TextColor3 = if sure then C.White else C.Grey
 			note.Size = UDim2.fromOffset(INNER, 32)
 			put(note, 32, PAD - 2)
 		else
-			go.Text = "GO!"; go.TextSize = 32; go.Size = UDim2.fromOffset(INNER, high); go.BackgroundColor3 = C.Green
+			go.Text = "GO!"; go.TextSize = 32; go.Size = UDim2.fromOffset(INNER, high); go.BackgroundColor3 = if shut then C.Row else C.Green
 			put(go, high, 6)
 		end
 	else
+		put(payText, 20, 0)
+		put(levelText, 16, 8)
 		note.Text = ("Waiting for %s to start"):format(tostring(z:GetAttribute("OwnerName") or "the owner"))
 		note.TextColor3 = C.Grey; note.Size = UDim2.fromOffset(INNER, 32)
 		put(note, 32, 6)
@@ -183,6 +206,7 @@ local function onPad()
 end
 player:GetAttributeChangedSignal("PartyPad"):Connect(onPad)
 player:GetAttributeChangedSignal("TripM"):Connect(refresh)
+player:GetAttributeChangedSignal("Finishes"):Connect(refresh) -- от него зависит, закрыт ли Endless
 player:GetAttributeChangedSignal("AskNewRun"):Connect(function()
 	refresh()
 	task.delay(6.2, refresh)

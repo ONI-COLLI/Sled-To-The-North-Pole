@@ -82,6 +82,7 @@ local List: {Tab} = {
 		row("Tool", "calm", "Stop Event", "Остановить событие", { Icon = "❌", Group = "Мир" }),
 		row("Tool", "clear", "Clear Animals", "Убрать всех зверей", { Icon = "🐺", Group = "Мир" }),
 		row("Tool", "clean", "Clear Items", "Убрать вещи, что валяются рядом", { Icon = "📦", Group = "Мир" }),
+		row("Mode", "mode", "Run Mode", "Режим: лёгкий, средний, трудный, без конца", { Icon = "🎿", Group = "Мир", Acts = { {"Easy", "Л"}, {"Medium", "С"}, {"Hard", "Т"}, {"Endless", "Б"} } }),
 		row("Tool", "restart", "New Run", "Обычный забег заново", { Icon = "🚀", Group = "Мир" }),
 	} },
 	{ Id = "Items", Name = "Предметы", Icon = "🎒", Items = made("Item", Config.Cargo.Items :: any, ITEM_GROUPS, function(_, d)

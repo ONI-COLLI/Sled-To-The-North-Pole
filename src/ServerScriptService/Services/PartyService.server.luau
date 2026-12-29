@@ -72,12 +72,18 @@ end
 
 ---------------------------------------------------------------- сервер забега: хозяин группы и дорога назад
 if RunState.Kind == "Run" then
+	local modeSet = false
 	local function onPlayer(p: Player)
 		-- Host ставит сервер лобби; от него зависят только вид и роль саней
 		local ok, join = pcall(function() return p:GetJoinData() end)
 		local data = ok and join and join.TeleportData
 		local host = type(data) == "table" and data.Host
 		if type(host) == "number" and workspace:GetAttribute("PartyHost") == nil then workspace:SetAttribute("PartyHost", host) end
+		-- режим нового забега привозит первый приехавший. У продолженной поездки он в самой записи (RunSave.restore), здесь его нет
+		if type(data) == "table" and type(data.Mode) == "string" and not modeSet then
+			modeSet = true
+			RunState.set("Mode", RunState.goodMode(data.Mode))
+		end
 		-- чья это поездка (TripService); nil — запись в лагерях не ведётся
 		if type(data) == "table" and type(data.Owner) == "number" then workspace:SetAttribute("TripOwner", data.Owner) end
 	end
@@ -98,7 +104,8 @@ if RunState.Kind == "Run" then
 end
 
 ---------------------------------------------------------------- лобби: площадки
-type Pad = { index: number, zone: BasePart, model: Model, members: {Player}, owner: Player?, max: number, mode: string,
+type Pad = { index: number, zone: BasePart, model: Model, members: {Player}, owner: Player?, max: number, mode: string, level: string, -- mode: кого пускать; level: режим забега (Config.Modes)
+	
 	goAt: number?, trip: boolean, busy: boolean, sled: Model?, labels: {TextLabel},
 	run: any, seats: {Seat}, home: {[Seat]: CFrame}, seatOf: {[Player]: Seat}, sat: {[Player]: boolean}, tryAt: {[Player]: number},
 	idle: number } -- idle: сколько секунд хозяин ничего не делает, пока его ждут
@@ -148,6 +155,9 @@ local function sync(pad: Pad)
 	-- когда сани тронулись (по часам сервера): по нему каждый игрок сам ведёт их по склону (LobbyScene). Отменили — nil, сани на месте
 	z:SetAttribute("Slide", if pad.goAt then pad.goAt - P.Countdown elseif pad.busy then z:GetAttribute("Slide") or workspace:GetServerTimeNow() - P.Countdown else nil)
 	z:SetAttribute("TripM", if pad.trip and pad.goAt and pad.owner then pad.owner:GetAttribute("TripM") else nil)
+	-- продолжают поездку — режим у неё свой
+	local level = RunState.goodMode(if pad.trip and pad.owner then pad.owner:GetAttribute("TripMode") else pad.level)
+	z:SetAttribute("RunMode", level)
 	local full = #pad.members >= pad.max
 	local head, big, foot = pad.labels[1], pad.labels[2], pad.labels[3]
 	local color = COLOR.Idle
@@ -156,7 +166,7 @@ local function sync(pad: Pad)
 	else
 		head.Text = pad.owner.DisplayName .. "'s group"
 		big.Text = ("%d / %d"):format(#pad.members, pad.max)
-		foot.Text = if pad.busy then "LEAVING..." elseif pad.goAt then "GET READY!" elseif full then "FULL" else MODES[pad.mode]
+		foot.Text = if pad.busy then "LEAVING..." elseif pad.goAt then "GET READY!" else string.upper(level) .. "  ·  " .. (if full then "FULL" else MODES[pad.mode])
 		color = if full or pad.busy then COLOR.Closed else (COLOR :: any)[pad.mode]
 	end
 	foot.TextColor3 = color
@@ -168,6 +178,12 @@ end
 -- сколько мест может открыть этот хозяин: у админов (Config.Party.Admins) больше
 local function limitOf(p: Player): number
 	return if table.find(P.Admins, p.UserId) then P.AdminMax else P.Max
+end
+
+-- режим ещё закрыт: сначала дойти до полюса (Finishes ставит только сервер, до загрузки профиля там 0). Админам открыто всё
+local function locked(p: Player, level: string): boolean
+	local need = (Config.Modes :: any)[level].Poles
+	return need ~= nil and not table.find(P.Admins, p.UserId) and ((p:GetAttribute("Finishes") :: number?) or 0) < need
 end
 
 local function setOwner(pad: Pad, p: Player?)
@@ -182,7 +198,10 @@ local function setOwner(pad: Pad, p: Player?)
 		if p then dressSled(m, DataService.equippedSkin(p), DataService.sledRole(p))
 		else dressSled(m, Config.DefaultSkin, Config.DefaultSledRole) end
 	end
-	if not p then pad.max, pad.mode = P.Max, "Open" return end
+	if not p then pad.max, pad.mode, pad.level = P.Max, "Open", "Medium" return end
+	-- один на площадке — его прошлый выбор; место хозяина перешло — выбор группы остаётся
+	if #pad.members <= 1 then pad.level = DataService.runMode(p) end
+	if locked(p, pad.level) then pad.level = "Medium" end
 	-- админ сразу открывает все места; к обычному игроку большая группа переходит без новых мест
 	if #pad.members <= 1 then pad.max = limitOf(p)
 	else pad.max = math.max(math.min(pad.max, limitOf(p)), #pad.members) end
@@ -298,11 +317,11 @@ end
 ---------------------------------------------------------------- отъезд
 -- Поездку записывают в лагерях тому, кто собрал группу (Owner). Trip — её номер, если продолжают старую.
 -- Shut — хозяин закрыл группу: попутчиков из лобби не зовём; Pals — зовём только его друзей (RejoinService)
-local function runOptions(host: Player, trip: string?, mode: string, size: number): TeleportOptions
+local function runOptions(host: Player, trip: string?, mode: string, size: number, level: string?): TeleportOptions -- level — режим, только у нового забега
 	local options = Instance.new("TeleportOptions")
 	local run = HttpService:GenerateGUID(false)
 	options.ReservedServerId = run
-	options:SetTeleportData({ Host = host.UserId, Run = run, Owner = host.UserId, Trip = trip, Shut = mode == "Closed", Pals = mode == "Friends", At = os.time(), Size = size }) -- Size: скольких ждать на экране загрузки (LoadGate)
+	options:SetTeleportData({ Host = host.UserId, Run = run, Owner = host.UserId, Trip = trip, Shut = mode == "Closed", Pals = mode == "Friends", At = os.time(), Size = size, Mode = level }) -- Size: скольких ждать на экране загрузки (LoadGate)
 	return options
 end
 
@@ -375,6 +394,7 @@ local function launch(pad: Pad)
 	end
 	if RunState.Kind == "Studio" then
 		if RunState.get("State") ~= "Waiting" then cancel("A run is already going on this test server") return end
+		if not id then RunState.set("Mode", pad.level) end -- до leave: последний вышедший сбрасывает выбор площадки
 		workspace:SetAttribute("PartyHost", owner.UserId); workspace:SetAttribute("TripOwner", owner.UserId)
 		for _, p in list do going[p] = true; leave(p) end -- пока переносим к саням, площадка их не ловит
 		task.wait(0.1)
@@ -388,7 +408,7 @@ local function launch(pad: Pad)
 	if #list == 0 then return end
 	-- новый хозяин мог бы так потерять свою поездку: его про новый забег не спрашивали
 	if pad.owner ~= owner then cancel("The group owner left") return end
-	if not send(list, runOptions(owner, id, pad.mode, #list)) then cancel("Couldn't start the run. Try again") end
+	if not send(list, runOptions(owner, id, pad.mode, #list, if id then nil else pad.level)) then cancel("Couldn't start the run. Try again") end
 end
 
 local lastCall: {[Player]: number} = {}
@@ -409,9 +429,13 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 		pad.max = math.clamp(math.floor(value), math.max(1, #pad.members), math.max(limitOf(p), #pad.members))
 	elseif what == "mode" and type(value) == "string" and (MODES :: any)[value] then
 		pad.mode = value
+	elseif what == "level" and not pad.goAt and type(value) == "string" and (Config.Modes :: any)[value] then
+		pad.level = value -- закрытый посмотреть можно, но GO с ним не сработает
+		if not locked(p, value) then DataService.setRunMode(p, value) end
 	elseif what == "go" and not pad.goAt then
 		-- запись не прочиталась: в ней может ждать поездка, и новый забег молча стёр бы её. DataService пробует ещё
 		if RunState.Kind ~= "Studio" and not DataService.isLoaded(p) then notify(p, "Your progress is still loading. Try again in a moment", "warn") return end
+		if locked(p, pad.level) then notify(p, "Endless opens after you reach the North Pole on Medium or Hard", "warn") return end
 		-- своя поездка ждёт: новый забег её сменит, поэтому переспрашиваем
 		if DataService.trip(p) and now > (asked[p] or 0) then
 			asked[p] = now + 6
@@ -447,7 +471,7 @@ local function addPad(z: Instance)
 	local sign = model:WaitForChild("Sign", 10)
 	if not sign or not sign:IsA("BasePart") then return end
 	local pad: Pad = { index = (z:GetAttribute("Index") :: number?) or #pads + 1, zone = z, model = model, members = {}, owner = nil,
-		max = P.Max, mode = "Open", goAt = nil, trip = false, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}),
+		max = P.Max, mode = "Open", level = "Medium", goAt = nil, trip = false, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}),
 		run = nil, seats = {}, home = {}, seatOf = {}, sat = {}, tryAt = {}, idle = 0 }
 	local seats = model:WaitForChild("Seats", 10)
 	if seats then

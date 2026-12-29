@@ -4,15 +4,47 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local DataService = require(script.Parent.DataService)
 local Monetization = require(script.Parent.MonetizationService)
 
 local RunState = {}
 RunState.earned = {} :: {[Player]: number}
 
--- начислить снежинки и учесть их в итогах забега. once — разовая награда, геймпасс x2 её не удваивает
+-- режим забега (Config.Modes): атрибут Mode, сбросы забега его не трогают. Нет или незнакомый — Medium
+local MODES = Config.Modes :: {[string]: any}
+info:SetAttribute("Mode", "Medium")
+function RunState.goodMode(id: any): string return if type(id) == "string" and MODES[id] then id else "Medium" end
+function RunState.modeId(): string return RunState.goodMode(info:GetAttribute("Mode")) end
+function RunState.mode(): any return MODES[RunState.modeId()] end
+-- сложность участка: 0..1, в Endless дальше растёт до 2
+function RunState.diff(stage: number): number
+	if stage <= 1 then return 0 end
+	local m, D = RunState.mode(), Config.Difficulty
+	local d = math.clamp(m.From + (1 - m.From) * (stage - 1) / (m.FullAt - 1), 0, 1)
+	if m.NoPole then d += math.clamp((stage - m.FullAt) / (D.OverAt - m.FullAt), 0, 1) end
+	return math.min(d, m.Max)
+end
+-- множитель режима: "Cold", "Wear", "Loot", "Back", "Events"
+function RunState.mul(key: string): number
+	local m = RunState.mode()
+	local v = m[key] or 1
+	if m.Over and m.Over[key] then v += m.Over[key] * math.max(0, RunState.diff((info:GetAttribute("Stage") :: number?) or 1) - 1) end
+	return v
+end
+-- во сколько раз больше снежинок
+function RunState.pay(): number
+	local m = RunState.mode()
+	return if m.Grow then math.min(m.MulMax, m.Mul + m.Grow * (((info:GetAttribute("Distance") :: number?) or 0) // 10000)) else m.Mul
+end
+-- повторяемая награда с учётом режима: хотя бы 1, если она вообще есть. Для give не нужно, он считает сам
+function RunState.scaled(amount: number): number
+	return if amount > 0 then math.max(1, math.floor(amount * RunState.pay() + 0.5)) else 0
+end
+
+-- начислить снежинки и учесть их в итогах забега. once — разовая награда: её не меняют ни режим, ни геймпасс x2
 function RunState.give(p: Player, amount: number, once: boolean?): number
-	local got = DataService.award(p, amount, once)
+	local got = DataService.award(p, if once then amount else RunState.scaled(amount), once)
 	RunState.earned[p] = (RunState.earned[p] or 0) + got
 	return got
 end
@@ -20,7 +52,7 @@ end
 -- who — кому платим; сообщение видят все
 function RunState.giveAll(text: string, amount: number, kind: string, who: ((Player) -> boolean)?)
 	for _, p in Players:GetPlayers() do
-		local got = if not who or who(p) then RunState.give(p, amount) else amount
+		local got = if not who or who(p) then RunState.give(p, amount) else RunState.scaled(amount)
 		ReplicatedStorage.Remotes.Notify:FireClient(p, (text:gsub("{n}", tostring(got))), kind)
 	end
 end

@@ -83,7 +83,8 @@ local function show()
 		local left = Config.Trip.Returns - falls
 		local crew = player:GetAttribute("TripCrew") :: string?
 		head.Text = ("Your trip  ·  %.1f km"):format(meters / 1000)
-		info.Text = if falls == 0 then (if crew then "with " .. crew else "")
+		local kind = (Config.Modes :: any)[player:GetAttribute("TripMode") or "Medium"].Title
+		info.Text = if falls == 0 then kind .. (if crew then "  ·  with " .. crew else "")
 			elseif left > 0 then ("You left on the road, %d return left"):format(left) else "Don't leave on the road again"
 		go.Text, no.Text = "Continue", "Later"
 	end
@@ -122,7 +123,7 @@ local function leave(r: RemoteEvent?)
 	player:SetAttribute("Leaving", true)
 	r:FireServer("go")
 	dark = true
-	Iris.say("Off to the North Pole", if joining then "Joining " .. (if offer then offer.name else "your friend") else "Back on the road")
+	Iris.say(if not joining and player:GetAttribute("TripMode") == "Endless" then "Off on the endless road" else "Off to the North Pole", if joining then "Joining " .. (if offer then offer.name else "your friend") else "Back on the road")
 	Iris.carry()
 	Iris.close(1.4)
 	task.delay(40, function() if sent and attempt == me then free(); show() end end)

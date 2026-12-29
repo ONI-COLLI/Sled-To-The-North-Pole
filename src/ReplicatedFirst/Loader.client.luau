@@ -124,6 +124,7 @@ local function road(scene: any, from: number)
 		scene:say(if info and info:GetAttribute("Opening") == true then "OPENING YOUR TRIP" else "BUILDING THE ROAD")
 		return false
 	end)
+	if info and info:GetAttribute("Mode") == "Endless" then pcall(function() scene.title.Text = "Off on the endless road" end) end
 	scene:say("LOADING")
 	local sled = workspace:FindFirstChild("Sled")
 	if sled then pcall(ContentProvider.PreloadAsync, ContentProvider, { sled }) end

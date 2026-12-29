@@ -71,6 +71,7 @@ end
 local function syncTrip(p: Player, data: {[string]: any})
 	local t = goodTrip(data.Trip)
 	p:SetAttribute("TripFalls", t and (t.Falls or 0))
+	p:SetAttribute("TripMode", if not t then nil elseif (Config.Modes :: any)[t.Mode or ""] then t.Mode else "Medium") -- раньше TripM: по TripM окно перерисовывается
 	p:SetAttribute("TripM", t and t.Meters)
 	local names = {}
 	for id, name in if t and type(t.Crew) == "table" then t.Crew else {} do
@@ -151,6 +152,7 @@ local function merge(p: Player): boolean
 	data.Finishes = (data.Finishes or 0) + (was.Finishes or 0)
 	if was.Chimes then data.Chimes = (tonumber(data.Chimes) or 0) + was.Chimes end
 	for _, k in { "BestStage", "BestDistance", "LongestFlight" } do data[k] = math.max(data[k] or 0, was[k] or 0) end
+	if was.RunMode then data.RunMode = was.RunMode end
 	if type(was.PoleTrips) == "table" then
 		local list = if type(data.PoleTrips) == "table" then table.clone(data.PoleTrips) else {}
 		for _, id in was.PoleTrips do if not table.find(list, id) then table.insert(list, id) end end
@@ -265,6 +267,21 @@ end
 function DataService.bestStage(p: Player): number
 	local prof = profiles[p]
 	return if prof then prof.data.BestStage or 0 else 0
+end
+
+-- какой режим хозяин группы выбирал в прошлый раз
+function DataService.runMode(p: Player): string
+	local prof = profiles[p]
+	local id = prof and prof.data.RunMode
+	return if type(id) == "string" and (Config.Modes :: any)[id] then id else "Medium"
+end
+function DataService.setRunMode(p: Player, id: string)
+	local prof = profiles[p]
+	if prof and prof.data.RunMode ~= id then prof.data.RunMode = id; prof.dirty = true end
+end
+function DataService.bestDistance(p: Player): number
+	local prof = profiles[p]
+	return if prof then tonumber(prof.data.BestDistance) or 0 else 0
 end
 
 function DataService.recordFinish(p: Player)

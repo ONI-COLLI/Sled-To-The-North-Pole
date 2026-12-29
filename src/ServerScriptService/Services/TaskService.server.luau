@@ -579,7 +579,7 @@ while true do
 		local want = if k > 0 then (if safe then 0.25 else k) else nil
 		if p:GetAttribute("TrailWind") ~= want then p:SetAttribute("TrailWind", want) end
 		if k > 0 and not safe then
-			local cold = C.Wind.Cold * k * (if p:GetAttribute("Class") == "Firekeeper" then Config.ClassBonus.FirekeeperDrain else 1) * dt
+			local cold = C.Wind.Cold * RunState.mul("Cold") * k * (if p:GetAttribute("Class") == "Firekeeper" then Config.ClassBonus.FirekeeperDrain else 1) * dt
 			p:SetAttribute("Warmth", math.max(0, ((p:GetAttribute("Warmth") :: number?) or 100) - cold))
 			if gust and k > 0.3 then
 				local a = rng:NextNumber(0, 6.28)

@@ -21,6 +21,7 @@ local RunSave = {}
 export type Part = { Id: string, In: string, W: number?, Q: number?, Weld: number?, Fuel: number?, Side: number? }
 export type Save = {
 	V: number, At: number, Stage: number, Biome: string?,
+	Mode: string?, -- режим забега (Config.Modes); в старых записях нет — Medium
 	Start: number,  -- с какого метра начинается участок Stage
 	Meters: number, -- где были сани
 	Far: number,    -- самое дальнее место: за эти десятки км снежинки уже платили
@@ -160,7 +161,7 @@ function RunSave.snapshot(): Save
 	local stage = (RunState.get("Stage") :: number?) or 1
 	local meters = math.floor((RunState.get("Distance") :: number?) or 0)
 	local memo = if RunState.memo then RunState.memo() else {}
-	return { V = 1, At = os.time(), Stage = stage, Biome = if RunState.biomeId then RunState.biomeId(stage) else nil,
+	return { V = 1, At = os.time(), Mode = RunState.modeId(), Stage = stage, Biome = if RunState.biomeId then RunState.biomeId(stage) else nil,
 		Start = memo.Start or meters, Meters = meters, Far = math.max(memo.Far or meters, RunState.resumed or 0),
 		Scrap = num(RunState.get("Scrap")) or 0,
 		Parts = if sled and base then partsOf(sled, base) else {}, Cargo = if sled and base then cargoOf(sled, base) else {},
@@ -282,6 +283,7 @@ end
 ---------------------------------------------------------------- возврат
 -- сервер ещё ждёт на старте: тот же участок, те же сани и груз. false — забег здесь уже начался или сани не собрались
 function RunSave.restore(p: Player, s: Save): boolean
+	RunState.set("Mode", RunState.goodMode(s.Mode)) -- раньше дороги: у поездки свой режим, выбор на площадке не важен
 	if not RunState.resume or not RunState.resume(s.Stage, s.Biome, s.Far or s.Meters, s) then return false end
 	-- стартовые вещи новых саней убираем сразу, пока их не разобрали: иначе выход и возврат дают новый топор, суп и полено
 	local new = RunState.sled()

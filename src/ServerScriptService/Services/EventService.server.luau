@@ -20,7 +20,7 @@ local D = Config.Difficulty
 -- сложность текущего участка 0..1
 local function difficulty(): number
 	local st = (RunState.get("Stage") :: number?) or 1
-	return math.clamp((st - 1) / (D.FullAt - 1), 0, 1)
+	return RunState.diff(st)
 end
 
 local TITLES = {
@@ -146,7 +146,7 @@ local function startAvalanche()
 	if not sec then return end
 	local dist = (RunState.get("Distance") :: number?) or sec.startDist
 	waveDist = math.max(sec.startDist - 50, dist - A.StartBehind)
-	local diff = difficulty()
+	local diff = math.min(1, difficulty()) -- быстрее нынешнего предела лавина не бывает: сани без мотора не уйдут
 	-- Волна «на резинке»: её скорость считается от темпа саней, а не от фиксированных чисел, потому что
 	-- сани ездят очень по-разному (толкание 25, олени 45, мотор до 75–100, под гору ещё быстрее).
 	--  pace — темп саней: недавняя лучшая скорость. Растёт к текущей скорости (PaceUp = 0,35 в секунду,
@@ -312,19 +312,19 @@ local function planFor(stage: number): Plan
 	plan = {}
 	plans[stage] = plan
 	if stage < E.FirstSection or RunState.admin.calm == stage then return plan end
-	local d = math.clamp((stage - 1) / (D.FullAt - 1), 0, 1)
+	local d, often = RunState.diff(stage), RunState.mul("Events")
 	-- в новогодние дни на каждом втором участке бьют куранты: другого события там нет, чтобы ворота успели
 	if Config.NewYear.Rings and Season.newYear() and stage % Config.NewYear.Every == 0 then
 		table.insert(plan, { kind = "Midnight", at = rng:NextNumber(0.2, 0.55) })
 		return plan
 	end
 	local w = weightsFor(stage)
-	if rng:NextNumber() < math.min(0.95, E.Chance + D.EventChanceAdd * d) then
+	if rng:NextNumber() < math.min(0.95, (E.Chance + D.EventChanceAdd * d) * often) then
 		local kind = weightedPick(w)
 		w[kind] = nil -- второе событие другое
 		table.insert(plan, { kind = kind, at = rng:NextNumber(E.StartAt[1], E.StartAt[2]) })
 	end
-	if rng:NextNumber() < E.Second then table.insert(plan, { kind = weightedPick(w), at = rng:NextNumber(E.SecondAt[1], E.SecondAt[2]) }) end
+	if rng:NextNumber() < E.Second * often then table.insert(plan, { kind = weightedPick(w), at = rng:NextNumber(E.SecondAt[1], E.SecondAt[2]) }) end
 	return plan
 end
 RunState.Forecast.OnInvoke = function(n: number): {string}

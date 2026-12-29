@@ -481,11 +481,16 @@ local TOOL: {[string]: (Player) -> ()} = {
 	end,
 }
 function DO.Tool(p, item) TOOL[item.Arg](p) end
+-- режим забега: дорога меняется со следующих участков. Плитка без кнопки только говорит, какой сейчас
+function DO.Mode(p, _, _, opts)
+	if opts.Act then RunState.set("Mode", opts.Act) end
+	tell(p, ("Mode: %s, x%.1f snowflakes"):format(RunState.mode().Title, RunState.pay()), "good")
+end
 
 local BIOME: {[string]: boolean} = {}
 for _, tab in List do if tab.Id == "Biomes" then for _, it in tab.Items do BIOME[it.Id] = true end end end
 -- это не строит дорогу и не ждёт прошлую команду
-local QUICK = { Tool = true, Item = true, Part = true, Role = true, Skin = true, Class = true }
+local QUICK = { Tool = true, Mode = true, Item = true, Part = true, Role = true, Skin = true, Class = true }
 
 -- команда окна: вкладка, строка, кнопка на плитке, местность. Всё сверяется со списком
 action.OnServerEvent:Connect(function(p: Player, tabId: any, id: any, act: any, biome: any)

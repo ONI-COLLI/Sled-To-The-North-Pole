@@ -431,7 +431,7 @@ local function roadStep(): Card?
 		-- в самом лагере сани могут ещё раз тронуться: прощаемся, только когда он позади
 		metAt = metAt or dist
 		if dist > (metAt :: number) + 350 then finish(done.camp) return nil end
-		if done.camp then return if driver then { n = 8, title = "Ride on to the North Pole", rows = { GO } } else nil end
+		if done.camp then return if driver then { n = 8, title = if info:GetAttribute("Mode") == "Endless" then "Ride on, as far as you can" else "Ride on to the North Pole", rows = { GO } } else nil end
 		return { n = 7, title = "The camp! Stop near the fire", rows = if driver then { BRAKE } else nil, target = nearest("Campfire", nil, 500) }
 	end
 	if seated and not driver and nobodyDrives() then return frontCard(7) end
@@ -485,7 +485,7 @@ local function campStep(): Card?
 		end
 		return sitCard(8, "Done here? Get in and ride on")
 	end
-	if driver then return { n = 8, title = "Ride on to the North Pole", rows = { GO } } end
+	if driver then return { n = 8, title = if info:GetAttribute("Mode") == "Endless" then "Ride on, as far as you can" else "Ride on to the North Pole", rows = { GO } } end
 	return if nobodyDrives() then frontCard(8) else { n = 8, title = "Your friend drives on when everyone is ready" }
 end
 

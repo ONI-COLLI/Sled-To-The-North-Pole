@@ -116,7 +116,7 @@ local function heatRate(p: Player, char: Model, root: BasePart, hum: Humanoid, h
 	if state == "Camp" then return -HT.Camp end
 	local seat = hum.SeatPart
 	if not seat and not fire and shaded(root, char) then return -HT.Shade end
-	local rate = (if seat then HT.Riding else HT.OnFoot) * hot * ((RunState.get("HeatMul") :: number?) or 1)
+	local rate = (if seat then HT.Riding else HT.OnFoot) * hot * ((RunState.get("HeatMul") :: number?) or 1) * RunState.mul("Cold")
 	if RunState.get("Night") then rate *= HT.Night end
 	if isFirekeeper(p) then rate *= CB.FirekeeperDrain end
 	local sled = RunState.sled()
@@ -274,7 +274,7 @@ while true do
 				-- роль саней «Cozy Cabin»: тем, кто сидит, теплее
 				local ride = if hum.SeatPart then RunState.sled() else nil
 				if ride and (hum.SeatPart :: BasePart):IsDescendantOf(ride) then cold *= ((ride:GetAttribute("WarmMul") :: number?) or 1) * share end
-				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1) * cold
+				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1) * cold * RunState.mul("Cold")
 			end
 			-- мёд: холод тянет тепло слабее, пока действует (PropService)
 			if delta < 0 and ((p:GetAttribute("FoodInsulateUntil") :: number?) or 0) > workspace:GetServerTimeNow() then

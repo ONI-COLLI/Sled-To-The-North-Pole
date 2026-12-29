@@ -584,6 +584,7 @@ for _, m in CollectionService:GetTagged("Puzzle") do setup(m) end
 
 ---------------------------------------------------------------- дневник экспедиции: страницы читают по порядку, где бы их ни нашли
 local read = 0
+local lastPage: () -> () -- конец истории (ниже)
 RunState.set("Pages", 0)
 local function pageAt(spot: Instance)
 	if not spot:IsA("BasePart") or not spot:IsDescendantOf(workspace) or spot:GetAttribute("Used") then return end
@@ -608,6 +609,7 @@ local function pageAt(spot: Instance)
 		sound("page", pos)
 		Fx:FireAllClients("journal", read, #J.Pages, J.Pages[read][1], J.Pages[read][2])
 		RunState.giveAll(("%s found page %d/%d: +{n} snowflakes"):format(p.DisplayName, read, #J.Pages), J.Flakes, "good")
+		if read >= #J.Pages and RunState.mode().NoPole then task.delay(12, lastPage) end -- полюса не будет: конец истории сразу
 	end)
 end
 CollectionService:GetInstanceAddedSignal("JournalSpot"):Connect(function(s) task.defer(pageAt, s) end)
@@ -622,6 +624,10 @@ end)
 RunState.info:GetAttributeChangedSignal("State"):Connect(function()
 	if RunState.get("State") ~= "Finished" or read == 0 then return end
 	task.wait(3)
+	lastPage()
+end)
+function lastPage()
+	if read == 0 then return end
 	local all = read >= #J.Pages
 	Fx:FireAllClients("journal", read, #J.Pages, "The last page", if all
 		then "\"You took your time,\" he said, and hung six coats by the fire. All of us were already there. If you read this, come in. There is a coat for you."
@@ -629,4 +635,4 @@ RunState.info:GetAttributeChangedSignal("State"):Connect(function()
 	if all then
 		RunState.giveAll("The whole story is found! +{n} snowflakes", J.Flakes * 5, "good")
 	end
-end)
+end

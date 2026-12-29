@@ -213,11 +213,13 @@ local rRestart = label(result, "", 18, {Size = UDim2.new(1, 0, 0, 30), Position 
 local restartAt = 0
 Remotes.RunResult.OnClientEvent:Connect(function(r)
 	Ui.closeAll()
-	rTitle.Text = if r.success then "NORTH POLE REACHED!" else "RUN OVER"
-	rTitle.TextColor3 = if r.success then GOLD else Color3.fromRGB(239, 83, 80)
+	local kind = (Config.Modes :: any)[r.mode or "Medium"]
+	rTitle.Text = if r.success then "NORTH POLE REACHED!" elseif kind.NoPole then "ENDLESS RUN OVER" else "RUN OVER"
+	rTitle.TextColor3 = if r.success or kind.NoPole then GOLD else Color3.fromRGB(239, 83, 80)
 	rReason.Text = r.reason or "Great teamwork!"
-	rLines.Text = ("Distance: %s m / %s m\nCamps: %d\nSnowflakes earned: %d\nTime: %d:%02d"):format(
-		fmtNum(r.distance or 0), fmtNum(r.totalDistance or 100000), r.stages, r.earned, r.time // 60, r.time % 60)
+	rLines.Text = ("Distance: %s m%s\nCamps: %d\nSnowflakes earned: %d%s\nTime: %d:%02d"):format(
+		fmtNum(r.distance or 0), if kind.NoPole then ("  (best %s m)"):format(fmtNum(r.best or 0)) else (" / %s m"):format(fmtNum(r.totalDistance or 100000)),
+		r.stages, r.earned, if r.mode and r.mode ~= "Medium" then ("  (%s x%.1f)"):format(kind.Title, r.mul or 1) else "", r.time // 60, r.time % 60)
 	if r.nextKm then rLines.Text ..= ("\nNext goal: %d km, +%d snowflakes"):format(r.nextKm, r.nextFlakes) end
 	restartAt = os.clock() + r.restartIn
 	result.Visible = true
@@ -253,9 +255,11 @@ local function refresh()
 	local state = info:GetAttribute("State") or "Waiting"
 	local dist = (info:GetAttribute("Distance") :: number?) or 0
 	local total = Config.Track.FinishDistance
+	local mode = (Config.Modes :: any)[info:GetAttribute("Mode") or "Medium"]
 	local shownDist = if state == "Waiting" then ((info:GetAttribute("StartDist") :: number?) or 0) else dist
 	stageLabel.Text = if state == "Finished" then "North Pole reached!"
 		elseif state == "Failed" then "Run failed"
+		elseif mode.NoPole then ("Endless: %d m  ·  ❄ x%.1f"):format(math.floor(shownDist), math.min(mode.MulMax, mode.Mul + mode.Grow * (shownDist // 10000)))
 		else ("North Pole: %d / %d m"):format(math.floor(math.min(shownDist, total)), total)
 	local travel = (info:GetAttribute("Travel") :: number?) or 0
 	if travel ~= lastTravel and workspace:GetServerTimeNow() - travel < 3 then

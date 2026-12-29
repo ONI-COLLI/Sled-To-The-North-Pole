@@ -72,7 +72,7 @@ local sledRoles = roles(Config.SledRoles, "OwnedSledRoles", "SledRole", Config.D
 local skins: {Item} = {}
 for _, s in Config.Skins do
 	local poles = (s :: any).Poles or 0
-	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then "Sled skin. Find gifts on the road and bring them to camps" elseif poles > 0 then ("Reach the North Pole %d times to unlock"):format(poles) else "Sled skin", kit = if (s :: any).Event then "New Year only: until " .. NY.Until else "", price = s.Price, poles = poles,
+	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then "Sled skin. Find gifts on the road and bring them to camps" elseif poles > 0 then ("Reach the North Pole %d times, not on Easy"):format(poles) else "Sled skin", kit = if (s :: any).Event then "New Year only: until " .. NY.Until else "", price = s.Price, poles = poles,
 		on = function() return (player:GetAttribute("EquippedSkin") or Config.DefaultSkin) == s.Id end,
 		own = function() return s.Price == 0 or hasId("OwnedSkins", s.Id) end,
 		event = (s :: any).Event ~= nil, bells = (s :: any).Bells,
