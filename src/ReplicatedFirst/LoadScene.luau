@@ -1,8 +1,9 @@
 --!strict
--- Сцена экрана загрузки (Loader): в темноте крутится ледяной кубик, лопается, и из него появляется полярник.
--- "join" — вход в игру: пока растёт полоса, вокруг него собираются сани. "track" — перед дорогой: на санях сидят кубики,
--- по одному на каждого из группы; загрузился — кубик раскалывается, и на его месте человечек.
--- Всё из простых деталей и без картинок: сцену видно, когда ещё ничего не скачано.
+-- Сцена экрана загрузки (Loader), нарисована в Blender живописным шейдером (blender/load_paint.py) и показана кадрами.
+-- Крутится снежинка, разлетается, и из неё появляется полярник. "join" — вход в игру: пока растёт полоса, собираются сани.
+-- "track" — перед дорогой: на санях по кристаллу льда на каждого из группы; загрузился — на его месте сидит полярник.
+-- Картинок девять, они качаются первыми. Не приехали за HOLD секунд — сцена идёт дальше без них, загрузку это не держит.
+local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -10,100 +11,129 @@ local LoadScene = {}
 LoadScene.__index = LoadScene
 
 local NIGHT = Color3.fromRGB(9, 12, 20) -- как у Iris: переезд между серверами выглядит одним кадром
-local SNOW = Color3.fromRGB(243, 248, 255)
-local ICE, PALE, DEEP = Color3.fromRGB(94, 138, 200), Color3.fromRGB(158, 194, 236), Color3.fromRGB(52, 80, 132)
-local WHITE, LAMP = Color3.new(1, 1, 1), Color3.fromRGB(255, 206, 92)
-local ACCENT = { Color3.fromRGB(226, 70, 70), Color3.fromRGB(245, 160, 44), Color3.fromRGB(70, 176, 108), Color3.fromRGB(146, 104, 216),
-	Color3.fromRGB(38, 172, 190), Color3.fromRGB(232, 104, 164), Color3.fromRGB(70, 104, 220), Color3.fromRGB(150, 184, 52) }
-local FOV, FAR = 40, 20 -- те же числа в Iris: кубик там такой же
-local BIRTH = 1.25 -- секунд кубик крутится в темноте
+local SNOW, DAWN, DUSK = Color3.fromRGB(250, 251, 253), Color3.fromRGB(226, 229, 235), Color3.fromRGB(112, 118, 132)
+local INK, PALE, WHITE = Color3.fromRGB(62, 82, 124), Color3.fromRGB(150, 163, 190), Color3.new(1, 1, 1)
+local SPIN, RUSH, HOLD = 0.75, 0.5, 5 -- снежинка крутится, сжимается перед рождением, ждёт картинки не дольше
 local SKIP = 8
 local FONT = Enum.Font.FredokaOne
 
--- деталь прилетает из src на своё место пружиной и по дороге растёт
-type Piece = { p: BasePart, size: Vector3, off: CFrame, joint: string?, k: number, v: number, born: number, src: Vector3, spin: Vector3, still: boolean }
-type Spring = { x: Vector3, v: Vector3, goal: Vector3 }
-type Rider = { name: string, ready: boolean, cube: Piece, body: {Piece}, joints: {[string]: Spring}, tag: TextLabel, born: number }
-
-local JOINT: {[string]: CFrame} = {
-	head = CFrame.new(0, 1.15, 0), tail = CFrame.new(0.55, 0.85, 0.6),
-	armR = CFrame.new(1.5, 0.7, 0), armL = CFrame.new(-1.5, 0.7, 0), legR = CFrame.new(0.5, -1, 0), legL = CFrame.new(-0.5, -1, 0),
+-- листы кадров: ширина и высота клетки, столбцов, клеток на листе. Лист не больше 1024: крупнее Roblox ужимает, и клетки съезжают
+local ART: {[string]: {ids: {string}, w: number, h: number, cols: number, per: number}} = {
+	flake = { ids = { "rbxassetid://132155840411050" }, w = 340, h = 340, cols = 3, per = 9 }, -- 0-8: повёрнута влево, 4 — лицом, вправо
+	float = { ids = { "rbxassetid://126435690012893", "rbxassetid://127507566520309", "rbxassetid://87795146490430" }, w = 512, h = 512, cols = 2, per = 4 }, -- 12 кадров: парит
+	sit = { ids = { "rbxassetid://117825441948727" }, w = 256, h = 256, cols = 4, per = 16 }, -- 0-7 сидит, 8-15 машет
+	sled = { ids = { "rbxassetid://111616166926633" }, w = 1024, h = 340, cols = 1, per = 3 }, -- полозья, кузов, ближний борт (поверх седоков)
+	ice = { ids = { "rbxassetid://92475416121132" }, w = 384, h = 384, cols = 2, per = 4 }, -- 4 разных кристалла
+	ring = { ids = { "rbxassetid://71553874747389" }, w = 1024, h = 1024, cols = 1, per = 1 },
+	glow = { ids = { "rbxassetid://89496906382490" }, w = 512, h = 512, cols = 1, per = 1 },
 }
-local V = Vector3.new
--- углы суставов в градусах
-local STAR = { armR = V(0, 0, 82), armL = V(0, 0, -82), legR = V(0, 0, 24), legL = V(0, 0, -24), head = V(0, 0, 0), tail = V(20, 0, 0) }
-local JOY = { armR = V(10, 0, 150), armL = V(-10, 0, -120), legR = V(30, 0, 14), legL = V(-20, 0, -14), head = V(8, 0, 10), tail = V(40, 0, 0) }
-local SIT = { armR = V(58, 0, 12), armL = V(58, 0, -12), legR = V(82, 0, 14), legL = V(82, 0, -14), head = V(0, 0, 0), tail = V(35, 0, 0) }
-local RIDE = { armR = V(30, 0, 150), armL = V(60, 0, -10), legR = V(82, 0, 14), legL = V(82, 0, -14), head = V(10, 0, 0), tail = V(95, 0, 0) }
+-- сани и седоки сняты одной камерой: место в санях переводится в точку на экране простым сдвигом
+local AZ, EL = math.rad(-56), math.rad(11)
+local HIP = 3.35 -- высота седока над снегом
 
-local rng = Random.new()
-local function around(r: number): Vector3
-	local a = rng:NextNumber(0, math.pi * 2)
-	return V(math.cos(a) * r, math.sin(a) * r, rng:NextNumber(-4, 4))
+type Pair = { a: ImageLabel, b: ImageLabel }
+type Rider = { name: string, ready: boolean, ice: ImageLabel, sit: Pair, tag: TextLabel, came: number, born: number, clip: number, turn: number }
+
+local function ease(t: number): number t = math.clamp(t, 0, 1); return t * t * (3 - 2 * t) end
+local function pop(t: number): number return if t <= 0 then 0 else 1 - math.exp(-6 * t) * math.cos(9 * t) end -- пружина
+
+---------------------------------------------------------------- картинки
+local function sprite(kind: string, z: number, parent: Instance): ImageLabel
+	local d = ART[kind]
+	local l = Instance.new("ImageLabel"); l.Name = kind; l.BackgroundTransparency = 1; l.BorderSizePixel = 0; l.AnchorPoint = Vector2.new(0.5, 0.5); l.ZIndex = z; l.Visible = false
+	l.ImageRectSize = Vector2.new(d.w, d.h); l.Image = d.ids[1]; l.Parent = parent
+	return l
+end
+local function cell(l: ImageLabel, kind: string, i: number)
+	local d = ART[kind]
+	l.Image = d.ids[i // d.per + 1]
+	i %= d.per
+	l.ImageRectOffset = Vector2.new(i % d.cols * d.w, i // d.cols * d.h)
+end
+local function put(l: ImageLabel, x: number, y: number, w: number, rot: number, a: number)
+	if a < 0.01 or w < 3 then l.Visible = false return end
+	l.Visible = true
+	l.Position = UDim2.fromOffset(x, y)
+	l.Size = UDim2.fromOffset(w, w * l.ImageRectSize.Y / l.ImageRectSize.X)
+	l.Rotation = rot
+	l.ImageTransparency = 1 - a
+end
+-- кадр f из n и поверх него следующий: движение плавное и при восьми кадрах в секунду
+local function loop(q: Pair, kind: string, f: number, base: number, n: number, x: number, y: number, w: number, rot: number, a: number)
+	local i = math.floor(f) % n
+	cell(q.a, kind, base + i); cell(q.b, kind, base + (i + 1) % n)
+	put(q.a, x, y, w, rot, a); put(q.b, x, y, w, rot, a * (f % 1))
+end
+local function pair(kind: string, z: number, parent: Instance): Pair return { a = sprite(kind, z, parent), b = sprite(kind, z + 1, parent) } end
+
+-- та же снежинка крутится на тёмном экране Iris
+function LoadScene.flake(parent: Instance, z: number): Pair return pair("flake", z, parent) end
+function LoadScene.halo(parent: Instance, z: number): ImageLabel return sprite("glow", z, parent) end
+function LoadScene.night(q: Pair, halo: ImageLabel, vp: Vector2, scale: number, twist: number)
+	local size, c = math.min(vp.Y, vp.X / 1.45), os.clock()
+	halo.ImageColor3 = Color3.fromRGB(120, 160, 220); put(halo, vp.X / 2, vp.Y / 2, vp.Y * 1.9, 0, 0.3)
+	loop(q, "flake", 4 + 3.9 * math.sin(c * 2.7), 0, 9, vp.X / 2, vp.Y / 2, size * 0.46 * scale, (c * 50 + twist) % 360, 1)
 end
 
 function LoadScene.new(mode: string, player: Player): any
 	local self: any = setmetatable({}, LoadScene)
 	self.mode = mode
 	self.at = os.clock()
+	self.rush, self.birth, self.sledAt = nil, nil, nil -- когда снежинка сжалась, лопнула и когда полетели сани
 	self.goal, self.shown = 0, 0
 	self.skipped, self.closed, self.out = false, false, nil
 	self.word = "LOADING"
 	self.riders = {} :: {Rider}
-	self.pieces = {} :: {Piece} -- сани
 	self.ride = 0
-	self.lift = 0 -- 0 — полярник парит, 1 — сидит в санях
-	self.bright = 0
+	self.come, self.total = 0, 0 -- сколько картинок приехало и сколько всего
 
-	local gui = Instance.new("ScreenGui"); gui.Name = "Loader"; gui.IgnoreGuiInset = true; gui.DisplayOrder = 10000; gui.ResetOnSpawn = false
+	local gui = Instance.new("ScreenGui"); gui.Name = "Loader"; gui.IgnoreGuiInset = true; gui.DisplayOrder = 10000; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui:SetAttribute("NoSkin", true)
 	self.gui = gui
-	local back = Instance.new("Frame"); back.Size = UDim2.fromScale(1, 1); back.BackgroundColor3 = NIGHT; back.BorderSizePixel = 0; back.Active = true; back.Parent = gui
+	local back = Instance.new("Frame"); back.Size = UDim2.fromScale(1, 1); back.BackgroundColor3 = if mode == "track" then NIGHT else DAWN; back.BorderSizePixel = 0; back.Active = true; back.Parent = gui
 	self.back = back
-	local slope = Instance.new("UIGradient"); slope.Rotation = 90; slope.Parent = back
-	slope.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 229, 248)), ColorSequenceKeypoint.new(0.45, WHITE), ColorSequenceKeypoint.new(1, Color3.fromRGB(226, 237, 250)) })
-	-- мягкий свет за кубиком
-	self.glow = {}
-	for i = 1, 18 do
-		local g = Instance.new("Frame"); g.AnchorPoint = Vector2.new(0.5, 0.5); g.Position = UDim2.fromScale(0.5, 0.5); g.BackgroundColor3 = Color3.fromRGB(150, 196, 255); g.BorderSizePixel = 0; g.BackgroundTransparency = 1
-		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = g
-		g.Parent = back
-		self.glow[i] = g
-	end
-	local snow = Instance.new("Frame"); snow.Size = UDim2.fromScale(1, 1); snow.BackgroundTransparency = 1; snow.ClipsDescendants = true; snow.Parent = back
+
+	self.halo = sprite("glow", 1, back)
+	self.rings = {}
+	for i = 1, 3 do local l = sprite("ring", 2, back); l.ImageColor3 = Color3.fromRGB(176, 184, 200); self.rings[i] = l end
 	self.flakes = {}
 	for i = 1, 46 do
-		local s = math.random(3, 7)
-		local f = Instance.new("Frame"); f.Size = UDim2.fromOffset(s, s); f.BackgroundColor3 = WHITE; f.BackgroundTransparency = 0.3 + math.random() * 0.45; f.BorderSizePixel = 0
+		local s = math.random(3, 8)
+		local f = Instance.new("Frame"); f.Size = UDim2.fromOffset(s, s); f.BackgroundColor3 = Color3.fromRGB(205, 214, 230); f.BorderSizePixel = 0; f.ZIndex = 3; f.Visible = false
 		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f
-		f.Parent = snow
-		self.flakes[i] = { f = f, x = math.random(), y = math.random(), v = 0.03 + s * 0.012, w = math.random() * 6.28 }
+		f.Parent = back
+		self.flakes[i] = { f = f, x = math.random(), y = math.random(), v = 0.02 + s * 0.01, w = math.random() * 6.28 }
+	end
+	self.chunks = {}
+	for i = 1, 5 do local l = sprite("ice", 4, back); cell(l, "ice", (i - 1) % 4); self.chunks[i] = l end
+	self.spin = LoadScene.flake(back, 5)
+	self.sled = {}
+	for i = 1, 3 do local l = sprite("sled", 9 + i, back); cell(l, "sled", i - 1); self.sled[i] = l end
+	self.float = pair("float", 45, back)
+	self.lines = {}
+	for i = 1, 14 do
+		local f = Instance.new("Frame"); f.AnchorPoint = Vector2.new(0.5, 0.5); f.BackgroundColor3 = Color3.fromRGB(178, 190, 212); f.BorderSizePixel = 0; f.Rotation = 7; f.ZIndex = 60; f.Visible = false; f.Parent = back
+		self.lines[i] = { f = f, x = math.random() * 1.3, y = math.random(), l = 0.08 + math.random() * 0.17, v = 1.2 + math.random() }
 	end
 
-	local view = Instance.new("ViewportFrame"); view.Size = UDim2.fromScale(1, 1); view.BackgroundTransparency = 1; view.BorderSizePixel = 0
-	view.Ambient = Color3.fromRGB(168, 178, 198); view.LightColor = Color3.fromRGB(196, 190, 180); view.LightDirection = V(-0.7, -1.2, -0.9); view.Parent = back
-	local cam = Instance.new("Camera"); cam.FieldOfView = FOV; cam.CFrame = CFrame.new(0, 0, FAR); cam.Parent = view
-	view.CurrentCamera = cam
-	self.view, self.cam = view, cam
-
 	-- низ: тёмная полоса, слово, черта от середины к краям
-	local foot = Instance.new("Frame"); foot.AnchorPoint = Vector2.new(0, 1); foot.Position = UDim2.fromScale(0, 1); foot.Size = UDim2.new(1, 0, 0.12, 90); foot.BackgroundColor3 = NIGHT; foot.BorderSizePixel = 0; foot.Parent = back
-	local fade = Instance.new("UIGradient"); fade.Rotation = 90; fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.55), NumberSequenceKeypoint.new(1, 0) }); fade.Parent = foot
+	local foot = Instance.new("Frame"); foot.AnchorPoint = Vector2.new(0, 1); foot.Position = UDim2.fromScale(0, 1); foot.Size = UDim2.new(1, 0, 0.12, 90); foot.BackgroundColor3 = NIGHT; foot.BackgroundTransparency = 1; foot.BorderSizePixel = 0; foot.ZIndex = 70; foot.Parent = back
+	local fade = Instance.new("UIGradient"); fade.Rotation = 90; fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.93), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 0) }); fade.Parent = foot
 	self.foot = foot
 	local function text(size: number, y: number, color: Color3): TextLabel
 		local t = Instance.new("TextLabel"); t.BackgroundTransparency = 1; t.AnchorPoint = Vector2.new(0.5, 0.5); t.Position = UDim2.new(0.5, 0, 1, y); t.Size = UDim2.new(1, -40, 0, size * 1.5)
-		t.Font = FONT; t.TextSize = size; t.TextColor3 = color; t.Text = ""; t.TextTransparency = 1; t.Parent = back
+		t.Font = FONT; t.TextSize = size; t.TextColor3 = color; t.Text = ""; t.TextTransparency = 1; t.ZIndex = 71; t.Parent = back
 		return t
 	end
 	self.head = text(26, -62, WHITE)
-	self.note = text(17, -94, Color3.fromRGB(196, 214, 238))
-	self.title = text(44, 0, DEEP); self.title.Position = UDim2.fromScale(0.5, 0.11)
+	self.note = text(17, -94, Color3.fromRGB(214, 222, 238))
+	self.title = text(44, 0, INK); self.title.Position = UDim2.fromScale(0.5, 0.075)
 	self.title.Text = if mode == "track" then "Off to the North Pole" else "Sled to the North Pole"
-	local bar = Instance.new("Frame"); bar.AnchorPoint = Vector2.new(0.5, 1); bar.Position = UDim2.new(0.5, 0, 1, -28); bar.Size = UDim2.fromOffset(0, 6); bar.BackgroundColor3 = WHITE; bar.BorderSizePixel = 0; bar.Parent = back
+	local bar = Instance.new("Frame"); bar.AnchorPoint = Vector2.new(0.5, 1); bar.Position = UDim2.new(0.5, 0, 1, -28); bar.Size = UDim2.fromOffset(0, 6); bar.BackgroundColor3 = WHITE; bar.BorderSizePixel = 0; bar.ZIndex = 71; bar.Parent = back
 	do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = bar end
 	self.bar = bar
 	local skip = Instance.new("TextButton"); skip.AnchorPoint = Vector2.new(1, 1); skip.Position = UDim2.new(1, -24, 1, -44); skip.Size = UDim2.fromOffset(150, 44); skip.BackgroundTransparency = 1; skip.TextXAlignment = Enum.TextXAlignment.Right
-	skip.Font = FONT; skip.TextSize = 20; skip.TextColor3 = WHITE; skip.Visible = false; skip.Parent = back
+	skip.Font = FONT; skip.TextSize = 20; skip.TextColor3 = WHITE; skip.Visible = false; skip.ZIndex = 72; skip.Parent = back
 	skip.Text = if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then "Skip  ·  Enter"
 		elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "Skip  ·  Y" else "Skip"
 	self.skip = skip
@@ -116,90 +146,20 @@ function LoadScene.new(mode: string, player: Player): any
 	local shut = Instance.new("Frame"); shut.Size = UDim2.new(); shut.BackgroundTransparency = 1; shut:SetAttribute("Menu", true); shut.Parent = gui
 	self.shut = shut
 
-	self.cube = self:_piece(V(3.2, 3.2, 3.2), CFrame.identity, ICE)
-	self:_rings()
-	self:_chunks()
 	gui.Parent = player:WaitForChild("PlayerGui")
+	-- все листы сразу и отдельно; спрятанные картинки держат их в памяти, пока идёт сцена
+	for kind, d in ART do
+		for _, id in d.ids do
+			self.total += 1
+			local l = sprite(kind, 1, back); l.Image = id
+			task.spawn(function()
+				pcall(ContentProvider.PreloadAsync, ContentProvider, { l })
+				self.come += 1
+			end)
+		end
+	end
 	self.frame = RunService.RenderStepped:Connect(function(dt) self:_step(dt) end)
 	return self
-end
-
----------------------------------------------------------------- детали
-function LoadScene._piece(self: any, size: Vector3, off: CFrame, color: Color3, joint: string?, shape: Enum.PartType?): Piece
-	local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.Material = Enum.Material.SmoothPlastic; p.Color = color; p.Size = size
-	if shape then p.Shape = shape end
-	p.CFrame = CFrame.new(0, 0, 500)
-	p.Parent = self.view
-	return { p = p, size = size, off = off, joint = joint, k = 0, v = 0, born = math.huge, src = Vector3.zero, spin = around(3), still = false }
-end
-function LoadScene._figure(self: any, accent: Color3): {Piece}
-	local CYL, BALL, UP = Enum.PartType.Cylinder, Enum.PartType.Ball, CFrame.Angles(0, 0, math.pi / 2)
-	local out: {Piece} = {}
-	local function add(size: Vector3, off: CFrame, color: Color3, joint: string?, shape: Enum.PartType?) table.insert(out, self:_piece(size, off, color, joint, shape)) end
-	add(V(2, 2, 1), CFrame.identity, ICE)
-	add(V(2.12, 0.5, 1.16), CFrame.new(0, 0.92, 0), accent) -- шарф
-	add(V(0.5, 1.5, 0.24), CFrame.new(0, -0.7, 0), accent, "tail")
-	add(V(1.5, 1.5, 1.5), CFrame.new(0, 0.6, 0), PALE, "head", BALL)
-	add(V(1.16, 0.4, 0.4), CFrame.new(0, 0.62, -0.6), DEEP, "head") -- очки
-	add(V(0.7, 1.46, 1.46), CFrame.new(0, 1.25, 0) * UP, accent, "head", CYL)
-	add(V(0.34, 1.66, 1.66), CFrame.new(0, 0.96, 0) * UP, WHITE, "head", CYL)
-	add(V(0.62, 0.62, 0.62), CFrame.new(0, 1.8, 0), WHITE, "head", BALL)
-	for _, s in { "R", "L" } do
-		add(V(0.94, 1.7, 0.94), CFrame.new(0, -0.6, 0), ICE, "arm" .. s)
-		add(V(1.02, 0.56, 1.02), CFrame.new(0, -1.7, 0), accent, "arm" .. s)
-		add(V(0.96, 1.7, 0.96), CFrame.new(0, -0.85, 0), DEEP, "leg" .. s)
-		add(V(1.04, 0.56, 1.3), CFrame.new(0, -1.95, -0.14), PALE, "leg" .. s)
-	end
-	return out
-end
--- сани собираются из кусков, которые прилетают со всех сторон
-function LoadScene._sled(self: any, src: Vector3?)
-	if #self.pieces > 0 then return end
-	local now = os.clock()
-	local function add(x: number, y: number, z: number, px: number, py: number, pz: number, color: Color3, tilt: number?)
-		local q = self:_piece(V(x, y, z), CFrame.new(px, py, pz) * CFrame.Angles(math.rad(tilt or 0), 0, 0), color)
-		q.src = src or around(18)
-		q.born = now + (if src then 0 else #self.pieces * 0.045)
-		table.insert(self.pieces, q)
-	end
-	for _, s in { -1, 1 } do
-		add(0.4, 0.4, 9.6, 1.75 * s, -1.6, 0.3, DEEP)
-		add(0.4, 0.4, 1.7, 1.75 * s, -1.24, -5.1, DEEP, 28)
-		add(0.4, 0.4, 1.3, 1.75 * s, -0.42, -6.05, DEEP, 66)
-		for _, z in { -3, 3 } do add(0.34, 1.3, 0.34, 1.75 * s, -0.9, z, DEEP) end
-	end
-	add(4.4, 0.5, 9.2, 0, 0, 0, ICE)
-	add(4.4, 0.45, 1.9, 0, 0.42, -5.2, ICE, 32)
-	add(4.4, 0.45, 1.6, 0, 1.4, -6.2, ICE, 66)
-	for _, s in { -1, 1 } do add(0.4, 0.7, 9.2, 2.1 * s, 0.6, 0, PALE) end
-	add(4.4, 2.3, 0.45, 0, 1.2, 4.7, PALE, -12)
-	-- фонарь на дальнем от зрителя борту: лица не закрывает
-	add(0.28, 1.5, 0.28, -1.9, 1.5, -4.6, DEEP)
-	add(0.8, 1, 0.8, -1.9, 2.6, -4.6, LAMP)
-	add(1, 0.24, 1, -1.9, 3.2, -4.6, DEEP)
-end
--- кольца-снежинки, которые расходятся за полярником
-function LoadScene._rings(self: any)
-	self.rings = {}
-	for i = 1, 3 do
-		local bars: {BasePart} = {}
-		for _ = 1, 24 do
-			local p = Instance.new("Part"); p.Anchored = true; p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(120, 178, 245); p.Transparency = 1; p.CFrame = CFrame.new(0, 0, 500); p.Parent = self.view
-			table.insert(bars, p)
-		end
-		self.rings[i] = { bars = bars, phase = (i - 1) / 3, turn = i * 0.5 }
-	end
-end
-function LoadScene._chunks(self: any)
-	self.chunks, self.lines = {}, {}
-	for i = 1, 5 do
-		local s = rng:NextNumber(0.55, 1.1)
-		self.chunks[i] = { q = self:_piece(V(s, s, s), CFrame.identity, if i % 2 == 0 then PALE else ICE), a = i * 1.26, r = rng:NextNumber(4.6, 6.4), w = rng:NextNumber(0.5, 1.2) }
-	end
-	for i = 1, 12 do
-		local q = self:_piece(V(0.09, 0.09, 4), CFrame.identity, PALE)
-		self.lines[i] = { p = q.p, x = rng:NextNumber(-9, 9), y = rng:NextNumber(-5, 6), z = rng:NextNumber(-20, 20) }
-	end
 end
 
 ---------------------------------------------------------------- кто едет
@@ -208,25 +168,19 @@ function LoadScene.people(self: any, list: {{name: string, ready: boolean}})
 	for i, w in list do
 		local r = self.riders[i]
 		if not r then
-			local tag = Instance.new("TextLabel"); tag.BackgroundTransparency = 1; tag.AnchorPoint = Vector2.new(0.5, 1); tag.Size = UDim2.fromOffset(200, 24); tag.Font = FONT; tag.TextSize = 18; tag.TextColor3 = DEEP; tag.TextTransparency = 1; tag.Text = ""; tag.Parent = self.back
-			local joints: {[string]: Spring} = {}
-			for id in JOINT do joints[id] = { x = Vector3.zero, v = Vector3.zero, goal = Vector3.zero } end
-			local cube = self:_piece(V(2.1, 2.1, 2.1), CFrame.new(0, 0.1, 0), PALE)
-			cube.born = os.clock() + (i - 1) * 0.12
-			r = { name = "", ready = false, cube = cube, body = {}, joints = joints, tag = tag, born = 0 }
+			local tag = Instance.new("TextLabel"); tag.BackgroundTransparency = 1; tag.AnchorPoint = Vector2.new(0.5, 0.5); tag.Size = UDim2.fromOffset(150, 22); tag.Font = FONT; tag.TextSize = 18; tag.TextTransparency = 1; tag.TextTruncate = Enum.TextTruncate.AtEnd; tag.Text = ""; tag.ZIndex = 61; tag.Parent = self.back
+			local z = math.max(14, 40 - i * 2) -- передний закрывает заднего
+			local ice = sprite("ice", z, self.back); cell(ice, "ice", (i - 1) % 4)
+			r = { name = "", ready = false, ice = ice, sit = pair("sit", z, self.back), tag = tag, came = os.clock(), born = 0, clip = 0, turn = 0 }
 			self.riders[i] = r
 		end
 		r.name = w.name
-		if w.ready and not r.ready then
-			r.ready = true
-			r.body = self:_figure(ACCENT[(i - 1) % #ACCENT + 1])
-			r.born = 0 -- ждёт, пока сцена дойдёт до рождения
-		end
+		if r.ready and not w.ready then r.born, r.came, r.clip, r.turn = 0, os.clock(), 0, 0 end -- кто-то вышел, и на это место сдвинулся тот, кто ещё грузится
+		r.ready = w.ready
 	end
 	for i = #self.riders, #list + 1, -1 do -- кто-то вышел
 		local r = self.riders[i]
-		r.cube.p:Destroy(); r.tag:Destroy()
-		for _, q in r.body do q.p:Destroy() end
+		for _, l in { r.ice, r.sit.a, r.sit.b, r.tag } :: {Instance} do l:Destroy() end
 		self.riders[i] = nil
 	end
 end
@@ -238,183 +192,144 @@ function LoadScene.tip(self: any, line: string) self.note.Text = line end
 function LoadScene.full(self: any): boolean return self.goal >= 1 and self.shown > 0.985 and self.ride > 0.8 end
 
 ---------------------------------------------------------------- кадр
-local function fly(q: Piece, cf: CFrame, now: number, dt: number)
-	if now < q.born then return end
-	if not q.still then
-		for _ = 1, 2 do
-			q.v += ((1 - q.k) * 150 - q.v * 13) * dt / 2
-			q.k += q.v * dt / 2
-		end
-		if math.abs(1 - q.k) < 0.001 and math.abs(q.v) < 0.01 then q.k = 1; q.still = true end
-		q.p.Size = q.size * math.max(0.04, q.k)
-	end
-	local miss = 1 - q.k
-	if miss ~= 0 then
-		local s = q.spin * miss
-		cf = CFrame.new((q.src - cf.Position) * miss) * cf * CFrame.Angles(s.X, s.Y, s.Z)
-	end
-	q.p.CFrame = cf
+-- точка саней (вдоль, вверх) → сдвиг на экране, вниз — плюс
+local function onSled(y: number, z: number): (number, number)
+	y -= 1; z -= 2.6
+	return y * math.sin(AZ), -(y * math.cos(AZ) * math.sin(EL) + z * math.cos(EL))
 end
-local function seatOf(i: number, n: number): CFrame
-	if n <= 4 then return CFrame.new(0, 1.75, (i - (n + 1) / 2) * 2.15 + 0.5) end
-	local rows = math.ceil(n / 2)
-	return CFrame.new(if i % 2 == 1 then -1.08 else 1.08, 1.75, (math.ceil(i / 2) - (rows + 1) / 2) * 2.15 + 0.5)
-end
-local function ease(t: number): number t = math.clamp(t, 0, 1); return t * t * (3 - 2 * t) end
 
 function LoadScene._step(self: any, dt: number)
 	local now = os.clock()
 	local t = now - self.at
 	dt = math.min(dt, 1 / 20)
-	local born = t - BIRTH -- меньше нуля — ещё кубик
 	local track = self.mode == "track"
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	local W, H = vp.X, vp.Y
+	local Q = math.min(H, W / 1.45) -- в узком окне сани тоже влезают
+	local cx, cy = W / 2, H / 2
+
+	---- снежинка ждёт картинки, потом сжимается и лопается
+	if not self.rush and t > SPIN and (self.come >= self.total or t > HOLD) then self.rush = now end
+	if not self.birth and self.rush and now - self.rush >= RUSH then self.birth = now end
+	local rush = if self.rush then ease((now - self.rush) / RUSH) else 0
+	local born = if self.birth then now - self.birth else -1
 
 	---- полоса и слова
-	if born > 0 then self.shown += math.clamp((self.goal - self.shown) * (1 - math.exp(-dt * 6)), 0, dt * (if track then 0.45 else 0.3)) end
+	if self.birth then self.shown += math.clamp((self.goal - self.shown) * (1 - math.exp(-dt * 6)), 0, dt * (if not track then 0.3 elseif self.goal >= 1 then 0.9 else 0.45)) end
 	if self.goal >= 1 and self.goal - self.shown < 0.01 then self.shown = 1 end
-	self.bright = ease(born / 0.3)
-	local b = self.bright
-	local show = ease((born - 0.15) / 0.4) * (if self.out then 1 - ease((now - self.out) / 0.25) else 1)
-	self.back.BackgroundColor3 = NIGHT:Lerp(SNOW, b)
-	self.foot.BackgroundTransparency = 1 - show
+	local b = ease(born / 0.16)
+	local show = ease((born - 0.1) / 0.3) * (if self.out then 1 - ease((now - self.out) / 0.25) else 1)
+	local words = math.max(show, if self.birth then 0 else ease((t - 1.6) / 0.4)) -- картинки едут долго: хотя бы слово
+	self.back.BackgroundColor3 = (if track then NIGHT else DAWN:Lerp(DUSK, rush)):Lerp(SNOW, b)
+	self.foot.BackgroundTransparency = 1 - words
 	self.bar.Size = UDim2.new(self.shown * 0.86, 0, 0, 6)
 	self.bar.BackgroundTransparency = 1 - show
 	self.head.Text = self.word .. string.rep(".", math.floor(t * 2.5) % 4)
-	self.head.TextTransparency, self.note.TextTransparency, self.title.TextTransparency = 1 - show, 1 - show, 1 - show
+	self.head.TextTransparency, self.note.TextTransparency, self.title.TextTransparency = 1 - words, 1 - show, 1 - show
 	self.skip.Visible = t > SKIP and self.out == nil
 
-	---- свет и снег
-	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-	local pulse = 0.5 + 0.5 * math.sin(t * 3)
-	for i, g in self.glow do
-		local r = vp.Y * (0.26 + i * 0.0375) * (1 + pulse * 0.05 + math.max(0, b) * 0.6)
-		g.Size = UDim2.fromOffset(r, r)
-		g.BackgroundColor3 = Color3.fromRGB(120, 170, 235):Lerp(WHITE, b)
-		g.BackgroundTransparency = 1 - (0.017 + 0.025 * b) * ease(t / 0.4)
+	if not self.birth then
+		LoadScene.night(self.spin, self.halo, vp, (1 - rush * 0.35) * (if track then 1 else ease(t / 0.3)), rush * rush * 160)
+		if not track then self.halo.ImageColor3 = WHITE; put(self.halo, cx, cy, H * (1.9 - 0.5 * rush), 0, 0.95) end
+		return
 	end
-	local tint = WHITE:Lerp(Color3.fromRGB(164, 194, 230), b)
-	for _, q in self.flakes do
-		q.y += q.v * dt * (1 + self.ride * 2); q.w += dt
-		q.x += self.ride * dt * (0.5 + q.v * 6)
-		if q.y > 1.02 then q.y = -0.02; q.x = math.random() end
-		if q.x > 1.02 then q.x = -0.02; q.y = math.random() end
-		q.f.Position = UDim2.fromScale(q.x + math.sin(q.w) * 0.008, q.y)
-		q.f.BackgroundColor3 = tint
-	end
+	self.spin.a.Visible, self.spin.b.Visible = false, false
+	local kick = math.exp(-born * 7) -- толчок при рождении
+	cx += math.sin(t * 71) * 14 * kick; cy += math.cos(t * 63) * 14 * kick
+	self.halo.ImageColor3 = WHITE; put(self.halo, cx, cy, H * 1.9, 0, 0.95)
 
-	---- кубик
-	local center = Vector3.zero
-	local cube = self.cube
-	if cube.p.Parent then
-		if born < 0 then
-			local rush = ease((t - BIRTH + 0.55) / 0.55) -- перед рождением сжимается и дрожит
-			local s = (if track then 1 else ease(t / 0.25)) * (1 - rush * 0.18 + (if rush > 0 then math.sin(t * 60) * 0.03 * rush else 0))
-			cube.p.Size = cube.size * math.max(0.02, s)
-			local a = t * 1.5 + rush * rush * 4
-			cube.p.CFrame = CFrame.Angles(0.5 + a * 0.6, a, 0.2) + V(math.sin(t * 47), math.cos(t * 53), 0) * 0.06 * rush
-		else
-			cube.p.Parent = nil
-			for _, q in self.chunks do q.q.born = now end
-			if track then self:_sled(center) end
-		end
-	end
-	if born < 0 then return end
-
-	---- сани и полярники
-	if not track and self.shown > 0.34 then self:_sled() end
-	local n = #self.riders
+	---- сани: в игру собираются по дороге, перед трассой сразу
+	if not self.sledAt and (track or self.shown > 0.34) then self.sledAt = now end
+	local s = if self.sledAt then now - self.sledAt else -1
+	local lift = if track then 1 else ease((s - 0.9) / 0.8) -- 0 — полярник парит, 1 — сидит
 	-- едем, даже если кто-то так и не загрузился: иначе экран висел бы из-за него у всех
-	local going = if track then self.goal >= 1 and self.shown > 0.8 else self.shown > 0.66
+	local going = if track then self.goal >= 1 and self.shown > 0.8 else self.shown > 0.66 and lift >= 1
 	self.ride += ((if going then 1 else 0) - self.ride) * (1 - math.exp(-dt * 3.2))
-	self.lift += ((if track or self.shown > 0.4 then 1 else 0) - self.lift) * (1 - math.exp(-dt * 5))
-	local ride, lift = self.ride, self.lift
-	local leave = if self.out then ((now - self.out) / 0.5) ^ 2 else 0
-	-- сани повёрнуты к зрителю боком и передом; группу видно сбоку, чтобы никто никого не закрывал
-	local yaw = math.rad((if track then 244 else 224) + math.sin(t * 0.7) * 6)
-	local face = CFrame.new(0, -1.5 + math.sin(t * 1.7) * 0.25 * (1 - ride) + math.sin(t * 17) * 0.07 * ride, 0)
-		* CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(-6) * ride + math.sin(t * 11) * 0.02 * ride, 0, math.sin(t * 2.1) * 0.05)
-	face *= CFrame.new(0, 0, -leave * 26)
-	for _, q in self.pieces do fly(q, face * q.off, now, dt) end
+	local ride = self.ride
 
+	---- снег, кольца, льдинки
+	for _, q in self.flakes do
+		q.y += q.v * dt * (1 + ride); q.w += dt; q.x -= dt * (q.v * 0.4 + ride * (0.2 + q.v * 4))
+		if q.y > 1.02 then q.y = -0.02; q.x = math.random() end
+		if q.x < -0.02 then q.x = 1.02; q.y = math.random() end
+		q.f.Position = UDim2.fromScale(q.x + math.sin(q.w) * 0.008, q.y)
+		q.f.Visible = true
+	end
+	for i, l in self.rings do
+		local ph = (born * 0.28 + (i - 1) / 3) % 1
+		put(l, cx, cy, H * (0.35 + ph * 2.5), i * 21 + t * 9, (1 - ph) * (0.22 + 0.5 * math.exp(-born * 0.9)) * ease(ph / 0.06))
+	end
+	for i, l in self.chunks do
+		local a = i * 1.257 + t * 0.16 - 0.75
+		local far = pop(born * 1.1) * H * (0.42 + 0.1 * ((i - 1) % 3) + lift * 0.22)
+		put(l, cx + math.cos(a) * far * 1.35, cy + math.sin(a) * far * 0.8, H * (0.1 + 0.035 * ((i - 1) % 3)), t * (if i % 2 == 1 then 22 else -17) + i * 70, 1)
+	end
+
+	---- сани
+	local u = Q * 0.05 -- одна единица модели на экране
+	local leave = if self.out then ((now - self.out) / 0.5) ^ 2 * W * 1.25 else 0
+	local sx = cx - Q * 0.02 + leave
+	local sy = cy + Q * 0.03 + math.sin(t * 1.8) * 6 * (1 - ride) + math.sin(t * 15) * 3 * ride + leave * 0.13
+	local tilt = math.sin(t * 1.9) * 1.2 - ride * 1.6
+	local p0, p1 = pop(s * 1.2), pop((s - 0.22) * 1.2)
+	put(self.sled[1], sx - (1 - p0) * W * 0.8, sy + (1 - p0) * H * 0.3, 28 * u, tilt - (1 - p0) * 25, math.clamp(p0 * 3, 0, 1))
+	for i = 2, 3 do put(self.sled[i], sx + (1 - p1) * W * 0.8, sy - (1 - p1) * H * 0.4, 28 * u, tilt + (1 - p1) * 25, math.clamp(p1 * 3, 0, 1)) end
+	self.sled[3].ZIndex = if lift < 0.5 then 12 else 50 -- пока не запрыгнул, полярник перед санями
+
+	---- седоки
+	local n = #self.riders
+	local cosT, sinT = math.cos(math.rad(tilt)), math.sin(math.rad(tilt))
+	local gap = math.min(3, 10 / math.max(1, n - 1))
 	for i, r in self.riders do
-		local seat = face * seatOf(i, n)
-		-- парит в пустоте лицом к зрителю и покачивается
-		local float = CFrame.new(math.sin(t * 0.9) * 0.3, 0.3 + math.sin(t * 1.8) * 0.3, 0) * CFrame.Angles(math.rad(-14), math.rad(180 + math.sin(t * 1.1) * 24), math.sin(t * 1.4) * 0.14)
-		local root = float:Lerp(seat, ease(lift)) + V(0, math.sin(ease(lift) * math.pi) * 2, 0)
-		if not r.ready then
-			fly(r.cube, root * CFrame.Angles(0, math.sin(t * 2 + i) * 0.25, 0) * r.cube.off, now, dt)
-		elseif r.born == 0 then
-			r.born = now
-			r.cube.p.CFrame = CFrame.new(0, 0, 500)
-			for _, q in r.body do q.born = now; q.src = if track then root.Position else center end
-			for id in JOINT do r.joints[id].x = around(60) end
+		local ox, oy = onSled(-2.7 + (i - 1) * gap - 0.55, HIP + 1.25)
+		ox *= u; oy *= u
+		local x, y = sx + ox * cosT - oy * sinT, sy + ox * sinT + oy * cosT
+		local k, a = 1, 1
+		if track then
+			local start = math.max(r.came, self.birth + 0.3 + i * 0.08)
+			if r.ready and r.born == 0 and now > start then r.born = now end
+			local on = if r.born > 0 then now - r.born else -1
+			put(r.ice, x, y + u * 0.6, 4.1 * u * pop((now - start) * 1.5) * (1 - ease(on / 0.2)), math.sin(t * 2 + i) * 3, if r.ready and r.born == 0 then 0 else 1)
+			k = pop(on * 1.4)
+		else -- парит, потом прыгает в сани
+			local fx, fy = cx + math.sin(t * 0.9) * 10, cy + math.sin(t * 1.7) * 12
+			x = fx + (x - fx) * lift; y = fy + (y - fy) * lift - math.sin(lift * math.pi) * Q * 0.12
+			a = ease((lift - 0.7) / 0.3)
+			local size = pop(born * 1.3) * (Q * 0.8 + (7.4 * u - Q * 0.8) * lift)
+			loop(self.float, "float", t * 7, 0, 12, x, y, size, math.sin(t * 1.1) * 6 * (1 - lift) + lift * 14, 1 - a * a)
 		end
-		if r.born > 0 then
-			local pose = if lift > 0.5 then (if ride > 0.4 and (i == 1 or (now + i) % 2.4 < 1.2) then RIDE else SIT) elseif self.shown > 0.2 then JOY else STAR
-			local at: {[string]: CFrame} = {}
-			for id, base in JOINT do
-				local s = r.joints[id]
-				s.goal = (pose :: any)[id]
-				if id == "armR" and pose == RIDE then s.goal += V(0, 0, math.sin(now * 9 + i) * 22) end -- машет
-				if id == "tail" then s.goal += V(math.sin(now * 8 + i) * (8 + ride * 14), 0, math.sin(now * 5 + i) * 10) end
-				if id == "head" then s.goal += V(0, math.sin(now * 1.3 + i) * 14, math.sin(now * 2.2 + i) * 5) end
-				for _ = 1, 2 do
-					s.v += ((s.goal - s.x) * 120 - s.v * 11) * dt / 2
-					s.x += s.v * dt / 2
-				end
-				at[id] = root * base * CFrame.Angles(math.rad(s.x.X), math.rad(s.x.Y), math.rad(s.x.Z))
-			end
-			for _, q in r.body do fly(q, (if q.joint then at[q.joint] else root) * q.off, now, dt) end
+		-- машет на ходу: первый всё время, остальные по очереди. Поза сменяется за 0.15 секунды
+		local want = if ride > 0.4 and (i == 1 or (t + i * 1.3) % 3 < 1.5) then 8 else 0
+		local f = t * 8 + i * 3
+		if want ~= r.clip and r.turn == 0 then r.turn = now end
+		local m = if r.turn > 0 then (now - r.turn) / 0.15 else 0
+		if m >= 1 then r.clip = 8 - r.clip; r.turn = 0; m = 0 end
+		loop(r.sit, "sit", f, r.clip, 8, x, y, 6.6 * u * k, 0, a)
+		if m > 0 then
+			cell(r.sit.b, "sit", 8 - r.clip + math.floor(f) % 8)
+			put(r.sit.b, x, y, 6.6 * u * k, 0, a * m)
 		end
 		-- имя над головой
 		if track and r.name ~= "" then
-			local eye = self.cam.CFrame:PointToObjectSpace((root * CFrame.new(0, 3.7, 0)).Position)
-			local f = vp.Y / 2 / math.tan(math.rad(FOV / 2))
-			if eye.Z < -1 then r.tag.Position = UDim2.new(0.5, eye.X * f / -eye.Z, 0.5, -eye.Y * f / -eye.Z - (i % 2) * 22) end
+			r.tag.Position = UDim2.fromOffset(x, y - u * 3.9 - (if n > 4 then i % 4 * 17 else i % 2 * 22))
+			r.tag.TextSize = if n > 4 then 14 else 18
 			r.tag.Text = r.name
-			r.tag.TextTransparency = 1 - show * (if r.ready then 1 else 0.45)
+			r.tag.TextColor3 = if r.ready then INK else PALE
+			r.tag.TextTransparency = 1 - show
 		else
 			r.tag.TextTransparency = 1
 		end
 	end
 
-	---- льдинки, кольца, ветер
-	for _, c in self.chunks do
-		c.a += dt * c.w * 0.5
-		fly(c.q, CFrame.new(math.cos(c.a) * c.r * (1.1 + lift * 0.5), math.sin(c.a) * c.r * 0.72, math.sin(c.a * 2) * 2 - 1) * CFrame.Angles(now * c.w, now * c.w * 0.7, 0), now, dt)
-	end
-	for _, r in self.rings do
-		r.phase += dt * 0.3
-		if r.phase > 1 then r.phase -= 1; r.turn = rng:NextNumber(0, 6) end
-		r.turn += dt * 0.25
-		local size = 2.5 + r.phase * 17
-		local wide = 0.3 + r.phase * 0.45
-		local clear = 1 - (1 - r.phase) * 0.42 * b
-		local plane = CFrame.new(0, 0, -8) * CFrame.Angles(0, 0, r.turn)
-		for k = 1, 6 do
-			local a = k * math.pi / 3
-			local spoke = plane * CFrame.Angles(0, 0, a)
-			local side, arm, left, right = r.bars[k], r.bars[k + 6], r.bars[k + 12], r.bars[k + 18]
-			side.Size = V(size + wide * 0.5, wide, 0.1); side.CFrame = spoke * CFrame.new(0, size * 0.866, 0)
-			-- луч к углу и две веточки, как у снежинки
-			local ray = spoke * CFrame.Angles(0, 0, math.pi / 6)
-			arm.Size = V(wide, size * 0.42, 0.1); arm.CFrame = ray * CFrame.new(0, size * 0.75, 0)
-			left.Size = V(wide, size * 0.22, 0.1); left.CFrame = ray * CFrame.new(0, size * 0.62, 0) * CFrame.Angles(0, 0, math.rad(50)) * CFrame.new(0, size * 0.11, 0)
-			right.Size = left.Size; right.CFrame = ray * CFrame.new(0, size * 0.62, 0) * CFrame.Angles(0, 0, math.rad(-50)) * CFrame.new(0, size * 0.11, 0)
-			side.Transparency, arm.Transparency, left.Transparency, right.Transparency = clear, clear, clear, clear
-		end
-	end
+	---- ветер
 	for _, l in self.lines do
-		l.z += dt * 46
-		if l.z > 22 then l.z = -24; l.x = rng:NextNumber(-9, 9); l.y = rng:NextNumber(-5, 6) end
-		l.p.CFrame = CFrame.Angles(0, yaw, 0) * CFrame.new(l.x, l.y, l.z)
-		l.p.Transparency = if l.p.Position.Z > 9 then 1 else 1 - ride * 0.55 -- у самой камеры палка во весь экран не нужна
+		l.x -= l.v * dt
+		if l.x < -0.3 then l.x = 1.15; l.y = math.random() end
+		l.f.Visible = ride > 0.05
+		l.f.Position = UDim2.fromScale(l.x + l.l / 2, l.y)
+		l.f.Size = UDim2.new(l.l, 0, 0, 3)
+		l.f.BackgroundTransparency = 1 - ride * 0.8
 	end
-
-	---- камера: толчок при рождении, потом отъезжает, чтобы сани влезли
-	local kick = math.exp(-born * 7)
-	local far = FAR - 3.5 * math.exp(-born * 2.2) + lift * 3.5
-	self.cam.CFrame = CFrame.new(math.sin(t * 71) * 0.35 * kick, 0.6 * lift + math.cos(t * 63) * 0.35 * kick, far) * CFrame.Angles(0, 0, math.sin(t * 57) * 0.03 * kick)
 end
 
 ---------------------------------------------------------------- конец: сани уносятся, снег расходится от середины к углам
@@ -425,7 +340,7 @@ function LoadScene.finish(self: any)
 	self.back.Active = false
 	self.shut:Destroy()
 	self.keys:Disconnect()
-	if os.clock() - self.at > BIRTH then task.wait(0.42) end
+	if self.birth then task.wait(0.42) end
 	self.frame:Disconnect()
 	local color = self.back.BackgroundColor3
 	local ring = Instance.new("Frame"); ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(0.5, 0.5); ring.BackgroundTransparency = 1; ring.Size = UDim2.fromOffset(2, 2)

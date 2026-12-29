@@ -1,9 +1,10 @@
 --!strict
 -- Чёрный круг: темнота сходится от углов экрана к середине и так же расходится. Пока экран закрыт, на нём
--- подпись и ледяной кубик. С такого же кубика начинается экран загрузки (ReplicatedFirst.LoadScene), поэтому переезд выглядит одним кадром.
+-- подпись и снежинка. С такой же снежинки начинается экран загрузки (ReplicatedFirst.LoadScene), поэтому переезд выглядит одним кадром.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
+local LoadScene = require(game:GetService("ReplicatedFirst"):WaitForChild("LoadScene") :: ModuleScript) :: any
 
 local Iris = {}
 Iris.Color = Color3.fromRGB(9, 12, 20)
@@ -28,12 +29,8 @@ end
 local head = text(30, 0, Color3.new(1, 1, 1))
 local note = text(17, 34, Color3.fromRGB(150, 170, 196))
 head.Position = UDim2.fromScale(0.5, 0.74); note.Position = UDim2.new(0.5, 0, 0.74, 34)
--- камера, свет и размер как в LoadScene
-local view = Instance.new("ViewportFrame"); view.Size = UDim2.fromScale(1, 1); view.BackgroundTransparency = 1; view.BorderSizePixel = 0
-view.Ambient = Color3.fromRGB(168, 178, 198); view.LightColor = Color3.fromRGB(196, 190, 180); view.LightDirection = Vector3.new(-0.7, -1.2, -0.9); view.Parent = full
-local cam = Instance.new("Camera"); cam.FieldOfView = 40; cam.CFrame = CFrame.new(0, 0, 20); cam.Parent = view
-view.CurrentCamera = cam
-local cube = Instance.new("Part"); cube.Anchored = true; cube.Size = Vector3.one * 3.2; cube.Material = Enum.Material.SmoothPlastic; cube.Color = Color3.fromRGB(94, 138, 200); cube.CFrame = CFrame.Angles(0.5, 0, 0.2); cube.Parent = view
+head.ZIndex = 5; note.ZIndex = 5
+local halo, flake = LoadScene.halo(full, 2), LoadScene.flake(full, 3)
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local now = 1 -- 1 — открыто, 0 — темно
@@ -82,6 +79,7 @@ function Iris.open(seconds: number?) go(1, seconds or 0.8) end
 -- тот же тёмный экран на время переезда между серверами
 function Iris.carry()
 	pcall(function()
+		LoadScene.night(flake, halo, workspace.CurrentCamera.ViewportSize, 1, 0)
 		local g = Instance.new("ScreenGui"); g.Name = "TeleportDark"; g.IgnoreGuiInset = true; g.DisplayOrder = 9500; g.ResetOnSpawn = false
 		local f = full:Clone(); f.Visible = true; f.Parent = g
 		TeleportService:SetTeleportGui(g)
@@ -89,6 +87,6 @@ function Iris.carry()
 end
 
 RunService.RenderStepped:Connect(function()
-	if full.Visible then local a = os.clock() * 1.5 cube.CFrame = CFrame.Angles(0.5 + a * 0.6, a, 0.2) end
+	if full.Visible then LoadScene.night(flake, halo, workspace.CurrentCamera.ViewportSize, 1, 0) end
 end)
 return Iris

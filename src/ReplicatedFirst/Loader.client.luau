@@ -94,7 +94,7 @@ local function atSled(): boolean
 	return root ~= nil and base ~= nil and base ~= false and (root.Position - (base :: BasePart).Position).Magnitude < 250
 end
 
--- кто едет: сначала сам, потом остальные; кто ещё в пути между серверами — безымянный кубик
+-- кто едет: сначала сам, потом остальные; кто ещё в пути между серверами — безымянный кристалл
 local function crew(scene: any, me: boolean): (number, number)
 	local list = { { name = player.DisplayName, ready = me } }
 	local ready = if me then 1 else 0
@@ -191,7 +191,7 @@ hold(if onRun then "track" else "join", function(scene)
 		wait(scene, 12, grounded)
 	end
 end, function()
-	-- сцена уже на экране: убираем заставку Roblox и тёмный экран переезда (Iris.carry), под ним такой же кубик
+	-- сцена уже на экране: убираем заставку Roblox и тёмный экран переезда (Iris.carry), под ним такая же снежинка
 	ReplicatedFirst:RemoveDefaultLoadingScreen()
 	pcall(function()
 		local g = TeleportService:GetArrivingTeleportGui()
