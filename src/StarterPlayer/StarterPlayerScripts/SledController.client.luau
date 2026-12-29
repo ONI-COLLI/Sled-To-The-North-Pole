@@ -910,7 +910,7 @@ RunService.PreSimulation:Connect(function(dt)
 	if not ride.wasGrounded and grounded then
 		local impact = math.max(0, -(ride.lastUpVel or 0))
 		if impact > R.LandingSpeed then
-			b:ApplyImpulse(-look * m * math.max(0, fwd) * math.min(0.4, R.LandingSlow * (impact - R.LandingSpeed)))
+			b:ApplyImpulse(-look * m * math.min(20, math.max(0, fwd) * math.min(0.4, R.LandingSlow * (impact - R.LandingSpeed)))) -- не больше 20: потерю от 32 сервер считает аварией
 			b:ApplyAngularImpulse(look * m * R.LandingWobble * (if lateral >= 0 then 1 else -1) * math.min(3, impact / R.LandingSpeed))
 		end
 	end

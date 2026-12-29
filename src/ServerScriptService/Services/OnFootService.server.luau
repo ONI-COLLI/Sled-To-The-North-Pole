@@ -166,7 +166,8 @@ local function freeSeat(sled: Model): Seat?
 		if not d:IsA("Seat") then continue end
 		if d:GetAttribute("Rail") then
 			if not d.Occupant then rail = d end
-		elseif sled:GetAttribute("Kit_Seats") == false and not sled:GetAttribute("KitIn_" .. d.Name) then full = false
+		elseif sled:GetAttribute("Kit_Seats") == false and not sled:GetAttribute("KitIn_" .. d.Name) then
+			if not sled:GetAttribute("KitGone_" .. d.Name) then full = false end -- разбитое насовсем не ждём
 		elseif not d.Occupant then return d end
 	end
 	return if full then rail else nil

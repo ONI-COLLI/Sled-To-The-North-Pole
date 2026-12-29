@@ -518,6 +518,7 @@ local function installKit(p: Player, m: Model, kind: string, force: boolean?, we
 	end
 	showBuilt(sled, base, m, kd.Group)
 	sled:SetAttribute("KitIn_" .. kind, true)
+	sled:SetAttribute("KitGone_" .. kind, nil)
 	poseSled(sled)
 	-- прочность и качество детали едут с ней: побывавший сломанным полоз тормозит сани
 	local q = (m:GetAttribute("Q") :: number?) or 1
@@ -1194,7 +1195,7 @@ local function startKit()
 	for kind in K.Items do
 		sled:SetAttribute("KitIn_" .. kind, nil)
 		sled:SetAttribute("KitHP_" .. kind, nil); sled:SetAttribute("KitQ_" .. kind, nil); sled:SetAttribute("Knock_" .. kind, nil)
-		sled:SetAttribute("KitWeld_" .. kind, nil)
+		sled:SetAttribute("KitWeld_" .. kind, nil); sled:SetAttribute("KitGone_" .. kind, nil)
 	end
 	poseSled(sled)
 	watchPose(sled)
@@ -1363,7 +1364,10 @@ local function ensureSecond()
 		if (onSled[id] or 0) + (ahead[id] or 0) < 2 then putAhead(id, here) end
 	end
 	-- без полоза не едут: ничего не ищут и рядом ничего нет — кладём любой впереди
-	if next(want) == nil and not runnerNear and ((sled:GetAttribute("RunnersOn") :: number?) or 2) < 2 then
+	-- пара к фонарю или решётке полозу не помеха: разбитый полоз больше не лежит рядом, замена нужна всегда
+	local runnerWanted = false
+	for id in want do if partDef(id).Slot == "Runners" then runnerWanted = true end end
+	if not runnerWanted and not runnerNear and ((sled:GetAttribute("RunnersOn") :: number?) or 2) < 2 then
 		if not (ahead.Skis or ahead.RunnersSteel) then putAhead(if math.random() < 0.5 then "Skis" else "RunnersSteel", here) end
 	end
 end
@@ -1606,30 +1610,81 @@ SledLook.Lifted.Event:Connect(function(m: Model, vel: Vector3)
 	m:PivotTo(m:GetPivot() + Vector3.yAxis * 1.5)
 	fling(m, prim, vel, m:GetAttribute("KitPart") ~= nil or m:GetAttribute("Seen") == true or m:GetAttribute("Torn") ~= nil, home)
 end)
-SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string, broken: boolean)
+-- gone — разбита насовсем: остаются одни обломки. Последний полоз насовсем не ломается: без него сани еле ползут
+SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string, broken: boolean, gone: boolean)
 	local base = sled.PrimaryPart
 	if not base or sled ~= RunState.sled() then return end
 	local side = base.CFrame.RightVector * (if math.random() < 0.5 then 8 else -8)
 	local pos = base.Position + side - base.CFrame.LookVector * (2 + math.random() * 6)
+	-- сняли полоз, и больше ни одного не осталось
+	local function noRunners(): boolean
+		local l, r = sidesOf(sled, "Runners")
+		return not l and not r
+	end
+	-- одна штука из пары, вторая уже потеряна
+	if what == "Half" then
+		sled:SetAttribute("Knock_" .. name, nil)
+		local id, h = SledLook.half(sled, name)
+		local old = sled:FindFirstChild("Half_" .. name)
+		if not id then return end
+		local bits = if gone and old then old:Clone() else nil
+		SledLook.setHalf(sled, name, nil)
+		if name == "Runners" and noRunners() then gone = false end
+		if gone then
+			if bits then SledLook.shatter(bits :: Model, base) end
+		else
+			if broken then
+				h.Q = math.max(D.MinQ, (h.Q or 1) * D.BrokenQ)
+				h.Wear = D.BrokenWear
+			end
+			local flown = spawnLoose(id, pos, workspace.Track, math.random() * 6.28, SledLook.looksBent(h.Wear, h.Q))
+			keepState(flown, h)
+			flyOff(flown, base)
+		end
+		partSound(if broken then "break" else "off", pos, true)
+		if os.clock() - ((sled:GetAttribute("Thief") :: number?) or -9) > 1 then
+			notifyAll((if gone then "💥 %s is smashed to pieces! Find a new one" elseif broken then "💥 %s broke off! It is weaker now"
+				else "💥 %s flew off! Put it back"):format(partDef(id).Pair), if gone then "bad" else "warn")
+		end
+		return
+	end
 	if what == "Slot" then
+		-- обломки: сама деталь, а у пары — одна её штука с той стороны, куда ударило
+		local cur = partDef((sled:GetAttribute("Slot_" .. name) :: string?) or "")
+		local from: Instance? = sled:FindFirstChild("Part_" .. name)
+		if cur and cur.Pair then
+			from = (side:Dot(base.CFrame.RightVector) < 0 and store:FindFirstChild(cur.Model .. "OneL")) or store:FindFirstChild(cur.Model .. "One")
+		end
+		local bits = if gone and from and from:IsA("Model") then from:Clone() else nil
 		local id, state = SledLook.remove(sled, name)
 		if not id or not state then return end
-		if broken then
-			state.Q = math.max(D.MinQ, (state.Q or 1) * D.BrokenQ)
-			state.Wear = D.BrokenWear
+		local twinQ = state.Q -- вторая штука пары новее не становится
+		-- звери разбежались, а не разбились: упряжку можно вернуть
+		if SledLook.isTeam(id) or (name == "Runners" and not partDef(id).Pair and noRunners()) then gone = false end
+		if gone then
+			if bits then
+				if cur and cur.Pair then bits:PivotTo(base.CFrame) end
+				SledLook.shatter(bits, base)
+			end
+		else
+			if broken then
+				state.Q = math.max(D.MinQ, (state.Q or 1) * D.BrokenQ)
+				state.Wear = D.BrokenWear
+			end
+			local flown = spawnLoose(id, pos, workspace.Track, math.random() * 6.28, SledLook.looksBent(state.Wear, state.Q))
+			keepState(flown, state)
+			flyOff(flown, base)
 		end
-		local flown = spawnLoose(id, pos, workspace.Track, math.random() * 6.28, SledLook.looksBent(state.Wear, state.Q))
-		keepState(flown, state)
-		flyOff(flown, base)
 		-- отлетела одна из пары: та, что ближе к месту падения. Приваренная, если была одна, остаётся
 		if partDef(id).Pair then
-			SledLook.setHalf(sled, name, id, { Wear = if broken then 40 else math.max(state.Wear or 100, 40), Q = if broken then nil else state.Q, Weld = state.Weld }, if side:Dot(base.CFrame.RightVector) > 0 then -1 else 1)
+			SledLook.setHalf(sled, name, id, { Wear = if broken then 40 else math.max(state.Wear or 100, 40), Q = twinQ, Weld = state.Weld }, if side:Dot(base.CFrame.RightVector) > 0 then -1 else 1)
 		end
 		partSound(if broken then "break" else "off", pos, true)
 		local def = partDef(id)
 		if def and os.clock() - ((sled:GetAttribute("Thief") :: number?) or -9) > 1 then
-			notifyAll(if broken then ("💥 %s broke off! It is weaker now"):format(def.Pair or def.Title)
-				else ("💥 %s flew off! Put it back"):format(def.Pair or def.Title), "warn")
+			notifyAll(if gone then ("💥 %s is smashed to pieces! Find a new one"):format(def.Pair or def.Title)
+				elseif broken then ("💥 %s broke off! It is weaker now"):format(def.Pair or def.Title)
+				else ("💥 %s flew off! Put it back"):format(def.Pair or def.Title), if gone then "bad" else "warn")
 		end
 		return
 	end
@@ -1640,6 +1695,23 @@ SledLook.Knocked.Event:Connect(function(sled: Model, what: string, name: string,
 		-- без сиденья не усидеть
 		local s = sled:FindFirstChild(if name == "Seat1" then "DriverSeat" else name)
 		if s and (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then s.Occupant.Sit = false end
+	end
+	-- насовсем ломаются полоз (если остался второй) и задние сиденья. Переднее нет: без него не ехать. Сиденье остаётся,
+	-- и если иначе не всем хватит мест (стоящие сиденья и четыре места на бортах)
+	if gone then
+		local can = not noRunners()
+		if kd.Group == "Seats" then
+			local places = 4
+			for k, it in K.Items do if it.Group == "Seats" and sled:GetAttribute("KitIn_" .. k) then places += 1 end end
+			can = name ~= "Seat1" and places >= #Players:GetPlayers()
+		end
+		if can then
+			if kd.Group == "Seats" then sled:SetAttribute("KitGone_" .. name, true) end
+			SledLook.shatter(buildKit(sled, base, name), base)
+			partSound("break", pos, kd.Group == "Runners")
+			notifyAll((if kd.Group == "Runners" then "💥 The %s is smashed to pieces! Look for a new one ahead" else "💥 The %s is smashed to pieces! Sit on the side of the sled"):format(string.lower(kd.Title)), "bad")
+			return
+		end
 	end
 	if broken then
 		q = math.max(D.MinQ, q * D.BrokenQ)
@@ -1744,6 +1816,12 @@ local function fitSled(p: Player, sled: Model, base: BasePart, list: {any})
 		elseif type(def) == "table" or K.Items[s.Id] then
 			spare(s)
 		end
+	end
+	-- сиденья, которых нет в записи, разбиты или потеряны: вместо них открыты борта
+	local have: {[string]: boolean} = {}
+	for _, s in list do have[s.Id] = true end
+	for kind, kd in K.Items do
+		if kd.Group == "Seats" and kind ~= "Seat1" and not have[kind] then sled:SetAttribute("KitGone_" .. kind, true) end
 	end
 	-- без переднего сиденья не тронуться: потерянное лежит у саней погнутым
 	if not seat then spare({ Id = "Seat1", W = D.BrokenWear, Q = D.BrokenQ }) end

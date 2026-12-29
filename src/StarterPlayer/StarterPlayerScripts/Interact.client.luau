@@ -51,7 +51,7 @@ type Line = { label: TextLabel | TextButton }
 local lines: {[ProximityPrompt]: Line} = {}
 local focusKey: Instance? = nil
 local focusList = ""
-local focusOutline = Outline.new(nil, 0.6) -- предмет под прицелом: контур и лёгкая подсветка
+local focusOutline = Outline.new(nil, 0.88) -- предмет под прицелом: контур и едва заметная подсветка
 
 local function keyText(pr: ProximityPrompt): string
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then return "tap" end

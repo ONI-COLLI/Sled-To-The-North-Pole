@@ -1,7 +1,7 @@
 --!strict
--- Пояс внизу, левее середины: что убрано за спину и под какой клавишей. 1, 2, 3 — убрать вещь из рук на это место
+-- Пояс внизу, левее середины: что убрано за спину и под какой клавишей. 1 и 2 — убрать вещь из рук на это место
 -- или достать её (занято — поменять местами); на телефоне — нажать на само место.
--- Что где лежит, решает сервер (BeltService): атрибуты Belt1..3 — предмет, BeltN1..3 — сколько в нём осталось.
+-- Что где лежит, решает сервер (BeltService): атрибуты Belt1, Belt2 — предмет, BeltN1, BeltN2 — сколько в нём осталось.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -25,7 +25,7 @@ gui.Name = "BeltHud"; gui.ResetOnSpawn = false; gui.DisplayOrder = 2; gui:SetAtt
 Ui.autoScale(gui, true)
 -- левее скорости, полоски бега и строки предупреждений, правее шкал тепла
 local row = Instance.new("Frame"); row.Name = "Row"; row.BackgroundTransparency = 1; row.Visible = false
-row.AnchorPoint = Vector2.new(1, 1); row.Position = UDim2.new(0.5, -135, 1, -8); row.Size = UDim2.fromOffset(3 * PIC + 2 * GAP, PIC + 17)
+row.AnchorPoint = Vector2.new(1, 1); row.Position = UDim2.new(0.5, -135, 1, -8); row.Size = UDim2.fromOffset(Belt.SLOTS * PIC + (Belt.SLOTS - 1) * GAP, PIC + 17)
 row.Parent = gui
 
 type Slot = { b: TextButton, art: Frame, drawn: string, id: string? }
@@ -105,7 +105,7 @@ local function press(i: number)
 	if char and canStow() then Swing.stop(char); Toss.stop(char); Use.stop(char) end -- начатый взмах не перейдёт к вещи с пояса
 	PropAction:FireServer("belt", i) -- нельзя убрать — почему, скажет сервер
 end
-for i, code in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three } do
+for i, code in { Enum.KeyCode.One, Enum.KeyCode.Two } do
 	local a = Instance.new("InputAction"); a.Name = "Belt" .. i; a.Type = Enum.InputActionType.Bool
 	local k = Instance.new("InputBinding"); k.Name = "KeyboardBinding"; k.KeyCode = code; k.Parent = a
 	local tap = Instance.new("InputBinding"); tap.Name = "ButtonBinding"; tap.UIButton = slots[i].b; tap.Parent = a

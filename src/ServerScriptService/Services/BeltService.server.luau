@@ -1,5 +1,5 @@
 --!strict
--- Пояс: три места на игроке для быстрого доступа (клавиши 1, 2, 3; экран — BeltHud).
+-- Пояс: два места на игроке для быстрого доступа (клавиши 1 и 2; число мест — Belt.SLOTS, экран — BeltHud).
 -- Сама вещь на это время уходит из мира в ServerStorage (RunState.BeltProp, PropService), а на спине висит её копия без физики:
 -- упасть под карту, загореться или пропасть вместе с участком дороги убранная вещь не может.
 -- Погиб или вышел — всё падает на снег рядом. Упал с саней (ragdoll) — остаётся на поясе.
@@ -139,7 +139,7 @@ local function dropAll(p: Player, left: boolean?)
 end
 
 Remotes.PropAction.OnServerEvent:Connect(function(p: Player, action: any, slot: any)
-	if action ~= "belt" or (slot ~= 1 and slot ~= 2 and slot ~= 3) then return end
+	if action ~= "belt" or type(slot) ~= "number" or slot % 1 ~= 0 or slot < 1 or slot > Belt.SLOTS then return end
 	local now = os.clock()
 	if (nextAt[p] or 0) > now then return end
 	nextAt[p] = now + 0.2

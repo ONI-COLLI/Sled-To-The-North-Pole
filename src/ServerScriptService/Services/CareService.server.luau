@@ -123,10 +123,6 @@ local function tickEngine(sled: Model, dt: number)
 		if id == "Jet" then rocketFlame(sled, on) end
 	end
 	if not on then
-		-- электромотор заряжается, пока сани катятся сами
-		if M and M.Coast and fuel and fuel < E.Tank and (sled.PrimaryPart :: BasePart).AssemblyLinearVelocity.Magnitude > 18 then
-			sled:SetAttribute("Fuel", math.min(E.Tank, fuel + M.Coast * dt))
-		end
 		return
 	end
 	if M.Warm then
@@ -139,24 +135,31 @@ local function tickEngine(sled: Model, dt: number)
 	local left = math.max(0, (fuel :: number) - M.Burn * dt)
 	sled:SetAttribute("Fuel", left)
 	SledLook.wear(sled, "Engine", C.EngineRun * dt)
-	if left <= 0 then notifyAll(if M.Item == "Battery" then "⛽ The battery is empty! Coast or find a new one" elseif M.Item == "Firewood" then "⛽ The boiler is cold! Throw in firewood" else "⛽ The motor is out of fuel! Find a fuel can", "warn")
+	if left <= 0 then notifyAll(if M.Item == "Battery" then "🔋 The battery is empty! Put in a new one" elseif M.Item == "Firewood" then "♨ The boiler is cold! Throw in firewood" else "⛽ The motor is out of fuel! Find a fuel can", "warn")
 	elseif left < 20 and (fuel :: number) >= 20 then notifyAll("⛽ Low fuel: 20%", "warn") end
 end
 
 ---------------------------------------------------------------- предупреждения
--- Починки нет: побитую деталь меняют на найденную. Здесь только предупреждение, что деталь скоро отлетит
+-- Починки нет: побитую деталь меняют на найденную. Здесь только предупреждение, что деталь скоро сломается
 local warned: {[string]: boolean} = {}
+local function warnPart(key: string, hp: number, title: string)
+	if hp >= C.Warn then warned[key] = nil return end
+	if warned[key] then return end
+	warned[key] = true
+	notifyAll(("⚠ %s is about to break! Avoid crashes"):format(title), "warn")
+end
 local function tickParts(sled: Model)
 	for slot, id in SledLook.installed(sled) do
 		local def = PARTS[id]
-		if not def or not def.Icon then continue end
-		local low = wearOf(sled, slot) < C.Warn
-		if not low then
-			warned[slot] = nil
-		elseif not warned[slot] then
-			warned[slot] = true
-			notifyAll(("⚠ %s is badly bent: one more hit and it falls off"):format(def.Title), "warn")
-		end
+		if def and def.Icon then warnPart(slot, wearOf(sled, slot), def.Title) end
+	end
+	-- одна штука из пары, свои полозья и сиденья: раньше о них не предупреждали
+	for _, slot in {"Runners", "Lights", "Sides"} do
+		local id, h = SledLook.half(sled, slot)
+		if id then warnPart("Half" .. slot, h.Wear or 100, PARTS[id].Pair) end
+	end
+	for kind, it in Config.Kit.Items :: {[string]: any} do
+		warnPart(kind, if sled:GetAttribute("KitIn_" .. kind) then (sled:GetAttribute("KitHP_" .. kind) :: number?) or 100 else 100, it.Title)
 	end
 end
 
@@ -245,7 +248,7 @@ local function tickIce(sled: Model, dt: number)
 		notifyAll("🧊 The runners are frozen solid! Get off and knock the ice off with a shovel", "warn")
 	elseif ice >= 50 and was < 50 and now - iceTold > 20 then
 		iceTold = now
-		notifyAll("❄ Ice is building up on the runners: the sled is slowing down. Use a shovel", "warn")
+		notifyAll("🧊 Ice is building up on the runners: the sled is slowing down. Use a shovel", "warn")
 	end
 end
 

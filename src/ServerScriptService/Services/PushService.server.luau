@@ -15,21 +15,27 @@ if not P or not P.Enabled then return end
 local REACH = 7 -- как далеко от рук до точки на санях
 
 local remote = Instance.new("RemoteEvent"); remote.Name = "PushSled"; remote.Parent = ReplicatedStorage:WaitForChild("Remotes")
-type Hold = { sled: Model, att: Attachment, force: VectorForce }
+type Hold = { sled: Model, base: BasePart, att: Attachment, force: VectorForce } -- base — рама саней или тело прицепа
 local holds: {[Player]: Hold} = {}
 local function stopHold(p: Player)
 	local h = holds[p]
 	holds[p] = nil
 	if h then h.att:Destroy(); h.force:Destroy() end
 end
--- клиент: ("start", сани, точка касания) / ("stop")
-remote.OnServerEvent:Connect(function(p: Player, what: any, sled: any, at: any)
+local function trailerOf(sled: Model): BasePart?
+	local m = sled:FindFirstChild("Part_Hitch")
+	return m and m:FindFirstChild("TrailerBody") :: BasePart?
+end
+-- клиент: ("start", сани, точка касания, взялись ли за прицеп) / ("stop")
+remote.OnServerEvent:Connect(function(p: Player, what: any, sled: any, at: any, onTrailer: any)
 	stopHold(p)
 	if what ~= "start" or typeof(sled) ~= "Instance" or not sled:IsA("Model") or not CollectionService:HasTag(sled, "Sled") then return end
 	if typeof(at) ~= "Vector3" or at ~= at then return end
-	local base = sled.PrimaryPart
+	local tb = if onTrailer == true then trailerOf(sled) else nil
+	local base = tb or sled.PrimaryPart
 	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not base or not root or (root.Position - at).Magnitude > REACH + 3 then return end
+	if tb and (tb.Position - at).Magnitude > tb.Size.Magnitude then return end
 	if base.Anchored and RunState.get("State") == "Waiting" then -- до выезда сани закреплены: говорим, а не молчим
 		local n = ReplicatedStorage.Remotes:FindFirstChild("Notify") :: RemoteEvent?
 		if n then n:FireClient(p, "The sled is parked. Sit in front and press W to set off", "info") end
@@ -41,7 +47,7 @@ remote.OnServerEvent:Connect(function(p: Player, what: any, sled: any, at: any)
 	local f = Instance.new("VectorForce"); f.Name = "PushHand_" .. p.UserId
 	f.Attachment0 = att; f.RelativeTo = Enum.ActuatorRelativeTo.World; f.ApplyAtCenterOfMass = false; f.Force = Vector3.zero
 	f.Parent = base
-	holds[p] = { sled = sled, att = att, force = f }
+	holds[p] = { sled = sled, base = base, att = att, force = f }
 end)
 Players.PlayerRemoving:Connect(stopHold)
 
@@ -188,14 +194,15 @@ RunService.Heartbeat:Connect(function()
 		rig.force.Force = Vector3.zero
 	end
 	-- руки на санях: толкаем туда, куда идёт человек (не дальше REACH и не быстрее MaxSpeed)
-	local count: {[Model]: number} = {}
+	local count: {[BasePart]: number} = {}
 	for p, h in holds do
-		local base = h.sled.PrimaryPart
+		local base = h.base
+		local main = h.sled.PrimaryPart
 		local char = p.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local state = RunState.get("State")
-		if not base or not h.sled.Parent or not hum or not root or hum.Health <= 0 or hum.SeatPart or (char :: Model):GetAttribute("Ragdolled")
+		if not base.Parent or not main or not h.sled.Parent or not hum or not root or hum.Health <= 0 or hum.SeatPart or (char :: Model):GetAttribute("Ragdolled")
 			or (root.Position - h.att.WorldPosition).Magnitude > REACH + 2 then
 			stopHold(p)
 			continue
@@ -206,18 +213,22 @@ RunService.Heartbeat:Connect(function()
 		local was = (char :: Model):GetAttribute("PushAt") :: Vector3?
 		if not was or (was - at).Magnitude > 0.3 then (char :: Model):SetAttribute("PushAt", at) end
 		local move = hum.MoveDirection * Vector3.new(1, 0, 1)
-		local n = (count[h.sled] or 0) + 1
-		count[h.sled] = n
+		local n = (count[base] or 0) + 1
+		count[base] = n
+		-- прицеп на крюке едет вместе с санями: толкают обоих, за что бы ни взялись. Отцепленный — сам по себе
+		local tb = trailerOf(h.sled)
+		local both = tb ~= nil and h.sled:GetAttribute("TrailerHitched") == true
+		local free = both or base == main -- сани тоже поедут
 		-- держат и идут — толкают, даже на пределе скорости (иначе тормоз стоящих саней дёргал бы их)
-		if move.Magnitude >= 0.1 and not base.Anchored then pushed[h.sled] = true end
+		if move.Magnitude >= 0.1 and not base.Anchored and free then pushed[h.sled] = true end
 		if base.Anchored or (state ~= "Riding" and state ~= "Camp" and state ~= "Waiting") or move.Magnitude < 0.1 or n > P.MaxPushers
 			or base.AssemblyLinearVelocity:Dot(move.Unit) > P.MaxSpeed then
 			h.force.Force = Vector3.zero
 		else
 			-- чем тяжелее сани с деталями и грузом, тем медленнее разгоняются от толчка
-			local kg = P.BodyKg + ((h.sled:GetAttribute("LoadKg") :: number?) or 0)
-			h.force.Force = move.Unit * base.AssemblyMass * P.Force / kg
-			pushed[h.sled] = true
+			local kg = P.BodyKg + (if free then (h.sled:GetAttribute("LoadKg") :: number?) or 0 else 0)
+			local mass = if both and tb then main.AssemblyMass + tb.AssemblyMass else base.AssemblyMass
+			h.force.Force = move.Unit * mass * P.Force / kg
 		end
 	end
 	for _, s in CollectionService:GetTagged("Sled") do

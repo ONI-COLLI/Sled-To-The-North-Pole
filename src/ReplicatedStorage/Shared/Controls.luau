@@ -34,7 +34,7 @@ local ACTS: {[string]: Act} = {
 	Shop = { key = "E", pad = "X", text = "Open a shop" },
 	View = { key = "Wheel", pad = "", text = "Camera" },
 	Cursor = { key = "Alt", pad = "", text = "Cursor" },
-	Stow = { key = "1-3", pad = "", text = "Stow" },
+	Stow = { key = "1-2", pad = "", text = "Stow" },
 	Invite = { key = "J", pad = "", text = "Invite friends" },
 	Menu = { key = "M", pad = "D-Pad →", text = "Settings" },
 }

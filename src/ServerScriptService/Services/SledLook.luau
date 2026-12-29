@@ -610,6 +610,10 @@ function SledLook.bendAll(sled: Model)
 			total += k; count += 1
 		end
 	end
+	for _, slot in {"Runners", "Lights", "Sides"} do
+		local m = sled:FindFirstChild("Half_" .. slot)
+		if m then setBent(m, SledLook.looksBent(sled:GetAttribute("HalfWear_" .. slot) :: number?, sled:GetAttribute("HalfQ_" .. slot) :: number?)) end
+	end
 	-- полозья и сиденья: по средней прочности деталей группы
 	local groupK: {[string]: number} = {}
 	for group in Config.Kit.Groups :: {[string]: any} do
@@ -635,10 +639,26 @@ function SledLook.bendAll(sled: Model)
 	bend(look, base, groupK.Seats or 0, "Seat")
 end
 
-local function knock(sled: Model, kind: string, name: string, broken: boolean)
+-- gone — деталь разбита насовсем: PartsService её не кладёт рядом, а разбрасывает обломки (SledLook.shatter)
+local function knock(sled: Model, kind: string, name: string, broken: boolean, gone: boolean?)
 	if sled:GetAttribute("Knock_" .. name) then return end
 	sled:SetAttribute("Knock_" .. name, true) -- до снятия деталь больше не трогаем
-	SledLook.Knocked:Fire(sled, kind, name, broken)
+	SledLook.Knocked:Fire(sled, kind, name, broken, gone == true)
+end
+
+-- обломки: копия детали, стоящая на своём месте, разлетается и через 3 секунды исчезает
+function SledLook.shatter(bits: Model, base: BasePart)
+	bits.Name = "PartBits"
+	bits.Parent = workspace
+	for _, d in bits:GetDescendants() do
+		if d:IsA("WeldConstraint") or d:IsA("Weld") then d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = false; d.CanCollide = false; d.Massless = false
+			d.AssemblyLinearVelocity = base.AssemblyLinearVelocity * 0.8 + Vector3.new(math.random(-22, 22), math.random(24, 44), math.random(-22, 22))
+			d.AssemblyAngularVelocity = Vector3.new(math.random(-9, 9), math.random(-9, 9), math.random(-9, 9))
+		end
+	end
+	game:GetService("Debris"):AddItem(bits, 3)
 end
 
 -- износ от работы (лёд под полозьями, мотор, буран): только найденные детали (с Icon). На нуле деталь отлетает
@@ -671,24 +691,13 @@ function SledLook.plowHit(sled: Model)
 	local m = sled:FindFirstChild("Part_" .. slot)
 	local bits = if m then m:Clone() else nil
 	SledLook.remove(sled, slot)
-	if bits then
-		bits.Name = "PlowBits"
-		bits.Parent = workspace
-		for _, d in bits:GetDescendants() do
-			if d:IsA("WeldConstraint") or d:IsA("Weld") then d:Destroy()
-			elseif d:IsA("BasePart") then
-				d.Anchored = false; d.CanCollide = false; d.Massless = false
-				d.AssemblyLinearVelocity = base.AssemblyLinearVelocity * 0.8 + Vector3.new(math.random(-22, 22), math.random(24, 44), math.random(-22, 22))
-				d.AssemblyAngularVelocity = Vector3.new(math.random(-9, 9), math.random(-9, 9), math.random(-9, 9))
-			end
-		end
-		game:GetService("Debris"):AddItem(bits, 3)
-	end
+	if bits then SledLook.shatter(bits, base) end
 	say:FireAllClients("💥 The plow is smashed to pieces! Find a new one", "bad")
 end
 
 -- удар по саням: достаётся ближней к точке удара детали (без точки — случайной).
--- Деталь гнётся; сильный удар может её сорвать, на нуле срывает всегда
+-- Деталь гнётся; сильный удар может её сорвать, на нуле она ломается насовсем.
+-- splash — какая доля удара достаётся второй по близости детали (авария)
 local function targets(sled: Model, base: BasePart): {{kind: string, name: string, pos: Vector3, attr: string, q: number, weld: boolean}}
 	local list: {{kind: string, name: string, pos: Vector3, attr: string, q: number, weld: boolean}} = {}
 	for slot, id in SledLook.installed(sled) do
@@ -699,7 +708,17 @@ local function targets(sled: Model, base: BasePart): {{kind: string, name: strin
 				weld = ((sled:GetAttribute("Weld_" .. slot) :: number?) or 0) >= (if def.Pair then 2 else 1) })
 		end
 	end
+	-- одна штука из пары тоже бьётся: иначе одинокая лыжа или фонарь были вечными
+	for _, slot in {"Runners", "Lights", "Sides"} do
+		local m = sled:FindFirstChild("Half_" .. slot)
+		if sled:GetAttribute("HalfId_" .. slot) and m and m:IsA("Model") and not sled:GetAttribute("Knock_" .. slot) then
+			table.insert(list, { kind = "Half", name = slot, pos = m:GetBoundingBox().Position, attr = "HalfWear_" .. slot,
+				q = (sled:GetAttribute("HalfQ_" .. slot) :: number?) or 1, weld = sled:GetAttribute("HalfWeld_" .. slot) == true })
+		end
+	end
 	for kind, it in KIT do
+		-- свои полозья под подушкой не видны: удар достаётся ей
+		if it.Group == "Runners" and sled:GetAttribute("Slot_Runners") then continue end
 		if sled:GetAttribute("KitIn_" .. kind) and not sled:GetAttribute("Knock_" .. kind) then
 			local pos = base.CFrame * Vector3.new(it.X or 0, if it.X then 0 else 1, it.Z or 0)
 			table.insert(list, { kind = "Kit", name = kind, pos = pos, attr = "KitHP_" .. kind, q = (sled:GetAttribute("KitQ_" .. kind) :: number?) or 1,
@@ -718,7 +737,10 @@ function SledLook.tear(sled: Model, count: number)
 		if #list == 0 then return end
 		local pick = table.remove(list, math.random(1, #list)) :: any
 		if pick.weld and math.random() < Config.Crash.WeldHold then continue end
-		knock(sled, pick.kind, pick.name, false)
+		-- отрыв тоже изнашивает: раньше сорванная деталь возвращалась на сани такой же целой
+		local hp = math.max(0, ((sled:GetAttribute(pick.attr) :: number?) or 100) - Config.Crash.TearWear / pick.q)
+		sled:SetAttribute(pick.attr, hp)
+		knock(sled, pick.kind, pick.name, hp <= 0, hp <= 0)
 	end
 end
 
@@ -753,31 +775,40 @@ function SledLook.steal(sled: Model): boolean
 	return true
 end
 
-function SledLook.damage(sled: Model, amount: number, at: Vector3?)
+function SledLook.damage(sled: Model, amount: number, at: Vector3?, splash: number?)
 	local base = sled.PrimaryPart
 	if not base or amount <= 0 then return end
 	amount *= (sled:GetAttribute("PartArmor") :: number?) or 1
 	local list = targets(sled, base)
 	if #list == 0 then return end
-	local pick = list[math.random(1, #list)]
-	if at then
-		-- ближняя к удару, с разбросом: иначе лобовой удар всегда бил бы одну и ту же деталь
-		local best = math.huge
-		for _, c in list do
-			local d = (c.pos - at).Magnitude + math.random() * 8
-			if d < best then pick, best = c, d end
+	-- ближняя к удару, с разбросом: иначе лобовой удар всегда бил бы одну и ту же деталь
+	local look = base.CFrame.LookVector
+	local order = {}
+	for _, c in list do
+		local d = math.random() * 8
+		if at then
+			local gap = at - c.pos
+			-- полоз длинный: считаем от ближнего его конца, а не от середины
+			if string.find(c.name, "Runner") then gap -= look * math.clamp(gap:Dot(look), -6, 6) end
+			d += gap.Magnitude
+		end
+		table.insert(order, { c = c, d = d })
+	end
+	table.sort(order, function(a, b) return a.d < b.d end)
+	for i, share in { 1, splash or 0 } do
+		local o = order[i]
+		if not o or share <= 0 then continue end
+		local pick = o.c
+		local hit = amount * share / pick.q -- сломанная и поставленная обратно деталь слабее
+		local hp = math.max(0, ((sled:GetAttribute(pick.attr) :: number?) or 100) - hit)
+		sled:SetAttribute(pick.attr, hp)
+		if hp <= 0 then
+			knock(sled, pick.kind, pick.name, true, true)
+		elseif hit >= D.KnockAt and not pick.weld and math.random() < D.KnockChance then -- приваренную удар только гнёт
+			knock(sled, pick.kind, pick.name, false)
 		end
 	end
-	local hit = amount / pick.q -- сломанная и поставленная обратно деталь слабее
-	local hp = math.max(0, ((sled:GetAttribute(pick.attr) :: number?) or 100) - hit)
-	sled:SetAttribute(pick.attr, hp)
-	if hp <= 0 then
-		knock(sled, pick.kind, pick.name, true)
-	elseif hit >= D.KnockAt and not pick.weld and math.random() < D.KnockChance then -- приваренную удар только гнёт
-		knock(sled, pick.kind, pick.name, false)
-	else
-		SledLook.bendAll(sled)
-	end
+	SledLook.bendAll(sled)
 end
 
 -- вернуть прочность детали (покупка мгновенного ремонта)

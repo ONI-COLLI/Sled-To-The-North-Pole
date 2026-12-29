@@ -1,7 +1,7 @@
 --!strict
 -- Загадки в местах у дороги (ставит PuzzleGen) и страницы дневника экспедиции.
 --  Runes  — нажать четыре камня в порядке, который показан на стене; ошибся — гаснут, обдаёт холодом
---  Bunker — код из трёх цифр на двери; он записан на листке (предмет BunkerNote), который лежит в доме по пути
+--  Bunker — код из четырёх цифр на двери; он записан на листке (предмет BunkerNote), который лежит в доме по пути
 --  Shrine — зажечь факелом четыре жаровни, пока первая не погасла: лёд растает
 --  Vault  — держать нажатыми обе плиты: встать или положить что-то тяжёлое
 --  Lab    — рычаги переключают соседние лампы, нужны все четыре
@@ -151,10 +151,11 @@ local function digitFace(size: Vector3, cf: CFrame, parent: Instance, back: Colo
 	t.TextScaled = true; t.TextColor3 = ink; t.Parent = sg
 	return p, t
 end
-local ROMAN = {"I", "II", "III"}
--- Код записан на листке. Лист лежит в доме, мимо которого едут до бункера; нет такого дома — у самой двери.
--- Потеряли или оставили далеко позади — через время у двери появится новый
-type Bunker = { m: Model, L: CFrame, code: number, where: string, found: boolean, wait: number, told: {[Player]: boolean} }
+local ROMAN = {"I", "II", "III", "IV"}
+-- Код записан на листке. Лист лежит в доме, мимо которого едут до бункера; нет такого дома — у брошенной палатки на обочине.
+-- У самой двери листка не бывает. Пропал совсем (пропасть, участок убрали) — новый ляжет в палатке позади
+-- Диски сами дверь не открывают: код проверяет ручка, а после ошибки замок заедает — подбирать бессмысленно
+type Bunker = { m: Model, L: CFrame, code: number, where: string, at: number, found: boolean, wait: number, told: {[Player]: boolean} }
 local bunkers: {Bunker} = {}
 local UP = Vector3.yAxis
 local HOUSE = { Hut = true, Gas = true, Dungeon = true, Lab = true, Sawmill = true, Lodge = true, Ship = true, Mine = true, Temple = true, Palace = true, Forge = true,
@@ -176,7 +177,8 @@ local function owned(code: number): boolean
 end
 local function newCode(): number
 	while true do
-		local code = rng:NextInteger(1, 9) * 100 + rng:NextInteger(1, 9) * 10 + rng:NextInteger(1, 9)
+		local code = 0
+		for _ = 1, 4 do code = code * 10 + rng:NextInteger(1, 9) end
 		local free = not owned(code)
 		for _, n in notes() do if n:GetAttribute("Code") == code then free = false end end
 		if free then return code end
@@ -194,7 +196,7 @@ local function hostsOf(b: Bunker): {Model}
 	local list: {Model}, rank: {[Model]: number} = {}, {}
 	for _, h in CollectionService:GetTagged("RoadPlace") do
 		local kind, at, side = h:GetAttribute("Kind") :: string?, h:GetAttribute("Dist") :: number?, h:GetAttribute("Fork")
-		if not h:IsA("Model") or not h:IsDescendantOf(workspace) or not kind or not at or SHUT[kind] or at < from or at > dist - 60 then continue end
+		if not h:IsA("Model") or not h:IsDescendantOf(workspace) or not kind or not at or SHUT[kind] or at < from or at > dist - Z.NoteGap then continue end
 		if side ~= nil and (side ~= fork or h.Parent ~= b.m.Parent) then continue end -- стоит на другой дороге развилки
 		rank[h] = (if HOUSE[kind] then 0 else 1e6) + (dist - at) * rng:NextNumber(0.5, 1.5)
 		table.insert(list, h)
@@ -259,16 +261,50 @@ local function putNote(b: Bunker, at: Vector3, up: Vector3, parent: Instance)
 	n:SetAttribute("Code", b.code)
 	n.Parent = parent
 end
-local function byDoor(b: Bunker)
-	local parent = b.m.Parent
-	if not parent then return end
-	skipThings()
-	for _ = 1, 40 do
-		local from = b.L * Vector3.new(rng:NextNumber(4, 11) * (if rng:NextNumber() < 0.5 then -1 else 1), 5, rng:NextNumber(-21, -14))
-		local hit = workspace:Raycast(from, UP * -15, floorRay)
-		if hit and flat(hit, 0.85) then putNote(b, hit.Position, hit.Normal, parent) return end
+-- точка дороги на d-м метре: место, направление, участок
+local function roadAt(d: number): (Vector3?, Vector3?, any)
+	for _, sec in RunState.sections do
+		local sp = sec.spine
+		if not sp or #sp < 2 or not sec.folder or not sec.folder.Parent or d < sp[1].dist or d > sp[#sp].dist then continue end
+		for k = 1, #sp - 1 do
+			local a, c = sp[k], sp[k + 1]
+			if c.dist < d or c.dist - a.dist < 0.1 then continue end
+			local dir = (c.pos - a.pos) * Vector3.new(1, 0, 1)
+			if dir.Magnitude > 0.1 then return a.pos:Lerp(c.pos, math.clamp((d - a.dist) / (c.dist - a.dist), 0, 1)), dir.Unit, sec end
+		end
 	end
-	putNote(b, b.L * Vector3.new(3, 0, -14), UP, parent)
+	return nil, nil, nil
+end
+-- брошенная палатка у дороги около d-го метра, листок — у чемодана перед ней. false — ровного места нет
+local function camp(b: Bunker, d: number): boolean
+	skipThings()
+	for try = 1, 60 do
+		if try % 15 == 0 then task.wait(); skipThings() end
+		local p, dir, sec = roadAt(d + rng:NextNumber(-1, 1) * math.min(90, try * 3))
+		if not p or not dir then continue end
+		local out = Vector3.new(-dir.Z, 0, dir.X) * (if rng:NextNumber() < 0.5 then 1 else -1)
+		local half = if sec.biome and sec.biome.width then sec.biome.width / 2 else 30
+		local top = workspace:Raycast(p + out * (half + rng:NextNumber(13, 22)) + UP * 50, UP * -90, floorRay)
+		if not top or top.Instance ~= workspace.Terrain or top.Material == Enum.Material.Water or top.Normal.Y < 0.93 or math.abs(top.Position.Y - p.Y) > 9 then continue end
+		if #workspace:GetPartBoundsInBox(CFrame.new(top.Position + UP * 6), Vector3.new(16, 10, 16), solid) > 0 then continue end
+		local case = workspace:Raycast(top.Position - out * 8 + dir * 2 + UP * 6, UP * -12, floorRay)
+		local paper = workspace:Raycast(top.Position - out * 9 - dir * 1.5 + UP * 6, UP * -12, floorRay)
+		if not case or not paper or not flat(paper, 0.85) then continue end
+		Dress.put("Tent", CFrame.lookAlong(top.Position - UP * 0.25, -out), sec.folder, 1, -1)
+		Dress.put("Suitcase", CFrame.lookAlong(case.Position, dir), sec.folder)
+		putNote(b, paper.Position, paper.Normal, sec.folder)
+		b.where = "by an old tent"; b.at = d
+		return true
+	end
+	return false
+end
+-- нет дома по пути: палатка, как можно дальше от двери, но впереди саней
+local function byRoad(b: Bunker)
+	local dist = (b.m:GetAttribute("Dist") :: number?) or 0
+	local here = math.max((RunState.get("Distance") :: number?) or 0, (RunState.get("StartDist") :: number?) or 0)
+	local d = math.max(dist - Z.NoteGap - rng:NextNumber(0, 160), here + 60)
+	if camp(b, math.min(d, dist - 90)) then return end
+	for back = 120, 420, 60 do if camp(b, dist - back) then return end end
 end
 local function hideNote(b: Bunker)
 	for _, h in hostsOf(b) do
@@ -276,20 +312,26 @@ local function hideNote(b: Bunker)
 		local parent = h.Parent
 		if not hit or not parent then continue end
 		local kind = h:GetAttribute("Kind") :: string
-		b.where = if kind == "Dungeon" or kind == "MushGrotto" then "in a dungeon on the way" elseif HOUSE[kind] then "in a house on the way" else "in a place on the way"
+		b.where = if kind == "Dungeon" or kind == "MushGrotto" then "in a dungeon" elseif HOUSE[kind] then "in a house" else "in a camp"
+		b.at = (h:GetAttribute("Dist") :: number?) or 0
 		putNote(b, hit.Position, hit.Normal, parent)
 		return
 	end
-	byDoor(b)
+	byRoad(b)
 end
 
+-- где искать листок: место и сколько ехать до него назад
+local function whereIs(b: Bunker): string
+	local back = ((b.m:GetAttribute("Dist") :: number?) or 0) - b.at
+	return ("The code is on a paper %s, about %d m back down the road"):format(b.where, math.max(1, math.round(back / 50)) * 50)
+end
 -- раз в секунду: где листок, кому подсказать, не пора ли положить новый
 local function watchNote(b: Bunker)
 	local mine: Model?, held, spare: Model? = nil, false, nil
 	for _, n in notes() do
 		local code = (n:GetAttribute("Code") :: number?) or 0
 		local taken = n:GetAttribute("Holder") ~= nil or n:GetAttribute("Attached") == true
-		if code == 0 and ahead(b) then code = b.code; n:SetAttribute("Code", code) end -- пустой листок из админки
+		if code < 1000 and ahead(b) then code = b.code; n:SetAttribute("Code", code) end -- пустой листок из админки или старый, на три цифры
 		if code == b.code then
 			if taken or not mine then mine = n; held = taken end
 		elseif code ~= 0 and taken and not owned(code) then spare = n end
@@ -311,34 +353,33 @@ local function watchNote(b: Bunker)
 		local c = p.Character
 		if b.told[p] or not c or (c:GetPivot().Position - door).Magnitude > 22 then continue end
 		b.told[p] = true
-		notify(p, if held then "Locked. Turn the dials to the code on your paper" else "Locked. The code is on a paper " .. b.where, "info")
+		notify(p, if held then "Locked. Turn the dials to the code on your paper and pull the handle" else "Locked. " .. whereIs(b), "info")
 	end
-	-- листка нет или он далеко (или на дне пропасти), а у двери ждут
+	-- листка нет (или он на дне пропасти), а у двери ждут
 	local pos = mine and mine:GetPivot().Position
-	local lost = pos == nil or (mine :: Model):GetAttribute("Holder") == nil and ((pos - door).Magnitude > Z.NoteFar or door.Y - pos.Y > 90)
+	local lost = pos == nil or (mine :: Model):GetAttribute("Holder") == nil and door.Y - pos.Y > 90
 	if not lost then b.wait = 0 return end
 	if not near(door, 60) then return end
 	b.wait += 1
-	if b.wait < (if mine then Z.NoteLeft else Z.NoteLost) then return end
+	if b.wait < Z.NoteLost then return end
 	b.wait = 0
 	if mine and RunState.TakeProp:Invoke(mine) then mine:Destroy() end
-	b.where = "near the door"
-	byDoor(b)
+	if not camp(b, ((b.m:GetAttribute("Dist") :: number?) or 0) - rng:NextNumber(Z.NoteBack[1], Z.NoteBack[2])) then byRoad(b) end
 	for _, p in Players:GetPlayers() do
 		local c = p.Character
-		if c and (c:GetPivot().Position - door).Magnitude < 90 then notify(p, "The wind brought a paper with the code. It is near the bunker door", "good") end
+		if c and (c:GetPivot().Position - door).Magnitude < 90 then notify(p, "The old paper is lost. " .. whereIs(b), "good") end
 	end
 end
 function START.Bunker(m, L)
 	local door = named(m, "BunkerDoor")[1]
 	if not door then return end
-	local b: Bunker = { m = m, L = L, code = newCode(), where = "near the door", found = false, wait = 0, told = {} }
+	local b: Bunker = { m = m, L = L, code = newCode(), where = "by the road", at = ((m:GetAttribute("Dist") :: number?) or 0) - Z.NoteGap, found = false, wait = 0, told = {} }
 	table.insert(bunkers, b)
 	local now, faces = {}, {}
-	for i = 1, 3 do repeat now[i] = rng:NextInteger(1, 9) until now[i] ~= b.code // 10 ^ (3 - i) % 10 end
-	for i = 1, 3 do
+	for i = 1, 4 do repeat now[i] = rng:NextInteger(1, 9) until now[i] ~= b.code // 10 ^ (4 - i) % 10 end
+	for i = 1, 4 do
 		local dial = Instance.new("Model"); dial.Name = "Dial"; dial.Parent = door
-		local cf = door:GetPivot() * CFrame.new(1.4 - (i - 1) * 1.4, 2.9, -0.98)
+		local cf = door:GetPivot() * CFrame.new(2.1 - (i - 1) * 1.4, 3.2, -0.98)
 		local face, text = digitFace(Vector3.new(1.15, 1.25, 0.3), cf, dial, Color3.fromRGB(236, 232, 214), Color3.fromRGB(30, 34, 42))
 		text.Text = tostring(now[i]); faces[i] = text
 		local pr = prompt(cf, dial, "Turn", "dial " .. ROMAN[i], 8)
@@ -348,17 +389,33 @@ function START.Bunker(m, L)
 			now[i] = now[i] % 9 + 1
 			faces[i].Text = tostring(now[i])
 			sound("click", cf.Position)
-			if now[1] * 100 + now[2] * 10 + now[3] ~= b.code then return end
-			for _, d in door:GetDescendants() do if d:IsA("ProximityPrompt") then d.Enabled = false end end
-			solve(m, "🔓 The bunker is open!", L.Position)
-			sound("door", cf.Position)
-			slide(door, door:GetPivot() * CFrame.new(0, -9.6, 0), 2.2)
-			-- листок своё отслужил
-			for _, n in notes() do
-				if n:GetAttribute("Code") == b.code and (n:GetAttribute("OnBelt") or RunState.TakeProp:Invoke(n)) then n:Destroy() end
-			end
 		end)
 	end
+	-- ручка проверяет код
+	local at = door:GetPivot() * CFrame.new(0, 1.5, -0.7)
+	Dress.put("PanelLever", at, door, 1.2)
+	local pull = prompt(at * CFrame.new(0, 0, -0.9), door, "Open", "the bunker", 8)
+	local wrong = 0
+	pull.Triggered:Connect(function(p: Player)
+		if m:GetAttribute("Solved") then return end
+		if now[1] * 1000 + now[2] * 100 + now[3] * 10 + now[4] ~= b.code then
+			wrong += 1
+			local jam = Z.Jam[math.min(wrong, #Z.Jam)]
+			sound("wrong", at.Position)
+			notify(p, ("Wrong code. The lock is jammed for %d s"):format(jam), "warn")
+			pull.Enabled = false
+			task.delay(jam, function() if pull.Parent and not m:GetAttribute("Solved") then pull.Enabled = true end end)
+			return
+		end
+		for _, d in door:GetDescendants() do if d:IsA("ProximityPrompt") then d.Enabled = false end end
+		solve(m, "🔓 The bunker is open!", L.Position)
+		sound("door", at.Position)
+		slide(door, door:GetPivot() * CFrame.new(0, -9.6, 0), 2.2)
+		-- листок своё отслужил
+		for _, n in notes() do
+			if n:GetAttribute("Code") == b.code and (n:GetAttribute("OnBelt") or RunState.TakeProp:Invoke(n)) then n:Destroy() end
+		end
+	end)
 	task.spawn(function()
 		-- участок ещё обставляют: ждём, пока он готов и вещи в домах легли
 		local t0 = os.clock()

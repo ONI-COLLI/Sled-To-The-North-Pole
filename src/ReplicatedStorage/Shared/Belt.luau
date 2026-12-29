@@ -3,7 +3,7 @@
 local Config = require(script.Parent:WaitForChild("Config"))
 local C = Config.Cargo
 
-local Belt = { SLOTS = 3 }
+local Belt = { SLOTS = 2 }
 
 -- почему вещь нельзя убрать; nil — можно
 function Belt.why(id: string): string?

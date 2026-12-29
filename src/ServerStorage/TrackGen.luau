@@ -178,7 +178,7 @@ function TrackGen.new(seed: number)
 			part({Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(th, r * 2, r * 2), CFrame = CFrame.new(base + Vector3.new(0, th / 2 - 2, 0)) * UPCYL, Transparency = 1, CastShadow = false}, m)
 		end
 		if height then
-			part({Name = "Tier1", Shape = Enum.PartType.Cylinder, Size = Vector3.new(height * 0.24, height * 0.73, height * 0.73), CFrame = CFrame.new(base + Vector3.new(0, height * 0.45, 0)) * UPCYL, Transparency = 1, CastShadow = false}, m)
+			part({Name = "Tier1", Shape = Enum.PartType.Cylinder, Size = Vector3.new(height * 0.24, height * 0.46, height * 0.46), CFrame = CFrame.new(base + Vector3.new(0, height * 0.45, 0)) * UPCYL, Transparency = 1, CastShadow = false}, m)
 		end
 		local look = Dress.put(name, flatCF(base, rng:NextNumber(0, 6.28)), m, scale)
 		local snow = look and look:FindFirstChild("Snow")

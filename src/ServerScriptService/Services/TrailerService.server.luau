@@ -283,7 +283,8 @@ RunService.Heartbeat:Connect(function()
 	local m = b.AssemblyMass
 	local right = b.CFrame.RightVector
 	if hitched(r) then
-		r.grip.Force = -(gSlope + v * 4) * m
+		-- сани толкают руками — тормоз прицепа отпущен, как у саней
+		r.grip.Force = -(gSlope + v * (if r.sled:GetAttribute("Pushed") then Config.Push.Friction else 4)) * m
 	else
 		r.grip.Force = -(right * v:Dot(right) * 6 + v * 0.6 + gSlope * 0.8) * m
 		-- рядом с крюком — можно прицепить

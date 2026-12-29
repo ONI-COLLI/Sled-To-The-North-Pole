@@ -82,8 +82,9 @@ return {
 		Debug = false,
 	},
 	-- урон по деталям: у саней своего HP нет. Удар достаётся ближней к нему детали (запчасть или
-	-- полоз/сиденье), она гнётся. На нуле или от сильного удара деталь отлетает и лежит рядом.
-	-- Чинить нельзя: ставят найденную новую или ту же, но сломанная хуже (Q) и легче ломается.
+	-- полоз/сиденье), она гнётся. Сильный удар может её сорвать: она лежит рядом, но целее не становится.
+	-- На нуле от ударов деталь разлетается насовсем. От работы (мотор, лёд) она только отлетает и слабеет (Q).
+	-- Насовсем не ломаются переднее сиденье и последний полоз (без них не ехать) и упряжка: они только отлетают.
 	Damage = {
 		KnockAt = 18,        -- удар по детали от этой силы может её сорвать
 		KnockChance = 0.55,
@@ -101,6 +102,11 @@ return {
 		Tear = {{40, 1}, {55, 2}, {75, 3}, {92, 5}},
 		TearMin = 0.6, -- броня и роли ослабляют и отрыв деталей, но не сильнее чем до такой доли удара
 		WeldHold = 0.75, -- приваренная деталь в стольких случаях удерживается
+		Splash = 0.5,    -- второй по близости детали достаётся такая доля удара
+		TearWear = 15,   -- сорванная с саней деталь теряет столько прочности
+		-- наезд на пешего: игрок отлетает, а для саней это не авария. MinSpeed — с какой скорости сближения, Lead — на сколько
+		-- секунд вперёд смотрим (задержка сети), Damage — урон {слабый, сильный}: сильный со скорости Full. Наезд не убивает
+		Ram = { MinSpeed = 15, Full = 55, Damage = {8, 25}, Lead = 0.1, Keep = 1.1, Side = 20, Up = 32, RagTime = 1.2, Calm = 0.6 },
 		RagdollTime = 1.8, RagdollMax = 6, -- встаём, когда тело остановилось: не раньше и не позже
 		EjectForwardMul = 0.95, EjectUp = 55, EjectSide = 14, ImmunityTime = 3,
 	},
@@ -599,8 +605,9 @@ Dungeon = {
 Wonders = { Flakes = 3, Hold = 1.5, MineScrap = 20, PalaceFlakes = 10, DigScrap = 22, ForgeScrap = 10, ClockScrap = 18, Morning = 8 },
 -- загадки: награда всем, вес на плите; дневник экспедиции: где лежат страницы и сколько за них дают
 Puzzles = { Flakes = 10, Scrap = {28, 40}, PlateKg = 2, WrongCold = 10,
-	-- листок с кодом бункера: не ближе NoteAhead к саням; дальше NoteFar от двери — оставлен. У двери ждут столько секунд — появляется новый
-	NoteAhead = 150, NoteFar = 400, NoteLost = 30, NoteLeft = 120 },
+	-- листок с кодом бункера: не ближе NoteAhead к саням и NoteGap к двери (метры дороги). Пропал совсем — через NoteLost секунд
+	-- ожидания у двери новый ляжет в палатке на NoteBack метров раньше. Jam — на сколько секунд заедает замок: ошибка за ошибкой дольше
+	NoteAhead = 150, NoteGap = 220, NoteBack = {170, 260}, NoteLost = 30, Jam = {4, 8, 15} },
 Journal = { Flakes = 5, Chance = 0.4, Show = 14, Pages = {
 	{ "Nov 3, 1928", "Six of us, two sleds, one map drawn by a man who never came home. The Pole hums at night, he wrote. We laughed." },
 	{ "Nov 19, 1928", "Old stones stand along the road. Touch them in the order the wall shows and they sing. Eriksen wept and could not say why." },
@@ -848,7 +855,7 @@ Enemies = {
 		Propeller    = { Slot = "Engine", Title = "Propeller motor", Model = "PartEngine",   Set = { Engine = "Propeller" },
 			Icon = "🚁", Text = "Driver: hold Shift to boost. Burns fuel" },
 		EMotor       = { Slot = "Engine", Title = "Electric motor",  Model = "PartEMotor",   Set = { Engine = "EMotor" },
-			Icon = "🔧", Text = "Shift: silent, wolves don't hear it. Charges when you coast" },
+			Icon = "🔧", Text = "Shift: silent, wolves don't hear it. Runs on batteries" },
 		Rockets      = { Slot = "Engine", Title = "Firework rockets", Model = "PartRockets", Set = { Engine = "Rockets" },
 			Icon = "🚀", Text = "Driver: Shift for a rocket dash. 3 per camp" },
 		DonutWheels = { Slot = "Runners", Title = "Donut wheels", Pair = "Donut wheel", Model = "PartDonutWheels", Pack = "PartDonutWheelsPack", Mul = { SpeedMul = 1.05 }, Set = { RollOver = true },
@@ -923,11 +930,11 @@ Enemies = {
 		NoiseTime = 40,            -- через столько секунд работы на шум приходит стая волков
 	},
 	-- моторы на Shift: тяга и на каких скоростях она сходит на нет, расход из бака в секунду, чем заправлять.
-	-- Loud — слышат волки и медведи; Coast — заряжается накатом; Warm — греет едущих; Climb — груз не мешает; Refill — сколько даёт одно полено
+	-- Loud — слышат волки и медведи; Warm — греет едущих; Climb — груз не мешает; Refill — сколько даёт одно полено
 	Motors = {
 		Propeller = { Thrust = 30, FadeFrom = 75, FadeTo = 100, Burn = 2, Item = "FuelCan", Loud = true },
 		Jet = { Thrust = 46, FadeFrom = 95, FadeTo = 128, Burn = 4, Item = "FuelCan", Loud = true },
-		EMotor = { Thrust = 23, FadeFrom = 58, FadeTo = 76, Burn = 1.4, Item = "Battery", Coast = 0.9 },
+		EMotor = { Thrust = 23, FadeFrom = 58, FadeTo = 76, Burn = 1.4, Item = "Battery" },
 		Boiler = { Thrust = 25, FadeFrom = 48, FadeTo = 66, Burn = 1.1, Item = "Firewood", Refill = 40, Warm = 1.5, Climb = true, Loud = true },
 	} :: {[string]: any},
 	-- парус: тянет, пока держат W; в метель и шквал сильнее
@@ -970,7 +977,7 @@ Enemies = {
 		EngineRun = 0.6,    -- мотор: за секунду работы
 		CanopyBlizzard = 0.25, -- тент: за секунду метели
 		RunnersIce = 0.2, RunnersSteelIce = 0.4, -- полозья: за 100 studs по льду и камню
-		Warn = 30,          -- ниже — предупреждение: деталь скоро отлетит
+		Warn = 40,          -- ниже — предупреждение: ещё один-два сильных удара, и детали нет
 	},
 
 	-- M8: печка на санях. Одно полено = 60 с; греет сидящих и стоящих рядом.

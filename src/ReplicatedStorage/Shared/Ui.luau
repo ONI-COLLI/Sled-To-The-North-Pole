@@ -755,27 +755,8 @@ local function plain(b: TextButton)
 	b.TextColor3 = color()
 	local function tint() TweenService:Create(b, TweenInfo.new(0.15), {TextColor3 = color()}):Play() end
 	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(tint)
-	-- рисованный вид: под словом появляется черта кистью
-	local line: ImageLabel? = nil
-	local function under(on: boolean)
-		if not on or not painted or b.Text == "" or b.Font == Enum.Font.Unknown then
-			if line then line.Visible = false end
-			return
-		end
-		local l = line or Ui.brush(b, "Line", { Name = "Underline", ImageColor3 = Color3.fromRGB(255, 176, 84), ZIndex = b.ZIndex })
-		line = l
-		local w = TextService:GetTextSize(b.Text, b.TextSize, b.Font, Vector2.new(10000, 10000)).X
-		local x = if b.TextXAlignment == Enum.TextXAlignment.Left then 0 elseif b.TextXAlignment == Enum.TextXAlignment.Right then 1 else 0.5
-		l.AnchorPoint = Vector2.new(x, 0)
-		l.Position = UDim2.new(x, (x * 2 - 1) * 7, 0.5, math.round(b.TextSize * 0.45))
-		l.Size = UDim2.fromOffset(w + 14, math.max(8, math.round(b.TextSize * 0.42)))
-		l.Visible = true
-	end
-	b.MouseEnter:Connect(function() over = true; tint(); under(true) end)
-	b.MouseLeave:Connect(function() over = false; tint(); under(false) end)
-	for _, p in { "Text", "TextSize" } do -- слово сменилось под курсором
-		b:GetPropertyChangedSignal(p):Connect(function() if over then under(true) end end)
-	end
+	b.MouseEnter:Connect(function() over = true; tint() end)
+	b.MouseLeave:Connect(function() over = false; tint() end)
 end
 
 -- окно без фона: за ним мир размыт и притемнён, само оно проявляется и чуть вырастает

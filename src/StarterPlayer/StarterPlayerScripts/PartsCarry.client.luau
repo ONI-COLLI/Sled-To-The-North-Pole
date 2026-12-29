@@ -30,10 +30,16 @@ end
 RunService.Heartbeat:Connect(function()
 	local char = player.Character
 	if char then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local seat = hum and hum.SeatPart :: any
+		-- Occupant: после аварии Humanoid иногда «сидит» на пустом месте, тогда тело должно остаться твёрдым
+		local riding = seat ~= nil and seat.Occupant == hum and seat:FindFirstAncestor("Sled") ~= nil
+		local own = if riding then "Rider" else "Walker"
 		for _, m in char:GetChildren() do
-			-- своё тело упирается в сани тоже только у себя (группа Walker, см. PropService)
+			-- своё тело упирается в сани тоже только у себя (группа Walker, см. PropService); сидя — ни во что (Rider)
 			if m:IsA("BasePart") then
-				if m.CollisionGroup == "Characters" then m.CollisionGroup = "Walker" end
+				local g = m.CollisionGroup
+				if g ~= own and (g == "Characters" or g == "Walker" or g == "Rider") then m.CollisionGroup = own end
 			else solidOf(m) end
 		end
 	end

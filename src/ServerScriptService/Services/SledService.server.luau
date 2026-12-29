@@ -128,12 +128,21 @@ local function watchRunners(sled: Model, base: BasePart)
 	apply()
 end
 
+-- пока человек сидит в санях, его тело ни с чем не сталкивается (группа Rider, PropService)
+local function setRider(char: Model, on: boolean)
+	local from, to = if on then "Characters" else "Rider", if on then "Rider" else "Characters"
+	for _, d in char:GetChildren() do
+		if d:IsA("BasePart") and d.CollisionGroup == from then d.CollisionGroup = to end
+	end
+end
+
 local function eject(seat: Seat | VehicleSeat): Model?
 	local hum = seat.Occupant
 	if not hum then return nil end
 	local w = seat:FindFirstChild("SeatWeld")
 	if w then w:Destroy() end
 	hum.Sit = false
+	if hum.Parent then setRider(hum.Parent :: Model, false) end -- до ragdoll: летящее тело снова твёрдое
 	return hum.Parent :: Model
 end
 
@@ -173,6 +182,22 @@ local function setupSled(sled: Instance)
 	local history: {{t: number, v: Vector3}} = {}
 	local pushedAt = -math.huge -- когда сани последний раз толкали руками
 	local immuneUntil = 0
+	-- кто сидел на месте: сел — тело ни с чем не сталкивается, встал — снова твёрдое
+	local sat: {[Instance]: Model} = {}
+	local function syncRider(seat: Seat | VehicleSeat)
+		local hum = seat.Occupant
+		local now = if hum then hum.Parent :: any else nil
+		local was = sat[seat]
+		if was and was ~= now then setRider(was, false) end
+		sat[seat] = now
+		if now then setRider(now, true) end
+	end
+	-- беличье колесо ставят позже остальных мест
+	table.insert(conns, sled.ChildAdded:Connect(function(d)
+		if d.Name == "RunSeat" and d:IsA("Seat") then
+			d:GetPropertyChangedSignal("Occupant"):Connect(function() syncRider(d) end)
+		end
+	end))
 	local lastMass = base.AssemblyMass
 	local function settle(dur: number)
 		history = {}
@@ -185,6 +210,7 @@ local function setupSled(sled: Instance)
 			-- посадка/высадка меняет массу и скорость саней — это не авария
 			settle(0.5)
 			local hum = seat.Occupant
+			syncRider(seat)
 			-- ragdoll или замёрзший игрок не садится
 			if hum and (Ragdoll.isRagdolled(hum.Parent :: Model) or not seatReady(sled, seat)) then
 				task.defer(eject, seat)
@@ -207,14 +233,17 @@ local function setupSled(sled: Instance)
 				if not seat.Occupant then run = seat end
 			elseif seat:GetAttribute("Rail") then
 				if not seat.Occupant then table.insert(rails, seat) end
-			elseif not seatReady(sled, seat) then missing = true
+			elseif not seatReady(sled, seat) then
+				-- разбитое насовсем не ждём: вместо него открыты борта
+				if not sled:GetAttribute("KitGone_" .. seat.Name) then missing = true end
 			else
 				any = true
 				if not seat.Occupant then table.insert(free, seat) end
 			end
 		end
 		-- четыре места заняты: садимся на борт
-		if #free == 0 and any and not missing then free = rails end
+		-- группе больше четырёх борта нужны и без полного набора сидений: иначе лишние остаются на снегу
+		if #free == 0 and any and (not missing or #Players:GetPlayers() > 4) then free = rails end
 		if eye and dir then
 			local best: (Seat | VehicleSeat)?, bd = nil, 0.985
 			local all = table.clone(free)
@@ -369,7 +398,7 @@ local function setupSled(sled: Instance)
 		if plow and not forced and preVel:Dot(base.CFrame.LookVector) > preVel.Magnitude * 0.5 then dmg *= plow end
 		-- удар приходится в сторону движения; лавина бьёт сзади
 		local at = if preVel.Magnitude > 1 then base.Position + preVel.Unit * (if forced then -10 else 10) else nil
-		SledLook.damage(sled, dmg, at)
+		SledLook.damage(sled, dmg, at, C.Splash)
 		-- сильный удар разбрасывает детали
 		local tear = 0
 		for _, t in C.Tear do if pull >= t[1] then tear = t[2] end end
@@ -407,6 +436,38 @@ local function setupSled(sled: Instance)
 	table.insert(conns, RunState.ForceCrash.Event:Connect(function(impact: number, vel: Vector3)
 		if sled.Parent and not sled:GetAttribute("Broken") then crash(impact, vel, true) end
 	end))
+	-- наезд на пешего. Каркас саней (SledHull) тел не касается ни у водителя, ни на сервере (группы — PropService), поэтому
+	-- столкновение считаем сами: игрок отлетает вперёд и вбок, а для саней это не авария и скорости они не теряют
+	local RAM = C.Ram
+	local ramAt: {[Player]: number} = setmetatable({}, { __mode = "k" }) :: any
+	local function ram(v: Vector3)
+		local flat = Vector3.new(v.X, 0, v.Z)
+		if flat.Magnitude < RAM.MinSpeed then return end
+		local ahead = if v:Dot(base.CFrame.LookVector) > 0 then v.Magnitude * RAM.Lead else 0
+		for _, p in Players:GetPlayers() do
+			local char = p.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not char or not hum or not root or hum.Health <= 0 or hum.SeatPart or root.Anchored then continue end
+			if char:GetAttribute("Frozen") or p:GetAttribute("InLobby") or Ragdoll.isRagdolled(char) or time() - (ramAt[p] or -9) < 2 then continue end
+			local lp = base.CFrame:PointToObjectSpace(root.Position)
+			if math.abs(lp.X) > 3.6 or lp.Y < -4 or lp.Y > 7 or lp.Z < -7.5 - ahead or lp.Z > 9 then continue end
+			if lp.Z > -6.5 and lp.Y > 2.6 then continue end -- стоит на санях, а не перед ними
+			-- кто бежит вместе с санями, того не сбивает
+			local rel = flat - root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+			if rel.Magnitude < RAM.MinSpeed or rel:Dot(flat) <= 0 then continue end
+			ramAt[p] = time()
+			settle(RAM.Calm)
+			local k = math.clamp((rel.Magnitude - RAM.MinSpeed) / (RAM.Full - RAM.MinSpeed), 0, 1)
+			local stunt = classOf(p) == "Stuntman"
+			local hurt = (RAM.Damage[1] + (RAM.Damage[2] - RAM.Damage[1]) * k) * (if stunt then CB.StuntmanFall else 1)
+			hum:TakeDamage(math.max(0, math.min(hurt, hum.Health - 1))) -- свои сани не убивают
+			local right = base.CFrame.RightVector * Vector3.new(1, 0, 1)
+			Ragdoll.enable(char, flat * RAM.Keep + right * (if lp.X < 0 then -RAM.Side else RAM.Side) + Vector3.yAxis * RAM.Up, "Hit")
+			Ragdoll.recover(char, RAM.RagTime * (if stunt then CB.StuntmanRagdoll else 1), C.RagdollMax)
+			Remotes.Notify:FireClient(p, "🛷 The sled hit you! Keep out of its way", "bad")
+		end
+	end
 	local righting = Upright.new()
 	table.insert(conns, RunService.Heartbeat:Connect(function(dt: number)
 		local now = time()
@@ -473,13 +534,15 @@ local function setupSled(sled: Instance)
 		end
 		table.insert(history, {t = now, v = v})
 		while #history > 0 and now - history[1].t > C.ImpactWindow do table.remove(history, 1) end
+		ram(v)
 		if now < immuneUntil or sled:GetAttribute("Broken") then return end
 		local worst, preVel = 0, v
 		for _, s in history do
-			local sp = s.v.Magnitude
+			-- считаем только скорость вдоль земли: приземление после подскока (с пассажирами он выше) — не удар о преграду
+			local flat = s.v * Vector3.new(1, 0, 1)
+			local sp = flat.Magnitude
 			if sp > 5 then
-				local dir = s.v / sp
-				local loss = sp - v:Dot(dir)
+				local loss = sp - v:Dot(flat / sp)
 				if loss > worst then worst, preVel = loss, s.v end
 			end
 		end
@@ -487,6 +550,7 @@ local function setupSled(sled: Instance)
 	end))
 
 	sled.Destroying:Connect(function()
+		for _, char in sat do setRider(char, false) end
 		for _, c in conns do c:Disconnect() end
 	end)
 end

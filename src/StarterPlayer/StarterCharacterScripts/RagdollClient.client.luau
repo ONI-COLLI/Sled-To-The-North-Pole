@@ -41,6 +41,7 @@ local function startRagdoll()
 		-- Humanoid сам выключает столкновения конечностей — включаем каждый кадр
 		for p in saved do
 			if p ~= root then p.CanCollide = true end
+			if p.CollisionGroup ~= "Ragdoll" then p.CollisionGroup = "Ragdoll" end -- сервер мог сменить группу позже (вылет из саней)
 		end
 		root.CanCollide = false
 		if hum:GetState() ~= Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.Physics) end
