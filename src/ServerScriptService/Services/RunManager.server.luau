@@ -446,6 +446,7 @@ local function buildTail(sec: any, road: any)
 			for _, b in res.terrain do table.insert(sec.terrain, b) end
 			for _, key in {"endDist", "endTrigger", "parking", "endPos", "endYaw", "campCF"} do sec[key] = res[key] end
 			sec.fork = nil
+			if RunState.section == sec and hasCamp(i) then RunState.set("CampAt", math.floor(sec.endDist)) end -- до выбора дороги конец был примерный
 			buildSection(i + 1)
 			return
 		end
@@ -589,6 +590,7 @@ local function depart()
 	RunState.set("Biome", sec.biome.Title)
 	-- цель забега: одной строкой при выезде
 	if fromStart then
+		RunState.set("CampAt", estStart(math.ceil(stage / T.CampEvery) * T.CampEvery + 1)) -- до первого лагеря (Tutorial)
 		local goal = ("Reach the North Pole: %d snowflakes, %d more if you never die"):format(Config.Rewards.Finish, Config.Rewards.NoDeath)
 		RunState.set("Message", goal)
 		task.delay(9, function() if RunState.get("Message") == goal then RunState.set("Message", "") end end)
@@ -796,6 +798,7 @@ local function completeStage(stage: number)
 	lastCp, nextCpIdx, spineIdx, prevTriggerZ = nil, 1, 1, nil
 	RunState.section = nxt
 	RunState.set("Biome", nxt.biome.Title)
+	if hasCamp(stage + 1) then RunState.set("CampAt", math.floor(nxt.endDist)) end
 	task.spawn(buildSection, stage + 2)
 end
 

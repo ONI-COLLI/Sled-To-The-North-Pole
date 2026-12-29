@@ -109,6 +109,7 @@ function RunState.resetValues()
 	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.cold); table.clear(RunState.back)
 	table.clear(RunState.crew); RunState.tripId = nil
 	RunState.lastFire, RunState.tainted, RunState.resumed = false, false, nil
+	RunState.set("Opening", false)
 	for _, id in {"Armor", "Wax", "Steering"} do RunState.set("Up_" .. id, 0) end
 end
 

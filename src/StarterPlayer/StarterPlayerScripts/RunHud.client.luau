@@ -307,7 +307,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local deadline = info:GetAttribute("Deadline") or 0
 	timerLabel.Visible = deadline > 0
 	-- заблудившемуся важнее дорога (OffRoadHUD); пока идёт таймер, сообщение говорит, что успеть, а до выезда — чего не хватает
-	msgLabel.Visible = msgLabel.Text ~= "" and not Ui.isMenuOpen() and not player:GetAttribute("RoadPoint") and (deadline > 0 or info:GetAttribute("State") == "Waiting" or os.clock() - msgAt < MSG_SHOW)
+	-- новичку то же самое говорит карточка обучения (Tutorial): второй раз не пишем
+	local guided = player:GetAttribute("Guide") == true and info:GetAttribute("State") ~= "Riding" and not msgLabel.Text:find("Building", 1, true)
+	msgLabel.Visible = msgLabel.Text ~= "" and not guided and not Ui.isMenuOpen() and not player:GetAttribute("RoadPoint") and (deadline > 0 or info:GetAttribute("State") == "Waiting" or os.clock() - msgAt < MSG_SHOW)
 	if deadline > 0 then
 		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
 		timerLabel.Text = tostring(left)

@@ -1,129 +1,196 @@
 --!strict
--- Обучение новичка: подсказка-баннер + стрелка над целью. Каждый шаг показывается один раз за заход.
--- Новичок = при входе не прошёл ни одного этапа (Best Stage = 0). Подсказка про магазин — для всех.
+-- Обучение первого забега: карточка слева (что сделать и какой клавишей) и золотая метка на цели.
+-- Новичок = при входе не прошёл ни одного участка (Best Stage = 0). Его ведёт guide(): шаг берётся из того, что сейчас
+-- происходит, а не из счётчика, поэтому работает и в группе, и после смерти, и если что-то сделали за него.
+-- TIPS — подсказки по случаю (волки, лавина, преграда): поверх шага, каждая один раз за заход, часть из них всем.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
-local Ui = require(ReplicatedStorage.Shared.Ui)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Controls = require(Shared:WaitForChild("Controls"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local Ui = require(Shared:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local info = ReplicatedStorage:WaitForChild("RunInfo") :: Configuration
 local player = Players.LocalPlayer
-local camera = workspace.CurrentCamera
+
+local STEPS = 8 -- шагов у новичка: площадка, GO, сиденье, полозья, сесть, черта, дорога, лагерь
+local EVERY = Config.Track.CampEvery
+
+-- key — действие из Controls.ACTS или сама клавиша (pad — она же на геймпаде); touch — что написать на телефоне
+type Row = { key: string, pad: string?, text: string, touch: string }
+type Card = { n: number?, title: string, rows: {Row}?, target: BasePart?, good: boolean? }
 
 ---------------------------------------------------------------- кто новичок
 local newbie = false
 task.spawn(function()
-	local ls = player:WaitForChild("leaderstats", 30)
+	local ls = player:WaitForChild("leaderstats", 60)
 	local best = ls and ls:WaitForChild("Best Stage", 10) :: IntValue?
-	newbie = (best ~= nil and best.Value == 0) or workspace:GetAttribute("ForceTutorial") == true
+	newbie = best ~= nil and best.Value == 0
 end)
+-- проверка в Studio: атрибут ForceTutorial на workspace показывает обучение любому
+if RunService:IsStudio() then
+	task.spawn(function()
+		while not newbie do
+			task.wait(0.5)
+			if workspace:GetAttribute("ForceTutorial") == true then newbie = true end
+		end
+	end)
+end
 
----------------------------------------------------------------- баннер
-local FONT = Ui.Font
-local GOLD = Color3.fromRGB(255, 193, 7)
+---------------------------------------------------------------- карточка
+local GOLD, GREEN = Ui.Colors.Gold, Color3.fromRGB(160, 236, 160)
+local LEFT = Enum.TextXAlignment.Left
+local WIDE = 290
+
 local gui = Instance.new("ScreenGui"); gui.Name = "Tutorial"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4
-local scale = Instance.new("UIScale"); scale.Parent = gui
-local banner = Instance.new("Frame"); banner.AnchorPoint = Vector2.new(0, 1); banner.Position = UDim2.new(0, 16, 1, -96) -- слева внизу, над шкалами
-banner.Size = UDim2.fromOffset(270, 0); banner.AutomaticSize = Enum.AutomaticSize.Y; banner.BackgroundTransparency = 1
-banner.Visible = false; banner.Parent = gui
-local text = Instance.new("TextLabel"); text.Size = UDim2.new(1, 0, 0, 18); text.AutomaticSize = Enum.AutomaticSize.Y
-text.BackgroundTransparency = 1; text.Font = FONT; text.TextSize = 16; text.TextColor3 = Color3.new(1, 1, 1)
-text.TextXAlignment = Enum.TextXAlignment.Left; text.TextWrapped = true; text.LineHeight = 1.12; text.Parent = banner
-local bannerScale = Instance.new("UIScale"); bannerScale.Parent = banner
+gui:SetAttribute("NoSkin", true)
+Ui.autoScale(gui, true)
+local card = Instance.new("Frame"); card.Name = "Card"; card.BackgroundTransparency = 1; card.Visible = false
+card.Position = UDim2.new(0, 16, 0.26, 0); card.Size = UDim2.fromOffset(WIDE, 0); card.AutomaticSize = Enum.AutomaticSize.Y
+card.Parent = gui
+local list = Instance.new("UIListLayout"); list.SortOrder = Enum.SortOrder.LayoutOrder; list.Padding = UDim.new(0, 4); list.Parent = card
+local head = Ui.label(card, "", 14, { LayoutOrder = 1, Size = UDim2.fromOffset(WIDE, 16), TextXAlignment = LEFT, TextColor3 = GOLD })
+Ui.ink(head)
+local title = Ui.label(card, "", 20, { LayoutOrder = 2, Size = UDim2.fromOffset(WIDE, 22), AutomaticSize = Enum.AutomaticSize.Y, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
+Ui.ink(title)
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- на телефоне слева внизу джойстик: совет стоит выше него
-do
-	local input = game:GetService("UserInputService")
-	local function put()
-		local touch = input.PreferredInput == Enum.PreferredInput.Touch
-		banner.AnchorPoint = Vector2.new(0, if touch then 0.5 else 1)
-		banner.Position = if touch then UDim2.new(0, 16, 0.36, 0) else UDim2.new(0, 16, 1, -96)
-	end
-	put()
-	input:GetPropertyChangedSignal("PreferredInput"):Connect(put)
-end
-
--- стрелка над целью
-local beacon = Instance.new("BillboardGui"); beacon.Name = "TutorialBeacon"; beacon.AlwaysOnTop = true
-beacon.Size = UDim2.fromOffset(24, 24); beacon.LightInfluence = 0; beacon.Enabled = false; beacon.Parent = gui
-local arrow = Instance.new("TextLabel"); arrow.Size = UDim2.fromScale(1, 1); arrow.BackgroundTransparency = 1
-arrow.Font = FONT; arrow.TextScaled = true; arrow.TextColor3 = GOLD; arrow.TextStrokeTransparency = 0; arrow.Text = "▼"; arrow.Parent = beacon
-
-local shownText = ""
-local function show(msg: string?, target: BasePart?)
-	if msg then
-		if msg ~= shownText then
-			shownText = msg; Ui.setText(text, msg); Ui.show(banner, true)
-			bannerScale.Scale = 0.94
-			TweenService:Create(bannerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), {Scale = 1}):Play()
-		end
-	else
-		shownText = ""; Ui.show(banner, false)
-	end
-	beacon.Adornee = target
-	beacon.Enabled = target ~= nil
-end
-
----------------------------------------------------------------- вспомогательное
 local function touch(): boolean return UserInputService.PreferredInput == Enum.PreferredInput.Touch end
 local function gamepad(): boolean return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad end
-local function holdE(): string return if touch() then "tap the button" elseif gamepad() then "hold X" else "hold E" end
-local function keyUse(): string return if gamepad() then "RT" elseif touch() then "tap" else "LMB" end
-local function keyAttach(): string return if gamepad() then "hold RT" elseif touch() then "tap" else "hold LMB" end
-local function keyDrop(): string return if gamepad() then "B" else "G" end
 
--- предметы: что держит игрок и что валяется рядом
-local function heldItem(): string?
-	for _, m in CollectionService:GetTagged("Prop") do
-		if m:GetAttribute("Holder") == player.UserId then return m:GetAttribute("ItemId") :: string? end
+local rowsSign = ""
+local function drawRows(rows: {Row}?)
+	local sign = UserInputService.PreferredInput.Name
+	for _, r in rows or {} do sign ..= "|" .. r.key .. r.text end
+	if sign == rowsSign then return end
+	rowsSign = sign
+	for _, c in card:GetChildren() do if c.Name == "Row" then c:Destroy() end end
+	for i, r in rows or {} do
+		local line = Instance.new("Frame"); line.Name = "Row"; line.BackgroundTransparency = 1; line.LayoutOrder = 2 + i
+		line.Size = UDim2.fromOffset(WIDE, 24)
+		local x = 0
+		if not touch() then
+			local key = if Controls.ACTS[r.key] then Controls.key(r.key) elseif gamepad() then r.pad or r.key else r.key
+			if key == "" then line:Destroy() continue end
+			local cap, w = Controls.cap(line, key, 0.72)
+			cap.AnchorPoint = Vector2.new(0, 0.5); cap.Position = UDim2.fromScale(0, 0.5)
+			x = w + 8
+		end
+		local l = Ui.label(line, if touch() then r.touch else r.text, 16, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 1, 0), TextXAlignment = LEFT, TextWrapped = touch() })
+		Ui.ink(l)
+		line.Parent = card
 	end
-	return nil
+end
+
+---------------------------------------------------------------- метка на цели: над ней, а если она не в кадре — у края экрана
+local markGui = Instance.new("ScreenGui"); markGui.Name = "TutorialMark"; markGui.ResetOnSpawn = false; markGui.DisplayOrder = 1
+markGui.IgnoreGuiInset = true; markGui:SetAttribute("NoSkin", true); markGui.Enabled = false
+local mark = Instance.new("Frame"); mark.AnchorPoint = Vector2.new(0.5, 0.5); mark.Size = UDim2.fromOffset(60, 50); mark.BackgroundTransparency = 1; mark.Parent = markGui
+local arrow = Ui.label(mark, "▼", 26, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(28, 28), TextColor3 = GOLD })
+Ui.ink(arrow)
+local far = Ui.label(mark, "", 14, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 6) })
+Ui.ink(far)
+markGui.Parent = player.PlayerGui
+local target: BasePart? = nil
+
+local function root(): BasePart?
+	local c = player.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+RunService.PreRender:Connect(function()
+	local t, cam = target, workspace.CurrentCamera
+	local on = t ~= nil and t:IsDescendantOf(workspace) and cam ~= nil and gui.Enabled
+	markGui.Enabled = on
+	if not on or not t or not cam then return end
+	local r = root()
+	local d = if r then (t.Position - r.Position).Magnitude else 0
+	far.Text = if d > 25 then ("%d m"):format(math.round(d / 5) * 5) else ""
+	local vp = cam.ViewportSize
+	local at = t.Position + Vector3.yAxis * (t.Size.Y / 2 + 1.6 + math.sin(os.clock() * 4) * 0.25)
+	local p = cam:WorldToViewportPoint(at)
+	local MX, TOP, LOW = 70, 90, 120
+	local x, y, turn = p.X, p.Y - 14, 0
+	if p.Z <= 0 then
+		-- за спиной: подсказываем, в какую сторону повернуться
+		local right = cam.CFrame:PointToObjectSpace(at).X >= 0
+		x, y, turn = if right then vp.X - MX else MX, vp.Y * 0.55, if right then -90 else 90
+	elseif x < MX or x > vp.X - MX then
+		turn = if x < MX then 90 else -90
+		x, y = math.clamp(x, MX, vp.X - MX), math.clamp(y, TOP, vp.Y - LOW)
+	else
+		if y < TOP then turn = 180 end
+		y = math.clamp(y, TOP, vp.Y - LOW)
+	end
+	mark.Position = UDim2.fromOffset(x, y)
+	arrow.Rotation = turn
+end)
+
+---------------------------------------------------------------- вспомогательное
+local function sled(): Model?
+	local s = workspace:FindFirstChild("Sled")
+	return if s and s:IsA("Model") then s else nil
+end
+local function sledBase(): BasePart?
+	local s = sled()
+	return s and s.PrimaryPart
+end
+-- Built тут не годится: у продолженной поездки он стоит, даже если сидений не хватает (PartsService, fitSled)
+local function has(kind: string): boolean
+	local s = sled()
+	if not s then return false end
+	local group = Config.Kit.Items[kind].Group
+	return s:GetAttribute("KitIn_" .. kind) == true or s:GetAttribute("Kit_" .. group) ~= false or s:GetAttribute("Slot_" .. group) ~= nil
+end
+local function moving(): boolean
+	local b = sledBase()
+	return b ~= nil and b.AssemblyLinearVelocity.Magnitude > Config.Sled.ExitSpeed
+end
+-- сидит ли в санях и за рулём ли
+local function seat(): (boolean, boolean)
+	local c = player.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	local sp = hum and hum.SeatPart
+	local s = sled()
+	if sp and s and sp:IsDescendantOf(s) then return true, sp:IsA("VehicleSeat") end
+	return false, false
 end
 local function partOf(m: Instance): BasePart?
 	if m:IsA("BasePart") then return m end
 	if m:IsA("Model") then return m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true) end
 	return nil
 end
-local function nearestLooseProp(maxDist: number): BasePart?
-	-- считаем от саней: после аварии игрока может отбросить далеко, а груз лежит у саней
-	local s = workspace:FindFirstChild("Sled")
-	local r = (s and (s :: Model).PrimaryPart) or (player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?)
-	if not r then return nil end
-	local best, bd = nil, maxDist
-	for _, m in CollectionService:GetTagged("Prop") do
-		if m:IsDescendantOf(workspace) and not m:GetAttribute("Attached") and not m:GetAttribute("Holder") then
-			local p = partOf(m)
-			if p and (p.Position - r.Position).Magnitude < bd then best, bd = p, (p.Position - r.Position).Magnitude end
-		end
+-- деталь набора, которая лежит и ждёт, чтобы её взяли
+local function looseKit(kinds: {string}): BasePart?
+	local track, r = workspace:FindFirstChild("Track"), root()
+	local best: BasePart?, bd = nil, math.huge
+	for _, m in if track then track:GetChildren() else {} do
+		local kind = m:GetAttribute("KitPart")
+		if not kind or not table.find(kinds, kind) or has(kind) then continue end
+		local p = partOf(m)
+		local d = if p and r then (p.Position - r.Position).Magnitude else 1e6
+		if p and d < bd then best, bd = p, d end
 	end
 	return best
 end
-
-local function root(): BasePart?
+-- деталь в руках у игрока
+local function carrying(): Instance?
 	local c = player.Character
-	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+	for _, m in if c then c:GetChildren() else {} do
+		if m:IsA("Model") and (m:GetAttribute("KitPart") or m:GetAttribute("PartId")) then return m end
+	end
+	return nil
 end
-local function sledBase(): BasePart?
-	local s = workspace:FindFirstChild("Sled")
-	return s and (s :: Model).PrimaryPart
-end
-local function noFrontSeat(): boolean
-	local s = workspace:FindFirstChild("Sled")
-	return Config.Kit.Enabled and s ~= nil and s:GetAttribute("Built") ~= true and s:GetAttribute("KitIn_Seat1") ~= true
-end
-local function seat(): (boolean, boolean)
-	local c = player.Character
-	local hum = c and c:FindFirstChildOfClass("Humanoid")
-	local sp = hum and hum.SeatPart
-	local s = workspace:FindFirstChild("Sled")
-	if sp and s and sp:IsDescendantOf(s) then return true, sp:IsA("VehicleSeat") end
-	return false, false
+local function heldItem(): string?
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:GetAttribute("Holder") == player.UserId then return m:GetAttribute("ItemId") :: string? end
+	end
+	return nil
 end
 local function nearest(tag: string, filter: ((BasePart) -> boolean)?, maxDist: number): BasePart?
 	local r = root()
@@ -137,232 +204,405 @@ local function nearest(tag: string, filter: ((BasePart) -> boolean)?, maxDist: n
 	end
 	return best
 end
-local function anyUpgrade(): boolean
-	for _, id in Config.UpgradeOrder do if ((info:GetAttribute("Up_" .. id) :: number?) or 0) > 0 then return true end end
-	return false
-end
+local function closed(c: BasePart): boolean return not c:GetAttribute("Opened") and not c:GetAttribute("Locked") end
+local function num(name: string): number return (info:GetAttribute(name) :: number?) or 0 end
+local function warmth(): number return (player:GetAttribute("Warmth") :: number?) or 100 end
 
----------------------------------------------------------------- шаги
 local done: {[string]: boolean} = {}
-local timed: {[string]: number} = {} -- шаги «показать N сек»: когда закончить
-local function timedStep(id: string, secs: number): boolean
+local timed: {[string]: number} = {} -- подсказки «показать N секунд»: когда закончить
+local function during(id: string, secs: number): boolean
+	if done[id] then return false end
 	if not timed[id] then timed[id] = os.clock() + secs end
 	if os.clock() >= timed[id] then done[id] = true return false end
 	return true
 end
 
-local crashedAt = 0
-Remotes.CrashHappened.OnClientEvent:Connect(function(pos: Vector3)
+-- детали саней берут и ставят подсказкой (ProximityPrompt): на геймпаде это X, а не курок
+local TAKE: Row = { key = "LMB", pad = "X", text = "Aim at it and click", touch = "Aim at it and tap the round button" }
+local PUT: Row = { key = "LMB", pad = "X", text = "Hold on the blue outline", touch = "Hold the round button at the blue outline" }
+local SIT: Row = { key = "Sit", text = "Sit down", touch = "Tap SIT" }
+local OUT: Row = { key = "Bail", text = "Get out", touch = "Jump to get out" }
+local GO: Row = { key = "W", pad = "Stick", text = "Go", touch = "Push the stick forward" }
+local BRAKE: Row = { key = "S", pad = "Stick", text = "Brake", touch = "Pull the stick back" }
+-- сидит сзади, а за рулём никого
+local function nobodyDrives(): boolean
+	local s = sled()
+	local front = s and s:FindFirstChild("DriverSeat")
+	return front ~= nil and front:IsA("VehicleSeat") and front.Occupant == nil
+end
+local function frontCard(n: number): Card
+	local s = sled()
+	return { n = n, title = "Nobody drives! Get out and sit in the front seat", rows = { OUT, SIT }, target = s and s:FindFirstChild("DriverSeat") :: BasePart? }
+end
+
+-- «садись»; если все места заняты, а сидений не хватает — «поставь ещё одно» (сервер без сиденья не посадит)
+local function sitCard(n: number, text: string): Card
+	local s = sled()
+	local missing = false
+	for i = 1, 4 do
+		if not has("Seat" .. i) then missing = true continue end
+		local at = s and s:FindFirstChild(if i == 1 then "DriverSeat" else "Seat" .. i)
+		if at and (at:IsA("Seat") or at:IsA("VehicleSeat")) and at.Occupant == nil then return { n = n, title = text, rows = { SIT }, target = sledBase() } end
+	end
+	if not missing then return { n = n, title = text, rows = { SIT }, target = sledBase() } end
+	local p = looseKit({ "Seat2", "Seat3", "Seat4" })
+	return { n = n, title = "No free seat! Find one and put it on the sled", rows = if p then { TAKE } else nil, target = p }
+end
+
+---------------------------------------------------------------- шаги новичка
+local finished = false
+local bye = 0 -- до какого времени показывать прощание
+local function finish(goodbye: boolean)
+	finished = true
+	if goodbye then bye = os.clock() + 6 end
+end
+
+local function lobbyStep(): Card?
+	if player:GetAttribute("TripM") then return nil end -- поездка уже есть: её предлагает карточка RejoinHud
+	local index = player:GetAttribute("PartyPad")
+	local zone: BasePart?, bd = nil, math.huge
+	local r = root()
+	for _, z in CollectionService:GetTagged("PartyPad") do
+		if not z:IsA("BasePart") then continue end
+		if index then
+			if z:GetAttribute("Index") == index then zone = z end
+		elseif r and not z:GetAttribute("Busy") and not z:GetAttribute("GoAt") and z:GetAttribute("Owner") == nil then
+			local d = (z.Position - r.Position).Magnitude
+			if d < bd then zone, bd = z, d end
+		end
+	end
+	if not index then
+		if player:GetAttribute("SceneCam") ~= nil then return nil end
+		return { n = 1, title = "Get in a sled to start your trip", rows = {
+			{ key = "W A S D", pad = "Stick", text = "Walk", touch = "Walk with the stick" },
+			{ key = "Run", text = "Run", touch = "Push it further to run" },
+		}, target = zone }
+	end
+	if not zone or zone:GetAttribute("GoAt") or zone:GetAttribute("Busy") then return nil end
+	if zone:GetAttribute("Owner") == player.UserId then return { n = 2, title = "Press GO! on the right to leave. Friends can get in too" } end
+	return { n = 2, title = ("Wait for %s to start"):format(tostring(zone:GetAttribute("OwnerName") or "the owner")) }
+end
+
+local function startStep(): Card?
+	local seated, driver = seat()
+	local held = carrying()
+	local kind = held and held:GetAttribute("KitPart") :: string?
+	if held then
+		local n = if not has("Seat1") then 3 else 4
+		-- место на санях отмечает контур (KitGhost): метка стоит на нём
+		local ghost = workspace:FindFirstChild("KitGhost")
+		return { n = n, title = if kind == "Seat1" then "Bring the seat to the sled" else "Bring it to the sled", rows = { PUT }, target = (ghost and partOf(ghost)) or sledBase() }
+	end
+	-- с предметом в руках деталь не взять
+	if not seated and heldItem() and not (has("Seat1") and has("RunnerL") and has("RunnerR")) then
+		return { n = if has("Seat1") then 4 else 3, title = "Your hands are full, put that down first", rows = {
+			{ key = "Put", text = "Hold at the sled to load it", touch = "Hold the round button at the sled" },
+			{ key = "Drop", text = "Or throw it", touch = "Or tap DROP" },
+		} }
+	end
+	if not has("Seat1") then
+		local p = looseKit({ "Seat1" })
+		return { n = 3, title = if p then "Take the front seat" else "The sled needs a front seat", rows = if p then { TAKE } else nil, target = p }
+	end
+	local on = (if has("RunnerL") then 1 else 0) + (if has("RunnerR") then 1 else 0)
+	local skid = if on < 2 then looseKit({ "RunnerL", "RunnerR" }) else nil
+	if not seated then
+		local p = skid
+		if p then return { n = 4, title = ("Now add the runners  %d/2"):format(on), rows = { TAKE }, target = p } end
+		-- друзьям нужны свои места, они лежат во дворе
+		local people, seats = 0, 0
+		for _, q in Players:GetPlayers() do if not q:GetAttribute("InLobby") then people += 1 end end
+		for i = 1, 4 do if has("Seat" .. i) then seats += 1 end end
+		if seats < math.min(people, 4) then
+			p = looseKit({ "Seat2", "Seat3", "Seat4" })
+			if p then return { n = 4, title = ("Find a seat for every friend  %d/%d"):format(seats, math.min(people, 4)), rows = { TAKE }, target = p } end
+		end
+		return sitCard(5, "Ready! Get in the sled")
+	end
+	-- сел раньше времени: без полозьев сани еле ползут
+	if driver and skid and during("skids", 15) then
+		return { n = 4, title = ("The sled is slow without runners  %d/2"):format(on), rows = { OUT }, target = skid }
+	end
+	if driver then return { n = 6, title = "Ride over the red line to start", rows = { GO } } end
+	if nobodyDrives() then return frontCard(5) end
+	return { n = 6, title = "Hold on, your friend drives" }
+end
+
+local outAt: number? = nil -- когда вышел из саней
+local metAt: number? = nil -- на каком метре въехали в первый лагерь
+local function roadStep(): Card?
+	local seated, driver = seat()
+	local campAt, dist = num("CampAt"), num("Distance")
+	-- въехали в первый лагерь на пути: номер участка вырос
+	local first = math.ceil(math.max(1, num("StartStage")) / EVERY) * EVERY
+	if num("Stage") > first then
+		-- в самом лагере сани могут ещё раз тронуться: прощаемся, только когда он позади
+		metAt = metAt or dist
+		if dist > (metAt :: number) + 350 then finish(done.camp) return nil end
+		if done.camp then return if driver then { n = 8, title = "Ride on to the North Pole", rows = { GO } } else nil end
+		return { n = 7, title = "The camp! Stop near the fire", rows = if driver then { BRAKE } else nil, target = nearest("Campfire", nil, 500) }
+	end
+	if seated and not driver and nobodyDrives() then return frontCard(7) end
+	if seated then outAt = nil else outAt = outAt or os.clock() end
+	if outAt and os.clock() - outAt > 6 and not heldItem() and not carrying() then
+		return sitCard(7, "Get back in the sled when you are ready")
+	end
+	if driver and during("steer", 10) then
+		return { n = 7, title = "Dodge the trees, crashes break the sled", rows = {
+			{ key = "Steer", text = "Steer", touch = "Steer with the stick" },
+			{ key = "S", pad = "Stick", text = "Brake", touch = "Pull it back to brake" },
+			{ key = "Hop", text = "Hop over small things", touch = "HOP jumps over small things" },
+		} }
+	elseif seated and not driver and during("lean", 8) then
+		return { n = 7, title = "Help the driver", rows = { { key = "Lean", text = "Lean into the turns", touch = "Lean into the turns" } } }
+	end
+	if during("warm", 9) then return { n = 7, title = "Watch your warmth below. Food and fire bring it back" } end
+	local left = campAt - dist
+	return { n = 7, title = if left > 50 then ("Ride to the camp  %.1f km"):format(math.max(0.1, left / 1000)) else "Ride to the camp" }
+end
+
+local function campStep(): Card?
+	done.camp = true
+	local seated, driver = seat()
+	if not seated then done.walked = true end
+	if during("saved", 7) then
+		return { n = 8, title = "Your first camp! The trip is saved here", rows = if seated then { OUT } else nil, target = nearest("Campfire", nil, 300) }
+	end
+	if not done.walked then
+		return { n = 8, title = "Get out: a fire, crates and a workbench are here", rows = { OUT }, target = nearest("Campfire", nil, 300) }
+	end
+	if not seated then
+		if not done.fire then
+			local fire, r = nearest("Campfire", nil, 300), root()
+			if not fire or not r or warmth() >= 95 or ((fire.Position - r.Position).Magnitude < Config.Warmth.FireRadius and warmth() > 80) then done.fire = true
+			else return { n = 8, title = "Warm up at the fire", target = fire } end
+		end
+		local cost = math.huge
+		local bought = false
+		for _, id in Config.UpgradeOrder do
+			cost = math.min(cost, (Config.Upgrades :: any)[id].Cost[1])
+			if num("Up_" .. id) > 0 then bought = true end
+		end
+		if not bought and num("Scrap") >= cost then
+			local bench = nearest("Workbench", nil, 300)
+			if bench then return { n = 8, title = "You have enough scrap, upgrade the sled", rows = { { key = "Interact", text = "Open the workbench", touch = "Tap the round button at the workbench" } }, target = bench } end
+		end
+		if not bought then
+			local crate = nearest("LootCrate", closed, 160)
+			if crate then return { n = 8, title = "Open the crates, there is scrap inside", rows = { { key = "Interact", text = "Hold to open", touch = "Hold the round button" } }, target = crate } end
+		end
+		return sitCard(8, "Done here? Get in and ride on")
+	end
+	if driver then return { n = 8, title = "Ride on to the North Pole", rows = { GO } } end
+	return if nobodyDrives() then frontCard(8) else { n = 8, title = "Your friend drives on when everyone is ready" }
+end
+
+local function guide(): Card?
+	if os.clock() < bye then return { title = "That's all you need. Good luck!", good = true } end
+	if finished or not newbie or player:GetAttribute("KeysOff") == true then return nil end
+	if player:GetAttribute("InLobby") then return if player:GetAttribute("LoaderDone") == true then lobbyStep() else nil end
+	if player:GetAttribute("SceneCam") ~= nil then return nil end
+	local st = info:GetAttribute("State")
+	if st == "Waiting" then return if info:GetAttribute("Opening") == true then nil else startStep() elseif st == "Riding" then return roadStep() elseif st == "Camp" then return campStep() end
+	return nil
+end
+
+---------------------------------------------------------------- подсказки по случаю
+local crashedAt, howledAt = -100, -100
+Remotes:WaitForChild("CrashHappened").OnClientEvent:Connect(function(pos: Vector3)
 	local b = sledBase()
 	if b and (b.Position - pos).Magnitude < 40 then crashedAt = os.clock() end
 end)
-
-local howledAt = -100
 Remotes:WaitForChild("WolfAlert").OnClientEvent:Connect(function(kind: string)
 	if kind == "howl" then howledAt = os.clock() end
 end)
+-- груз, который лежит у саней после аварии: только то, что на них ехало, а не находки у дороги
+local rode: {[Instance]: boolean} = setmetatable({}, { __mode = "k" }) :: any
+task.spawn(function()
+	while not done.spill do
+		task.wait(1)
+		for _, m in CollectionService:GetTagged("Prop") do if m:GetAttribute("Attached") then rode[m] = true end end
+	end
+end)
+local function spilled(maxDist: number): BasePart?
+	local b = sledBase()
+	if not b then return nil end
+	local best, bd = nil, maxDist
+	for _, m in CollectionService:GetTagged("Prop") do
+		if not rode[m] or not m:IsDescendantOf(workspace) or m:GetAttribute("Attached") or m:GetAttribute("Holder") then continue end
+		local p = partOf(m)
+		if p and (p.Position - b.Position).Magnitude < bd then best, bd = p, (p.Position - b.Position).Magnitude end
+	end
+	return best
+end
 
-type Step = { id: string, newbieOnly: boolean, check: () -> (string?, BasePart?) }
-local STEPS: {Step} = {
-	-- волки: всем, один раз за сессию
-	{ id = "wolves", newbieOnly = false, check = function()
-		if os.clock() - howledAt > 7 then return nil end
-		if not timedStep("wolves", 7) then return nil end
-		local wolf = workspace:FindFirstChild("Wolves") and workspace.Wolves:FindFirstChild("Wolf")
-		return "🐺 Wolves! Take the 🔫 pistol from the sled and shoot, or ride fast. They are afraid of fire!", wolf and (wolf :: Model).PrimaryPart
+-- есть ли такой инструмент на санях или в руках
+local function onBoard(id: string): boolean
+	for _, m in CollectionService:GetTagged("Prop") do
+		if m:GetAttribute("ItemId") == id and (m:GetAttribute("Attached") or m:GetAttribute("Holder")) then return true end
+	end
+	return false
+end
+
+type Tip = { id: string, new: boolean?, check: () -> Card? } -- new — только новичку
+local TIPS: {Tip} = {
+	{ id = "wolves", check = function()
+		if os.clock() - howledAt > 7 or not during("wolves", 7) then return nil end
+		local pack = workspace:FindFirstChild("Wolves")
+		local wolf = pack and pack:FindFirstChild("Wolf")
+		return { title = "Wolves! Shoot them or ride fast. They are afraid of fire", target = wolf and partOf(wolf) }
 	end },
-	-- события и новые механики: всем, один раз за заход, когда игрок впервые с ними сталкивается
-	{ id = "avalanche", newbieOnly = false, check = function()
+	{ id = "avalanche", check = function()
 		local ev = info:GetAttribute("Event")
-		if ev ~= "AvalancheWarn" and ev ~= "Avalanche" then return nil end
-		if not timedStep("avalanche", 7) then return nil end
-		return "⚠ Avalanche! Keep pushing forward and don't crash. Outrun it for a reward!", nil
+		if (ev ~= "AvalancheWarn" and ev ~= "Avalanche") or not during("avalanche", 7) then return nil end
+		return { title = "Avalanche! Keep going and don't crash" }
 	end },
-	{ id = "blizzard", newbieOnly = false, check = function()
-		if info:GetAttribute("Event") ~= "Blizzard" then return nil end
-		if not timedStep("blizzard", 9) then return nil end
-		return ("❄ Blizzard drains warmth fast! Take 🍲 soup from the sled and %s to eat, or put 🔥 firewood down and %s to light a fire"):format(keyUse(), keyUse()), nil
+	{ id = "blizzard", check = function()
+		if info:GetAttribute("Event") ~= "Blizzard" or not during("blizzard", 9) then return nil end
+		return { title = "A blizzard drains warmth fast. Eat something hot or light firewood" }
 	end },
-	{ id = "spill", newbieOnly = false, check = function()
-		local st = info:GetAttribute("State")
-		if st ~= "Riding" and st ~= "Waiting" then return nil end
-		if heldItem() then return nil end
-		local prop = nearestLooseProp(70)
-		if not prop or os.clock() - crashedAt > 25 then return nil end
-		if not timedStep("spill", 10) then return nil end
-		return ("Cargo fell off! Walk up and %s to pick it up, then look at the sled and %s to put it down"):format(keyUse(), keyAttach()), prop
+	{ id = "spill", check = function()
+		if info:GetAttribute("State") ~= "Riding" or os.clock() - crashedAt > 25 or heldItem() then return nil end
+		local prop = spilled(70)
+		if not prop or not during("spill", 10) then return nil end
+		return { title = "Your cargo fell off! Put it back on the sled", rows = {
+			{ key = "Take", text = "Take", touch = "Tap the round button to take" },
+			{ key = "Put", text = "Hold to put it down", touch = "Hold it at the sled to put down" },
+		}, target = prop }
 	end },
-	{ id = "barrier", newbieOnly = false, check = function()
+	{ id = "barrier", check = function()
 		if info:GetAttribute("State") ~= "Riding" then return nil end
 		local r = root()
 		if not r then return nil end
-		local target: BasePart? = nil
 		for _, b in CollectionService:GetTagged("Barrier") do
 			local p = partOf(b)
-			if p and p:IsDescendantOf(workspace) and (p.Position - r.Position).Magnitude < 130 then target = p break end
+			if not p or not p:IsDescendantOf(workspace) or (p.Position - r.Position).Magnitude > 130 then continue end
+			if not during("barrier", 12) then return nil end
+			-- сбоку всегда есть проход (TrackGen); разбить можно, если нужный инструмент едет с собой
+			local kind = b:GetAttribute("Kind") or (p.Parent and p.Parent:GetAttribute("Kind"))
+			local tool = if kind == "LogPile" then "Axe" else "Pickaxe"
+			local _, driver = seat()
+			local fell = b.Name ~= "Boulder" and b.Name ~= "LogPile" -- дерево, упавшее поперёк (SkyService): прохода может не быть
+			if moving() or not onBoard(tool) then
+				return { title = if fell then "A tree fell on the road! Stop and chop it" else "The road is blocked! Go around, there is a gap at one side", rows = if driver then { BRAKE } else nil, target = p }
+			end
+			return { title = if fell then "Chop the tree with the axe" else ("Go around it, or break it with the %s"):format(tool:lower()), rows = if seat() then { OUT } else {
+				{ key = "Take", text = "Take it from the sled", touch = "Tap the round button to take it" },
+				{ key = "Use", text = "Hit", touch = "Tap it again to hit" },
+			}, target = p }
 		end
-		if not target then return nil end
-		if not timedStep("barrier", 10) then return nil end
-		local kind = target.Parent and target.Parent:GetAttribute("Kind") or (target:GetAttribute("Kind"))
-		local tool = if kind == "LogPile" then "🪓 axe" else "⛏ pickaxe"
-		return ("Blocked road! Stop, grab the %s from the sled and hit it (%s)"):format(tool, keyUse()), target
+		return nil
 	end },
-	{ id = "chop", newbieOnly = false, check = function()
+	{ id = "chop", check = function()
 		if info:GetAttribute("State") ~= "Riding" or seat() or heldItem() ~= "Axe" then return nil end
 		for _, m in CollectionService:GetTagged("Prop") do -- тупым топором деревья не рубят
 			if m:GetAttribute("Holder") == player.UserId and ((m:GetAttribute("Chops") :: number?) or 1) <= 0 then return nil end
 		end
-		if not timedStep("chop", 8) then return nil end
-		return ("🪓 Walk up to any tree and %s to chop it. One axe cuts only 2 trees, so save them for the cold. Stay out from under it!"):format(keyUse()), nil
+		if not during("chop", 8) then return nil end
+		return { title = "One axe cuts only 2 trees. Save them for the cold", rows = { { key = "Use", text = "Hit a tree", touch = "Tap the round button to hit a tree" } } }
 	end },
-	-- без переднего сиденья ехать нельзя, а оно лежит где-то во дворе старта: сначала найти его
-	{ id = "frontseat", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Waiting" or player:GetAttribute("InLobby") or not noFrontSeat() then return nil end
-		local c = player.Character
-		for _, m in if c then c:GetChildren() else {} do
-			if m:IsA("Model") and m:GetAttribute("KitPart") then 				return ("Carry it to the sled and %s to put it on"):format(if touch() then "hold the button" elseif gamepad() then "hold X" else "hold LMB"), nil
-			end
-		end
-		return "The sled has no front seat! Look in the buildings and tents, around them and behind the nearest trees", nil
-	end },
-	-- перед стартом: как брать вещи (новые кнопки — всем)
-	{ id = "items", newbieOnly = false, check = function()
-		if info:GetAttribute("State") ~= "Waiting" or seat() then return nil end
-		local b = sledBase()
-		local r = root()
-		if not b or not r or (b.Position - r.Position).Magnitude > 40 then return nil end
-		if heldItem() then done.items = true return nil end
-		if not timedStep("items", 10) then return nil end
-		return ("Your gear rides on the sled. Aim and %s to take it, %s to put it back, %s to throw"):format(keyUse(), keyAttach(), keyDrop()), nil
-	end },
-	-- открыт старт с базового лагеря
-	{ id = "startpick", newbieOnly = false, check = function()
-		if info:GetAttribute("State") ~= "Waiting" or seat() then return nil end
-		local ls = player:FindFirstChild("leaderstats")
-		local best = ls and ls:FindFirstChild("Best Stage") :: IntValue?
-		if not best or best.Value < Config.Track.StartEvery then return nil end
-		if ((info:GetAttribute("StartStage") :: number?) or 1) > 1 then done.startpick = true return nil end
-		local area = workspace:FindFirstChild("Track") and workspace.Track:FindFirstChild("StartArea")
-		local sign = area and area:FindFirstChild("StartPicker") :: BasePart?
-		if not sign then return nil end
-		if not timedStep("startpick", 10) then return nil end
-		return ("You can skip ahead! Use the START sign (%s) to start from a camp you reached"):format(holdE():gsub("hold ", "press ")), sign
-	end },
-	{ id = "sit", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Waiting" or player:GetAttribute("InLobby") or noFrontSeat() then return nil end
-		local seated = seat()
-		if seated then done.sit = true return nil end
-		return "Press F at the sled to sit down. Friends can sit in the back!", sledBase()
-	end },
-	{ id = "push", newbieOnly = true, check = function()
-		local _, driver = seat()
-		local b = sledBase()
-		if (info:GetAttribute("State") ~= "Riding" and info:GetAttribute("State") ~= "Waiting") or not driver or not b then return nil end
-		if b.AssemblyLinearVelocity.Magnitude > 18 then done.push = true return nil end
-		return if touch() then "Push the stick forward to start sliding" elseif gamepad() then "Push the left stick forward to start sliding" else "Press W to push off down the hill", nil
-	end },
-	{ id = "steer", newbieOnly = true, check = function()
-		local _, driver = seat()
-		if info:GetAttribute("State") ~= "Riding" or not driver then return nil end
-		if not timedStep("steer", 7) then return nil end
-		return if touch() then "Steer with the stick, pull back to brake. Dodge the trees!" elseif gamepad() then "Steer with the stick. Dodge the trees!" else "A / D to steer, S to brake. Dodge the trees!", nil
-	end },
-	{ id = "crash", newbieOnly = true, check = function()
-		if os.clock() - crashedAt > 6 then return nil end
-		if not timedStep("crash", 6) then return nil end
-		return "Crashes break the sled! Run back and press F to sit, the team waits for you", sledBase()
-	end },
-	-- придорожная стоянка с лутом: показываем до первого открытого там ящика
-	{ id = "stop", newbieOnly = true, check = function()
+	-- придорожная стоянка с лутом: пока новичок не открыл там первый ящик
+	{ id = "stop", new = true, check = function()
 		if info:GetAttribute("State") ~= "Riding" then return nil end
 		local r = root()
 		if not r then return nil end
+		if warmth() < 45 and not done.cold then return nil end -- замерзает: важнее поесть
+		local best: BasePart?, bd = nil, 110
 		for _, stop in CollectionService:GetTagged("LootStop") do
 			for _, c in stop:GetChildren() do
-				if c:IsA("BasePart") and c:HasTag("LootCrate") and (c.Position - r.Position).Magnitude < 110 then
-					if c:GetAttribute("Opened") then done.stop = true return nil end
-					local seated = seat()
-					if seated then
-						return ("Loot stop ahead! Brake (%s), pull off the road and open crates. Or keep riding!"):format(if touch() then "pull back" elseif gamepad() then "stick back" else "S"), c
-					end
-					return ("Open the crates: walk up and %s. Then run back to the sled!"):format(holdE()), c
-				end
+				if not c:IsA("BasePart") or not c:HasTag("LootCrate") then continue end
+				local d = (c.Position - r.Position).Magnitude
+				if d > 110 then continue end
+				if c:GetAttribute("Opened") then done.stop = true return nil end
+				if closed(c) and d < bd then best, bd = c, d end
 			end
 		end
-		return nil
+		if not best or not during("stop", 45) then return nil end
+		local seated, driver = seat()
+		if not seated then return { title = "Open the crate", rows = { { key = "Interact", text = "Hold to open", touch = "Hold the round button" } }, target = best } end
+		if moving() then return { title = "Crates by the road! Stop if you want loot", rows = if driver then { BRAKE } else nil, target = best } end
+		return { title = "Get out and open the crates, or ride on", rows = { OUT }, target = best }
 	end },
-	{ id = "cold", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Riding" then return nil end
-		if ((player:GetAttribute("Warmth") :: number?) or 100) > 55 then return nil end
-		if not timedStep("cold", 6) then return nil end
-		return ("You're getting cold! Eat 🍲 soup (%s) or reach the camp fire"):format(keyUse()), nil
+	{ id = "cold", new = true, check = function()
+		if info:GetAttribute("State") ~= "Riding" or warmth() > 55 then return nil end
+		-- на телефоне у едущего водителя вместо кнопки «взять» стоит прыжок
+		if player:GetAttribute("TouchRide") then return { title = "You are getting cold! Stop and eat something", rows = { BRAKE } } end
+		if not during("cold", 9) then return nil end
+		return { title = "You are getting cold! Eat something", rows = {
+			{ key = "Take", text = "Take food from the sled", touch = "Tap the round button to take food" },
+			{ key = "Use", text = "Eat it", touch = "Tap it again to eat" },
+		} }
 	end },
-	-- лагерь
-	{ id = "fire", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Camp" or seat() then return nil end
-		local fire = nearest("Campfire", nil, 250)
-		local r = root()
-		if not fire or not r then return nil end
-		local warm = (player:GetAttribute("Warmth") :: number?) or 100
-		if (fire.Position - r.Position).Magnitude < Config.Warmth.FireRadius or warm >= 95 then done.fire = true return nil end
-		return "Welcome to camp! Warm up at the campfire", fire
-	end },
-	{ id = "crates", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Camp" or seat() then return nil end
-		local crate = nearest("LootCrate", function(c) return not c:GetAttribute("Opened") end, 250)
-		if not crate or ((info:GetAttribute("Scrap") :: number?) or 0) >= 30 then done.crates = true return nil end
-		return ("Open the crates for ⚙ scrap: walk up and %s"):format(holdE()), crate
-	end },
-	{ id = "upgrade", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Camp" or seat() then return nil end
-		if anyUpgrade() then done.upgrade = true return nil end
-		if ((info:GetAttribute("Scrap") :: number?) or 0) < 30 then return nil end
-		return ("You have enough ⚙! Upgrade the sled at the workbench: %s"):format(if touch() then "tap the button" else "press E"), nearest("Workbench", nil, 300)
-	end },
-	{ id = "leave", newbieOnly = true, check = function()
-		if info:GetAttribute("State") ~= "Camp" then return nil end
-		if not (done.fire and (done.crates or done.upgrade)) then return nil end
-		if seat() then done.leave = true return nil end
-		return "Ready? Get in the sled to ride to the next stage", sledBase()
-	end },
-	-- магазин: для всех, когда хватает на первый скин
-	{ id = "shop", newbieOnly = false, check = function()
-		if not player:GetAttribute("InLobby") then return nil end
+	-- магазин: всем, когда хватает на первый скин
+	{ id = "shop", check = function()
+		if not player:GetAttribute("InLobby") or player:GetAttribute("SceneCam") ~= nil or player:GetAttribute("PartyPad") then return nil end
 		if ((player:GetAttribute("OwnedSkins") :: string?) or "Classic") ~= "Classic" then done.shop = true return nil end
 		local cheapest = math.huge
 		for _, s in Config.Skins do if s.Price > 0 then cheapest = math.min(cheapest, s.Price) end end
-		if ((player:GetAttribute("Snowflakes") :: number?) or 0) < cheapest then return nil end
-		if player:GetAttribute("LobbyCard") then return nil end -- на этом месте карточка поездки (RejoinHud)
-		if not timedStep("shop", 10) then return nil end
-		return "You have enough ❄ for a new sled! Visit the SLED WORKSHOP", nearest("SkinShop", nil, 1000)
+		if ((player:GetAttribute("Snowflakes") :: number?) or 0) < cheapest or player:GetAttribute("LobbyCard") then return nil end
+		if not during("shop", 10) then return nil end
+		return { title = "You can buy a new sled look in the workshop", target = nearest("SkinShop", nil, 1000) }
 	end },
 }
 
+---------------------------------------------------------------- показ
+local step = 0 -- самый дальний показанный шаг
+local wasTitle = "" -- его последняя строка
+local cheer = 0 -- до какого времени хвалим за пройденный шаг
+local function show(c: Card?)
+	target = c and c.target
+	-- своё «сделай это» есть на карточке: RunHud не повторяет его сверху
+	player:SetAttribute("Guide", if c and c.n then true else nil)
+	if not c then Ui.show(card, false) return end
+	local n = c.n
+	local up = n ~= nil and n > step and step > 0
+	if n and n > step then
+		step = n
+		if up then cheer = os.clock() + 1.1; Sfx.play("Triangle", nil, 0.25) end
+	end
+	if n and os.clock() < cheer and wasTitle ~= "" then
+		-- миг похвалы: прошлый шаг зелёным, потом следующий
+		Ui.setText(head, "✓ Done"); head.TextColor3 = GREEN
+		title.Text = wasTitle; title.TextColor3 = GREEN
+		drawRows(nil)
+		target = nil
+		Ui.show(card, true)
+		return
+	end
+	local good = c.good == true
+	head.TextColor3 = GOLD
+	Ui.setText(head, if n then ("First trip  %d/%d"):format(n, STEPS) else "")
+	head.Visible = n ~= nil
+	title.TextColor3 = if good then GREEN else Color3.new(1, 1, 1)
+	if n then wasTitle = c.title end
+	if title.Text ~= c.title then
+		-- цифры меняются на месте, новая строка чуть подпрыгивает
+		local same = title.Text:gsub("[%d%.]+", "") == c.title:gsub("[%d%.]+", "")
+		title.Text = c.title
+		if not same then Ui.pop(card, 1.05) end
+	end
+	drawRows(c.rows)
+	Ui.show(card, true)
+end
+
+local function pick(): Card?
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 or char:GetAttribute("Ragdolled") or char:GetAttribute("Frozen") then return nil end
+	if player:GetAttribute("RoadPoint") then return nil end -- заблудился: дорогу назад показывает OffRoadHUD
+	for _, tip in TIPS do
+		if done[tip.id] or (tip.new and (not newbie or finished)) then continue end
+		local c = tip.check()
+		if c then return c end
+	end
+	return guide()
+end
+
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
-	gui.Enabled = not Ui.isMenuOpen() -- подсказка закрывала кнопки окна
-	scale.Scale = Ui.hudScale()
-	beacon.StudsOffset = Vector3.new(0, 6 + math.sin(os.clock() * 4) * 0.6, 0)
+	gui.Enabled = not Ui.isMenuOpen() or player:GetAttribute("CursorFree") == true or player:GetAttribute("PartyPad") ~= nil -- под окном карточка не нужна
 	acc += dt
 	if acc < 0.2 then return end
 	acc = 0
-	local char = player.Character
-	if char and (char:GetAttribute("Ragdolled") or char:GetAttribute("Frozen")) then show(nil) return end
-	for _, step in STEPS do
-		if not done[step.id] and (newbie or not step.newbieOnly) then
-			local msg, target = step.check()
-			if msg then show(msg, target) return end
-		end
-	end
-	show(nil)
-end)
-
--- новый забег: шаги лагеря и магазина можно показать снова, если игрок их пропустил
-info:GetAttributeChangedSignal("State"):Connect(function()
-	local st = info:GetAttribute("State")
-	if st == "Camp" then
-		-- в каждом лагере новичку заново напоминаем то, что он ещё не сделал
-		if not done.upgrade then done.crates = nil end
-		done.leave = nil
-	end
+	show(pick())
 end)

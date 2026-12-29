@@ -1179,6 +1179,7 @@ local function startKit()
 	end
 	if not sled.Parent or RunState.get("State") ~= "Waiting" then return end
 	table.clear(usedSpots)
+	sled:SetAttribute("KitLaid", nil); sled:SetAttribute("FirstKit", nil)
 	-- старт и RunReset оба зовут сюда: прежний набор убираем, чтобы детали не лежали дважды
 	for _, m in workspace.Track:GetChildren() do
 		if m:IsA("Model") and m:GetAttribute("KitPart") then m:Destroy() end
@@ -1200,7 +1201,38 @@ local function startKit()
 	for kind in K.Items do spawnKit(sled, kind) end
 	watchLook(sled)
 	paintKit(sled)
+	sled:SetAttribute("KitLaid", true)
 end
+
+-- первый забег новичка: переднее сиденье и полозья переезжают к саням, чтобы выехать за пару минут (Config.Kit.First).
+-- Остальные сиденья остаются во дворе. Кто новичок, видно, только когда приехал хозяин группы, поэтому ждём его
+local function firstKit()
+	local sled = RunState.sled()
+	local base = sled and sled.PrimaryPart
+	if not K.Enabled or not K.First or not sled or not base or RunState.get("State") ~= "Waiting" or RunState.resumed then return end
+	if sled:GetAttribute("KitLaid") ~= true or sled:GetAttribute("FirstKit") then return end
+	local host = workspace:GetAttribute("TripOwner")
+	local new = false
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InLobby") or p:GetAttribute("DataLoaded") ~= true or (host and p.UserId ~= host) then continue end
+		local ls = p:FindFirstChild("leaderstats")
+		local best = ls and ls:FindFirstChild("Best Stage")
+		if best and (best :: IntValue).Value == 0 or workspace:GetAttribute("ForceTutorial") == true then new = true end
+	end
+	if not new then return end
+	sled:SetAttribute("FirstKit", true)
+	local yaw = math.atan2(-base.CFrame.LookVector.X, -base.CFrame.LookVector.Z)
+	for _, m in workspace.Track:GetChildren() do
+		local at = m:IsA("Model") and K.First[m:GetAttribute("KitPart") :: string]
+		if at and not m:GetAttribute("Seen") then placeOnGround(m, base.CFrame * at, yaw) end -- Seen: деталь уже брали
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(1)
+		firstKit()
+	end
+end)
 
 -- какую деталь положить: случайную по весам Find, но не ту, что уже стоит на санях или лежит рядом.
 -- О второй половине пары заботится ensureSecond. prefer: сначала эта (мотор у заправки), если её ещё нет

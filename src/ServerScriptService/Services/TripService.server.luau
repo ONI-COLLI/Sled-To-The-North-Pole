@@ -184,6 +184,7 @@ local function ready()
 	local t0 = os.clock()
 	while (not RunState.resume or not RunState.sled()) and os.clock() - t0 < 30 do task.wait(0.1) end
 	RunState.resumed = RunState.resumed or 0 -- стартовые наборы не выдавать (PropService)
+	if not RunState.tripId then RunState.set("Opening", true) end -- поездка открывается: сани собирать рано (Tutorial)
 end
 local function goOn(p: Player, id: any)
 	busy = true
@@ -199,6 +200,7 @@ local function goOn(p: Player, id: any)
 		busy = false
 		if good and done then
 			RunState.tripId = s.Id
+			RunState.set("Opening", false)
 			local left = C.Returns - (s.Falls or 0)
 			notify(p, if left > 0 then ("Quit only in a camp! On the road you can quit %d more"):format(left) .. (if left == 1 then " time" else " times")
 				else "Quit only in a camp! Quit on the road now and the trip is lost", "warn")
