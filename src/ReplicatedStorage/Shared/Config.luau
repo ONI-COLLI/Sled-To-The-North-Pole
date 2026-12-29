@@ -646,7 +646,7 @@ Landmarks = {
 	},
 	Before = 160, After = 110,  -- спокойная дорога до и после ровного куска, studs
 	HoldTime = 1.2,
-	GeneratorFuel = 2, StationScrap = {30, 40}, ForecastStages = 2, -- метеостанция: топлива, ⚙ в ящике, на сколько участков прогноз
+	GeneratorFuel = 2, GeneratorScrap = 15, StationScrap = {30, 40}, ForecastStages = 2, -- метеостанция: топлива, ⚙ в ящике, на сколько участков прогноз
 	-- деревня: сколько вещей купят и по какой цене, ⚙; рыба ещё и греет всех в SoupRange
 	TradeLimit = 8, TradeDefault = 4, SoupRange = 40, ReindeerCost = 60,
 	TradePrice = { Fish = 8, FuelCan = 7, Dynamite = 8, Ammo = 5, Firewood = 3, Pistol = 12, Revolver = 14, Shotgun = 16, Rifle = 18,

@@ -438,6 +438,10 @@ end)
 local function apply(rig: Rig, a: Arm, side: number, hold: CFrame?, at: Vector3?, byPalm: boolean?, dt: number)
 	local on = hold ~= nil or at ~= nil
 	a.w += ((if on then 1 else 0) - a.w) * math.min(1, dt * 14)
+	-- сбой физики саней: место не число. В сглаживании оно осталось бы навсегда, и рука пропала бы до конца игры
+	if a.at and not (a.at.Magnitude < 1e4) then a.at = nil end
+	if a.off and not (a.off.Magnitude < 1e4) then a.off = nil end
+	if at and not (at.Magnitude < 1e6) then at = nil end
 	local to: CFrame? = hold
 	if to and byPalm and a.hand and a.palm then
 		-- IK ведёт середину кисти: отступаем от точки хвата на ладонь, как кисть повёрнута сейчас
@@ -474,10 +478,56 @@ local function apply(rig: Rig, a: Arm, side: number, hold: CFrame?, at: Vector3?
 	end
 end
 
+---------------------------------------------------------------- кабель в руке (TaskService, ворота без тока)
+-- сервер держит невидимый поводок с меткой HeldCable. Штекер в левой кисти и провод до столба рисует каждый клиент
+local CABLE_FIRST = CFrame.new(-0.62, -0.95, -1.9) * CFrame.Angles(math.rad(25), math.rad(-12), 0) -- в осях камеры
+local CABLE_BODY = Vector3.new(-0.7, 0.05, -1.35) -- в осях тела
+type Lead = { tip: Model, rope: RopeConstraint, haul: any }
+local leads: {[RopeConstraint]: Lead} = {}
+local cableOf: {[number]: RopeConstraint} = {}
+local function collectCables()
+	table.clear(cableOf)
+	for _, r in CollectionService:GetTagged("HeldCable") do
+		local id = r:GetAttribute("Holder") :: number?
+		if id and r:IsDescendantOf(workspace) then cableOf[id] = r :: RopeConstraint end
+	end
+	for r, l in leads do
+		if cableOf[(r:GetAttribute("Holder") :: number?) or 0] ~= r then l.tip:Destroy(); leads[r] = nil end
+	end
+end
+local function newLead(srv: RopeConstraint): Lead
+	local tip = Instance.new("Model"); tip.Name = "CableEnd"
+	local function piece(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material): Part
+		local p = Instance.new("Part"); p.Size = size; p.CFrame = cf; p.Color = color; p.Material = mat
+		p.Anchored = true; p.CanCollide = false; p.CanTouch = false; p.CanQuery = false; p.CastShadow = false
+		p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth; p.Parent = tip
+		return p
+	end
+	local body = piece(Vector3.new(0.34, 0.34, 0.8), CFrame.new(0, 0, -0.3), Color3.fromRGB(40, 44, 52), Enum.Material.SmoothPlastic)
+	piece(Vector3.new(0.44, 0.44, 0.16), CFrame.new(0, 0, -0.74), Color3.fromRGB(230, 170, 50), Enum.Material.SmoothPlastic)
+	for _, x in { -0.1, 0.1 } do piece(Vector3.new(0.07, 0.07, 0.3), CFrame.new(x, 0, -0.95), Color3.fromRGB(200, 205, 215), Enum.Material.Metal) end
+	tip.WorldPivot = CFrame.identity -- начало осей в ладони, вперёд -Z
+	local a = Instance.new("Attachment"); a.Position = Vector3.new(0, 0, 0.4); a.Parent = body
+	local r = Instance.new("RopeConstraint"); r.Attachment0 = srv.Attachment0; r.Attachment1 = a
+	r.Thickness = 0.2; r.Color = srv.Color; r.Visible = true; r.Parent = body
+	tip.Parent = workspace
+	local l: Lead = { tip = tip, rope = r, haul = Haul.new() }
+	leads[srv] = l
+	return l
+end
+local function placeLead(l: Lead, srv: RopeConstraint, cf: CFrame)
+	if not (cf.Position.Magnitude < 1e6) then return end -- место не число: модель запомнила бы его навсегда
+	l.tip:PivotTo(cf)
+	local a, b = srv.Attachment0, l.rope.Attachment1
+	if l.rope.Attachment0 ~= a then l.rope.Attachment0 = a end
+	if a and b then l.rope.Length = (a.WorldPosition - b.WorldPosition).Magnitude * 1.002 + 0.25 end -- чуть провисает
+end
+
 local sentAt, sent = 0, nil :: CFrame?
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	collectProps()
+	collectCables()
 	for char, rig in rigs do
 		if not char.Parent then continue end
 		Grip.follow(char, rig.root, dt)
@@ -511,6 +561,22 @@ RunService.RenderStepped:Connect(function(dt)
 			local f = Toss.follow(char, own)
 			if f then
 				if own then vr = workspace.CurrentCamera.CFrame * f else rp = rig.root.CFrame * f end
+			end
+		end
+		local who = Players:GetPlayerFromCharacter(char)
+		local srv = who and cableOf[who.UserId]
+		if srv then
+			local lead = leads[srv] or newLead(srv)
+			if viewFirst(char, rig.hum) then
+				local cam = workspace.CurrentCamera.CFrame
+				local at = Haul.step(lead.haul, cam * CABLE_FIRST, cam, rig.root, false, 1, 0.3, Vector3.zero, 1, dt)
+				if vl then at = at.Rotation + vl else vl = at.Position end -- вещь в двух руках: штекер у левой ладони
+				if ViewArms.scoped then at -= cam.UpVector * 4 end
+				placeLead(lead, srv, at)
+			else
+				if not lc and not lp and rig.hum.Health > 0 and not char:GetAttribute("Ragdolled") then lp = rig.root.CFrame * CABLE_BODY end
+				local h, grip = Grip.hand(char, "Left")
+				if h then placeLead(lead, srv, h.CFrame * grip) end
 			end
 		end
 		if char == player.Character then

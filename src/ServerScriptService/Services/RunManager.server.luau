@@ -12,6 +12,7 @@ local DataService = require(script.Parent.DataService)
 local Ragdoll = require(script.Parent.RagdollService)
 local Stats = require(script.Parent.Stats)
 local SledLook = require(script.Parent.SledLook)
+local RunSave = require(script.Parent.RunSave)
 local TrackGen = require(ServerStorage:WaitForChild("TrackGen"))
 local R = Config.Run
 local T = Config.Track
@@ -206,17 +207,18 @@ local function placeSled(sled: Model, cf: CFrame, anchored: boolean)
 	if not anchored then
 		sled:SetAttribute("Placing", true)
 		task.delay(0.4, function()
-			if sled.Parent and (RunState.get("State") == "Riding" or launchAt) then base.Anchored = false end
+			if sled.Parent and (RunState.get("State") == "Riding" or RunState.get("State") == "Camp" or launchAt) then base.Anchored = false end
 			sled:SetAttribute("Placing", nil)
 		end)
 	end
 end
-local function spawnSled(): Model
+local function spawnSled(again: boolean?): Model
 	for _, s in workspace:GetChildren() do
 		if s.Name == "Sled" and s:IsA("Model") then ejectAll(s); s:Destroy() end
 	end
 	local sled = template:Clone()
 	sled.Name = "Sled"
+	if again then sled:SetAttribute("Rebuilt", true) end
 	sled:SetAttribute("SpeedMul", 1)
 	sled:SetAttribute("SteerMul", 1)
 	sled:PivotTo(sledStart)
@@ -941,6 +943,109 @@ local function nearRoad(sec: Section, pos: Vector3): number?
 end
 
 ----------------------------------------------------------------
+-- сторож саней: место или скорость не число, либо сани разом оказались за сотни шагов — ставим обратно, где они стояли на
+-- земле. Падение в пропасть сюда не попадает: оно медленнее и идёт прежним путём (tick)
+local good = { base = nil :: BasePart?, cf = nil :: CFrame?, pos = nil :: Vector3?, at = 0, tp = nil :: any, back = nil :: CFrame? }
+local faults = { n = 0, at = -99, report = -99, healed = -99 }
+local function restoreSled(sled: Model, base: BasePart, sec: Section?, what: string)
+	local now = os.clock()
+	faults.n = if now - faults.at < 15 then faults.n + 1 else 1
+	faults.at = now
+	warn(("[SledWatch] %s; fault %d"):format(what, faults.n))
+	if faults.n >= 2 then ejectAll(sled) end -- у водителя могло остаться испорченное состояние: сядет заново
+	base.Anchored = true -- иначе сломанный клиент тут же перепишет место
+	-- чуть выше: то же самое место до сломанного клиента не дошло бы (для сервера ничего не изменилось)
+	base.CFrame = (good.cf or ((if lastCp then lastCp.cf elseif sec then sec.startCF else sledStart) + Vector3.new(0, -1.3, 0))) + Vector3.yAxis * (0.3 + 0.1 * math.random())
+	-- прицеп мог сломаться вместе с санями, а сцепка помнит испорченную силу: ставим его следом и отпускаем её на миг
+	local body = sled:GetAttribute("TrailerHitched") and sled:FindFirstChild("TrailerBody", true)
+	local joint = base:FindFirstChild("TrailerJoint")
+	if body and body:IsA("BasePart") and joint and joint:IsA("Constraint") then
+		joint.Enabled = false
+		body.CFrame = base.CFrame * (good.back or CFrame.new(0, 0, 14))
+		body.AssemblyLinearVelocity = Vector3.zero; body.AssemblyAngularVelocity = Vector3.zero
+		task.delay(0.6, function() if joint.Parent then joint.Enabled = sled:GetAttribute("TrailerHitched") == true end end)
+	end
+	placeSled(sled, sled:GetPivot(), false)
+	good.pos = nil; good.tp = sled:GetAttribute("Teleported")
+end
+-- Саней больше нет: место успело уйти глубоко под карту, и движок удалил их. Раньше забег на этом зависал.
+-- Собираем заново на том же месте: детали, улучшения и груз — как в последней записи (раз в 2 секунды)
+local kept = { at = -99, parts = {} :: {any}, cargo = {} :: {string} }
+local rebuilding = false
+local function rebuildSled(sec: Section?)
+	if rebuilding then return end
+	rebuilding = true
+	local g = generation
+	local cf = good.cf or ((if lastCp then lastCp.cf elseif sec then sec.startCF else sledStart) + Vector3.new(0, -1.3, 0))
+	warn("[SledWatch] building the sled again")
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local sled = spawnSled(true)
+			local base = sled.PrimaryPart :: BasePart
+			good.base = base; good.cf = cf; good.pos = nil
+			placeSled(sled, cf * base.CFrame:ToObjectSpace(sled:GetPivot()), true)
+			good.tp = sled:GetAttribute("Teleported")
+			local parts = script.Parent:FindFirstChild("PartsService")
+			local fit = parts and parts:FindFirstChild("RebuildSled")
+			if fit and fit:IsA("BindableFunction") then fit:Invoke(table.clone(kept.parts)) end
+			if g ~= generation or not sled.Parent then return end
+			for id, level in table.clone(RunState.upgrades) do
+				for n = 1, level do if RunState.setUpgrade then RunState.setUpgrade(id, n) end end
+			end
+			task.wait(0.5) -- прицеп и печка встают на место раньше груза
+			if g ~= generation or not sled.Parent then return end
+			RunSave.stow(base, kept.cargo)
+			placeSled(sled, sled:GetPivot(), false)
+			good.tp = sled:GetAttribute("Teleported")
+			notifyAll("🛷 The sled is back on the road with all its parts", "good")
+		end)
+		if not ok then warn("[SledWatch] rebuild: " .. tostring(err)) end
+		rebuilding = false
+	end)
+end
+local function watchSled(sled: Model, base: BasePart, sec: Section?): boolean
+	if good.base ~= base then good.base = base; good.cf = nil; good.pos = nil; good.tp = sled:GetAttribute("Teleported") end
+	if base.Anchored or sled:GetAttribute("Placing") then good.pos = nil return false end
+	local now, p, v = os.clock(), base.Position, base.AssemblyLinearVelocity
+	local tp = sled:GetAttribute("Teleported")
+	if tp ~= good.tp then good.tp = tp; good.pos = nil; good.cf = nil end
+	local bad: string? = nil
+	if not (p.Magnitude < 1e6) or not (base.CFrame.UpVector.Magnitude > 0.5) then bad = "position"
+	elseif not (v.Magnitude < 1500) or not (base.AssemblyAngularVelocity.Magnitude < 500) then bad = "velocity"
+	elseif good.pos and (p - good.pos).Magnitude > 400 + 1500 * (now - good.at) then bad = "jump" end
+	if bad then restoreSled(sled, base, sec, bad) return true end
+	good.pos = p; good.at = now
+	if now - kept.at > 2 then
+		kept.at = now
+		local body = sled:GetAttribute("TrailerHitched") and sled:FindFirstChild("TrailerBody", true)
+		local back = if body and body:IsA("BasePart") then base.CFrame:ToObjectSpace(body.CFrame) else nil
+		good.back = if back and back.Position.Magnitude < 40 then back else nil
+		kept.parts, kept.cargo = RunSave.sledNow(sled, base)
+	end
+	if base.CFrame.UpVector.Y > 0.6 and math.abs(v.Y) < 25 and workspace:Raycast(p + Vector3.yAxis, Vector3.yAxis * -7, standRay) then good.cf = base.CFrame end
+	return false
+end
+-- водитель сообщает, что сани сломались у него (сервер может видеть их целыми)
+do
+	local report = Instance.new("RemoteEvent"); report.Name = "SledFault"; report.Parent = Remotes
+	report.OnServerEvent:Connect(function(p: Player, what: any)
+		local now = os.clock()
+		local sled = getSled()
+		if typeof(what) ~= "string" or not sled or not sled.PrimaryPart or sled:GetAttribute("Driver") ~= p.UserId or now - faults.report < 0.9 then return end
+		local again = now - faults.report < 10
+		faults.report = now
+		warn("[SledFault] " .. string.sub(what, 1, 400))
+		local state = RunState.get("State")
+		if again and now - faults.healed > 10 and (state == "Riding" or state == "Camp") and not sled:GetAttribute("Placing") then
+			faults.healed = now
+			-- сбой повторился: у водителя испорчено само тело саней, с прицепом перестановка его не лечит (проверено). Собираем новые
+			if kept.at > 0 and #kept.parts > 0 then rebuildSled(current())
+			else restoreSled(sled, sled.PrimaryPart, current(), "driver report") end
+		end
+	end)
+end
+
+----------------------------------------------------------------
 -- все замёрзли: запасной костёр или конец забега. true — забег провален
 local function checkFrozen(sled: Model, players: {Player}, now: number): boolean
 	local alive, frozen = 0, 0
@@ -967,11 +1072,15 @@ end
 local function tick()
 	local state = RunState.get("State")
 	local sled = getSled()
-	if not sled or not sled.PrimaryPart then return end
+	if not sled or not sled.PrimaryPart then
+		if state == "Riding" or state == "Camp" then rebuildSled(current()) end
+		return
+	end
 	local base = sled.PrimaryPart :: BasePart
 	local now = os.clock()
 	local players = Players:GetPlayers()
 	local sec = current()
+	if (state == "Riding" or state == "Camp") and watchSled(sled, base, sec) then return end
 
 	if state == "Camp" then
 		-- сани поехали или покинули лагерь — снова в пути

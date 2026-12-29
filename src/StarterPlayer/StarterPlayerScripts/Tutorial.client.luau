@@ -105,14 +105,15 @@ local arrow = Ui.label(mark, "▼", 50, { AnchorPoint = Vector2.new(0.5, 0.5), S
 Ui.ink(arrow).Thickness = 3
 -- рисованный вид: четыре стрелки на листе 512 (blender/ui_arrow.py), снег на них всегда сверху, поэтому не поворачиваем одну.
 -- Картинка не загрузилась — остаётся прежняя
-local ARROW, RAY = "rbxassetid://71238596815574", "rbxassetid://119012855252043"
+-- Луч — мягкий кружок (тот же, что у подарков), от края до середины: яркий у цели, кверху тает
+local ARROW, RAY = "rbxassetid://71238596815574", "rbxassetid://80760924480234"
 local AIM = { down = Vector2.new(0, 0), up = Vector2.new(256, 0), right = Vector2.new(0, 256), left = Vector2.new(256, 256) }
 local drawn = Instance.new("ImageLabel"); drawn.Name = "Arrow"; drawn.BackgroundTransparency = 1; drawn.AnchorPoint = Vector2.new(0.5, 0.5)
 drawn.Size = UDim2.fromOffset(68, 68); drawn.Image = ARROW; drawn.ImageRectSize = Vector2.new(256, 256); drawn.Parent = mark
 local paintedArrow = false
 local function showArrow() drawn.Visible = paintedArrow; arrow.Visible = not (paintedArrow and drawn.IsLoaded) end
 Ui.onPaint(drawn, function(on) paintedArrow = on; showArrow() end)
-drawn:GetPropertyChangedSignal("IsLoaded"):Connect(showArrow)
+drawn:GetPropertyChangedSignal("IsLoaded"):Connect(showArrow) -- приходит не всегда, поэтому ниже ещё и проверяем сами
 markGui.Parent = player.PlayerGui
 local target: BasePart? = nil
 
@@ -123,10 +124,10 @@ local ray = Instance.new("Beam"); ray.Name = "TutorialRay"; ray.Attachment0 = fo
 ray.Width0 = 2.6; ray.Width1 = 1.4; ray.LightEmission = 0.4; ray.LightInfluence = 0; ray.Color = ColorSequence.new(ORANGE); ray.Enabled = false
 ray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) })
 Ui.onPaint(ray, function(on)
-	ray.Texture = if on then RAY else ""; ray.TextureMode = Enum.TextureMode.Stretch; ray.TextureSpeed = 0
+	ray.Texture = if on then RAY else ""; ray.TextureMode = Enum.TextureMode.Stretch; ray.TextureSpeed = 0; ray.TextureLength = if on then 0.48 else 1; ray.Segments = if on then 10 else 1
 	-- верх картинки ложится на Attachment0, поэтому у рисованного луча концы переставлены
 	ray.Attachment0 = if on then top else foot; ray.Attachment1 = if on then foot else top
-	ray.Width0 = if on then 5 else 2.6; ray.Width1 = if on then 6 else 1.4
+	ray.Width0 = if on then 6.5 else 2.6; ray.Width1 = if on then 9 else 1.4
 	ray.LightEmission = if on then 0.25 else 0.4
 	ray.Color = ColorSequence.new(if on then Color3.fromRGB(255, 196, 96) else ORANGE)
 	ray.Transparency = if on then NumberSequence.new(0) else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) })
@@ -211,6 +212,7 @@ RunService.PreRender:Connect(function()
 	-- цель вся выше метки: стрелка смотрит вверх (у высокой цели низ может быть под меткой)
 	local over = side == 0 and y < TOP - TALL * 0.6 and cam:WorldToViewportPoint(t.Position - Vector3.yAxis * t.Size.Y / 2).Y < TOP
 	mark.Position = UDim2.fromOffset(x, math.clamp(y, TOP, vp.Y - LOW))
+	if paintedArrow and arrow.Visible and drawn.IsLoaded then showArrow() end
 	arrow.Rotation = if side ~= 0 then -90 * side elseif over then 180 else 0
 	arrow.Position = if side ~= 0 then UDim2.new(0.5, side * (62 + bob), 0, 21) else UDim2.new(0.5, 0, 1, -26 + bob)
 	drawn.Position = arrow.Position

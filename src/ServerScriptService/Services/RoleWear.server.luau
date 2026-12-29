@@ -9,9 +9,14 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local store = ReplicatedStorage:WaitForChild("RoleGear")
 
 -- своя шапка и причёска торчали бы сквозь шапку роли: прячем, а какими были — помнит WearT
-local function own(a: Instance, hide: boolean)
+-- То же со спиной: свои крылья или рюкзак не лезут в рюкзак роли
+local function own(a: Instance, hat: boolean, back: boolean)
 	local h = if a:IsA("Accessory") then a:FindFirstChild("Handle") else nil
-	if not h or not h:IsA("BasePart") or not (h:FindFirstChild("HatAttachment") or h:FindFirstChild("HairAttachment")) then return end
+	if not h or not h:IsA("BasePart") then return end
+	local onHead = h:FindFirstChild("HatAttachment") or h:FindFirstChild("HairAttachment")
+	local onBack = h:FindFirstChild("BodyBackAttachment")
+	if not onHead and not onBack then return end
+	local hide = if onHead then hat else back
 	local was = h:GetAttribute("WearT")
 	if hide then
 		if was == nil then h:SetAttribute("WearT", h.Transparency) end
@@ -30,7 +35,7 @@ local function wear(p: Player, again: boolean?)
 	if old then old:Destroy() end
 	local set = if role ~= Config.DefaultClass then store:FindFirstChild(role) else nil
 	local box = Instance.new("Folder"); box.Name = "RoleWear"; box:SetAttribute("Role", role)
-	local hat = false
+	local hat, back = false, false
 	for _, src in (if set then set:GetChildren() else {}) :: {any} do
 		local top = src.Name == "Head"
 		if not top and src.Name ~= "Back" then continue end
@@ -39,7 +44,7 @@ local function wear(p: Player, again: boolean?)
 		local a = part:FindFirstChild(if top then "HatAttachment" else "BodyBackAttachment")
 		local at = if a and a:IsA("Attachment") then a.Position elseif top then Vector3.new(0, part.Size.Y / 2, 0) else Vector3.new(0, 0, part.Size.Z / 2)
 		local g = src:Clone() :: Model
-		if top then g:ScaleTo(g:GetScale() * math.clamp(part.Size.X / 1.2, 0.8, 1.6)); hat = true end
+		if top then g:ScaleTo(g:GetScale() * math.clamp(part.Size.X / 1.2, 0.8, 1.6)); hat = true else back = true end
 		g:PivotTo(CFrame.new(at))
 		for _, d in g:GetDescendants() do
 			if not d:IsA("BasePart") then continue end
@@ -47,8 +52,8 @@ local function wear(p: Player, again: boolean?)
 		end
 		g.Parent = box
 	end
-	for _, x in char:GetChildren() do own(x, hat) end
-	box:SetAttribute("Hat", hat)
+	for _, x in char:GetChildren() do own(x, hat, back) end
+	box:SetAttribute("Hat", hat); box:SetAttribute("Back", back)
 	box.Parent = char
 end
 
@@ -59,7 +64,7 @@ local function watch(p: Player)
 			if not x:IsA("Accessory") then return end
 			x:WaitForChild("Handle", 5)
 			local box = char:FindFirstChild("RoleWear")
-			if box and box:GetAttribute("Hat") then own(x, true) end
+			if box then own(x, box:GetAttribute("Hat") == true, box:GetAttribute("Back") == true) end
 		end)
 		wear(p)
 	end

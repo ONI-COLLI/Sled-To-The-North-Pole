@@ -210,6 +210,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local speed, grounded = 0, false
 	if base and CollectionService:HasTag(sled :: Model, "Sled") then
 		speed = base.AssemblyLinearVelocity.Magnitude
+		if not (speed < 1e4) then speed = 0 end -- не число: иначе ветер и полозья ревут на полную
 		local track = workspace:FindFirstChild("Track")
 		rayParams.FilterDescendantsInstances = if track then {track, workspace.Terrain} else {workspace.Terrain}
 		grounded = workspace:Raycast(base.Position, -base.CFrame.UpVector * 3.4, rayParams) ~= nil

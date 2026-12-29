@@ -70,7 +70,7 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 		Run = function(c) make(c, {"FuelCan", "FuelCan", "CanFish", "CanPeach"}); return "The hold is full of fuel and cans" end },
 	Mine = { Act = "Break the vein", Name = "Crystal vein", At = CFrame.new(0, 3.6, 10.6), Drop = CFrame.new(0, 1, 6), Sound = "crack",
 		Run = function() RunState.addScrap(W.MineScrap); return ("The vein cracked: +%d scrap, +{n} snowflakes"):format(W.MineScrap), W.Flakes end },
-	Temple = { Act = "Ring the bell", Name = "Temple bell", At = CFrame.new(0, 7, -1.5), Drop = CFrame.new(), Sound = "", Wait = 0.85, Again = 7, -- бьёт бревно, звук и волны — в PuzzleFX
+	Temple = { Act = "Ring the bell", Name = "Temple bell", At = CFrame.new(0, 7, -1.5), Drop = CFrame.new(), Sound = "", Wait = 0.85, -- один раз; бьёт бревно, звук и волны — в PuzzleFX
 		Run = function() comfort(); return "The bell warms and heals everyone. +{n} snowflakes", W.Flakes end },
 	Palace = { Act = "Take the crown", Name = "Ice throne", At = CFrame.new(0, 4.4, 4.4), Drop = CFrame.new(), Sound = "ice",
 		Run = function() return "The frozen crown breaks into snow: +{n} snowflakes", W.PalaceFlakes end },
@@ -90,7 +90,7 @@ local DO: {[string]: { Act: string, Name: string, At: CFrame, Drop: CFrame, Soun
 				q:SetAttribute("FoodSpeed", 1.35); q:SetAttribute("FoodSpeedUntil", now + 120)
 				q:SetAttribute("FoodInsulate", 0.35); q:SetAttribute("FoodInsulateUntil", now + 180)
 			end
-			return "Glowing brew! Everyone runs faster, and the cold barely bites"
+			return "Glowing brew! Everyone runs faster, and the cold barely bites. +{n} snowflakes", W.Flakes
 		end },
 	ClockTower = { Act = "Wind the clock", Name = "Tower lever", At = CFrame.new(0, 5.4, 1.4), Drop = CFrame.new(), Sound = "",
 		Run = function() workspace:SetAttribute("DebugClock", W.Morning); RunState.addScrap(W.ClockScrap); return ("The clock strikes and it is morning again! +%d scrap"):format(W.ClockScrap) end },

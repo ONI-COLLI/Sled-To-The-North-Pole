@@ -37,6 +37,7 @@ function Haul.step(s: State, target: CFrame, eye: CFrame, root: BasePart, seated
 	s.rate = s.rate:Lerp(Vector2.new(cap(rx / dt, 9), cap(ry / dt, 9)), 1 - math.exp(-dt * 20))
 	-- рывок: насколько тело сейчас быстрее, чем было только что
 	local v = root.AssemblyLinearVelocity
+	if not (v.Magnitude < 1e4) then v = Vector3.zero end -- не число осталось бы в пружинах навсегда
 	local slow = s.slow or v
 	if (v - slow).Magnitude > 120 then slow = v end -- перенесли на новое место
 	slow = slow:Lerp(v, 1 - math.exp(-dt * 5))

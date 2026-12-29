@@ -65,7 +65,8 @@ local function solve(t: Task, text: string, at: Vector3, fx: string?)
 	if t.solved then return end
 	t.solved = true
 	t.m:SetAttribute("Solved", true); t.m:SetAttribute("Progress", nil)
-	RunState.giveAll(text .. " +{n} ❄", C.Reward, "good", function(p) return not p:GetAttribute("InLobby") end)
+	RunState.addScrap(C.RubbleScrap)
+	RunState.giveAll(text .. (" +%d scrap, +{n} ❄"):format(C.RubbleScrap), C.Reward, "good", function(p) return not p:GetAttribute("InLobby") end)
 	if fx then Fx:FireAllClients(fx, at, t.gate) end
 end
 -- админка открывает дорогу без труда: атрибут Force = UserId
@@ -109,7 +110,6 @@ function START.Tunnel(t)
 		plug:Destroy()
 		local box = t.m:FindFirstChild("Rubble")
 		if box then scatter(box, plug.Position + t.gate.LookVector * -4 - Vector3.yAxis * 5, 34) end
-		RunState.addScrap(C.RubbleScrap)
 		solve(t, ("%s opened the tunnel!"):format(by.DisplayName), plug.Position, "rubble")
 	end)
 end
@@ -134,6 +134,7 @@ function START.IceWall(t)
 			pr.Enabled = false
 			if id ~= "Torch" then item:Destroy() end
 			lit += 1
+			notifyAll(("🔥 %s lit a fire bowl: %d of %d"):format(p.DisplayName, lit, #bowls), "good")
 			if em and em:IsA("BasePart") then
 				local f = Instance.new("Fire"); f.Heat = 14; f.Size = 12; f.Parent = em
 				local l = Instance.new("PointLight"); l.Color = Color3.fromRGB(255, 160, 70); l.Range = 36; l.Brightness = 2; l.Parent = em
@@ -248,7 +249,7 @@ function START.PowerGate(t)
 		local a = Instance.new("Attachment"); a.Parent = g
 		table.insert(nodes, { pos = pos, m = m, at = a })
 	end
-	node(reel, 3)
+	node(reel, 1.8) -- из витков катушки, а не из крышки
 	for _, p in poles do node(p, 7.5) end
 	node(panel, 5)
 	local function cable(a: Attachment, b: Attachment, len: number): RopeConstraint
@@ -308,7 +309,10 @@ function START.PowerGate(t)
 			p:SetAttribute("CarrySlow", C.CableSlow); p:SetAttribute("Cable", true)
 			hand = Instance.new("Attachment"); hand.Position = Vector3.new(1.1, -0.2, -0.8); hand.Parent = r
 			rope = cable(nodes[at].at, hand, C.CableLen)
-			;(rope :: RopeConstraint).Thickness = 0.2
+			local live = rope :: RopeConstraint
+			live.Visible = false -- это только поводок: кабель от столба до кисти каждый клиент рисует у себя (Hands)
+			live:SetAttribute("Holder", p.UserId)
+			CollectionService:AddTag(live, "HeldCable")
 			notify(p, if at == #nodes - 1 then "Plug it into the panel at the gate" else "Carry the cable to the next pole")
 			Fx:FireAllClients("clank", nodes[at].pos)
 			spot(at + 1, "Plug in", if at + 1 == #nodes then "Gate panel" else "Pole").Triggered:Connect(plug)
@@ -346,8 +350,9 @@ function START.SnowDam(t)
 	if rope then
 		local bellAt = 0
 		local pr = prompt(rope.Position, t.m, "Ring the bell", "Bell rope", 10, 0.25)
+		t.m:GetAttributeChangedSignal("Solved"):Once(function() pr.Enabled = false end) -- снег сошёл: звонить больше незачем
 		pr.Triggered:Connect(function()
-			if os.clock() < bellAt then return end
+			if not alive(t) or os.clock() < bellAt then return end
 			bellAt = os.clock() + 2.6
 			Fx:FireAllClients("bell", rope:GetAttribute("Top"), rope.Parent, rope.CFrame)
 			if alive(t) then noise = math.min(130, noise + C.Noise.Bell) end

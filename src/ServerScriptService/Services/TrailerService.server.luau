@@ -176,6 +176,7 @@ local function build(sled: Model)
 		pulling = false
 		if rig ~= r or not body.Parent then return end
 		placeBehind(r)
+		grip.Force = Vector3.zero
 		body.Anchored = false
 		setHitched(r, true)
 		Remotes.Notify:FireAllClients("🔗 Trailer hitched", "good")
@@ -269,6 +270,7 @@ RunService.Heartbeat:Connect(function()
 	if not r or not r.body.Parent then return end
 	local base = r.sled.PrimaryPart
 	if not base then return end
+	if r.body.Anchored then r.grip.Force = Vector3.zero return end -- у закреплённого масса бесконечна
 	if hitched(r) then r.prompt.Enabled = base.AssemblyLinearVelocity.Magnitude < 3 end
 	local driverHere = hitched(r) and r.sled:GetAttribute("Driver") ~= nil
 	-- закреплённый груз мог отдать физику прицепа тому, кто его бросил (как у саней, см. SledService)

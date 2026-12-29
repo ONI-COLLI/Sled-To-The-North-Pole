@@ -138,7 +138,8 @@ RunService.PreRender:Connect(function(dt: number)
 	if not sled then return end
 	local base = sled.PrimaryPart :: BasePart
 	if sled:GetAttribute("Slot_Runners") == "DonutWheels" or sled:GetAttribute("HalfId_Runners") == "DonutWheels" then
-		roll = (roll + base.AssemblyLinearVelocity:Dot(base.CFrame.LookVector) / K.Wheels.Radius * dt) % (2 * math.pi)
+		local d = base.AssemblyLinearVelocity:Dot(base.CFrame.LookVector) / K.Wheels.Radius * dt
+		if math.abs(d) < 1e3 then roll = (roll + d) % (2 * math.pi) end -- NaN сюда не попадёт: он остался бы в колёсах навсегда
 		turn(sled:FindFirstChild("Part_Runners"), roll)
 		turn(sled:FindFirstChild("Half_Runners"), roll)
 	end

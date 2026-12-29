@@ -62,6 +62,7 @@ function FILL.WeatherStation(c: Ctx)
 	local box = c.crate(CFrame.new(-66.5, 8.5, -2.6)) -- подальше от генератора: подсказки не должны спорить
 	box.Name = "StationCrate"
 	box:SetAttribute("Locked", "The lock has no power. Start the generator outside")
+	box:SetAttribute("Items", 3) -- генератор забирает две канистры: внутри точно есть что взять
 	box:SetAttribute("ScrapMin", C.StationScrap[1]); box:SetAttribute("ScrapMax", C.StationScrap[2])
 	local win = c.piece("Window")
 	if win then win:SetAttribute("LitColor", win.Color); win.Color = Color3.fromRGB(38, 48, 62); win.Material = Enum.Material.SmoothPlastic end

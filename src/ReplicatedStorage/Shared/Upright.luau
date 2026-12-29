@@ -22,7 +22,7 @@ local function target(sled: Model, base: BasePart): CFrame
 	rp.FilterDescendantsInstances = skip
 	local pos = base.Position + Vector3.yAxis * 4
 	local hit = workspace:Raycast(pos, Vector3.yAxis * -30, rp)
-	local up = if hit then hit.Normal else Vector3.yAxis
+	local up = if hit and hit.Normal.Y > 0.3 then hit.Normal else Vector3.yAxis
 	if hit then pos = hit.Position + up * 2 end
 	return CFrame.fromMatrix(pos, look:Cross(up).Unit, up)
 end
@@ -30,6 +30,7 @@ end
 -- каждый кадр физики
 function Upright.step(job: Job, sled: Model, base: BasePart, dt: number)
 	if base.Anchored or sled:GetAttribute("Placing") then Upright.clear(job) return end
+	if not (base.Position.Magnitude < 1e6 and base.AssemblyLinearVelocity.Magnitude < 1e4) then Upright.clear(job) return end -- место не число: чинит сторож
 	local from, to = job.from, job.to
 	if from and to then
 		job.t = math.min(job.t + dt / TIME, 1)

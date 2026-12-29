@@ -1790,10 +1790,13 @@ land.OnInvoke = function(m: Model, pos: Vector3)
 end
 
 -- продолженный забег (RunSave): сани собраны ровно так, как записано. Нового набора нет: чего нет в записи, то потеряно
-local function fitSled(p: Player, sled: Model, base: BasePart, list: {any})
-	for q, m in table.clone(carried) do if m:GetAttribute("KitPart") then dropCarried(q) end end
-	for kind in K.Items do if sled:GetAttribute("KitIn_" .. kind) then detachKit(sled, base, kind) end end
-	for m in table.clone(loose) do if m:GetAttribute("KitPart") then m:Destroy() end end
+-- keep: сани пропали посреди забега, лежащее на снегу остаётся как было
+local function fitSled(p: Player, sled: Model, base: BasePart, list: {any}, keep: boolean?)
+	if not keep then
+		for q, m in table.clone(carried) do if m:GetAttribute("KitPart") then dropCarried(q) end end
+		for kind in K.Items do if sled:GetAttribute("KitIn_" .. kind) then detachKit(sled, base, kind) end end
+		for m in table.clone(loose) do if m:GetAttribute("KitPart") then m:Destroy() end end
+	end
 	local seat, n = false, 0
 	local function spare(s: any)
 		local at = (base.CFrame * CFrame.new(-11 - n // 4 * 5, 0, -7 + n % 4 * 5)).Position
@@ -1824,10 +1827,32 @@ local function fitSled(p: Player, sled: Model, base: BasePart, list: {any})
 		if kd.Group == "Seats" and kind ~= "Seat1" and not have[kind] then sled:SetAttribute("KitGone_" .. kind, true) end
 	end
 	-- без переднего сиденья не тронуться: потерянное лежит у саней погнутым
-	if not seat then spare({ Id = "Seat1", W = D.BrokenWear, Q = D.BrokenQ }) end
+	if not seat and not keep then spare({ Id = "Seat1", W = D.BrokenWear, Q = D.BrokenQ }) end
 	sled:SetAttribute("Built", sled:GetAttribute("KitIn_Seat1") == true) -- остальное вокруг старта искать нечего
 	SledLook.bendAll(sled)
 	poseSled(sled)
+end
+-- новые сани вместо пропавших (RunManager): голый корпус получает записанные детали прямо на дороге
+local again = Instance.new("BindableFunction"); again.Name = "RebuildSled"; again.Parent = script
+again.OnInvoke = function(list: {any}): boolean
+	local sled, by, t0 = RunState.sled(), nil :: Player?, os.clock()
+	while sled and sled.Parent and os.clock() - t0 < 25 do
+		by = nil
+		for _, q in Players:GetPlayers() do if not q:GetAttribute("InLobby") and rootOf(q) then by = q end end
+		if by and sled:FindFirstChild("Look") then break end
+		task.wait(0.2)
+	end
+	local base = sled and sled.PrimaryPart
+	if not sled or not sled.Parent or not base or not by then return false end
+	for group in K.Groups do SledLook.setKit(sled, group, false) end
+	watchPose(sled); watchLook(sled)
+	quiet = true
+	local ok, err = pcall(fitSled, by, sled, base, list, true)
+	quiet = false
+	if not ok then warn("[Parts] rebuild: " .. tostring(err)) end
+	sled:SetAttribute("KitLaid", true)
+	paintKit(sled)
+	return ok
 end
 local fit = Instance.new("BindableFunction"); fit.Name = "FitSled"; fit.Parent = script
 fit.OnInvoke = function(p: Player, list: {any}): boolean

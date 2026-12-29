@@ -59,6 +59,10 @@ end
 onTag("Lookout", function(spot)
 	local pr = makePrompt(spot, "Look around", "Spyglass", 1, 8)
 	pr.Triggered:Connect(function(p: Player)
+		if not spot:GetAttribute("Paid") then
+			spot:SetAttribute("Paid", true)
+			RunState.giveAll("🔭 What a view! +{n} snowflakes", Config.Wonders.Flakes, "good")
+		end
 		local here = (RunState.get("Distance") :: number?) or 0
 		local seen: {{mark: BasePart, d: number}} = {}
 		for _, mark in CollectionService:GetTagged("PlaceMark") do

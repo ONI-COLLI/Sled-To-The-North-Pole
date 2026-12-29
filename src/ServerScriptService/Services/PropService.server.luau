@@ -1184,7 +1184,7 @@ local function setupSled(s: Instance)
 	if not s:IsA("Model") or s.Name ~= "Sled" then return end
 	local base = s.PrimaryPart
 	if not base then return end
-	for i, id in C.Start do
+	for i, id in (if s:GetAttribute("Rebuilt") then {} else C.Start) :: {string} do -- собранным заново саням груз вернёт RunManager
 		local m = makeProp(id, base.CFrame * CFrame.new(START_POS[i]) * CFrame.Angles(0, if i % 2 == 0 then 0.3 else -0.3, 0))
 		weldTo(m, base)
 		m.Parent = s

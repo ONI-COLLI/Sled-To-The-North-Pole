@@ -62,7 +62,9 @@ local function powerOn(m: Model)
 			CollectionService:AddTag(d, "Campfire") -- внутри тепло
 		elseif d.Name == "StationCrate" then d:SetAttribute("Locked", nil) end
 	end
-	notifyAll("⚡ Generator is on! The crate is open", "good")
+	RunState.Did:Fire("Puzzle", 1)
+	RunState.addScrap(C.GeneratorScrap)
+	RunState.giveAll(("⚡ Generator is on! The crate in the house is unlocked. +%d scrap, +{n} snowflakes"):format(C.GeneratorScrap), Config.Puzzles.Flakes, "good")
 	local plan = RunState.Forecast:Invoke(C.ForecastStages) :: {string}
 	local stage = (RunState.get("Stage") :: number?) or 1
 	for i, kind in plan do

@@ -40,6 +40,23 @@ local ride = {
 	lastBump = -99, wasGrounded = true, lastUpVel = 0,
 	rolledAt = -99, softUntil = -99, sodaAt = -99, -- детали конфетной долины
 }
+-- Защита физики. Одна нецелая сила (NaN, бесконечность) уносила сани в пустоту навсегда: водитель видел огромное
+-- отрицательное число вместо скорости. Поэтому силы проверяются, а испорченные сани возвращаются на последнее целое место
+local function under(x: Vector3, cap: number): boolean return x.Magnitude < cap end -- NaN и бесконечность дают false
+local function tame(x: Vector3, cap: number): Vector3
+	local n = x.Magnitude
+	if n < cap then return x end
+	if n ~= n or n == math.huge then return Vector3.zero end
+	return x * (cap / n)
+end
+local guard = { cf = nil :: CFrame?, base = nil :: BasePart?, tp = nil :: any, back = nil :: CFrame?, faultAt = -99, joint = nil :: Constraint?, jointAt = 0 }
+local function fault(what: string)
+	if os.clock() - guard.faultAt < 1 then return end
+	guard.faultAt = os.clock()
+	warn("[SledFault] " .. what)
+	local r = Remotes:FindFirstChild("SledFault") :: RemoteEvent?
+	if r then r:FireServer(string.sub(what, 1, 400)) end
+end
 local passengerLean: {[number]: number} = {}
 local passengerHopAt: {[number]: number} = {}
 local passengerHopSeq: {[number]: number} = {}
@@ -373,10 +390,58 @@ UserInputService.JumpRequest:Connect(function()
 	bailRemote:FireServer(if actionDown(leanLAction) then -1 else 1)
 end)
 
+-- true — сани целы. Испорчены (место, скорость или масса не число): сил не даём и возвращаем их туда, где всё было цело.
+-- Зовём до физики и сразу после неё: уйди такое место на сервер, сани оказались бы под картой, и движок удалил бы их
+local function sound(x: BasePart): boolean
+	return under(x.AssemblyLinearVelocity, 1500) and under(x.AssemblyAngularVelocity, 500) and under(x.Position, 1e6) and x.CFrame.UpVector.Magnitude > 0.5
+end
+local function healSled(b: BasePart): boolean
+	local whole = sound(b)
+	local body = sled and sled:GetAttribute("TrailerHitched") and sled:FindFirstChild("TrailerBody", true)
+	local tb = if body and body:IsA("BasePart") then body else nil
+	local tpNow = sled and sled:GetAttribute("Teleported")
+	if guard.base ~= b or guard.tp ~= tpNow then
+		-- сервер переставил сани: старое место не годится. Но если они у нас сломаны, другого места мы не знаем
+		if whole then guard.cf, guard.back = b.CFrame, nil elseif guard.base ~= b then guard.cf, guard.back = nil, nil end
+		guard.base, guard.tp = b, tpNow
+	end
+	local mass = b.AssemblyMass
+	if whole and mass > 0 and mass < 1e6 and (not tb or sound(tb)) then
+		if tb then guard.back = b.CFrame:ToObjectSpace(tb.CFrame) end
+		local joint = guard.joint
+		if joint and os.clock() > guard.jointAt then guard.joint = nil; joint.Enabled = sled ~= nil and sled:GetAttribute("TrailerHitched") == true end
+		return true
+	end
+	if drive then drive.Force = Vector3.zero end
+	if turn then turn.Torque = Vector3.zero end
+	local grip = sled and sled:FindFirstChild("TrailerGrip", true)
+	if grip and grip:IsA("VectorForce") then grip.Force = Vector3.zero end
+	if whole and not (mass > 0 and mass < 1e6) then
+		local who = ""
+		for _, p in b:GetConnectedParts(true) do if (p :: BasePart).Anchored then who = p:GetFullName() break end end
+		fault("mass " .. tostring(mass) .. " anchored=" .. who)
+		return false
+	end
+	fault(("body v=%s pos=%s mass=%s trailer=%s"):format(tostring(b.AssemblyLinearVelocity), tostring(b.Position), tostring(mass), if tb then tostring(tb.Position) else "-"))
+	if guard.cf then
+		b.CFrame = guard.cf + Vector3.yAxis * 0.5 -- не PivotTo: он считает от нынешнего, испорченного места
+		b.AssemblyLinearVelocity = Vector3.zero; b.AssemblyAngularVelocity = Vector3.zero
+		if tb and not tb.Anchored then
+			-- сцепка помнит испорченную силу и в следующем же кадре сломала бы сани снова: отпускаем её на миг
+			local joint = b:FindFirstChild("TrailerJoint")
+			if joint and joint:IsA("Constraint") then joint.Enabled = false; guard.joint = joint; guard.jointAt = os.clock() + 0.2 end
+			tb.CFrame = b.CFrame * (guard.back or CFrame.new(0, 0, 14))
+			tb.AssemblyLinearVelocity = Vector3.zero; tb.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+	return false
+end
+
 -- перевернулись: сани сами встают на полозья
 local righting = Upright.new()
 RunService.Heartbeat:Connect(function(dt)
 	local m, b = sled, base
+	if isDriver and m and b and not b.Anchored and not healSled(b) then return end
 	if isDriver and m and b then Upright.step(righting, m, b, dt) else Upright.clear(righting) end
 end)
 
@@ -577,7 +642,7 @@ RunService.PreSimulation:Connect(function(dt)
 	local v = b.AssemblyLinearVelocity
 	local speed = v.Magnitude
 	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, speed < S.ExitSpeed)
-	speedLabel.Text = string.format("%d", math.floor(speed + 0.5))
+	speedLabel.Text = string.format("%d", if speed < 1e4 then math.floor(speed + 0.5) else 0)
 	local fovT = math.clamp(speed / Config.Camera.FovSpeed, 0, 1) ^ 1.15
 	-- на разгоне обзор распахивается сильнее и мягко возвращается
 	local now = os.clock()
@@ -599,6 +664,7 @@ RunService.PreSimulation:Connect(function(dt)
 		if r then r:FireServer() end
 	end
 	if b.Anchored then dr.Force = Vector3.zero; tq.Torque = Vector3.zero; return end
+	if not healSled(b) then return end
 	-- с намертво обледеневшими полозьями сани не едут: только трение. Без полозьев льду не на чем намерзать
 	local runners = (sled and sled:GetAttribute("RunnersOn") :: number?) or 2
 	local RN = (R.Runners :: {[number]: any})[runners]
@@ -663,7 +729,7 @@ RunService.PreSimulation:Connect(function(dt)
 		local h = workspace:Raycast(origin, -up * R.SampleReach, rayParams)
 		if h then
 			hits += 1
-			normalSum += h.Normal
+			if h.Normal.Magnitude > 0.5 then normalSum += h.Normal end
 			heights[i] = h.Position.Y
 			if h.Instance:GetAttribute("Surface") == "Ice" then iceHits += 1 end
 			local sf = h.Instance:GetAttribute("Surface")
@@ -674,8 +740,10 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 	local centerHit = workspace:Raycast(cf.Position, -up * S.GroundRay, rayParams)
 	grounded = hits >= R.GroundMinHits or centerHit ~= nil
-	local groundNormal = if hits > 0 then normalSum.Unit else (if centerHit then centerHit.Normal else up)
-	if groundNormal.Magnitude < 0.5 then groundNormal = up end
+	-- у суммы нулевой длины нет направления (.Unit даёт NaN)
+	local groundNormal = if normalSum.Magnitude > 0.1 then normalSum.Unit elseif centerHit then centerHit.Normal else up
+	if not (groundNormal.Magnitude > 0.5) then groundNormal = up end
+	if hits > 0 and up.Y > 0.5 and speed < 300 then guard.cf = cf end
 	-- заклинило: сани почти стоят, но задрали нос на камень (часто их сзади подпирает прицеп). Лучи до земли не
 	-- достают, и без этого W и S не работали бы. Толчок включаем, назад тянем сильнее и опускаем нос (ниже)
 	if speed > 3 then wedgedAt = nil elseif not wedgedAt then wedgedAt = os.clock() end
@@ -916,7 +984,10 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 	ride.wasGrounded = grounded
 	ride.lastUpVel = v:Dot(up)
-	dr.Force = force
+	if not (force.Magnitude < math.huge) then
+		fault(("force n=%s hits=%d v=%s speedMul=%s m=%s ice=%s"):format(tostring(groundNormal), hits, tostring(v), tostring(speedMul), tostring(m), tostring(ice)))
+	end
+	dr.Force = tame(force, m * 3000)
 
 	local ang = b.AssemblyAngularVelocity
 	local speedFactor = math.clamp(speedAbs / math.max(R.SteerFullSpeed, 1), 0, 1) * (1 - R.SteerHighFalloff * math.clamp(speedAbs / 100, 0, 1))
@@ -937,7 +1008,8 @@ RunService.PreSimulation:Connect(function(dt)
 	if passengers > 0 then
 		torque += look * (coopLean * R.CoopLeanRoll) * m * 6
 	end
-	tq.Torque = torque
+	if not (torque.Magnitude < math.huge) then fault(("torque ang=%s steer=%s speedAbs=%s"):format(tostring(ang), tostring(steering), tostring(speedAbs))) end
+	tq.Torque = tame(torque, m * 20000)
 
 	if R.Debug or workspace:GetAttribute("DebugRide") == true then
 		_G.RideDebug = {
@@ -960,7 +1032,7 @@ RunService.PreSimulation:Connect(function(dt)
 			local tOnIce = tHit.Instance:GetAttribute("Surface") == "Ice" and sled:GetAttribute("IceGrip") ~= true
 			local tGrip = Config.Trailer.Grip * (if tOnIce then S.IceGrip else 1) * R.TrailerGripMul
 			local stream = (tHit.Instance:GetAttribute("Flow") :: Vector3?) or Vector3.zero -- снежная река несёт и прицеп
-			tg.Force = -tr * (tv - stream):Dot(tr) * tb.AssemblyMass * tGrip
+			tg.Force = if tb.AssemblyMass < 1e6 then tame(-tr * (tv - stream):Dot(tr) * tb.AssemblyMass * tGrip, 1e7) else Vector3.zero
 		else
 			tg.Force = Vector3.zero
 		end

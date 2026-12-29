@@ -514,11 +514,11 @@ function START.Vault(m, L)
 			local want = n == #pads or taken or (open and inside)
 			if want ~= open then
 				open = want
-				if open then reveal(m) end
+				if open then solve(m, "🗝 The vault is open!", L.Position) end -- награда сразу, как легли грузы
 				sound("door", shut.Position)
 				slide(gate, shut * CFrame.new(0, if open then -9.7 else 0, 0), 1.6)
 			end
-			if taken then solve(m, "🗝 The vault is yours!", L.Position) break end
+			if taken then break end
 		end
 	end)
 end

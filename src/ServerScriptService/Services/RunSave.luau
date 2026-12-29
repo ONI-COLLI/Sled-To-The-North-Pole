@@ -65,7 +65,7 @@ local function leftTrailer(sled: Model, base: BasePart): boolean
 	return body ~= nil and body:IsA("BasePart") and (body.Position - base.Position).Magnitude > 250
 end
 
-local function partsOf(sled: Model, base: BasePart): {Part}
+local function partsOf(sled: Model, base: BasePart, only: boolean?): {Part} -- only: без лежащего вокруг
 	local out: {Part} = {}
 	for slot, id in SledLook.installed(sled) do
 		if slot == "Hitch" and leftTrailer(sled, base) then continue end
@@ -88,7 +88,7 @@ local function partsOf(sled: Model, base: BasePart): {Part}
 		local id = kind or m:GetAttribute("PartId")
 		local ours = m:GetAttribute("Strapped") or m:GetAttribute("Carrier")
 			or (near(m, base) and (kind or m:GetAttribute("Seen") or m:GetAttribute("Torn")))
-		if type(id) == "string" and ours then
+		if type(id) == "string" and ours and (not only or m:GetAttribute("Strapped")) then
 			table.insert(out, { Id = id, In = "Spare", W = num(m:GetAttribute("Wear")), Q = num(m:GetAttribute("Q")), Fuel = num(m:GetAttribute("Fuel")) })
 		end
 	end
@@ -113,6 +113,36 @@ local function cargoOf(sled: Model, base: BasePart): {string}
 	while #mine > C.Cargo do table.remove(mine) end
 	return mine
 end
+
+-- вещи из записи — на сани
+local function splitItem(line: string): (string?, number?)
+	local id, n = string.match(line, "^(%a+) ?([%d%.]*)$")
+	return id :: string?, tonumber(n)
+end
+local function stow(base: BasePart, cargo: {string})
+	for i, line in cargo do
+		local id, n = splitItem(line)
+		local m = if id then RunState.MakeProp:Invoke(id, base.CFrame * CFrame.new(9 + (i % 4) * 2.5, 2, -6 + (i // 4 % 6) * 3)) else nil
+		if not m then continue end
+		for _, a in COUNTS do
+			if n and m:GetAttribute(a) ~= nil then m:SetAttribute(a, n) break end
+		end
+		RunState.StowProp:Invoke(m) -- нет места на санях — лежит рядом
+	end
+end
+-- что стоит и привязано на самих санях: сани могли пропасть (сбой физики), и RunManager собирает их заново
+function RunSave.sledNow(sled: Model, base: BasePart): ({Part}, {string})
+	local cargo: {string} = {}
+	for _, m in CollectionService:GetTagged("Prop") do
+		local id = m:GetAttribute("ItemId")
+		if type(id) ~= "string" or not m:GetAttribute("Attached") or not m:IsDescendantOf(sled) or CollectionService:HasTag(m, "Gift") then continue end
+		local n: number? = nil
+		for _, a in COUNTS do n = n or num(m:GetAttribute(a)) end
+		table.insert(cargo, if n then ("%s %g"):format(id, n) else id)
+	end
+	return partsOf(sled, base, true), cargo
+end
+RunSave.stow = stow
 
 local function clock(): number
 	local at = (RunState.get("ClockAt") :: number?) or workspace:GetServerTimeNow()
@@ -212,10 +242,6 @@ local function mergeParts(was: {Part}, now: {Part}): {Part}
 	end
 	return out
 end
-local function splitItem(line: string): (string?, number?)
-	local id, n = string.match(line, "^(%a+) ?([%d%.]*)$")
-	return id :: string?, tonumber(n)
-end
 local function mergeCargo(was: {string}, now: {string}): {string}
 	-- одинаковые вещи: самая полная с самой полной
 	local function group(list: {string}): {[string]: {number}}
@@ -290,15 +316,7 @@ function RunSave.restore(p: Player, s: Save): boolean
 	end
 	if base then
 		task.wait(0.5) -- прицеп и печка встают на место раньше груза
-		for i, line in s.Cargo do
-			local id, n = splitItem(line)
-			local m = if id then RunState.MakeProp:Invoke(id, base.CFrame * CFrame.new(9 + (i % 4) * 2.5, 2, -6 + (i // 4 % 6) * 3)) else nil
-			if not m then continue end
-			for _, a in COUNTS do
-				if n and m:GetAttribute(a) ~= nil then m:SetAttribute(a, n) break end
-			end
-			RunState.StowProp:Invoke(m) -- нет места на санях — лежит рядом
-		end
+		stow(base, s.Cargo)
 	end
 	Remotes.Notify:FireAllClients(("Welcome back! The road goes on from %.1f km. Check that your things are on the sled"):format((s.Start or s.Meters) / 1000), "good")
 	return fitted
