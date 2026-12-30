@@ -414,6 +414,19 @@ RunState.StageCompleted.Event:Connect(function(stage: number)
 	deliver(list, "at the North Pole")
 end)
 
+-- на время прыжка подарок держится прямо и садится на пружину; взяли или уложили — сразу отпускаем, чтобы не крутил чужие руки и сани
+local function upright(m: Model, h: BasePart, dir: Vector3)
+	local old = h:FindFirstChild("Upright")
+	if old then old:Destroy() end
+	local a = Instance.new("Attachment"); a.Name = "Upright"
+	local ao = Instance.new("AlignOrientation"); ao.Mode = Enum.OrientationAlignmentMode.OneAttachment; ao.Attachment0 = a
+	ao.MaxTorque = 3000; ao.Responsiveness = 40; ao.CFrame = CFrame.lookAlong(Vector3.zero, dir); ao.Parent = a
+	a.Parent = h
+	local subs = {}
+	local function free() for _, c in subs do c:Disconnect() end a:Destroy() end
+	for _, n in { "Holder", "Attached", "CrowCarried" } do table.insert(subs, m:GetAttributeChangedSignal(n):Connect(free)) end
+	task.delay(1.1, free)
+end
 -- прыгучий подарок удирает от того, кто подошёл; поймали — рядом выпадает ещё один
 task.spawn(function()
 	local nextAt: {[Instance]: number} = setmetatable({}, { __mode = "k" }) :: any
@@ -451,6 +464,7 @@ task.spawn(function()
 				if spot and mid and math.abs(spot.Y - h.Position.Y) < 3 and math.abs(mid - h.Position.Y) < 3 then
 					h.Anchored = false
 					h:SetNetworkOwner(nil)
+					upright(m, h, dir)
 					h.AssemblyLinearVelocity = dir * G.Hop.Speed + UP * G.Hop.Up
 					break
 				end
