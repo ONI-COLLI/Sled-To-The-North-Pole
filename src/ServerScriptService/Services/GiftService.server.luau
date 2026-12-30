@@ -48,12 +48,21 @@ local function free(at: Vector3): Vector3?
 	local spot = Vector3.new(at.X, y, at.Z)
 	return if rests(spot) then spot else nil
 end
+local function kind(): string
+	if rng:NextNumber() < G.Extra then
+		local all = 0
+		for _, w in G.Kinds do all += w end
+		local r = rng:NextNumber() * all
+		for id, w in G.Kinds do r -= w; if r <= 0 then return id end end
+	end
+	return if rng:NextNumber() < G.Gold then "GiftGold" elseif rng:NextNumber() < 0.5 then "GiftRed" else "GiftBlue"
+end
 local function put(folder: Instance, at: Vector3)
 	local spot = Instance.new("Model"); spot.Name = "GiftSpot"
 	local g = Instance.new("Part"); g.Name = "PropSpawn"; g.Anchored = true; g.Transparency = 1; g.Size = Vector3.one
 	g.CanCollide = false; g.CanQuery = false; g.CanTouch = false
 	g.CFrame = CFrame.new(at + UP * 0.3) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
-	g:SetAttribute("ItemId", if rng:NextNumber() < G.Gold then "GiftGold" elseif rng:NextNumber() < 0.5 then "GiftRed" else "GiftBlue")
+	g:SetAttribute("ItemId", kind())
 	g.Parent = spot
 	spot.Parent = folder
 	CollectionService:AddTag(g, "PropSpawn") -- предмет делает PropService
@@ -403,6 +412,51 @@ RunState.StageCompleted.Event:Connect(function(stage: number)
 			or (m:GetPivot().Position - b.Position).Magnitude < 90) then table.insert(list, m) end
 	end
 	deliver(list, "at the North Pole")
+end)
+
+-- прыгучий подарок удирает от того, кто подошёл; поймали — рядом выпадает ещё один
+task.spawn(function()
+	local nextAt: {[Instance]: number} = setmetatable({}, { __mode = "k" }) :: any
+	while true do
+		task.wait(0.15)
+		for _, m in CollectionService:GetTagged("Gift") do
+			if not m:IsA("Model") or m:GetAttribute("ItemId") ~= "GiftHop" or m:GetAttribute("Caught") or not m:IsDescendantOf(workspace) then continue end
+			local h = m.PrimaryPart
+			if not h then continue end
+			if m:GetAttribute("Holder") then
+				m:SetAttribute("Caught", true)
+				local at, v = h.Position, h.AssemblyLinearVelocity
+				task.spawn(function()
+					local g = RunState.MakeProp:Invoke(if rng:NextNumber() < 0.5 then "GiftRed" else "GiftBlue", CFrame.new(at + UP * 0.6))
+					if g and g.PrimaryPart then g.PrimaryPart.AssemblyLinearVelocity = v end
+				end)
+				continue
+			end
+			if m:GetAttribute("Attached") or m:GetAttribute("CrowCarried") then continue end -- уложен или унесён: руками его ещё не ловили
+			if os.clock() < (nextAt[m] or 0) then continue end
+			local away: Vector3?, near = nil, G.Hop.Range
+			for _, p in Players:GetPlayers() do
+				local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not r then continue end
+				local d = (h.Position - r.Position) * Vector3.new(1, 0, 1)
+				if d.Magnitude < near and d.Magnitude > 0.1 then near = d.Magnitude; away = d.Unit end
+			end
+			if not away then continue end
+			nextAt[m] = os.clock() + G.Hop.Every
+			-- только на ровное и пустое место: не в пропасть и не в стену. Некуда — попался
+			for _, turn in { 0, 0.8, -0.8, 1.6, -1.6 } do
+				local dir = CFrame.Angles(0, turn, 0):VectorToWorldSpace(away)
+				-- и только на той же высоте: с башни и уступа не прыгает
+				local spot, mid = free(h.Position + dir * 5), RunState.field.ground(h.Position + dir * 2.5)
+				if spot and mid and math.abs(spot.Y - h.Position.Y) < 3 and math.abs(mid - h.Position.Y) < 3 then
+					h.Anchored = false
+					h:SetNetworkOwner(nil)
+					h.AssemblyLinearVelocity = dir * G.Hop.Speed + UP * G.Hop.Up
+					break
+				end
+			end
+		end
+	end
 end)
 while true do
 	task.wait(0.4)

@@ -26,6 +26,7 @@ local RU: {[string]: string} = {
 	GingerMan = "Пряничный человечек", Donut = "Пончик", SweetCupcake = "Кекс", CottonCandy = "Сладкая вата: быстрый бег", HotChoco = "Горячий шоколад",
 	HeartCore = "Каменное сердце титана", BunkerNote = "Листок с кодом ближайшего бункера", Firewood = "Дрова: костёр", FuelCan = "Канистра", Battery = "Батарея", Stone = "Камень: на весы", Planks = "Доски: для моста",
 	GiftRed = "Красный подарок", GiftBlue = "Синий подарок", GiftGold = "Золотой подарок",
+	GiftBig = "Огромный подарок: внутри 3", GiftHop = "Прыгучий подарок", GiftCozy = "Тёплый подарок", GiftBoom = "Подарок-фейерверк", Medkit = "Аптечка: вернуть друга или жизнь",
 	StickyGum = "Жвачка: чинит сани", FizzBottle = "Газировка: любой мотор", Ammo = "Патроны", Dynamite = "Динамит", GumBomb = "Жвачная бомба", GumBlaster = "Жвачный автомат",
 	Pistol = "Пистолет", Shotgun = "Дробовик", Revolver = "Револьвер", Rifle = "Охотничья винтовка", SMG = "Пистолет-пулемёт", Marksman = "Снайперская винтовка",
 	LeverRifle = "Рычажная винтовка", Crossbow = "Арбалет", FlareGun = "Ракетница",
@@ -86,7 +87,7 @@ local List: {Tab} = {
 		row("Tool", "restart", "New Run", "Обычный забег заново", { Icon = "🚀", Group = "Мир" }),
 	} },
 	{ Id = "Items", Name = "Предметы", Icon = "🎒", Items = made("Item", Config.Cargo.Items :: any, ITEM_GROUPS, function(_, d)
-		return if d.Gun or d.Fuse or d.Rounds then ITEM_GROUPS[1] elseif d.Breaks or d.Clear or d.WolfFear then ITEM_GROUPS[2] elseif d.Warmth or d.Cool then ITEM_GROUPS[4] elseif d.Gift then ITEM_GROUPS[5] else ITEM_GROUPS[3]
+		return if d.Gun or d.Fuse or d.Rounds then ITEM_GROUPS[1] elseif d.Breaks or d.Clear or d.WolfFear then ITEM_GROUPS[2] elseif d.Warmth or d.Cool or d.Medkit then ITEM_GROUPS[4] elseif d.Gift then ITEM_GROUPS[5] else ITEM_GROUPS[3]
 	end, { {"many", "×5"} }) },
 	{ Id = "Parts", Name = "Детали саней", Icon = "🔧", Items = made("Part", Config.Parts :: any, { SLOT.Engine, SLOT.Runners, SLOT.Front, SLOT.Sides, SLOT.Top, SLOT.Rear, SLOT.Hitch, SLOT.Lights }, function(_, d)
 		return SLOT[d.Slot] or d.Slot

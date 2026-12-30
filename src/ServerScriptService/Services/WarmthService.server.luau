@@ -244,6 +244,10 @@ while true do
 			if c and h and h.SeatPart and not c:GetAttribute("Frozen") then Remotes.Notify:FireClient(q, "A frozen friend chills the sled. Warm them up!", "warn") end
 		end
 	end
+	local cozy: {Vector3} = {} -- тёплые подарки: греют всех рядом, и в санях тоже; два рядом теплее не делают
+	for _, m in CollectionService:GetTagged("Gift") do
+		if m:IsA("Model") and m:GetAttribute("ItemId") == "GiftCozy" and m:IsDescendantOf(workspace) then table.insert(cozy, m:GetPivot().Position) end
+	end
 	for _, p in Players:GetPlayers() do
 		local char = p.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -289,6 +293,11 @@ while true do
 				local ride = if hum.SeatPart then RunState.sled() else nil
 				if ride and (hum.SeatPart :: BasePart):IsDescendantOf(ride) then cold *= ((ride:GetAttribute("WarmMul") :: number?) or 1) * share end
 				delta = (if hum.SeatPart then -W.DrainRiding else -W.DrainOnFoot) * (if fk then CB.FirekeeperDrain else 1) * cold * RunState.mul("Cold")
+			end
+			if hot <= 0 and not lobby and not char:GetAttribute("Frozen") then
+				for _, at in cozy do
+					if (at - root.Position).Magnitude < Config.Gifts.Cozy.Range then delta += Config.Gifts.Cozy.Warm break end
+				end
 			end
 			-- мёд: холод тянет тепло слабее, пока действует (PropService)
 			if delta < 0 and ((p:GetAttribute("FoodInsulateUntil") :: number?) or 0) > workspace:GetServerTimeNow() then

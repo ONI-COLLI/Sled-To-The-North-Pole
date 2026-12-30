@@ -95,7 +95,17 @@ end
 -- что игрок может сделать сейчас
 local function options(): {string}
 	if player:GetAttribute("SceneCam") == "watch" then -- выбыл и смотрит (Spectate)
-		return if player:GetAttribute("MenuOpen") and not player:GetAttribute("CursorFree") then {} else { "WatchNext", "GoHome", "View", "Cursor" }
+		if player:GetAttribute("MenuOpen") and not player:GetAttribute("CursorFree") then return {} end
+		local list = {}
+		local ghosts = workspace:FindFirstChild("Ghosts")
+		if ghosts and ghosts:FindFirstChild("Ghost_" .. player.UserId) then -- призрак: что готово, то и видно
+			local now = workspace:GetServerTimeNow()
+			if ((player:GetAttribute("GhostWarmAt") :: number?) or 0) <= now then table.insert(list, "GhostWarm") end
+			if ((player:GetAttribute("GhostScareAt") :: number?) or 0) <= now then table.insert(list, "GhostScare") end
+			table.insert(list, "GhostUp")
+		end
+		for _, id in { "WatchNext", "GoHome", "View", "Cursor" } do table.insert(list, id) end
+		return list
 	end
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -116,7 +126,11 @@ local function options(): {string}
 			table.insert(list, "Shoot")
 			if not def.NoAim then table.insert(list, "Aim") end
 			if ((item:GetAttribute("Ammo") :: number?) or 0) < def.Mag then table.insert(list, "Reload") end
-		else table.insert(list, "Use") end
+		elseif def and def.Hold then
+			local ghosts = workspace:FindFirstChild("Ghosts")
+			if def.Medkit and ghosts and #ghosts:GetChildren() > 0 then table.insert(list, "Revive")
+			elseif not spot then table.insert(list, if def.Medkit then "Heal" elseif def.Unwrap then "Unwrap" else "Launch") end
+		elseif not (def and def.Gift) then table.insert(list, "Use") end
 		if spot then table.insert(list, "Put"); table.insert(list, "Turn") end
 		table.insert(list, "Drop")
 		if def and not Belt.why(item:GetAttribute("ItemId") :: string) then table.insert(list, "Stow") end

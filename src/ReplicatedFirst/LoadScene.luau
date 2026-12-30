@@ -25,6 +25,7 @@ local ART: {[string]: {ids: {string}, w: number, h: number, cols: number, per: n
 	ice = { ids = { "rbxassetid://92475416121132" }, w = 384, h = 384, cols = 2, per = 4 }, -- 4 разных кристалла
 	ring = { ids = { "rbxassetid://71553874747389" }, w = 1024, h = 1024, cols = 1, per = 1 },
 	glow = { ids = { "rbxassetid://89496906382490" }, w = 512, h = 512, cols = 1, per = 1 },
+	torn = { ids = { "rbxassetid://107448242429686" }, w = 1024, h = 1024, cols = 1, per = 1 }, -- рваный край круга, которым открывается меню
 }
 -- сани и седоки сняты одной камерой: место в санях переводится в точку на экране простым сдвигом
 local AZ, EL = math.rad(-56), math.rad(11)
@@ -151,7 +152,9 @@ function LoadScene.new(mode: string, player: Player): any
 			self.total += 1
 			local l = sprite(kind, 1, back); l.Image = id
 			task.spawn(function()
-				pcall(ContentProvider.PreloadAsync, ContentProvider, { l })
+				pcall(ContentProvider.PreloadAsync, ContentProvider, { l }, function(_, how)
+					if kind == "torn" and how == Enum.AssetFetchStatus.Success then self.torn = l end
+				end)
 				self.come += 1
 			end)
 		end
@@ -357,13 +360,25 @@ function LoadScene.finish(self: any)
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = ring
 	local s = Instance.new("UIStroke"); s.Color = color; s.Parent = ring
 	local reach = workspace.CurrentCamera.ViewportSize.Magnitude / 2
-	s.Thickness = reach * 1.15
+	s.Thickness = reach * 2.2
 	ring.Parent = self.gui
+	-- в меню край рваный, той же картинкой, что в сцене смерти (DeathScene); не загрузилась — круг останется ровным
+	local torn: ImageLabel? = nil
+	if self.mode ~= "track" then
+		local l = self.torn :: ImageLabel?
+		if l then torn = l; l.Position = UDim2.fromScale(0.5, 0.5); l.Size = UDim2.fromOffset(4, 4); l.Visible = true; l.Parent = self.gui end
+	end
 	self.back.Visible = false
 	local t0 = os.clock()
 	while os.clock() - t0 < 0.7 do
 		local e = ((os.clock() - t0) / 0.7) ^ 2
-		ring.Size = UDim2.fromOffset(2 + e * reach * 2.1, 2 + e * reach * 2.1)
+		local r = 1 + e * reach * 1.12
+		if torn then
+			-- дыра занимает 0,37 картинки, дальше темноту продолжает ровное кольцо
+			local z = r / 0.37
+			torn.Size = UDim2.fromOffset(z, z); torn.Rotation = 25 * (1 - e)
+			ring.Size = UDim2.fromOffset(z * 0.92, z * 0.92)
+		else ring.Size = UDim2.fromOffset(r * 2, r * 2) end
 		RunService.RenderStepped:Wait()
 	end
 	self.gui:Destroy()

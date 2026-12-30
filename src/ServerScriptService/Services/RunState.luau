@@ -167,7 +167,7 @@ function RunState.keepWarmth(p: Player)
 	RunState.heat[p.UserId] = RunState.heat[p.UserId] or (if RunState.charged[p] then math.min(heat, Config.Heat.Respawn) else heat)
 end
 
--- жизни кончились: тела больше нет (BodyService), игрок смотрит за друзьями. Виден и клиентам — атрибут Spectating
+-- жизни кончились: тела больше нет (BodyService), игрок летает призраком (GhostService). Виден и клиентам — атрибут Spectating
 function RunState.isOut(p: Player): boolean
 	return not p:GetAttribute("InLobby") and (RunState.down[p.UserId] or 0) >= Config.Run.Lives
 end
@@ -180,6 +180,7 @@ function RunState.awaited(): boolean
 	end
 	return any
 end
+RunState.deathScene = nil :: ((p: Player, char: Model) -> ())? -- показать погибшему сцену (ставит DeathService); пока она идёт, у игрока атрибут Dying
 RunState.closing = false -- сервер закрывает Roblox: выход не по воле игрока
 RunState.charged = setmetatable({}, { __mode = "k" }) :: any -- за эту гибель или этот выход жизнь уже взята; снимается с новым телом
 RunState.before = {} :: {[number]: { t: number, down: number?, deaths: number?, warmth: number }} -- что было до платы за выход: вернём, если сервер закрыл Roblox
@@ -190,6 +191,14 @@ function RunState.revive(p: Player)
 	RunState.down[p.UserId] = nil
 	p:SetAttribute("Spectating", nil)
 end
+-- вернуть аптечкой: одна жизнь, тело — в at или у саней (RunManager)
+RunState.reviveAt = {} :: {[number]: CFrame}
+function RunState.reviveOne(p: Player, at: CFrame?)
+	RunState.down[p.UserId] = math.max(0, Config.Run.Lives - 1)
+	RunState.reviveAt[p.UserId] = at :: any
+	p:SetAttribute("Spectating", nil)
+end
+RunState.lookOf = nil :: any -- (player): HumanoidDescription — внешность игрока (ставит BodyService)
 RunState.GoHome = Instance.new("BindableFunction") -- (player): boolean — увезти одного в лобби (Run, отвечает PartyService)
 
 function RunState.sled(): Model?

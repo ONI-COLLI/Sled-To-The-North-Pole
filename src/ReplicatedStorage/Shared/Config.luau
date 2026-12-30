@@ -172,8 +172,14 @@ return {
 	-- Step — через сколько метров дороги место с подарком, First — не раньше, Camp — не ближе к лагерю, Side — от края дороги, Tree — доля мест под обычным деревом,
 	-- Pair — шанс, что лежат два рядом, House — у построек: шанс, что подарок есть, и шанс второго; Gold — доля золотых (они только красивее), Ahead — не появляются ближе к саням.
 	-- Новогодние ёлки: Pine — через сколько метров, PineSide — от края дороги, PineGifts — сколько подарков под ёлкой
-	Gifts = { Step = {550, 950}, First = 450, Camp = 240, Side = {5, 15}, Tree = 0.45, Pair = 0.6, House = {0.85, 0.5}, Pine = {6500, 9500}, PineSide = {16, 34}, PineGifts = {1, 5}, Gold = 0.12, Ahead = 420 },
+	Gifts = { Step = {550, 950}, First = 450, Camp = 240, Side = {5, 15}, Tree = 0.45, Pair = 0.6, House = {0.85, 0.5}, Pine = {6500, 9500}, PineSide = {16, 34}, PineGifts = {1, 5}, Gold = 0.12, Ahead = 420,
+		-- особые подарки: Extra — доля среди всех, Kinds — веса. Hop — убегает от того, кто ближе Range; Cozy — греет всех в Range на Warm тепла в секунду
+		Extra = 0.25, Kinds = { GiftBig = 2, GiftHop = 3, GiftCozy = 3, GiftBoom = 3 },
+		Hop = { Range = 20, Speed = 15, Up = 22, Every = 0.85 }, Cozy = { Range = 12, Warm = 0.35 } },
 	-- Bells = true у раскраски, роли и саней: цена в новогодних подарках (в сохранении поле Chimes), купить можно только в праздник
+	-- призрак выбывшего (GhostService, Spectate): Speed и Fast — свой полёт, studs/s; Near — без клавиш держится не дальше от друга, Leash — дальше не улететь.
+	-- Дыхание: Warm тепла другу в WarmRange (в жарких местах столько же жары долой), раз в WarmEvery секунд. Крик: звери в ScareRadius разбегаются на ScareTime
+	Ghost = { Speed = 26, Fast = 46, Near = 24, Leash = 90, Warm = 12, WarmRange = 16, WarmEvery = 45, ScareRadius = 75, ScareTime = 6, ScareEvery = 60 },
 	-- роль «Pyrotechnician» (PyroService): Light — сколько секунд висят огни, Radius — кого пугает, Calm — сколько секунд звери не нападают
 	Firework = { Cooldown = 45, Light = 10, Radius = 170, Calm = 8 },
 	-- сани «Midnight Express» (ChimeSledService): раз в Every секунд езды бьют часы — рывок на Boost studs/s за Time секунд (не быстрее Top) и тепло всем в санях
@@ -462,7 +468,7 @@ Cargo = {
 	-- вес в руках, кг (Shared/Heft): лёгкое прилипает к руке, тяжёлое отстаёт, качается и замедляет шаг
 	Kg = { Pickaxe = 4, Axe = 3, Food = 1.2, Fish = 1, Beans = 0.6, Cocoa = 0.9, Chocolate = 0.2,
 		Coffee = 0.4, Tea = 1.4, Bread = 0.7, CanStew = 0.6, CanFish = 0.5, CanPeas = 0.5, CanPeach = 0.6,
-		Sausages = 0.8, Apple = 0.2, Honey = 1.1, GiftRed = 2.2, GiftBlue = 2.2, GiftGold = 2.6, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
+		Sausages = 0.8, Apple = 0.2, Honey = 1.1, GiftRed = 2.2, GiftBlue = 2.2, GiftGold = 2.6, GiftBig = 11, GiftHop = 1.8, GiftCozy = 2.2, GiftBoom = 2.2, Medkit = 1.8, EnergyBar = 0.1, Canteen = 1.5, ColdWater = 1.2, IcePop = 0.2, Watermelon = 0.9,
 		Firewood = 7, Shovel = 2.5, FuelCan = 14, Ammo = 2.5, Torch = 0.8, Dynamite = 1.5, Battery = 8, Meat = 2, Stone = 12, Planks = 9,
 		Pistol = 1.1, Shotgun = 3.6, Revolver = 1.4, Rifle = 4, SMG = 3, Marksman = 6.5, LeverRifle = 3.6, Crossbow = 4.5, FlareGun = 0.8,
 		GingerMan = 0.4, Donut = 0.3, SweetCupcake = 0.3, CottonCandy = 0.1, HotChoco = 0.8, StickyGum = 0.3, FizzBottle = 1.6, GumBomb = 1.4, GumBlaster = 2.8, BunkerNote = 0.1 },
@@ -531,6 +537,13 @@ Cargo = {
 		GiftRed  = { Title = "Red Gift", Icon = "🎁", Text = "Bring it to a camp. Gifts buy New Year things in the lobby", Gift = 1 },
 		GiftBlue = { Title = "Blue Gift", Icon = "🎁", Text = "Bring it to a camp. Gifts buy New Year things in the lobby", Gift = 1 },
 		GiftGold = { Title = "Golden Gift", Icon = "🎁", Text = "Bring it to a camp. Gifts buy New Year things in the lobby", Gift = 1 },
+		-- Hold — столько секунд держать ЛКМ, чтобы использовать (PropClient): случайный щелчок такую вещь не тратит
+		GiftBig  = { Title = "Huge Gift", Icon = "🎁", Text = "Heavy! Unwrap it before the camp: there are 3 gifts inside", Gift = 1, Unwrap = 3, Hold = 1.5 },
+		GiftHop  = { Title = "Hopping Gift", Icon = "🎁", Text = "It runs away. Catch it and it drops one more gift", Gift = 1, Hop = true },
+		GiftCozy = { Title = "Cozy Gift", Icon = "🎁", Text = "It slowly warms everyone around. Bring it to a camp", Gift = 1, Cozy = true },
+		GiftBoom = { Title = "Firework Gift", Icon = "🎁", Text = "Bring it to a camp or launch it: beasts run away", Gift = 1, Rocket = true, Hold = 0.8 },
+		-- аптечка: друга-призрака возвращает GhostService (E), себе потраченную жизнь — PropService. Лежит только в редких подземельях (Dungeon.Medkit)
+		Medkit   = { Title = "Medkit", Icon = "🛟", Text = "Look at a friend's ghost and hold E to bring them back. Or use it to get your own life back", Medkit = true, Handle = true, Hold = 2.5 },
 		Ammo     = { Title = "Ammo Box", Icon = "📦", Text = "Keep it near to reload", Rounds = 18 },
 		Torch    = { Title = "Torch", Icon = "🕯", Text = "Wolves keep away while you hold it", BurnTime = 120, WolfFear = 10 },
 		-- конфетная долина. Patch — чинит самую разбитую деталь саней; AnyMotor — годится любому мотору; Soft — взрыв жвачки: сани и людей не трогает
@@ -623,6 +636,7 @@ Dungeon = {
 		Beans = 3, CanStew = 2, CanFish = 2, CanPeas = 2, CanPeach = 2, Bread = 2, Tea = 1.5, Coffee = 2, Chocolate = 2, Honey = 1,
 		EnergyBar = 2, Canteen = 1, Pistol = 1.5, Revolver = 1, FlareGun = 1 },
 	Best = { Shotgun = 3, Rifle = 3, LeverRifle = 3, Crossbow = 3, SMG = 2, Marksman = 1.5 },
+	Medkit = { Big = 0.25, Grotto = 0.3 }, -- аптечка на столе дальней комнаты: шанс в самом большом подземелье и в грибном гроте; в обычных её нет
 },
 -- что даёт постройка местности: один раз на постройку
 Wonders = { Flakes = 3, Hold = 1.5, MineScrap = 20, PalaceFlakes = 10, DigScrap = 22, ForgeScrap = 10, ClockScrap = 18, Morning = 8 },
@@ -835,8 +849,9 @@ Enemies = {
 		FirstPole = 200, FirstCamp = 20, NoDeath = 150,
 		Marks = { {1, 10}, {10, 20}, {20, 30}, {30, 40}, {40, 50}, {50, 60}, {60, 70}, {70, 80}, {80, 90}, {90, 100} } },
 	Run = {
-		Lives = 2,              -- столько жизней на забег: погиб последнюю — дальше только смотришь за друзьями (SpectateService)
-		OutShow = 3,            -- выбыли все: через столько секунд забег кончается
+		Lives = 2,              -- столько жизней на забег: погиб последнюю — дальше летишь призраком рядом с друзьями (GhostService)
+		ReviveTime = 3,         -- держать E на призраке друга с аптечкой в руках: столько секунд
+		OutShow = 2,            -- выбыли все, сцена гибели почти кончилась: через столько секунд забег кончается
 		LegFull = 0.8,          -- проехал с группой такую долю пути до лагеря — награда лагеря целиком, меньше — по доле
 		OutWait = 90,           -- последний живой вылетел из игры: столько секунд ждём, что он вернётся
 		RepairTimeout = 30,     -- сани сломаны и не починены → забег провален

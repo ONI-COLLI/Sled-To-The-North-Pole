@@ -22,6 +22,10 @@ local STYLE: {[string]: Style} = {
 	GiftRed = { main = rgb(255, 74, 84), pale = rgb(255, 196, 110), tall = 8 },
 	GiftBlue = { main = rgb(40, 160, 255), pale = rgb(130, 236, 255), tall = 8 },
 	GiftGold = { main = rgb(255, 164, 20), pale = rgb(255, 232, 120), tall = 13 },
+	GiftBig = { main = rgb(176, 90, 255), pale = rgb(232, 200, 255), tall = 13 },
+	GiftHop = { main = rgb(70, 206, 110), pale = rgb(206, 255, 170), tall = 8 },
+	GiftCozy = { main = rgb(255, 128, 48), pale = rgb(255, 220, 150), tall = 8 },
+	GiftBoom = { main = rgb(255, 70, 160), pale = rgb(255, 212, 96), tall = 10 },
 }
 
 -- огонёк со шлейфом; вернёт функцию, которая ставит его в точку

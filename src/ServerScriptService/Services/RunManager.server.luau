@@ -583,7 +583,7 @@ end
 local function tellLives(p: Player, start: boolean?)
 	local left = R.Lives - (RunState.down[p.UserId] or 0)
 	if left == 1 then
-		Remotes.Notify:FireClient(p, "Last life! " .. (if #Players:GetPlayers() == 1 then "Die and the run is over" else "Die and you only watch your friends"), "bad")
+		Remotes.Notify:FireClient(p, "Last life! " .. (if #Players:GetPlayers() == 1 then "Die and the run is over" else "Die and you become a ghost"), "bad")
 	elseif start and left > 1 then
 		Remotes.Notify:FireClient(p, ("You have %d lives for the whole trip"):format(left), "warn")
 	end
@@ -708,6 +708,7 @@ local function died(p: Player, char: Model)
 	end
 	local cause = (char:GetAttribute("DeathCause") :: string?) or (if char:GetAttribute("Burning") then "heat" elseif p:GetAttribute("Storm") then "far from the road" else "other")
 	Stats.event(p, "Death", ownOf(p) / 1000, biomeNow(), cause)
+	if RunState.deathScene then RunState.deathScene(p, char) end -- последним: сцене нужно знать, осталась ли жизнь
 end
 -- вышел за миг до верной гибели (летит в пропасть, добивает метель, горит) или замёрзшим: жизнь всё равно потрачена,
 -- иначе выход лечит лучше друга. Замёрз один — платит не жизнью, а запасным костром (TripService.lost).
@@ -718,7 +719,7 @@ function RunState.quit(p: Player)
 	local ice = trouble[p] == "ice"
 	if ice then RunState.cold[p.UserId] = true end
 	local alone = true
-	for _, q in Players:GetPlayers() do if q ~= p and not q:GetAttribute("InLobby") then alone = false end end
+	for _, q in Players:GetPlayers() do if q ~= p and not q:GetAttribute("InLobby") and not RunState.isOut(q) then alone = false end end -- призрак не отогреет
 	if now - (fallAt[p] or -99) < 2 or trouble[p] == "fire" or (ice and not alone)
 		or (p:GetAttribute("Storm") and ((p:GetAttribute("Warmth") :: number?) or 100) <= 0) then
 		local id = p.UserId
@@ -1164,13 +1165,14 @@ end
 -- жизни кончились у всех: смотреть больше не за кем
 local outSince: number? = nil
 local function checkOut(players: {Player}, now: number): boolean
-	local n, out = 0, 0
+	local n, out, scene = 0, 0, false
 	for _, p in players do
 		if p:GetAttribute("InLobby") then continue end
 		n += 1
 		if p:GetAttribute("Spectating") then out += 1 end
+		if p:GetAttribute("Dying") then scene = true end -- ещё идёт сцена гибели: итоги под ней не видно
 	end
-	if n == 0 or out < n or RunState.awaited() then outSince = nil return false end
+	if n == 0 or out < n or scene or RunState.awaited() then outSince = nil return false end
 	outSince = outSince or now
 	if now - (outSince :: number) < R.OutShow then return false end
 	outSince = nil
@@ -1349,7 +1351,7 @@ local function onPlayer(p: Player)
 		while p.Parent == Players and not p:GetAttribute("OnRoad") and os.clock() - t0 < 60 do task.wait(0.3) end
 		if p.Parent ~= Players or not fled[p.UserId] or not RunState.isOut(p) then return end
 		fled[p.UserId] = nil
-		Remotes.Notify:FireClient(p, "You left in trouble: that cost your last life. Now you watch your friends", "bad")
+		Remotes.Notify:FireClient(p, "You left in trouble: that cost your last life. Now you are a ghost", "bad")
 	end)
 	p.CharacterAdded:Connect(function(char)
 		RunState.charged[p] = nil; trouble[p] = nil; fallAt[p] = nil
@@ -1360,7 +1362,9 @@ local function onPlayer(p: Player)
 		if p:GetAttribute("InLobby") then toLobby(p)
 		elseif RunState.get("State") == "Waiting" then leaveLobby(p) -- только приехал: сначала должен загрузиться снег у саней
 		else
-			teleportNearSled(p)
+			local at = RunState.reviveAt[p.UserId] -- вернули аптечкой: встаёт рядом с другом
+			RunState.reviveAt[p.UserId] = nil
+			if at then char:PivotTo(at) else teleportNearSled(p) end
 			if inRun(p) then
 				if fled[p.UserId] then
 					fled[p.UserId] = nil

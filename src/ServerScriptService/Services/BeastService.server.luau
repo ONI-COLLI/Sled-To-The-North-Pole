@@ -181,6 +181,7 @@ local function hurt(w: Walker, from: Vector3, damage: number, cold: number, push
 	if (hurtAt[w.p] or 0) > os.clock() then return end
 	hurtAt[w.p] = os.clock() + 2.5
 	local hum = w.char:FindFirstChildOfClass("Humanoid")
+	w.char:SetAttribute("HurtBy", text or ""); w.char:SetAttribute("HurtAt", os.clock()) -- от чего погиб, если это был последний удар (DeathService)
 	if hum then hum:TakeDamage(damage) end
 	if cold ~= 0 then w.p:SetAttribute("Warmth", math.clamp(((w.p:GetAttribute("Warmth") :: number?) or 100) - cold, 1, Config.Warmth.Max)) end
 	Ragdoll.enable(w.char, flat(w.root.Position - from) * push + Vector3.yAxis * push * 0.8)

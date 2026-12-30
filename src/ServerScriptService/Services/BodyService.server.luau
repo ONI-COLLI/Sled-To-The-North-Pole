@@ -50,10 +50,12 @@ local function lookOf(p: Player): HumanoidDescription
 	return d
 end
 
+RunState.lookOf = lookOf
+
 local busy: {[Player]: boolean} = {}
 local function spawnBody(p: Player)
 	if busy[p] or not p.Parent then return end
-	-- жизни кончились (и тот, кто вышел и вернулся): тела нет, смотрит за друзьями (SpectateService)
+	-- жизни кончились (и тот, кто вышел и вернулся): тела нет, летает призраком (GhostService)
 	if RunState.isOut(p) then p:SetAttribute("Spectating", true) return end
 	busy[p] = true
 	local d = lookOf(p)
@@ -72,7 +74,10 @@ local function onPlayer(p: Player)
 		local hum = c:WaitForChild("Humanoid", 10) :: Humanoid?
 		if not hum then return end
 		hum.Died:Once(function()
-			task.wait(Players.RespawnTime)
+			-- сцена гибели (DeathService) сама скажет, когда экран закрыт и пора ставить тело
+			task.wait(0.2)
+			if p:GetAttribute("Dying") then repeat task.wait(0.05) until not p:GetAttribute("Dying") or p.Parent ~= Players
+			else task.wait(Players.RespawnTime) end
 			if p.Character ~= c then return end
 			if RunState.isOut(p) then
 				p.Character = nil

@@ -105,6 +105,7 @@ onTag("LandmarkTrader", function(counter, _m)
 			notify(p, "Hold an item to sell it for ⚙ scrap", "info")
 			return
 		end
+		if ITEMS[id] and (ITEMS[id].Medkit or ITEMS[id].Gift) then notify(p, "The herders won't take this. Keep it", "info") return end
 		local price = (C.TradePrice :: any)[id] or C.TradeDefault
 		left -= 1
 		item:Destroy()

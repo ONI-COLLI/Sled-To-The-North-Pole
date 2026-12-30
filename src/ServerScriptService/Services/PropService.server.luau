@@ -134,6 +134,11 @@ local LOOK: {[string]: {Model: string, Scale: number, Size: Vector3?, At: CFrame
 	GiftRed  = { Model = "GiftRed", Scale = 1, Auto = true, Spare = {"Gift", 0.45} },
 	GiftBlue = { Model = "GiftBlue", Scale = 1, Auto = true, Spare = {"Gift", 0.4} },
 	GiftGold = { Model = "GiftGold", Scale = 1, Auto = true, Spare = {"Gift", 0.55} },
+	GiftBig  = { Model = "GiftBig", Scale = 1, Auto = true, Spare = {"Gift", 0.95} },
+	GiftHop  = { Model = "GiftHop", Scale = 1, Auto = true, Spare = {"Gift", 0.4} },
+	GiftCozy = { Model = "GiftCozy", Scale = 1, Auto = true, Spare = {"Gift", 0.45} },
+	GiftBoom = { Model = "GiftBoom", Scale = 1, Auto = true, Spare = {"Gift", 0.45} },
+	Medkit   = { Model = "Medkit", Scale = 1, Auto = true, Spare = {"AmmoBox", 0.8} },
 	Pickaxe  = { Model = "Pickaxe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Axe      = { Model = "Axe", Scale = 0.75, Size = Vector3.new(0.5, 0.5, 3.2), At = CFrame.new(0, 0.25, 1.6) * LIE },
 	Food     = { Model = "Soup", Scale = 0.65, Size = Vector3.new(1.4, 0.75, 1.3), At = CFrame.new() },
@@ -1147,6 +1152,49 @@ local function use(p: Player, arg: any)
 		s:SetAttribute("Fuel", fuel)
 		consume(p)
 		Remotes.Notify:FireAllClients(("%s refueled the motor ⛽ %d%%"):format(p.DisplayName, fuel / tank * 100), "good")
+	elseif def.Medkit then
+		-- друга возвращают на его призраке (GhostService); здесь — себе потраченную жизнь
+		local alive = char:FindFirstChildOfClass("Humanoid")
+		if not alive or alive.Health <= 0 or RunState.isOut(p) then return end
+		for _, q in Players:GetPlayers() do
+			if q ~= p and RunState.isOut(q) then notify(p, ("Save it for %s: look at the ghost and hold E"):format(q.DisplayName), "warn") return end
+		end
+		local n = RunState.down[p.UserId] or 0
+		if n <= 0 then notify(p, "You still have all your lives. Keep the medkit") return end
+		RunState.down[p.UserId] = if n > 1 then n - 1 else nil
+		consume(p)
+		;(Remotes:WaitForChild("Ghost") :: RemoteEvent):FireAllClients("revive", root.Position + Vector3.yAxis * 2)
+		notify(p, "You got a life back", "good")
+	elseif def.Unwrap then
+		consume(p)
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local riding = hum ~= nil and hum.SeatPart ~= nil and RunState.sled() ~= nil and hum.SeatPart:IsDescendantOf(RunState.sled() :: Model)
+		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude; rp.RespectCanCollide = true; rp.FilterDescendantsInstances = { char, m }
+		for i = 1, def.Unwrap do
+			-- веером перед игроком, но не дальше стены
+			local way = (root.CFrame * CFrame.Angles(0, math.rad((i - (def.Unwrap + 1) / 2) * 50), 0)).LookVector
+			local hit = workspace:Raycast(root.Position, way * 3.6, rp)
+			local at = root.Position + way * (if hit then math.max(0.3, hit.Distance - 0.9) else 2.7)
+			task.spawn(function()
+				local g = RunState.MakeProp:Invoke(if i == 1 then "GiftGold" elseif i == 2 then "GiftRed" else "GiftBlue", CFrame.new(at))
+				if not g or not g.PrimaryPart then return end
+				-- на ходу подарок летит вместе с санями; кто сидит в санях, у того он сразу ложится в кузов
+				if riding and RunState.StowProp:Invoke(g) then return end
+				g.PrimaryPart.AssemblyLinearVelocity = root.AssemblyLinearVelocity
+				settleOnSled(g)
+			end)
+		end
+	elseif def.Rocket then
+		-- тот же салют, что у пиротехника (PyroService): летит вперёд, звери разбегаются
+		local F, FLY = Config.Firework, 0.8
+		local flat = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		flat = if flat.Magnitude > 0.05 then flat.Unit else -Vector3.zAxis
+		local from = root.Position + Vector3.yAxis * 3
+		consume(p)
+		;(Remotes:WaitForChild("FireworkFx") :: RemoteEvent):FireAllClients(p, from, from + flat * 55 + root.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * FLY + Vector3.yAxis * 52, FLY, flat)
+		RunState.Loud:Fire(root.Position)
+		task.wait(FLY)
+		if root.Parent then RunState.Scare:Fire(root.Position, F.Radius, F.Calm) end
 	end
 end
 

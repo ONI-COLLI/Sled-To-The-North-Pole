@@ -145,7 +145,9 @@ function DungeonGen.fill(c: any, rooms: {Cell}, biome: string?)
 		if what < 0.5 or n == last then
 			place("DgTable", mid)
 			loot(mid * CFrame.new(1.2, 3.35, 0), if n == last then weighted(rng, D.Best) else nil)
-			if rng:NextNumber() < 0.6 then loot(mid * CFrame.new(-2.4, 3.35, 0.2)) end
+			-- в самом большом подземелье на столе может лежать аптечка
+			if n == last and #rooms >= D.Rooms[2] and rng:NextNumber() < D.Medkit.Big then loot(mid * CFrame.new(-2.4, 3.35, 0.2), "Medkit")
+			elseif rng:NextNumber() < 0.6 then loot(mid * CFrame.new(-2.4, 3.35, 0.2)) end
 			if n == last then
 				-- у стола ещё и деталь саней: какая — решает PartsService
 				local g = Instance.new("Part"); g.Name = "DeepPart"; g.Anchored = true; g.Transparency = 1; g.Size = Vector3.one

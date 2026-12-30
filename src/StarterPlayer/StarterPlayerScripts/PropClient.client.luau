@@ -536,6 +536,10 @@ local attachFill = Instance.new("Frame")
 attachFill.Size = UDim2.fromScale(0, 1); attachFill.BackgroundColor3 = Color3.fromRGB(255, 196, 0); attachFill.BorderSizePixel = 0
 attachFill:SetAttribute("NoSkin", true); attachFill.Parent = attachBar
 local attachHold: number? = nil
+local useHold: number? = nil -- вещь, которую используют удержанием (Hold в Config): с какого времени держит
+local function holdOf(): number?
+	return if holding then ITEMS[holding:GetAttribute("ItemId") :: string].Hold else nil
+end
 local function canAttach(): boolean
 	local h = holding and holding.PrimaryPart
 	return h ~= nil and (touchingSled(holding :: Model) or inAttachZone(h.Position))
@@ -580,9 +584,10 @@ aimAction.Pressed:Connect(function() aimDown = true end)
 aimAction.Released:Connect(function() aimDown = false end)
 grabAction.Released:Connect(function()
 	triggerDown = false
+	useHold = nil
 	if attachHold then
 		attachHold = nil
-		useHeld()
+		if not holdOf() then useHeld() end
 	end
 end)
 
@@ -591,7 +596,7 @@ grabAction.Pressed:Connect(function()
 	if not char or char:GetAttribute("Ragdolled") or char:GetAttribute("Frozen") or player:GetAttribute("MenuOpen") then return end
 	triggerDown = true
 	if holding then
-		if canAttach() then attachHold = os.clock() else useHeld() end
+		if canAttach() then attachHold = os.clock() elseif holdOf() then useHold = os.clock() else useHeld() end
 	elseif hovered then
 		grabbedAt = os.clock()
 		PropAction:FireServer("grab", hovered)
