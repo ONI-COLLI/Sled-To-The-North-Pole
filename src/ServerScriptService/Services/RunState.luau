@@ -70,6 +70,7 @@ RunState.info = info
 -- этот забег: свои метры и гибели игроков (ключ — UserId), кто вышел замёрзшим
 RunState.own = {} :: {[number]: number}
 RunState.deaths = {} :: {[number]: number}
+RunState.down = {} :: {[number]: number} -- потраченные жизни (Config.Run.Lives). Отдельно от deaths: туда пишется и выход из игры в дороге
 RunState.cold = {} :: {[number]: boolean}
 RunState.back = {} :: {[number]: number} -- с каким теплом вернётся погибший или вышедший
 RunState.lastFire = false -- запасной костёр уже сгорел
@@ -150,7 +151,7 @@ function RunState.resetValues()
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
-	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.cold); table.clear(RunState.back)
+	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.down); table.clear(RunState.gone); table.clear(RunState.cold); table.clear(RunState.back)
 	table.clear(RunState.crew); RunState.tripId = nil
 	RunState.lastFire, RunState.tainted, RunState.resumed = false, false, nil
 	RunState.set("Opening", false)
@@ -163,6 +164,27 @@ function RunState.keepWarmth(p: Player)
 	if p:GetAttribute("InLobby") or s == "Finished" or s == "Failed" or (s == "Waiting" and not RunState.resumed) then return end
 	RunState.back[p.UserId] = RunState.back[p.UserId] or math.max(15, (p:GetAttribute("Warmth") :: number?) or 100)
 end
+
+-- жизни кончились: тела больше нет (BodyService), игрок смотрит за друзьями. Виден и клиентам — атрибут Spectating
+function RunState.isOut(p: Player): boolean
+	return not p:GetAttribute("InLobby") and (RunState.down[p.UserId] or 0) >= Config.Run.Lives
+end
+-- кто-то вышел с живыми жизнями и ещё может вернуться (RejoinService): поездка не кончена, хотя остальные выбыли
+RunState.gone = {} :: {[number]: number}
+function RunState.awaited(): boolean
+	local any = false
+	for id, at in RunState.gone do
+		if Players:GetPlayerByUserId(id) or os.clock() - at > Config.Run.OutWait then RunState.gone[id] = nil else any = true end
+	end
+	return any
+end
+RunState.quit = nil :: ((p: Player) -> ())? -- игрок выходит: ставит RunManager, зовёт и TripService до записи поездки
+-- вернуть в забег со всеми жизнями: тело поставит BodyService
+function RunState.revive(p: Player)
+	RunState.down[p.UserId] = nil
+	p:SetAttribute("Spectating", nil)
+end
+RunState.GoHome = Instance.new("BindableFunction") -- (player): boolean — увезти одного в лобби (Run, отвечает PartyService)
 
 function RunState.sled(): Model?
 	local s = workspace:FindFirstChild("Sled")

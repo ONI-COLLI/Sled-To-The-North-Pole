@@ -39,7 +39,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local st = math.clamp(((player:GetAttribute("Stamina") :: number?) or SP.Max) / SP.Max, 0, 1)
 	shown += (st - shown) * (1 - math.exp(-dt * 10))
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	local want = if st < 0.999 and not (hum and hum.SeatPart) then 0 else 1
+	local want = if st < 0.999 and hum and hum.Health > 0 and not hum.SeatPart then 0 else 1
 	alpha += (want - alpha) * (1 - math.exp(-dt * 6))
 	fill.Size = UDim2.fromScale(shown, 1)
 	fill.BackgroundColor3 = if player:GetAttribute("Tired") then TIRED else FRESH

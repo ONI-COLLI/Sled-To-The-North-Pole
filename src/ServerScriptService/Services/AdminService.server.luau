@@ -411,8 +411,10 @@ local TOOL: {[string]: (Player) -> ()} = {
 			local hum = q.Character and q.Character:FindFirstChildOfClass("Humanoid")
 			if hum and hum.Health > 0 then hum.Health = hum.MaxHealth end
 			q:SetAttribute("Warmth", Config.Warmth.Max); q:SetAttribute("Heat", 0)
+			RunState.back[q.UserId] = nil
+			RunState.revive(q)
 		end
-		tell(p, "Everyone is warm and healthy", "good")
+		tell(p, "Everyone is warm, healthy and has all lives", "good")
 	end,
 	gather = function(p)
 		local c = p.Character

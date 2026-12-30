@@ -101,6 +101,12 @@ if RunState.Kind == "Run" then
 		local late = Players:GetPlayers()
 		return #late == 0 or (saveAll(late) and send(late, nil))
 	end
+	-- выбыл и дальше смотреть не хочет (SpectateService): уезжает один
+	RunState.GoHome.OnInvoke = function(p: Player): boolean
+		local options = Instance.new("TeleportOptions")
+		options.ForcePublicServer = true
+		return DataService.flush(p) and send({ p }, options)
+	end
 	return
 end
 

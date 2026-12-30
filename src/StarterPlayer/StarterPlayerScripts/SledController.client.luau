@@ -590,7 +590,7 @@ RunService.PreSimulation:Connect(function(dt)
 		showParts("")
 	end
 	local char = player.Character
-	if Ui.isMenuOpen() then
+	if Ui.isMenuOpen() or player:GetAttribute("SceneCam") == "watch" then
 		hint.Text = ""
 	elseif char and char:GetAttribute("Ragdolled") then
 		hint.Text = ""

@@ -867,7 +867,7 @@ end
 function Ui.heatShown(): boolean
 	local me = game:GetService("Players").LocalPlayer
 	local run = game:GetService("ReplicatedStorage"):FindFirstChild("RunInfo")
-	if not me or not run or me:GetAttribute("InLobby") == true then return false end
+	if not me or not run or me:GetAttribute("InLobby") == true or me:GetAttribute("Spectating") then return false end
 	return run:GetAttribute("Hot") ~= nil or ((me:GetAttribute("Heat") :: number?) or 0) > 1
 end
 

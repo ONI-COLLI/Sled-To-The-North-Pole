@@ -94,6 +94,9 @@ end
 
 -- что игрок может сделать сейчас
 local function options(): {string}
+	if player:GetAttribute("SceneCam") == "watch" then -- выбыл и смотрит (Spectate)
+		return if player:GetAttribute("MenuOpen") and not player:GetAttribute("CursorFree") then {} else { "WatchNext", "GoHome", "View", "Cursor" }
+	end
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?

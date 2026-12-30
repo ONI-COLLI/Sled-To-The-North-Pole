@@ -67,6 +67,7 @@ local function award(amount: number, text: string)
 	amount = math.min(amount, left)
 	sectionSpent += amount
 	for _, p in players() do
+		if p:GetAttribute("Spectating") then continue end -- не едет: за трюки не платим и не пишем
 		-- сколько дали на самом деле: предел участка мог урезать, геймпасс x2 — удвоить
 		local got = RunState.scaled(amount)
 		if p.Character and p.Character:FindFirstChildOfClass("Humanoid") then got = RunState.give(p, amount) end

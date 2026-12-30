@@ -51,10 +51,13 @@ if RunService:IsClient() then
 	local player = Players.LocalPlayer
 	local goal, clock, was = 0, 0, false
 	local function check(): boolean
-		local char = player.Character
+		Shelter.tent = false
+		-- выбыл и смотрит за другом (Spectate): крыша — та, под которой друг
+		local id = player:GetAttribute("Watching")
+		local friend = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+		local char = player.Character or (friend and friend.Character)
 		if not char then return false end
 		local sled = workspace:FindFirstChild("Sled")
-		Shelter.tent = false
 		-- от смертельной метели вдали от дороги (Storm) не спасает ничто (OffRoadService): игрок должен её видеть
 		if player:GetAttribute("Storm") then return false end
 		if Shelter.roofed(char, sled) then return true end

@@ -59,7 +59,7 @@ end
 -- уходит замёрзшим, и спасать его некому: это поражение, а не выход
 local function lost(p: Player): boolean
 	if not isFrozen(p) then return false end
-	for _, q in others(p) do if not isFrozen(q) then return false end end
+	for _, q in others(p) do if not isFrozen(q) and not RunState.isOut(q) then return false end end
 	return true
 end
 -- кто доехал до лагеря, того потом позовут. Лишних забываем, начиная с тех, кого сейчас нет
@@ -167,6 +167,13 @@ end)
 -- Здесь ничего не ждём: DataService пишет профиль уходящего в следующем кадре
 Players.PlayerRemoving:Connect(function(p: Player)
 	if workspace:GetAttribute("TripOwner") ~= p.UserId or p:GetAttribute("InLobby") or over() then return end
+	if RunState.quit and not closing then RunState.quit(p) end
+	-- жизни кончились у всех: уйти раньше итогов — не спасение
+	if not closing and RunState.isOut(p) and not RunState.awaited() then
+		local any = false
+		for _, q in others(p) do if not RunState.isOut(q) then any = true end end
+		if not any then erase(p) return end
+	end
 	RunState.keepWarmth(p)
 	if RunState.get("State") == "Camp" then saveCamp(p, true) else saveRoad(p, true) end
 	for _, q in others(p) do notify(q, ("%s left. You can ride on, but camps are not saved without them"):format(p.DisplayName), "warn") end

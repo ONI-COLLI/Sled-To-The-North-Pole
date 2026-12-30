@@ -36,6 +36,8 @@ local ACTS: {[string]: Act} = {
 	Cursor = { key = "Alt", pad = "", text = "Cursor" },
 	Stow = { key = "1-2", pad = "", text = "Stow" },
 	Invite = { key = "J", pad = "", text = "Invite friends" },
+	WatchNext = { key = "A D", pad = "LB RB", text = "Watch another friend" },
+	GoHome = { key = "B", pad = "Y", text = "Back to the lobby" },
 	Menu = { key = "M", pad = "D-Pad →", text = "Settings" },
 }
 Controls.ACTS = ACTS

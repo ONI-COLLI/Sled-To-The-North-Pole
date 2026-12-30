@@ -31,6 +31,7 @@ export type Save = {
 	Bio: {string}?, Done: {string}?, Block: number?,
 	Spin: number?, -- номер забега: какие дома и тропы у преград (TaskSites)
 	Crew: {[string]: string}?,   -- попутчики: UserId -> имя
+	Down: {[string]: number}?, -- потраченные жизни
 	Id: string?, Falls: number?, -- какая поездка и сколько раз из неё вышли в дороге
 }
 
@@ -166,7 +167,7 @@ function RunSave.snapshot(): Save
 		Start = memo.Start or meters, Meters = meters, Far = math.max(memo.Far or meters, RunState.resumed or 0),
 		Scrap = num(RunState.get("Scrap")) or 0,
 		Parts = if sled and base then partsOf(sled, base) else {}, Cargo = if sled and base then cargoOf(sled, base) else {},
-		Up = table.clone(RunState.upgrades), Own = pack(RunState.own), Deaths = pack(RunState.deaths), Cold = pack(RunState.cold), Back = back, Crew = pack(RunState.crew),
+		Up = table.clone(RunState.upgrades), Own = pack(RunState.own), Deaths = pack(RunState.deaths), Down = pack(RunState.down), Cold = pack(RunState.cold), Back = back, Crew = pack(RunState.crew),
 		LastFire = RunState.lastFire, Tainted = RunState.tainted, Clock = num(clock()) or 9, Pages = num(RunState.get("Pages")) or 0,
 		Bio = memo.Bio, Done = memo.Done, Spin = memo.Spin, Block = memo.Block }
 end
@@ -276,6 +277,7 @@ function RunSave.merge(was: Save, now: Save): Save
 	out.Scrap = math.min(was.Scrap, now.Scrap)
 	out.Parts, out.Cargo = mergeParts(was.Parts, now.Parts), mergeCargo(was.Cargo, now.Cargo)
 	out.Deaths, out.Cold, out.Back, out.Crew = now.Deaths, now.Cold, now.Back, now.Crew
+	out.Down = now.Down
 	out.LastFire = was.LastFire or now.LastFire
 	out.Spin = was.Spin or now.Spin -- номер забега за поездку не меняется
 	out.Clock, out.Pages = now.Clock, math.max(was.Pages, now.Pages)
@@ -296,6 +298,9 @@ function RunSave.restore(p: Player, s: Save): boolean
 	end
 	unpackTo(RunState.own, s.Own); unpackTo(RunState.deaths, s.Deaths); unpackTo(RunState.cold, s.Cold); unpackTo(RunState.back, s.Back)
 	unpackTo(RunState.crew, s.Crew)
+	-- выбывший в продолженной поездке снова едет, но с последней жизнью: иначе её хозяину и продолжать было бы нечего
+	unpackTo(RunState.down, s.Down)
+	for id, n in RunState.down do RunState.down[id] = math.min(n, Config.Run.Lives - 1) end
 	RunState.lastFire, RunState.tainted = s.LastFire == true, s.Tainted == true
 	RunState.set("Scrap", s.Scrap)
 	RunState.Resumed:Fire(s) -- часы (DayNightService) и дневник (PuzzleService)

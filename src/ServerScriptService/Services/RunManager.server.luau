@@ -527,6 +527,7 @@ local function reset()
 	runRng = Random.new()
 	gen = TrackGen.new(runRng:NextInteger(1, 2 ^ 30))
 	RunState.resetValues()
+	for _, p in Players:GetPlayers() do p:SetAttribute("Spectating", nil) end -- новый забег: все снова живы (BodyService)
 	RunState.tainted = showing ~= nil
 	-- выбранный старт сохраняется между забегами, если кто-то на сервере его открыл
 	local valid = startStage == 1
@@ -575,6 +576,16 @@ local function setStart(s: number, biome: string?)
 	task.spawn(buildSection, s)
 end
 
+-- сколько жизней осталось; start — выезд: говорим и тому, у кого все целы
+local function tellLives(p: Player, start: boolean?)
+	local left = R.Lives - (RunState.down[p.UserId] or 0)
+	if left == 1 then
+		Remotes.Notify:FireClient(p, "Last life! " .. (if #Players:GetPlayers() == 1 then "Die and the run is over" else "Die and you only watch your friends"), "bad")
+	elseif start and left > 1 then
+		Remotes.Notify:FireClient(p, ("You have %d lives for the whole trip"):format(left), "warn")
+	end
+end
+
 local function depart()
 	local sled = getSled()
 	if not sled or not sled.PrimaryPart then return end
@@ -615,6 +626,7 @@ local function depart()
 		local goal = if endless() then "Ride as far as you can: every 10 km pays more snowflakes"
 			else ("Reach the North Pole: %d snowflakes, %d more if you never die"):format(RunState.scaled(Config.Rewards.Finish), RunState.scaled(Config.Rewards.NoDeath))
 		RunState.set("Message", goal)
+		for _, p in Players:GetPlayers() do if not p:GetAttribute("InLobby") then tellLives(p, true) end end
 		task.delay(9, function() if RunState.get("Message") == goal then RunState.set("Message", "") end end)
 	end
 	notifyAll(("Section %d: %s"):format(stage, sec.biome.Title), "stage")
@@ -665,21 +677,42 @@ local function inRun(p: Player): boolean
 	local st = RunState.get("State")
 	return (st == "Riding" or st == "Camp") and not p:GetAttribute("InLobby")
 end
+local fallAt: {[Player]: number} = setmetatable({}, { __mode = "k" }) :: any -- когда летел с убивающей скоростью
+local diedAt: {[Player]: number} = setmetatable({}, { __mode = "k" }) :: any
 local function died(p: Player, char: Model)
 	if not inRun(p) then return end
+	diedAt[p] = os.clock()
 	local n = (RunState.deaths[p.UserId] or 0) + 1
 	RunState.deaths[p.UserId] = n
 	local soft = RunState.mul("Back") -- в Easy возвращаются теплее
 	local back = math.floor(math.clamp((p:GetAttribute("Warmth") :: number?) or 100, R.Back.Min[math.min(n, #R.Back.Min)] * soft, R.Back.Max * soft))
 	RunState.back[p.UserId] = back
-	Remotes.Notify:FireClient(p, ("You will come back cold: %d warmth. Eat or find a fire!"):format(back), "warn")
+	if not p:GetAttribute("AdminGod") then RunState.down[p.UserId] = (RunState.down[p.UserId] or 0) + 1 end
+	if RunState.isOut(p) then
+		p:SetAttribute("Spectating", true)
+		notifyAll(("☠ %s is out of lives"):format(p.DisplayName), "bad")
+	else
+		Remotes.Notify:FireClient(p, ("You will come back cold: %d warmth. Eat or find a fire!"):format(back), "warn")
+	end
 	local cause = (char:GetAttribute("DeathCause") :: string?) or (if char:GetAttribute("Burning") then "heat" elseif p:GetAttribute("Storm") then "far from the road" else "other")
 	Stats.event(p, "Death", ownOf(p) / 1000, biomeNow(), cause)
+end
+-- закрыл игру за миг до верной гибели (летит в пропасть, добивает метель): жизнь всё равно потрачена.
+-- Тела в этот миг уже нет, поэтому помним, когда он падал и когда погиб. Второй вызов подряд ничего не меняет
+function RunState.quit(p: Player)
+	local now = os.clock()
+	if not inRun(p) or p:GetAttribute("AdminGod") or now - (diedAt[p] or -99) < 5 then return end
+	if now - (fallAt[p] or -99) < 2 or (p:GetAttribute("Storm") and ((p:GetAttribute("Warmth") :: number?) or 100) <= 0) then
+		RunState.down[p.UserId] = (RunState.down[p.UserId] or 0) + 1
+		diedAt[p] = now
+	end
 end
 Players.PlayerRemoving:Connect(function(p)
 	local got = RunState.earned[p]
 	if got then Stats.earned(p, got, (p:GetAttribute("Snowflakes") :: number?) or 0, "Run left"); RunState.earned[p] = nil end
 	if not inRun(p) then return end
+	RunState.quit(p)
+	if not RunState.isOut(p) then RunState.gone[p.UserId] = os.clock() end
 	local frozen = p.Character and p.Character:GetAttribute("Frozen") == true
 	if frozen then RunState.cold[p.UserId] = true end
 	RunState.keepWarmth(p)
@@ -1099,6 +1132,23 @@ local function checkFrozen(sled: Model, players: {Player}, now: number): boolean
 	return false
 end
 
+-- жизни кончились у всех: смотреть больше не за кем
+local outSince: number? = nil
+local function checkOut(players: {Player}, now: number): boolean
+	local n, out = 0, 0
+	for _, p in players do
+		if p:GetAttribute("InLobby") then continue end
+		n += 1
+		if p:GetAttribute("Spectating") then out += 1 end
+	end
+	if n == 0 or out < n or RunState.awaited() then outSince = nil return false end
+	outSince = outSince or now
+	if now - (outSince :: number) < R.OutShow then return false end
+	outSince = nil
+	failRun(if n == 1 then "You have no lives left" else "Nobody has any lives left")
+	return true
+end
+
 local function tick()
 	local state = RunState.get("State")
 	local sled = getSled()
@@ -1120,7 +1170,7 @@ local function tick()
 			RunState.set("Message", "")
 			if sec then notifyAll(("Section %d: %s"):format(RunState.get("Stage"), sec.biome.Title), "stage") end
 		end
-		if checkFrozen(sled, players, now) then return end
+		if checkOut(players, now) or checkFrozen(sled, players, now) then return end
 	elseif state == "Waiting" then
 		-- без отсчёта: водитель сел и нажал «вперёд» — едем (StartRun шлёт SledController).
 		-- Нужно только переднее сиденье: без остальных деталей ехать можно, но хуже
@@ -1233,7 +1283,7 @@ local function tick()
 			RunState.set("Deadline", 0)
 			RunState.set("Message", "")
 		end
-		if checkFrozen(sled, players, now) then return end
+		if checkOut(players, now) or checkFrozen(sled, players, now) then return end
 		if #players == 0 then reset() return end
 	end
 
@@ -1270,7 +1320,10 @@ local function onPlayer(p: Player)
 		task.wait(0.1)
 		if p:GetAttribute("InLobby") then toLobby(p)
 		elseif RunState.get("State") == "Waiting" then leaveLobby(p) -- только приехал: сначала должен загрузиться снег у саней
-		else teleportNearSled(p) end
+		else
+			teleportNearSled(p)
+			if inRun(p) then tellLives(p) end
+		end
 	end)
 end
 Players.PlayerAdded:Connect(onPlayer)
@@ -1285,6 +1338,7 @@ do
 		for _, p in Players:GetPlayers() do
 			local root = rootOf(p)
 			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if root and root.AssemblyLinearVelocity.Y < -R.FallKill then fallAt[p] = os.clock() end
 			if not root or not hum or hum.Health <= 0 or hum.SeatPart or p:GetAttribute("InLobby") or leaving[p] then falling[p] = nil continue end
 			local vy = -root.AssemblyLinearVelocity.Y
 			local was = falling[p] or 0

@@ -104,7 +104,7 @@ local function arrowFor(localPos: Vector3, target: Vector3): string
 end
 
 RunService.Heartbeat:Connect(function()
-	if Ui.isMenuOpen() then
+	if Ui.isMenuOpen() or player:GetAttribute("SceneCam") == "watch" then
 		waitLabel.Visible = false
 		arrow.Visible = false
 		return

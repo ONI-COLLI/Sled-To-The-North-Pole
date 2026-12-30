@@ -31,11 +31,11 @@ local function applyView()
 	player.CameraMaxZoomDistance = zoom
 	player.CameraMinZoomDistance = zoom
 end
-applyView()
+if player:GetAttribute("SceneCam") == nil then applyView() end -- вернулся уже выбывшим: камеру держит Spectate
 local subject: Instance? = nil
 -- вид определяется по тому, насколько камера отъехала от головы
 RunService:BindToRenderStep("ViewMode", Enum.RenderPriority.Camera.Value + 2, function()
-	if crashCam or camera.CameraType ~= Enum.CameraType.Custom then return end
+	if crashCam or camera.CameraType ~= Enum.CameraType.Custom or player:GetAttribute("SceneCam") ~= nil then return end
 	if camera.CameraSubject ~= subject then
 		subject = camera.CameraSubject
 		applyView() -- сел или вышел: отъезд прежний
@@ -79,10 +79,17 @@ local function hideBody()
 	table.clear(hidden)
 end
 
--- сцена с чужой камерой (атрибут SceneCam): "pad" — сани на площадке лобби (LobbyScene), своё тело видно; "shop" — витрина (SkinShopUI).
+-- сцена с чужой камерой (атрибут SceneCam): "pad" — сани на площадке лобби (LobbyScene), своё тело видно; "shop" — витрина (SkinShopUI);
+-- "watch" — выбыл и смотрит за друзьями (Spectate): камера обычная, но вокруг друга, мышь её крутит.
 -- Камеру ведёт сцена; кончилась — возвращаем обычную
 local function scene(): any return player:GetAttribute("SceneCam") end
 player:GetAttributeChangedSignal("SceneCam"):Connect(function()
+	if scene() == "watch" then
+		crashCam = false -- погиб в полёте: тела уже нет
+		player:SetAttribute("CrashCam", nil)
+		table.clear(hidden)
+		camera.CameraType = Enum.CameraType.Custom
+	end
 	if scene() then return end
 	hideBody()
 	if crashCam then return end
@@ -185,8 +192,9 @@ RunService:BindToRenderStep("MenuCursor", Enum.RenderPriority.Last.Value, functi
 	if menuAcc > 0.15 then
 		menuAcc = 0
 		local window = menuOpen()
-		isMenu = window or cursorFree or scene() ~= nil
-		cursorLine.Visible = cursorFree and not window and not scene()
+		local still = scene() ~= nil and scene() ~= "watch"
+		isMenu = window or cursorFree or still
+		cursorLine.Visible = cursorFree and not window and not still
 		player:SetAttribute("MenuOpen", isMenu)
 		player:SetAttribute("CursorFree", if cursorLine.Visible then true else nil) -- окна нет, только курсор: клавиши сбоку остаются
 	end

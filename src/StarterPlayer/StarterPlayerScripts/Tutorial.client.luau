@@ -211,7 +211,7 @@ RunService.PreRender:Connect(function()
 	end
 	-- цель вся выше метки: стрелка смотрит вверх (у высокой цели низ может быть под меткой)
 	local over = side == 0 and y < TOP - TALL * 0.6 and cam:WorldToViewportPoint(t.Position - Vector3.yAxis * t.Size.Y / 2).Y < TOP
-	mark.Position = UDim2.fromOffset(x, math.clamp(y, TOP, vp.Y - LOW))
+	mark.Position = UDim2.fromOffset(x, math.clamp(y, TOP, math.max(TOP, vp.Y - LOW)))
 	if paintedArrow and arrow.Visible and drawn.IsLoaded then showArrow() end
 	arrow.Rotation = if side ~= 0 then -90 * side elseif over then 180 else 0
 	arrow.Position = if side ~= 0 then UDim2.new(0.5, side * (62 + bob), 0, 21) else UDim2.new(0.5, 0, 1, -26 + bob)

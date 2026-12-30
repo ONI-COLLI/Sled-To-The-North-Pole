@@ -275,7 +275,7 @@ local function refresh()
 	end
 	-- в лобби сверху ничего не пишем: ни пути до полюса, ни сообщений забега; тепло там не тратится — шкалы нет
 	local inLobby = player:GetAttribute("InLobby") == true
-	warmPill.Visible = not inLobby
+	warmPill.Visible = not inLobby and player:GetAttribute("Spectating") == nil
 	stagePill.Visible = not inLobby
 	local msg = if inLobby then "" else ((info:GetAttribute("Message") :: string?) or "")
 	if msg ~= msgLabel.Text then msgLabel.Text = msg; msgAt = os.clock() end
@@ -285,6 +285,7 @@ local function refresh()
 end
 info.AttributeChanged:Connect(refresh)
 player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
+player:GetAttributeChangedSignal("Spectating"):Connect(refresh)
 refresh()
 
 RunService.Heartbeat:Connect(function(dt)
