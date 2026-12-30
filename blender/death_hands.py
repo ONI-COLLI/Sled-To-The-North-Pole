@@ -1,5 +1,5 @@
 # Рука в зимней перчатке (правая на экране, левая — та же, отражённая; вторая рука в кадре невидима, но свет закрывает): сжаты вокруг света и раскрываются (сцена смерти и возрождения). Яркость кадра — свет изнутри,
-# штриховку и краску накладывает death_ink.py. blender --background --factory-startup --python blender/death_hands.py -- <куда> [кадры через запятую]
+# краску и рваный край накладывает death_brush.py. blender --background --factory-startup --python blender/death_hands.py -- <куда> [кадры через запятую]
 SEEN = True
 import bpy, bmesh, math, os, sys, random
 from mathutils import Vector as V, noise

@@ -1,6 +1,6 @@
 --!strict
 -- Сцена экрана загрузки (Loader), нарисована в Blender живописным шейдером (blender/load_paint.py) и показана кадрами.
--- "join" — вход в меню: в темноте крутится одна снежинка, в конце темнота расходится косыми полосами.
+-- "join" — вход в меню: в темноте крутится одна снежинка, в конце темнота расходится кругом.
 -- "track" — перед дорогой: снежинка лопается, и на санях по кристаллу льда на каждого из группы; загрузился — на его месте сидит полярник.
 -- Картинки качаются первыми. Не приехали за HOLD секунд — сцена идёт дальше без них, загрузку это не держит.
 local ContentProvider = game:GetService("ContentProvider")
@@ -72,29 +72,6 @@ function LoadScene.night(q: Pair, halo: ImageLabel, vp: Vector2, scale: number, 
 	local size, c = math.min(vp.Y, vp.X / 1.45), os.clock()
 	halo.ImageColor3 = Color3.fromRGB(120, 160, 220); put(halo, vp.X / 2, vp.Y / 2, vp.Y * 1.9, 0, 0.3)
 	loop(q, "flake", 4 + 3.9 * math.sin(c * 2.7), 0, 9, vp.X / 2, vp.Y / 2, size * 0.46 * scale, (c * 50 + twist) % 360, 1)
-end
-
--- темнота косыми полосами: k 0 — кадр открыт, 1 — закрыт. Закрывается от углов к середине, открывается обратно
-function LoadScene.blinds(parent: Instance, z: number): (number) -> ()
-	local bars: {Frame} = {}
-	return function(k: number)
-		local vp = workspace.CurrentCamera.ViewportSize
-		local step = math.max(16, vp.Y / 24)
-		local reach = (vp.X + vp.Y) * 0.3536 -- от середины до угла поперёк полос
-		local n = math.ceil(reach / step) + 1
-		for i = 1, math.max(#bars, 2 * n + 1) do
-			local b = bars[i]
-			if not b then
-				b = Instance.new("Frame"); b.AnchorPoint = Vector2.new(0.5, 0.5); b.Rotation = -45; b.BackgroundColor3 = NIGHT; b.BorderSizePixel = 0; b.ZIndex = z; b.Parent = parent
-				bars[i] = b
-			end
-			local c = (i - 1 - n) * step
-			local h = ease((k * 1.55 - 1 + math.abs(c) / reach) / 0.55) * (step + 1.5)
-			b.Visible = i <= 2 * n + 1 and h > 0.5
-			b.Position = UDim2.new(0.5, c * 0.7071, 0.5, c * 0.7071)
-			b.Size = UDim2.fromOffset(vp.X + vp.Y, h)
-		end
-	end
 end
 
 function LoadScene.new(mode: string, player: Player): any
@@ -365,7 +342,7 @@ function LoadScene._step(self: any, dt: number)
 	end
 end
 
----------------------------------------------------------------- конец: в меню темнота расходится полосами; перед дорогой сани уносятся, снег расходится кругом
+---------------------------------------------------------------- конец: в меню расходится темнота, перед дорогой сани уносятся и расходится снег
 function LoadScene.finish(self: any)
 	if self.closed then return end
 	self.closed = true
@@ -375,18 +352,6 @@ function LoadScene.finish(self: any)
 	self.keys:Disconnect()
 	if self.birth or self.mode ~= "track" then task.wait(0.42) end
 	self.frame:Disconnect()
-	if self.mode ~= "track" then
-		local shade = LoadScene.blinds(self.gui, 90)
-		shade(1)
-		self.back.Visible = false
-		local from = os.clock()
-		while os.clock() - from < 0.65 do
-			shade(1 - ease((os.clock() - from) / 0.65))
-			RunService.RenderStepped:Wait()
-		end
-		self.gui:Destroy()
-		return
-	end
 	local color = self.back.BackgroundColor3
 	local ring = Instance.new("Frame"); ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(0.5, 0.5); ring.BackgroundTransparency = 1; ring.Size = UDim2.fromOffset(2, 2)
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = ring
