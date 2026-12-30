@@ -1,8 +1,8 @@
 --!strict
 -- Сцена экрана загрузки (Loader), нарисована в Blender живописным шейдером (blender/load_paint.py) и показана кадрами.
--- Крутится снежинка, разлетается, и из неё появляется полярник. "join" — вход в игру: пока растёт полоса, собираются сани.
--- "track" — перед дорогой: на санях по кристаллу льда на каждого из группы; загрузился — на его месте сидит полярник.
--- Картинок девять, они качаются первыми. Не приехали за HOLD секунд — сцена идёт дальше без них, загрузку это не держит.
+-- "join" — вход в меню: в темноте крутится одна снежинка, в конце темнота расходится косыми полосами.
+-- "track" — перед дорогой: снежинка лопается, и на санях по кристаллу льда на каждого из группы; загрузился — на его месте сидит полярник.
+-- Картинки качаются первыми. Не приехали за HOLD секунд — сцена идёт дальше без них, загрузку это не держит.
 local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,7 +11,7 @@ local LoadScene = {}
 LoadScene.__index = LoadScene
 
 local NIGHT = Color3.fromRGB(9, 12, 20) -- как у Iris: переезд между серверами выглядит одним кадром
-local SNOW, DAWN, DUSK = Color3.fromRGB(250, 251, 253), Color3.fromRGB(226, 229, 235), Color3.fromRGB(112, 118, 132)
+local SNOW = Color3.fromRGB(250, 251, 253)
 local INK, PALE, WHITE = Color3.fromRGB(62, 82, 124), Color3.fromRGB(150, 163, 190), Color3.new(1, 1, 1)
 local SPIN, RUSH, HOLD = 0.75, 0.5, 5 -- снежинка крутится, сжимается перед рождением, ждёт картинки не дольше
 local SKIP = 8
@@ -20,7 +20,6 @@ local FONT = Enum.Font.FredokaOne
 -- листы кадров: ширина и высота клетки, столбцов, клеток на листе. Лист не больше 1024: крупнее Roblox ужимает, и клетки съезжают
 local ART: {[string]: {ids: {string}, w: number, h: number, cols: number, per: number}} = {
 	flake = { ids = { "rbxassetid://132155840411050" }, w = 340, h = 340, cols = 3, per = 9 }, -- 0-8: повёрнута влево, 4 — лицом, вправо
-	float = { ids = { "rbxassetid://126435690012893", "rbxassetid://127507566520309", "rbxassetid://87795146490430" }, w = 512, h = 512, cols = 2, per = 4 }, -- 12 кадров: парит
 	sit = { ids = { "rbxassetid://117825441948727" }, w = 256, h = 256, cols = 4, per = 16 }, -- 0-7 сидит, 8-15 машет
 	sled = { ids = { "rbxassetid://111616166926633" }, w = 1024, h = 340, cols = 1, per = 3 }, -- полозья, кузов, ближний борт (поверх седоков)
 	ice = { ids = { "rbxassetid://92475416121132" }, w = 384, h = 384, cols = 2, per = 4 }, -- 4 разных кристалла
@@ -75,11 +74,34 @@ function LoadScene.night(q: Pair, halo: ImageLabel, vp: Vector2, scale: number, 
 	loop(q, "flake", 4 + 3.9 * math.sin(c * 2.7), 0, 9, vp.X / 2, vp.Y / 2, size * 0.46 * scale, (c * 50 + twist) % 360, 1)
 end
 
+-- темнота косыми полосами: k 0 — кадр открыт, 1 — закрыт. Закрывается от углов к середине, открывается обратно
+function LoadScene.blinds(parent: Instance, z: number): (number) -> ()
+	local bars: {Frame} = {}
+	return function(k: number)
+		local vp = workspace.CurrentCamera.ViewportSize
+		local step = math.max(16, vp.Y / 24)
+		local reach = (vp.X + vp.Y) * 0.3536 -- от середины до угла поперёк полос
+		local n = math.ceil(reach / step) + 1
+		for i = 1, math.max(#bars, 2 * n + 1) do
+			local b = bars[i]
+			if not b then
+				b = Instance.new("Frame"); b.AnchorPoint = Vector2.new(0.5, 0.5); b.Rotation = -45; b.BackgroundColor3 = NIGHT; b.BorderSizePixel = 0; b.ZIndex = z; b.Parent = parent
+				bars[i] = b
+			end
+			local c = (i - 1 - n) * step
+			local h = ease((k * 1.55 - 1 + math.abs(c) / reach) / 0.55) * (step + 1.5)
+			b.Visible = i <= 2 * n + 1 and h > 0.5
+			b.Position = UDim2.new(0.5, c * 0.7071, 0.5, c * 0.7071)
+			b.Size = UDim2.fromOffset(vp.X + vp.Y, h)
+		end
+	end
+end
+
 function LoadScene.new(mode: string, player: Player): any
 	local self: any = setmetatable({}, LoadScene)
 	self.mode = mode
 	self.at = os.clock()
-	self.rush, self.birth, self.sledAt = nil, nil, nil -- когда снежинка сжалась, лопнула и когда полетели сани
+	self.rush, self.birth = nil, nil -- когда снежинка сжалась и лопнула
 	self.goal, self.shown = 0, 0
 	self.skipped, self.closed, self.out = false, false, nil
 	self.word = "LOADING"
@@ -90,7 +112,7 @@ function LoadScene.new(mode: string, player: Player): any
 	local gui = Instance.new("ScreenGui"); gui.Name = "Loader"; gui.IgnoreGuiInset = true; gui.DisplayOrder = 10000; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui:SetAttribute("NoSkin", true)
 	self.gui = gui
-	local back = Instance.new("Frame"); back.Size = UDim2.fromScale(1, 1); back.BackgroundColor3 = if mode == "track" then NIGHT else DAWN; back.BorderSizePixel = 0; back.Active = true; back.Parent = gui
+	local back = Instance.new("Frame"); back.Size = UDim2.fromScale(1, 1); back.BackgroundColor3 = NIGHT; back.BorderSizePixel = 0; back.Active = true; back.Parent = gui
 	self.back = back
 
 	self.halo = sprite("glow", 1, back)
@@ -109,7 +131,6 @@ function LoadScene.new(mode: string, player: Player): any
 	self.spin = LoadScene.flake(back, 5)
 	self.sled = {}
 	for i = 1, 3 do local l = sprite("sled", 9 + i, back); cell(l, "sled", i - 1); self.sled[i] = l end
-	self.float = pair("float", 45, back)
 	self.lines = {}
 	for i = 1, 14 do
 		local f = Instance.new("Frame"); f.AnchorPoint = Vector2.new(0.5, 0.5); f.BackgroundColor3 = Color3.fromRGB(178, 190, 212); f.BorderSizePixel = 0; f.Rotation = 7; f.ZIndex = 60; f.Visible = false; f.Parent = back
@@ -127,7 +148,7 @@ function LoadScene.new(mode: string, player: Player): any
 	end
 	self.head = text(26, -62, WHITE)
 	self.note = text(17, -94, Color3.fromRGB(214, 222, 238))
-	self.title = text(44, 0, INK); self.title.Position = UDim2.fromScale(0.5, 0.075)
+	self.title = text(44, 0, if mode == "track" then INK else WHITE); self.title.Position = UDim2.fromScale(0.5, 0.075)
 	self.title.Text = if mode == "track" then "Off to the North Pole" else "Sled to the North Pole"
 	local bar = Instance.new("Frame"); bar.AnchorPoint = Vector2.new(0.5, 1); bar.Position = UDim2.new(0.5, 0, 1, -28); bar.Size = UDim2.fromOffset(0, 6); bar.BackgroundColor3 = WHITE; bar.BorderSizePixel = 0; bar.ZIndex = 71; bar.Parent = back
 	do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = bar end
@@ -163,8 +184,9 @@ function LoadScene.new(mode: string, player: Player): any
 end
 
 ---------------------------------------------------------------- кто едет
--- list: {name, ready}; порядок — места в санях. Для входа в игру — один игрок без подписи
+-- list: {name, ready}; порядок — места в санях
 function LoadScene.people(self: any, list: {{name: string, ready: boolean}})
+	if self.mode ~= "track" then return end -- в меню саней нет
 	for i, w in list do
 		local r = self.riders[i]
 		if not r then
@@ -189,7 +211,7 @@ function LoadScene.set(self: any, k: number) self.goal = math.max(self.goal, k) 
 function LoadScene.say(self: any, word: string) self.word = word end
 function LoadScene.tip(self: any, line: string) self.note.Text = line end
 -- полоса дошла до конца, и сцену успели увидеть
-function LoadScene.full(self: any): boolean return self.goal >= 1 and self.shown > 0.985 and self.ride > 0.8 end
+function LoadScene.full(self: any): boolean return self.goal >= 1 and self.shown > 0.985 and (self.ride > 0.8 or self.mode ~= "track") end
 
 ---------------------------------------------------------------- кадр
 -- точка саней (вдоль, вверх) → сдвиг на экране, вниз — плюс
@@ -198,11 +220,39 @@ local function onSled(y: number, z: number): (number, number)
 	return y * math.sin(AZ), -(y * math.cos(AZ) * math.sin(EL) + z * math.cos(EL))
 end
 
+-- show — полоса, подсказка и название, words — главное слово
+local function letters(self: any, t: number, show: number, words: number)
+	self.foot.BackgroundTransparency = 1 - words
+	self.bar.Size = UDim2.new(self.shown * 0.86, 0, 0, 6)
+	self.bar.BackgroundTransparency = 1 - show
+	self.head.Text = self.word .. string.rep(".", math.floor(t * 2.5) % 4)
+	self.head.TextTransparency, self.note.TextTransparency, self.title.TextTransparency = 1 - words, 1 - show, 1 - show
+	self.skip.Visible = t > SKIP and self.out == nil
+end
+-- вход в меню: одна снежинка в темноте. Она такая же, как на экране переезда (Iris), поэтому появляется сразу
+function LoadScene._menu(self: any, dt: number, now: number, t: number)
+	self.shown += math.clamp((self.goal - self.shown) * (1 - math.exp(-dt * 6)), 0, dt * 0.45)
+	if self.goal >= 1 and self.goal - self.shown < 0.01 then self.shown = 1 end
+	local out = if self.out then ease((now - self.out) / 0.35) else 0
+	for _, q in self.flakes do
+		q.y += q.v * dt; q.w += dt; q.x -= dt * q.v * 0.4
+		if q.y > 1.02 then q.y = -0.02; q.x = math.random() end
+		if q.x < -0.02 then q.x = 1.02 end
+		q.f.Position = UDim2.fromScale(q.x + math.sin(q.w) * 0.008, q.y)
+		q.f.BackgroundTransparency = 0.5 + out * 0.5
+		q.f.Visible = true
+	end
+	LoadScene.night(self.spin, self.halo, workspace.CurrentCamera.ViewportSize, 1 + out * 0.9, 0)
+	for _, l in { self.spin.a, self.spin.b, self.halo } :: {ImageLabel} do l.ImageTransparency = 1 - (1 - l.ImageTransparency) * (1 - out) end
+	local show = ease(t / 0.4) * (1 - out)
+	letters(self, t, show, show)
+end
+
 function LoadScene._step(self: any, dt: number)
 	local now = os.clock()
 	local t = now - self.at
 	dt = math.min(dt, 1 / 20)
-	local track = self.mode == "track"
+	if self.mode ~= "track" then self:_menu(dt, now, t) return end
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 	local W, H = vp.X, vp.Y
 	local Q = math.min(H, W / 1.45) -- в узком окне сани тоже влезают
@@ -215,22 +265,16 @@ function LoadScene._step(self: any, dt: number)
 	local born = if self.birth then now - self.birth else -1
 
 	---- полоса и слова
-	if self.birth then self.shown += math.clamp((self.goal - self.shown) * (1 - math.exp(-dt * 6)), 0, dt * (if not track then 0.3 elseif self.goal >= 1 then 0.9 else 0.45)) end
+	if self.birth then self.shown += math.clamp((self.goal - self.shown) * (1 - math.exp(-dt * 6)), 0, dt * (if self.goal >= 1 then 0.9 else 0.45)) end
 	if self.goal >= 1 and self.goal - self.shown < 0.01 then self.shown = 1 end
 	local b = ease(born / 0.16)
 	local show = ease((born - 0.1) / 0.3) * (if self.out then 1 - ease((now - self.out) / 0.25) else 1)
 	local words = math.max(show, if self.birth then 0 else ease((t - 1.6) / 0.4)) -- картинки едут долго: хотя бы слово
-	self.back.BackgroundColor3 = (if track then NIGHT else DAWN:Lerp(DUSK, rush)):Lerp(SNOW, b)
-	self.foot.BackgroundTransparency = 1 - words
-	self.bar.Size = UDim2.new(self.shown * 0.86, 0, 0, 6)
-	self.bar.BackgroundTransparency = 1 - show
-	self.head.Text = self.word .. string.rep(".", math.floor(t * 2.5) % 4)
-	self.head.TextTransparency, self.note.TextTransparency, self.title.TextTransparency = 1 - words, 1 - show, 1 - show
-	self.skip.Visible = t > SKIP and self.out == nil
+	self.back.BackgroundColor3 = NIGHT:Lerp(SNOW, b)
+	letters(self, t, show, words)
 
 	if not self.birth then
-		LoadScene.night(self.spin, self.halo, vp, (1 - rush * 0.35) * (if track then 1 else ease(t / 0.3)), rush * rush * 160)
-		if not track then self.halo.ImageColor3 = WHITE; put(self.halo, cx, cy, H * (1.9 - 0.5 * rush), 0, 0.95) end
+		LoadScene.night(self.spin, self.halo, vp, 1 - rush * 0.35, rush * rush * 160)
 		return
 	end
 	self.spin.a.Visible, self.spin.b.Visible = false, false
@@ -238,12 +282,10 @@ function LoadScene._step(self: any, dt: number)
 	cx += math.sin(t * 71) * 14 * kick; cy += math.cos(t * 63) * 14 * kick
 	self.halo.ImageColor3 = WHITE; put(self.halo, cx, cy, H * 1.9, 0, 0.95)
 
-	---- сани: в игру собираются по дороге, перед трассой сразу
-	if not self.sledAt and (track or self.shown > 0.34) then self.sledAt = now end
-	local s = if self.sledAt then now - self.sledAt else -1
-	local lift = if track then 1 else ease((s - 0.9) / 0.8) -- 0 — полярник парит, 1 — сидит
+	---- сани
+	local s = born
 	-- едем, даже если кто-то так и не загрузился: иначе экран висел бы из-за него у всех
-	local going = if track then self.goal >= 1 and self.shown > 0.8 else self.shown > 0.66 and lift >= 1
+	local going = self.goal >= 1 and self.shown > 0.8
 	self.ride += ((if going then 1 else 0) - self.ride) * (1 - math.exp(-dt * 3.2))
 	local ride = self.ride
 
@@ -261,7 +303,7 @@ function LoadScene._step(self: any, dt: number)
 	end
 	for i, l in self.chunks do
 		local a = i * 1.257 + t * 0.16 - 0.75
-		local far = pop(born * 1.1) * H * (0.42 + 0.1 * ((i - 1) % 3) + lift * 0.22)
+		local far = pop(born * 1.1) * H * (0.42 + 0.1 * ((i - 1) % 3) + 0.22)
 		put(l, cx + math.cos(a) * far * 1.35, cy + math.sin(a) * far * 0.8, H * (0.1 + 0.035 * ((i - 1) % 3)), t * (if i % 2 == 1 then 22 else -17) + i * 70, 1)
 	end
 
@@ -274,7 +316,7 @@ function LoadScene._step(self: any, dt: number)
 	local p0, p1 = pop(s * 1.2), pop((s - 0.22) * 1.2)
 	put(self.sled[1], sx - (1 - p0) * W * 0.8, sy + (1 - p0) * H * 0.3, 28 * u, tilt - (1 - p0) * 25, math.clamp(p0 * 3, 0, 1))
 	for i = 2, 3 do put(self.sled[i], sx + (1 - p1) * W * 0.8, sy - (1 - p1) * H * 0.4, 28 * u, tilt + (1 - p1) * 25, math.clamp(p1 * 3, 0, 1)) end
-	self.sled[3].ZIndex = if lift < 0.5 then 12 else 50 -- пока не запрыгнул, полярник перед санями
+	self.sled[3].ZIndex = 50 -- ближний борт поверх седоков
 
 	---- седоки
 	local n = #self.riders
@@ -284,33 +326,24 @@ function LoadScene._step(self: any, dt: number)
 		local ox, oy = onSled(-2.7 + (i - 1) * gap - 0.55, HIP + 1.25)
 		ox *= u; oy *= u
 		local x, y = sx + ox * cosT - oy * sinT, sy + ox * sinT + oy * cosT
-		local k, a = 1, 1
-		if track then
-			local start = math.max(r.came, self.birth + 0.3 + i * 0.08)
-			if r.ready and r.born == 0 and now > start then r.born = now end
-			local on = if r.born > 0 then now - r.born else -1
-			put(r.ice, x, y + u * 0.6, 4.1 * u * pop((now - start) * 1.5) * (1 - ease(on / 0.2)), math.sin(t * 2 + i) * 3, if r.ready and r.born == 0 then 0 else 1)
-			k = pop(on * 1.4)
-		else -- парит, потом прыгает в сани
-			local fx, fy = cx + math.sin(t * 0.9) * 10, cy + math.sin(t * 1.7) * 12
-			x = fx + (x - fx) * lift; y = fy + (y - fy) * lift - math.sin(lift * math.pi) * Q * 0.12
-			a = ease((lift - 0.7) / 0.3)
-			local size = pop(born * 1.3) * (Q * 0.8 + (7.4 * u - Q * 0.8) * lift)
-			loop(self.float, "float", t * 7, 0, 12, x, y, size, math.sin(t * 1.1) * 6 * (1 - lift) + lift * 14, 1 - a * a)
-		end
+		local start = math.max(r.came, self.birth + 0.3 + i * 0.08)
+		if r.ready and r.born == 0 and now > start then r.born = now end
+		local on = if r.born > 0 then now - r.born else -1
+		put(r.ice, x, y + u * 0.6, 4.1 * u * pop((now - start) * 1.5) * (1 - ease(on / 0.2)), math.sin(t * 2 + i) * 3, if r.ready and r.born == 0 then 0 else 1)
+		local k = pop(on * 1.4)
 		-- машет на ходу: первый всё время, остальные по очереди. Поза сменяется за 0.15 секунды
 		local want = if ride > 0.4 and (i == 1 or (t + i * 1.3) % 3 < 1.5) then 8 else 0
 		local f = t * 8 + i * 3
 		if want ~= r.clip and r.turn == 0 then r.turn = now end
 		local m = if r.turn > 0 then (now - r.turn) / 0.15 else 0
 		if m >= 1 then r.clip = 8 - r.clip; r.turn = 0; m = 0 end
-		loop(r.sit, "sit", f, r.clip, 8, x, y, 6.6 * u * k, 0, a)
+		loop(r.sit, "sit", f, r.clip, 8, x, y, 6.6 * u * k, 0, 1)
 		if m > 0 then
 			cell(r.sit.b, "sit", 8 - r.clip + math.floor(f) % 8)
-			put(r.sit.b, x, y, 6.6 * u * k, 0, a * m)
+			put(r.sit.b, x, y, 6.6 * u * k, 0, m)
 		end
 		-- имя над головой
-		if track and r.name ~= "" then
+		if r.name ~= "" then
 			r.tag.Position = UDim2.fromOffset(x, y - u * 3.9 - (if n > 4 then i % 4 * 17 else i % 2 * 22))
 			r.tag.TextSize = if n > 4 then 14 else 18
 			r.tag.Text = r.name
@@ -332,7 +365,7 @@ function LoadScene._step(self: any, dt: number)
 	end
 end
 
----------------------------------------------------------------- конец: сани уносятся, снег расходится от середины к углам
+---------------------------------------------------------------- конец: в меню темнота расходится полосами; перед дорогой сани уносятся, снег расходится кругом
 function LoadScene.finish(self: any)
 	if self.closed then return end
 	self.closed = true
@@ -340,8 +373,20 @@ function LoadScene.finish(self: any)
 	self.back.Active = false
 	self.shut:Destroy()
 	self.keys:Disconnect()
-	if self.birth then task.wait(0.42) end
+	if self.birth or self.mode ~= "track" then task.wait(0.42) end
 	self.frame:Disconnect()
+	if self.mode ~= "track" then
+		local shade = LoadScene.blinds(self.gui, 90)
+		shade(1)
+		self.back.Visible = false
+		local from = os.clock()
+		while os.clock() - from < 0.65 do
+			shade(1 - ease((os.clock() - from) / 0.65))
+			RunService.RenderStepped:Wait()
+		end
+		self.gui:Destroy()
+		return
+	end
 	local color = self.back.BackgroundColor3
 	local ring = Instance.new("Frame"); ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(0.5, 0.5); ring.BackgroundTransparency = 1; ring.Size = UDim2.fromOffset(2, 2)
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = ring
