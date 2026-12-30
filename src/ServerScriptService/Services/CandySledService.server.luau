@@ -61,6 +61,8 @@ local function swap(p: Player, sled: Model)
 	if other and other.Health > 0 and from.Parent and not from.Occupant then from:Sit(other) end
 end
 
+-- замёрзший не бежит, не крутит и не стреляет
+local function iced(p: Player): boolean return p.Character ~= nil and p.Character:GetAttribute("Frozen") == true end
 local function tickWheel(sled: Model, dt: number)
 	local W = K.RunWheel
 	local seat = if sled:GetAttribute("Engine") == "RunWheel" then runSeat(sled) else nil
@@ -73,7 +75,7 @@ local function tickWheel(sled: Model, dt: number)
 		local who = runner or driver
 		local e = if who then energy[who] or 100 else 100
 		local power = 0
-		if who and not base.Anchored and (if runner then running[runner] else cranking[who]) then
+		if who and not iced(who) and not base.Anchored and (if runner then running[runner] else cranking[who]) then
 			busy = who
 			power = (W.MinPower + (1 - W.MinPower) * math.clamp(e / W.Tired, 0, 1)) * (if runner then 1 else W.Crank)
 			e = math.max(0, e - (if runner then W.Drain else W.CrankDrain) * dt)
@@ -174,7 +176,7 @@ local function tickTurret(sled: Model, base: BasePart, dt: number)
 	local now = os.clock()
 	if now - shotAt > T.RefillDelay then ammo = math.min(T.Mag, ammo + T.Refill * dt) end
 	local p, at = gunner, aimAt
-	if p and (now - aimedAt > 0.5 or not p.Parent or not seatOf(p, sled)) then gunner = nil; p = nil end
+	if p and (now - aimedAt > 0.5 or iced(p) or not p.Parent or not seatOf(p, sled)) then gunner = nil; p = nil end
 	if p and at then
 		local pivot = base.CFrame * CandySled.PIVOT
 		local to = base.CFrame:VectorToObjectSpace(at - pivot)
@@ -236,7 +238,7 @@ remote.OnServerEvent:Connect(function(p: Player, what: any, arg: any)
 	local sled = RunState.sled()
 	if what == "run" then running[p] = arg == true
 	elseif what == "crank" then cranking[p] = arg == true
-	elseif not sled or not sled.PrimaryPart then return
+	elseif not sled or not sled.PrimaryPart or iced(p) then return
 	elseif what == "swap" and sled:GetAttribute("Engine") == "RunWheel" then swap(p, sled)
 	elseif what == "soda" then soda(p, sled)
 	elseif what == "aim" then setAim(p, sled, arg) end

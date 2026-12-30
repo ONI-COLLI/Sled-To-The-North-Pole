@@ -417,7 +417,7 @@ local hornAt = 0
 task.spawn(function()
 	(Remotes:WaitForChild("SledHorn") :: RemoteEvent).OnServerEvent:Connect(function(p: Player)
 		local r, h = rootOf(p)
-		if not r or not h or not h.SeatPart or os.clock() < hornAt then return end
+		if not r or not h or not h.SeatPart or os.clock() < hornAt or (h.Parent and h.Parent:GetAttribute("Frozen")) then return end
 		hornAt = os.clock() + Config.OnFoot.HornCooldown
 		loud(r.Position, C.Noise.Horn, 240)
 	end)

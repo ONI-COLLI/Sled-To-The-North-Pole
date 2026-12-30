@@ -44,18 +44,12 @@ local function setFrozen(char: Model, frozen: boolean)
 		hum.WalkSpeed = if frozen then 0 else 16
 		hum.JumpHeight = if frozen then 0 else 7.2
 	end
-	local hl = char:FindFirstChild("FrozenHighlight")
-	if frozen and not hl then
-		local h = Instance.new("Highlight"); h.Name = "FrozenHighlight"
-		h.FillColor = Color3.fromRGB(170, 225, 255); h.FillTransparency = 0.35
-		h.OutlineColor = Color3.fromRGB(230, 250, 255); h.Parent = char
-	elseif not frozen and hl then
-		hl:Destroy()
-	end
-	local prompt = root and root:FindFirstChild("ThawPrompt") :: ProximityPrompt?
+	if not frozen then char:SetAttribute("ThawAt", nil) end
+	-- ледяную глыбу рисует у каждого игрока FreezeFX
+	local prompt = root and root:FindFirstChild("ThawPrompt", true) :: ProximityPrompt?
 	if prompt then prompt.Enabled = frozen end
 	local p = Players:GetPlayerFromCharacter(char)
-	if frozen and p then Remotes.Notify:FireAllClients(p.DisplayName .. " froze! Hold E next to them to warm them up", "warn") end
+	if frozen and p then Remotes.Notify:FireAllClients(p.DisplayName .. " froze! Look at them and hold E to warm them up", "warn") end
 end
 
 ---------------------------------------------------------------- жара
@@ -74,7 +68,7 @@ local function setBurning(char: Model, on: boolean)
 	if (char:GetAttribute("Burning") == true) == on then return end
 	char:SetAttribute("Burning", if on then true else nil)
 	local root = char:FindFirstChild("HumanoidRootPart")
-	local prompt = root and root:FindFirstChild("DousePrompt") :: ProximityPrompt?
+	local prompt = root and root:FindFirstChild("DousePrompt", true) :: ProximityPrompt?
 	if prompt then prompt.Enabled = on end
 	for _, name in {"UpperTorso", "Torso", "Head", "LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"} do
 		local limb = char:FindFirstChild(name)
@@ -156,10 +150,12 @@ local function setupChar(p: Player, char: Model)
 	p:SetAttribute("Heat", kept or math.min(heatOf(p), HT.Respawn))
 	local root = char:WaitForChild("HumanoidRootPart", 5)
 	if not root then return end
+	-- спасают того, на кого смотрят: точку держит под прицелом и включает подсказку клиент (Interact)
+	local spot = Instance.new("Attachment"); spot.Name = "AidSpot"; spot.Parent = root
 	local douse = Instance.new("ProximityPrompt")
 	douse.Name = "DousePrompt"; douse.ActionText = "Put out the fire"; douse.ObjectText = p.DisplayName
-	douse.HoldDuration = HT.Douse; douse.MaxActivationDistance = 10; douse.RequiresLineOfSight = false
-	douse.Enabled = false; douse.Parent = root
+	douse.HoldDuration = HT.Douse; douse.MaxActivationDistance = W.AidRange; douse.RequiresLineOfSight = false
+	douse.Enabled = false; douse.Parent = spot
 	douse.Triggered:Connect(function(helper)
 		if helper == p or not char:GetAttribute("Burning") then return end
 		p:SetAttribute("Heat", HT.DouseTo)
@@ -168,8 +164,24 @@ local function setupChar(p: Player, char: Model)
 	end)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ThawPrompt"; prompt.ActionText = "Warm up"; prompt.ObjectText = p.DisplayName
-	prompt.HoldDuration = W.ThawTime; prompt.MaxActivationDistance = 10; prompt.RequiresLineOfSight = false
-	prompt.Enabled = false; prompt.Parent = root
+	prompt.HoldDuration = W.ThawTime; prompt.MaxActivationDistance = W.AidRange; prompt.RequiresLineOfSight = false
+	prompt.Enabled = false; prompt.Parent = spot
+	-- пока греют, лёд у всех на глазах тает (FreezeFX)
+	local by: {[Player]: number} = {} -- кто греет и с какого времени: лёд тает по самому раннему
+	local function melt()
+		local now, first = workspace:GetServerTimeNow(), nil :: number?
+		for h, t in by do
+			if h.Parent ~= Players or now - t > W.ThawTime + 1 then by[h] = nil elseif not first or t < first then first = t end
+		end
+		char:SetAttribute("ThawAt", if char:GetAttribute("Frozen") then first else nil)
+	end
+	prompt.PromptButtonHoldBegan:Connect(function(helper)
+		if helper == p or not char:GetAttribute("Frozen") then return end
+		by[helper] = workspace:GetServerTimeNow()
+		melt()
+		task.delay(W.ThawTime + 1.2, melt) -- конец удержания мог и не прийти
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(helper) by[helper] = nil; melt() end)
 	prompt.Triggered:Connect(function(helper)
 		if helper == p then return end
 		if not char:GetAttribute("Frozen") then return end

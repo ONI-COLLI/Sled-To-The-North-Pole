@@ -547,7 +547,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local gun = def and def.Gun and def or nil
 	player:SetAttribute("HoldingGun", gun ~= nil or nil)
 	local char = player.Character
-	local can = gun ~= nil and char ~= nil and not char:GetAttribute("Ragdolled") and not holding:GetAttribute("Reloading")
+	local can = gun ~= nil and char ~= nil and not char:GetAttribute("Ragdolled") and not char:GetAttribute("Frozen") and not holding:GetAttribute("Reloading")
 	aimT = math.clamp(aimT + (if aimDown and can then dt * 7 else -dt * 9), 0, 1)
 	if gun and aimT > 0 then
 		local base = (player:GetAttribute("BaseFov") :: number?) or Config.Camera.BaseFov
@@ -588,7 +588,7 @@ end)
 
 grabAction.Pressed:Connect(function()
 	local char = player.Character
-	if not char or char:GetAttribute("Ragdolled") or player:GetAttribute("MenuOpen") then return end
+	if not char or char:GetAttribute("Ragdolled") or char:GetAttribute("Frozen") or player:GetAttribute("MenuOpen") then return end
 	triggerDown = true
 	if holding then
 		if canAttach() then attachHold = os.clock() else useHeld() end

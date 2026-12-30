@@ -103,7 +103,7 @@ local function putWall(tb: BasePart, at: Vector3)
 end
 local function start()
 	local sled, at, onTrailer = find()
-	if not sled or not at then return end
+	if not sled or not at or not player.Character or player.Character:GetAttribute("Frozen") then return end
 	active = true
 	local tb = if onTrailer then sled:FindFirstChild("TrailerBody", true) else nil
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -136,5 +136,5 @@ RunService.Heartbeat:Connect(function()
 	if wall and wallOn then wall.CFrame = wallOn.CFrame * wallAt end
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not hum or hum.SeatPart or (char :: Model):GetAttribute("Ragdolled") then stop() end
+	if not hum or hum.SeatPart or (char :: Model):GetAttribute("Ragdolled") or (char :: Model):GetAttribute("Frozen") then stop() end
 end)

@@ -90,9 +90,11 @@ local function rocketFlame(sled: Model, on: boolean)
 	end
 end
 
+-- замёрзший водитель мотором не управляет
+local function iced(p: Player): boolean return p.Character ~= nil and p.Character:GetAttribute("Frozen") == true end
 local function fireRocket(p: Player)
 	local sled = RunState.sled()
-	if not sled or sled:GetAttribute("Engine") ~= "Rockets" or sled:GetAttribute("Broken") or driverOf(sled) ~= p then return end
+	if not sled or iced(p) or sled:GetAttribute("Engine") ~= "Rockets" or sled:GetAttribute("Broken") or driverOf(sled) ~= p then return end
 	local n = (sled:GetAttribute("RocketCharges") :: number?) or 0
 	local now = workspace:GetServerTimeNow()
 	if n <= 0 or now < ((sled:GetAttribute("RocketUntil") :: number?) or 0) then return end
@@ -115,7 +117,7 @@ local function tickEngine(sled: Model, dt: number)
 	local id = (sled:GetAttribute("Engine") :: string?) or ""
 	local M = Config.Motors[id]
 	local on = fuel ~= nil and fuel > 0 and M ~= nil and not sled:GetAttribute("Broken")
-		and driver ~= nil and pressed[driver] == true and not (sled.PrimaryPart :: BasePart).Anchored
+		and driver ~= nil and pressed[driver] == true and not iced(driver) and not (sled.PrimaryPart :: BasePart).Anchored
 		and ((sled:GetAttribute("StallUntil") :: number?) or 0) < workspace:GetServerTimeNow() -- заглох от молнии (DisasterService)
 	if (sled:GetAttribute("EngineOn") == true) ~= on then
 		sled:SetAttribute("EngineOn", on)

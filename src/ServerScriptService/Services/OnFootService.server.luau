@@ -30,7 +30,7 @@ horn.OnServerEvent:Connect(function(p: Player)
 	local base = sled and sled.PrimaryPart
 	local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 	if not sled or not base or not hum or not hum.SeatPart or not hum.SeatPart:IsDescendantOf(sled) then return end
-	if os.clock() < hornAt then return end
+	if os.clock() < hornAt or (p.Character :: Model):GetAttribute("Frozen") then return end
 	hornAt = os.clock() + S.HornCooldown
 	horn:FireAllClients(base.Position)
 end)
@@ -203,7 +203,10 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 	local run = sprintMul(p, hum, root :: BasePart, dt, now, onIce(root :: BasePart)) -- на льду бег не тратит силы: там не разбежишься
 	local seated = hum.SeatPart ~= nil and hum.SeatPart:IsDescendantOf(sled)
 	if seated then
-		if touched[p] then hum.WalkSpeed = S.WalkSpeed; touched[p] = nil end
+		if touched[p] then
+			if not char:GetAttribute("Frozen") then hum.WalkSpeed = S.WalkSpeed end
+			touched[p] = nil
+		end
 		p:SetAttribute("InWild", nil)
 		farSince[p], bestDist[p] = nil, nil
 		return

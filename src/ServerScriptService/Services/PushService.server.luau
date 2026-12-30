@@ -34,7 +34,7 @@ remote.OnServerEvent:Connect(function(p: Player, what: any, sled: any, at: any, 
 	local tb = if onTrailer == true then trailerOf(sled) else nil
 	local base = tb or sled.PrimaryPart
 	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not base or not root or (root.Position - at).Magnitude > REACH + 3 then return end
+	if not base or not root or (root.Position - at).Magnitude > REACH + 3 or (p.Character :: Model):GetAttribute("Frozen") then return end
 	if tb and (tb.Position - at).Magnitude > tb.Size.Magnitude then return end
 	if base.Anchored and RunState.get("State") == "Waiting" then -- до выезда сани закреплены: говорим, а не молчим
 		local n = ReplicatedStorage.Remotes:FindFirstChild("Notify") :: RemoteEvent?
@@ -202,7 +202,7 @@ RunService.Heartbeat:Connect(function()
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local state = RunState.get("State")
-		if not base.Parent or not main or not h.sled.Parent or not hum or not root or hum.Health <= 0 or hum.SeatPart or (char :: Model):GetAttribute("Ragdolled")
+		if not base.Parent or not main or not h.sled.Parent or not hum or not root or hum.Health <= 0 or hum.SeatPart or (char :: Model):GetAttribute("Ragdolled") or (char :: Model):GetAttribute("Frozen")
 			or (root.Position - h.att.WorldPosition).Magnitude > REACH + 2 then
 			stopHold(p)
 			continue

@@ -37,12 +37,14 @@ local function mySeat(sled: Model): BasePart?
 	return if s and s:IsDescendantOf(sled) then s else nil
 end
 
+local function iced(): boolean return player.Character ~= nil and player.Character:GetAttribute("Frozen") == true end
+
 ---------------------------------------------------------------- Shift: крутить колесо или поменяться с бегуном
 local cranked = false
 shift.Pressed:Connect(function()
 	local sled = sledNow()
 	local seat = sled and mySeat(sled)
-	if not sled or not seat or sled:GetAttribute("Engine") ~= "RunWheel" then return end
+	if not sled or not seat or sled:GetAttribute("Engine") ~= "RunWheel" or iced() then return end
 	if seat:IsA("VehicleSeat") then cranked = true; remote:FireServer("crank", true)
 	elseif seat.Name ~= "RunSeat" then remote:FireServer("swap") end
 end)
@@ -83,7 +85,7 @@ local sentRun = false
 local function tickRun(sled: Model?)
 	local seat = sled and mySeat(sled)
 	local inWheel = seat ~= nil and seat.Name == "RunSeat"
-	local run = inWheel and held
+	local run = inWheel and held and not iced()
 	if run ~= sentRun then sentRun = run; remote:FireServer("run", run) end
 	pose(if not inWheel then "" elseif run then "run" else "idle")
 	if track and run and sled then track:AdjustSpeed(0.7 + 0.8 * ((sled:GetAttribute("RunPower") :: number?) or 1)) end
@@ -101,7 +103,7 @@ local function handsBusy(): boolean
 end
 fire.Pressed:Connect(function()
 	local sled = sledNow()
-	if sled and sled:GetAttribute("GumTurret") and mySeat(sled) and not player:GetAttribute("MenuOpen") and not handsBusy() then aiming = true end
+	if sled and sled:GetAttribute("GumTurret") and mySeat(sled) and not player:GetAttribute("MenuOpen") and not iced() and not handsBusy() then aiming = true end
 end)
 local function stopAim()
 	if not aiming then return end
@@ -111,7 +113,7 @@ end
 fire.Released:Connect(stopAim)
 local function tickAim(sled: Model?)
 	if not aiming then return end
-	if not sled or not sled:GetAttribute("GumTurret") or not mySeat(sled) then stopAim() return end
+	if not sled or not sled:GetAttribute("GumTurret") or not mySeat(sled) or iced() then stopAim() return end
 	if os.clock() - sentAim < 0.08 then return end
 	sentAim = os.clock()
 	local cam = workspace.CurrentCamera.CFrame

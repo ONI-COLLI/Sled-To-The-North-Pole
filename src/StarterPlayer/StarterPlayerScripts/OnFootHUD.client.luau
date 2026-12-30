@@ -40,7 +40,7 @@ end)
 ProximityPromptService.PromptHidden:Connect(function(pr) fixShown[pr] = nil end)
 hornAction.Pressed:Connect(function()
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if hum and hum.SeatPart and not next(fixShown) then horn:FireServer() end
+	if hum and hum.SeatPart and not next(fixShown) and not (player.Character :: Model):GetAttribute("Frozen") then horn:FireServer() end
 end)
 horn.OnClientEvent:Connect(function() hornUntil = os.clock() + 3 end)
 

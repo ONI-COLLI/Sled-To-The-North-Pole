@@ -306,7 +306,13 @@ sitAction.Pressed:Connect(function()
 	(Remotes:WaitForChild("SitSled") :: RemoteEvent):FireServer(camera.CFrame.Position, camera.CFrame.LookVector)
 end)
 
+-- замёрзший ничем не управляет: ни газом, ни рулём, ни мотором, ни подскоком
+local function iced(): boolean
+	local c = player.Character
+	return c ~= nil and c:GetAttribute("Frozen") == true
+end
 local function actionDown(a: InputAction): boolean
+	if iced() then return false end
 	local ok, res = pcall(function() return a:GetState() end)
 	return ok and res == true
 end
@@ -331,6 +337,7 @@ throttleUpAction.Released:Connect(function() keyW = false end)
 throttleDownAction.Pressed:Connect(function() keyS = true end)
 throttleDownAction.Released:Connect(function() keyS = false end)
 hopAction.Pressed:Connect(function()
+	if iced() then return end
 	localHopSeq += 1
 	sendRideInput(true)
 	if isDriver and doJump then doJump() end
@@ -463,6 +470,7 @@ local function hasEngine(m: Model?): boolean return m ~= nil and Config.Motors[m
 local function engineOf(m: Model?): string? return if m then m:GetAttribute("Engine") :: string? else nil end
 -- ракеты: Shift — один рывок, заряд тратит сервер (EngineInput "rocket"), тянем, пока не прошло RocketUntil
 boostAction.Pressed:Connect(function()
+	if iced() then return end
 	if isDriver and engineOf(sled) == "Rockets" and (((sled :: Model):GetAttribute("RocketCharges") :: number?) or 0) > 0 then
 		(Remotes:WaitForChild("EngineInput") :: RemoteEvent):FireServer("rocket")
 	elseif isDriver and engineOf(sled) == "SodaGeyser" and base and not base.Anchored and grounded then
@@ -479,7 +487,7 @@ boostAction.Pressed:Connect(function()
 	end
 end)
 local function boosting(): boolean
-	return boostHeld and isDriver and hasEngine(sled) and (((sled :: Model):GetAttribute("Fuel") :: number?) or 0) > 0
+	return boostHeld and isDriver and not iced() and hasEngine(sled) and (((sled :: Model):GetAttribute("Fuel") :: number?) or 0) > 0
 end
 
 -- винт крутится у всех, пока мотор работает, и плавно останавливается
@@ -641,7 +649,7 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 	local v = b.AssemblyLinearVelocity
 	local speed = v.Magnitude
-	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, speed < S.ExitSpeed)
+	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, speed < S.ExitSpeed and not iced())
 	speedLabel.Text = string.format("%d", if speed < 1e4 then math.floor(speed + 0.5) else 0)
 	local fovT = math.clamp(speed / Config.Camera.FovSpeed, 0, 1) ^ 1.15
 	-- на разгоне обзор распахивается сильнее и мягко возвращается
@@ -657,6 +665,7 @@ RunService.PreSimulation:Connect(function(dt)
 
 	local st, dr, tq = seat, drive, turn
 	if not (isDriver and st and dr and tq) then return end
+	if iced() then st.ThrottleFloat = 0; st.SteerFloat = 0; boostHeld = false end -- замёрз за рулём: сани катятся сами
 	-- старт без отсчёта: на стоянке «вперёд» отправляет сани в путь
 	if b.Anchored and (st.ThrottleFloat > 0 or actionDown(throttleUpAction)) and os.clock() - goSent > 0.5 and ReplicatedStorage.RunInfo:GetAttribute("State") == "Waiting" then
 		goSent = os.clock()

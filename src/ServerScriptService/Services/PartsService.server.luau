@@ -224,7 +224,7 @@ local function tickCarriers()
 	for _, p in Players:GetPlayers() do
 		local m = carried[p]
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-		if m and hum and (hum.SeatPart or hum.Health <= 0) then
+		if m and hum and (hum.SeatPart or hum.Health <= 0 or (hum.Parent :: Instance):GetAttribute("Frozen")) then
 			dropCarried(p)
 			-- погиб с деталью внизу: она ждёт у саней, иначе без водительского сиденья забегу конец
 			local s = RunState.sled()
@@ -1468,6 +1468,10 @@ local function takeOff(p: Player, pr: ProximityPrompt)
 	if not sled or not base or not root or carried[p] or p:GetAttribute("InLobby") or not pr:IsDescendantOf(sled) then return end
 	if (root.Position - (pr.Parent :: Attachment).WorldPosition).Magnitude > L.OffRange + 5 then return end
 	if base.AssemblyLinearVelocity.Magnitude > 4 then notify(p, "Stop the sled first", "warn") return end
+	-- занятое место из-под человека не выдёргивают: замёрзший на нём и встать не может
+	local taken = if what == "Kit" then sled:FindFirstChild(if name == "Seat1" then "DriverSeat" else name)
+		elseif name == "Engine" and sled:GetAttribute("Slot_Engine") == "RunWheel" then sled:FindFirstChild("RunSeat") else nil
+	if taken and (taken:IsA("Seat") or taken:IsA("VehicleSeat")) and taken.Occupant then notify(p, "Someone is sitting there", "warn") return end
 	local pos = root.Position
 	local m: Model? = nil
 	if what == "Kit" then
