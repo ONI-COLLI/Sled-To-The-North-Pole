@@ -1,6 +1,7 @@
 --!strict
 -- Показывает катсцены у преград. Команду даёт CutService, сцены лежат в Shared/Cut*, герои — двойники самих игроков (Shared/Actors).
--- Экран закрывается рваным кругом, открывается уже в сцене, потом так же возвращается в игру. Enter, Y или касание — пропустить (только у себя).
+-- Экран закрывается рваным кругом, открывается уже в сцене, потом так же возвращается в игру. Enter, Y или касание — голос за пропуск:
+-- один игрок пропускает сразу, в группе — когда нажали все (считает CutService).
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -36,7 +37,8 @@ local function watch(m: Instance)
 	if not m:IsA("Model") or m:GetAttribute("Kind") ~= "Tunnel" then return end
 	local box = m:WaitForChild("Rubble", 30)
 	if not box then return end
-	local function look() if not m:GetAttribute("CutShown") and not m:GetAttribute("Solved") then lids[m] = nil; hole(m, true) end end
+	m:GetAttributeChangedSignal("CutSkip"):Once(function() hole(m, false) end) -- сцены не будет: завал как завал
+	local function look() if not m:GetAttribute("CutShown") and not m:GetAttribute("CutSkip") and not m:GetAttribute("Solved") then lids[m] = nil; hole(m, true) end end
 	look()
 	-- камни подгружаются по одному и могут уйти и вернуться уже видимыми
 	local soon = false
@@ -78,22 +80,29 @@ end
 
 ---------------------------------------------------------------- показ
 local skipped, on = false, false
+local voted, votes, viewers, scene_ = false, 0, 1, 0
+local function press()
+	if skipped or voted then return end
+	if viewers <= 1 then skipped = true return end
+	voted = true
+	Cut:FireServer(scene_, "skip")
+end
 ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayerContext"):WaitForChild("SkipScene").Pressed:Connect(function()
-	if on and not UserInputService:GetFocusedTextBox() then skipped = true end
+	if on and not UserInputService:GetFocusedTextBox() then press() end
 end)
 task.spawn(function()
 	-- картинка круга и звуки — заранее, чтобы первая сцена не ждала
 	Kit.preload({ "iris" }); Sound.preload()
 end)
 
-local function run(task_: Model, cast: {Player}, id: number)
+local function run(task_: Model, cast: {Player}, id: number, count: number)
 	local scene = SCENES[tostring(task_:GetAttribute("Kind"))]
 	local gate = task_:GetAttribute("Gate") :: CFrame?
 	-- не время: своя гибель, итоги, загрузка
 	if on or not scene or not gate or player:GetAttribute("InLobby") or player:GetAttribute("DeathScene") or player:GetAttribute("LoaderDone") ~= true or player:GetAttribute("CrashCam") then
 		hole(task_, false); Cut:FireServer(id) return
 	end
-	on, skipped = true, false
+	on, skipped, voted, votes, viewers, scene_ = true, false, false, 0, count, id
 	local camera = workspace.CurrentCamera
 	local wasCam, wasFov = camera.CFrame, camera.FieldOfView
 	local ghost = player:GetAttribute("SceneCam") == "watch"
@@ -107,11 +116,20 @@ local function run(task_: Model, cast: {Player}, id: number)
 	local tap = Instance.new("TextButton"); tap.BackgroundTransparency = 1; tap.Text = ""; tap.Size = UDim2.fromScale(1, 1); tap.ZIndex = 20; tap.Parent = g
 	-- мышью легко щёлкнуть случайно, поэтому пропускает только палец, и не сразу
 	local shownAt = math.huge
-	tap.Activated:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch and os.clock() - shownAt > 1 then skipped = true end end)
-	local hint = Ui.label(g, "", 18, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -22, 1, -16), Size = UDim2.fromOffset(240, 32), TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.25, ZIndex = 8, Visible = false })
+	tap.Activated:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch and os.clock() - shownAt > 1 then press() end end)
+	local hint = Ui.label(g, "", 18, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -22, 1, -16), Size = UDim2.fromOffset(340, 32), TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.25, ZIndex = 8, Visible = false })
 	Ui.ink(hint)
 	local kind = UserInputService.PreferredInput
-	hint.Text = if kind == Enum.PreferredInput.KeyboardAndMouse then "Skip  ·  Enter" elseif kind == Enum.PreferredInput.Gamepad then "Skip  ·  Y" else "Tap to skip"
+	local how = if kind == Enum.PreferredInput.KeyboardAndMouse then "Enter" elseif kind == Enum.PreferredInput.Gamepad then "Y" else "Tap"
+	local told = -1
+	local function tell()
+		local now = votes * 100 + viewers + (if voted then 0.5 else 0)
+		if now == told then return end
+		if told >= 0 then Ui.pop(hint, 1.2) end
+		told = now
+		hint.Text = if viewers <= 1 then "Skip  ·  " .. how elseif voted then ("Waiting for friends  ·  %d/%d"):format(math.max(1, votes), viewers) else ("Skip %d/%d  ·  %s"):format(votes, viewers, how)
+	end
+	tell()
 	g.Parent = player:WaitForChild("PlayerGui")
 	Ui.closeAll()
 
@@ -216,6 +234,14 @@ local function run(task_: Model, cast: {Player}, id: number)
 		while k < 1 do k += RunService.RenderStepped:Wait() / SHUT; rimAt(K.ease(math.min(1, k))) end
 		stage()
 		hint.Visible = true; shownAt = os.clock()
+		-- завал в трёхстах шагах впереди: под чёрным экраном ждём, пока приедет
+		-- (камней хотя бы два, и новые полсекунды не появляются)
+		local from, seen, since = os.clock(), 0, os.clock()
+		while os.clock() - from < 3 and (seen < 2 or os.clock() - since < 0.5) do
+			local n = #scene.lid(task_)
+			if n ~= seen then seen = n; since = os.clock() end
+			task.wait(0.1)
+		end
 		hole(task_, false); hole(task_, true)
 		S = scene.build(ctx)
 		real = S.real
@@ -258,7 +284,8 @@ local function run(task_: Model, cast: {Player}, id: number)
 				w.l.TextTransparency = math.clamp((w.t - w.len + 0.2) / 0.2, 0, 1)
 			end
 			for i = #voices, 1, -1 do if not Sound.tend(voices[i]) then voices[i].a:Destroy(); table.remove(voices, i) end end
-			hint.TextTransparency = 0.25 + 0.75 * math.clamp((t - 5) / 1, 0, 1)
+			tell()
+			hint.TextTransparency = 0.25 + (if votes > 0 or voted then 0 else 0.75 * math.clamp((t - 5) / 1, 0, 1)) -- кто-то голосует: подсказка на виду
 		end
 	end)
 	if not ok then warn("[CutFX] " .. tostring(err)) end
@@ -287,6 +314,11 @@ local function run(task_: Model, cast: {Player}, id: number)
 		line:Destroy()
 	end
 end
-Cut.OnClientEvent:Connect(function(m: any, cast: any, id: number)
-	if typeof(m) == "Instance" and m:IsA("Model") and type(cast) == "table" then run(m, cast, id) else Cut:FireServer(id) end
+Cut.OnClientEvent:Connect(function(m: any, cast: any, id: number, count: number?)
+	if m == "votes" then
+		if cast ~= scene_ then return end
+		votes, viewers = id, count or 1
+		if votes >= viewers then skipped = true end
+	elseif typeof(m) == "Instance" and m:IsA("Model") and type(cast) == "table" then run(m, cast, id, count or 1)
+	else Cut:FireServer(id) end
 end)

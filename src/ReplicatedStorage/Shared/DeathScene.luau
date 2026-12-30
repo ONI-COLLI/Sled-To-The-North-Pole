@@ -26,13 +26,14 @@ local ART: {[string]: Art} = {
 	fall = moves(89051277437474, 131930149137767),
 	beast = moves(111374426706484, 138578197311853),
 	crash = moves(114902806438805, 110681049768506),
+	blast = moves(114902806438805, 110681049768506), -- пока движения аварии: свои (blender/death_paint.py blast) ещё не загружены, см. DRAWN
 	-- эти картинки уже есть на экране загрузки (LoadScene)
 	glow = { ids = { 89496906382490 }, w = 512, h = 512, cols = 1, per = 1 },
 	ice = { ids = { 92475416121132 }, w = 384, h = 384, cols = 2, per = 4 },
 	sled = { ids = { 111616166926633 }, w = 1024, h = 340, cols = 1, per = 3 },
 	ring = { ids = { 71553874747389 }, w = 1024, h = 1024, cols = 1, per = 1 },
 }
-M.WORDS = { cold = "FROZE IN THE BLIZZARD", heat = "BURNED BY THE HEAT", fall = "FELL INTO THE ABYSS", beast = "CAUGHT BY BEASTS", crash = "KNOCKED OUT ON THE ROAD" } :: {[string]: string}
+M.WORDS = { cold = "FROZE IN THE BLIZZARD", heat = "BURNED BY THE HEAT", fall = "FELL INTO THE ABYSS", beast = "CAUGHT BY BEASTS", crash = "KNOCKED OUT ON THE ROAD", blast = "BLOWN UP BY DYNAMITE" } :: {[string]: string}
 
 ---------------------------------------------------------------- числа
 local function cl(v: number): number return math.clamp(v, 0, 1) end
@@ -92,6 +93,11 @@ function M.preload(kinds: {string})
 	pcall(ContentProvider.PreloadAsync, ContentProvider, list)
 	for _, l in list do l:Destroy() end
 end
+-- взрыв: когда рвануло, свои ли картинки, где горит фитиль (кадры 0–7, доли ширины полярника от середины)
+local HIT, DRAWN = 0.8, false
+local FUSE = { { -0.43, -0.185 }, { -0.296, -0.05 }, { -0.03, 0.086 }, { 0.01, 0.072 }, { 0.02, 0.013 }, { -0.156, -0.07 }, { -0.416, -0.229 }, { -0.275, -0.476 } }
+local BOOM = if DRAWN then "boom" else "glow"
+M.MORE = { crash = { "sled", "ring" }, blast = { BOOM, "ring" } } :: {[string]: {string}} -- что ещё нужно этой причине
 M.COMMON = { "iris", "hand", "born", "body", "crack", "marks", "glow", "ice" }
 
 ---------------------------------------------------------------- рваный круг: r — радиус дыры, вокруг темно
@@ -158,6 +164,8 @@ function M.new(parent: Instance, o: Opts): any
 		self.nose = sprite("sled", 8, root); cell(self.nose, "sled", 1)
 		self.ring = sprite("ring", 5, root)
 	end
+	self.boom, self.spark = nil, nil
+	if o.kind == "blast" then self.ring = sprite("ring", 5, root); self.boom = sprite(BOOM, 9, root); self.spark = sprite("marks", 9, root) end
 	-- полярник; свет проходит по нему наискось
 	self.man = sprite("born", 7, root)
 	local g = Instance.new("UIGradient"); g.Rotation = -45; g.Parent = self.man
@@ -186,6 +194,17 @@ function M.new(parent: Instance, o: Opts): any
 	end
 	self.big, self.small = text(20, WHITE), text(20, rgb(190, 204, 230))
 	self.veil = sheet(root, 30, NIGHT) -- затемнение при пропуске
+	-- все листы кадров держим на экране точками: иначе картинку, до которой дошла очередь, игра начинает читать только в этот миг, и полярник пропадает
+	self.keep = {}
+	local kinds = { "born", "body", "hand", "crack", o.kind }
+	for _, k in M.MORE[o.kind] or {} do table.insert(kinds, k) end
+	for _, k in kinds do
+		for _, id in ART[k].ids do
+			local l = Instance.new("ImageLabel"); l.Name = "Keep"; l.BackgroundTransparency = 1; l.ImageTransparency = 0.98; l.Size = UDim2.fromOffset(2, 2); l.Position = UDim2.fromOffset(#self.keep * 2, 0)
+			l.ZIndex = 1; l.Image = "rbxassetid://" .. id; l.Parent = root
+			table.insert(self.keep, l)
+		end
+	end
 	root.Parent = parent
 	return self
 end
@@ -193,7 +212,7 @@ function M.destroy(self: any) self.root:Destroy() end
 
 -- картинки сцены уже приехали?
 function M.loaded(self: any): boolean
-	for _, l in { self.man, self.hands[1], self.other } :: {ImageLabel} do if not l.IsLoaded then return false end end
+	for _, l in self.keep :: {ImageLabel} do if not l.IsLoaded then return false end end
 	return true
 end
 
@@ -222,7 +241,7 @@ function M.draw(self: any, t: number, clock: number?)
 	for _, l in { self.halo, self.man, self.other, self.otherGlow, self.broken, self.flash, self.beam, self.hands[1], self.hands[2] } :: {ImageLabel} do l.Visible = false end
 	for _, list in { self.lines, self.snow, self.ice, self.bits, self.stars } :: {{GuiObject}} do for _, l in list do l.Visible = false end end
 	for _, e in self.eyes do e[1].Visible = false; e[2].Visible = false end
-	for _, l in { self.rear or false, self.nose or false, self.ring or false } :: {any} do if l then l.Visible = false end end
+	for _, l in { self.rear or false, self.nose or false, self.ring or false, self.boom or false, self.spark or false } :: {any} do if l then l.Visible = false end end
 	if self.claw then self.claw[1].Visible = false end
 	self.white.Visible = false
 	self.light.Enabled = false
@@ -308,9 +327,22 @@ function M.draw(self: any, t: number, clock: number?)
 		local a = t - C0
 		local q = (a - TA) / TC
 		local hot = if o.kind == "heat" then ease((a - 0.05) / 0.4) * (1 - ease((q - 0.45) / 0.45)) else 0
-		self.back.BackgroundColor3 = NIGHT:Lerp(rgb(22, 9, 8), hot)
+		local blown = if o.kind == "blast" then a - HIT else -1
+		if blown > 0 then hot = 0.85 * (1 - ease((blown - 0.08) / 0.9)) end
+		self.back.BackgroundColor3 = NIGHT:Lerp(rgb(22, 9, 8), hot):Lerp(rgb(96, 48, 20), if blown > 0 then exp(-blown * 6) else 0)
 		halo(1, hot, 1.9)
 		local tint = WHITE:Lerp(HOT, hot)
+		if blown > 0 then -- в копоти, пока не рассыплется
+			tint = tint:Lerp(rgb(92, 84, 88), 0.75 * ease(blown / 0.12) * (1 - ease((q - 0.35) / 0.45)))
+			if blown < 0.95 then
+				if BOOM == "boom" then cell(self.boom, "boom", math.min(8, math.floor(blown / 0.75 * 8))) end
+				self.boom.ZIndex = if blown < 0.13 then 9 else 6 -- из клуба дыма он вылетает на нас
+				local c = rgb(255, 240, 200):Lerp(rgb(255, 146, 62), cl(blown / 0.16)):Lerp(rgb(128, 122, 134), ease((blown - 0.16) / 0.4))
+				put(self.boom, CX, CY, Q * (1.05 + 0.35 * blown), blown * 14, 1 - ease((blown - 0.45) / 0.45), c)
+				put(self.ring, CX, CY, Q * (0.3 + blown * 3.4), 0, math.max(0, 0.8 - blown * 1.3), rgb(255, 214, 170))
+				if blown < 0.16 then put(self.flash, CX, CY, Q * (1.2 + blown * 9), 0, 1 - blown / 0.16, rgb(255, 240, 210)) end
+			end
+		end
 		snow(t, rgb(120, 140, 180):Lerp(rgb(255, 150, 70), hot), 0.7 * (if o.kind == "fall" then ease((a - TA) / 0.3) else 1), hot > 0.5, if o.kind == "cold" then 1.6 else 0.35)
 		if o.kind == "fall" and a < TA + 0.3 then
 			local v = (1 - ease((a - TA) / 0.25)) * ease(a / 0.2)
@@ -339,6 +371,24 @@ function M.draw(self: any, t: number, clock: number?)
 			elseif o.kind == "beast" and a > 1.12 then
 				local e = exp(-(a - 1.12) * 7)
 				x += 60 * U * e * sin((a - 1.12) * 14); y -= 30 * U * e * sin((a - 1.12) * 14)
+			elseif o.kind == "blast" then
+				-- вертит шашку, пугается, взрыв: его выносит из дыма прямо на нас
+				if blown < 0 then
+					local k = a / HIT
+					u = if DRAWN then 0.46 * k else 0
+					x += sin(a * 74) * 5 * U * ease((k - 0.55) / 0.3)
+					local i = math.clamp(u * 16, 0, 6.99)
+					local p, n = FUSE[math.floor(i) + 1], FUSE[math.floor(i) + 2]
+					local f = i % 1
+					local s = 58 * U * (1 + 0.5 * k) * (0.8 + 0.2 * sin(a * 57))
+					put(self.spark, x + BODY * (p[1] + (n[1] - p[1]) * f), y + BODY * (p[2] + (n[2] - p[2]) * f), s, a * 400, 1, AMBER)
+				else
+					local k = cl(blown / (TA - HIT))
+					local arc = sin(k * pi)
+					u = 0.5 + 0.5 * k
+					z = 1 + 0.24 * arc; rot = -30 * arc
+					x += sin(a * 71) * 24 * U * exp(-blown * 7); y += cos(a * 63) * 24 * U * exp(-blown * 7) - Q * 0.05 * arc
+				end
 			elseif o.kind == "crash" then
 				local hit = 0.62
 				local b = a - hit

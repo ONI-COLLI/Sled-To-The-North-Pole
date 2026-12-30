@@ -124,6 +124,7 @@ end
 -- обжёгся у костра: ноги коротко горят
 local singedAt: {[Player]: number} = {}
 local function singe(p: Player, char: Model, hum: Humanoid, dt: number)
+	if hum.Health <= W.FlameDamage * dt then char:SetAttribute("DeathCause", "burned in the campfire") end -- сцена гибели: огонь, а не падение
 	hum:TakeDamage(W.FlameDamage * dt)
 	if os.clock() - (singedAt[p] or 0) > 4 then Remotes.Notify:FireClient(p, "Ouch! Step out of the fire", "warn") end
 	singedAt[p] = os.clock()

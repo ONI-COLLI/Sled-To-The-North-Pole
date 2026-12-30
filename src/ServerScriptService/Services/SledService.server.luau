@@ -369,7 +369,7 @@ local function setupSled(sled: Instance)
 		local char = p.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local seat = hum and hum.SeatPart
-		if not char or not hum or not seat or not seat:IsDescendantOf(sled) or char:GetAttribute("Frozen") then return end
+		if not char or not hum or not seat or not seat:IsDescendantOf(sled) or char:GetAttribute("Frozen") or p:GetAttribute("InScene") then return end
 		if not (seat:IsA("Seat") or seat:IsA("VehicleSeat")) or base.Anchored then return end
 		local v = base.AssemblyLinearVelocity
 		if v.Magnitude < Config.Sled.CoastBail then hum.Sit = false return end
@@ -546,7 +546,7 @@ local function setupSled(sled: Instance)
 				if loss > worst then worst, preVel = loss, s.v end
 			end
 		end
-		if worst >= C.MinImpact then crash(worst, preVel) end
+		if worst >= C.MinImpact and not sled:GetAttribute("InScene") then crash(worst, preVel) end -- в катсцене сани докатываются без водителя
 	end))
 
 	sled.Destroying:Connect(function()

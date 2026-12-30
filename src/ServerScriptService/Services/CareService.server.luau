@@ -201,6 +201,11 @@ local function iceLook(sled: Model, ice: number)
 	local base = sled.PrimaryPart :: BasePart
 	local step = math.floor(ice / 10 + 0.5)
 	local src = if step > 0 then SledLook.runnerParts(sled) else {}
+	-- зацепы гусениц едут по кругу у каждого игрока сами (TrackFX): неподвижной копии во льду у них нет
+	for i = #src, 1, -1 do
+		local m = src[i].Name == "ClassicMetal" and src[i]:FindFirstAncestorOfClass("Model")
+		if m and ((m.Name == "Part_Runners" and sled:GetAttribute("Slot_Runners") == "Tracks") or (m.Name == "Half_Runners" and sled:GetAttribute("HalfId_Runners") == "Tracks")) then table.remove(src, i) end
+	end
 	local key = step .. ":" .. #src
 	for _, d in src do key ..= ":" .. d.Name .. string.format("%.1f", base.CFrame:PointToObjectSpace(d.Position).X) end
 	local old = sled:FindFirstChild("IceLook")

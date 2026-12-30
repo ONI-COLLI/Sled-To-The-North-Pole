@@ -63,7 +63,7 @@ elif WHAT == "crack":
             q = d * (.07 * min(1, i / 2) + 1.7 * (1 - (1 - g) ** 1.8)) + V((0, 0, -2.6 * g * g)); r = w * (.05 * min(1, i / 2) + g)
             k = 1 - .45 * g; o.matrix_world = Matrix.Translation(c + q) @ Matrix.Rotation(r, 4, ax) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c) @ M
         bpy.context.view_layer.update(); shot(i)
-elif WHAT in ("born", "cold", "heat", "fall", "beast", "crash"):   # движения полярника, 17 кадров, ключи через два; последний — поза, с которой начинается crumble
+elif WHAT in ("born", "cold", "heat", "fall", "beast", "crash", "blast"):   # движения полярника, 17 кадров, ключи через два; последний — поза, с которой начинается crumble
     END = dict(hip=(-20, 0, 18), chest=(0, 0, 3.5), head=(24, 0, -5), tail=(-21, -58, 0), armR=(-19, 78, 0), foreR=(-30, 26, 0), armL=(-41, -62, 0), foreL=(-22, -30, 0), legR=(-62, 20, 0), shinR=(66, 0, 0), legL=(-20, -20, 0), shinL=(33, 0, 0))
     def P(**k): return {**END, **k}
     BALL = P(hip=(-4, -14, -34), chest=(40, 0, 0), head=(38, 0, 6), tail=(50, 20, 0), armR=(-58, -16, 0), foreR=(-88, 0, 62), armL=(-66, 16, 0), foreL=(-80, 0, -62), legR=(-122, 6, 0), shinR=(122, 0, 0), legL=(-116, -6, 0), shinL=(116, 0, 0))
@@ -77,17 +77,56 @@ elif WHAT in ("born", "cold", "heat", "fall", "beast", "crash"):   # движе�
     RIDE = lambda q: P(hip=(0, 0, 46), chest=(8 + 14 * q, 0, 0), head=(4 + 6 * q, 0, 0), tail=(-70, 0, 0), armR=(-64, 4, 0), foreR=(-26, 0, 0), armL=(-64, -4, 0), foreL=(-26, 0, 0), legR=(-88, 6, 0), shinR=(66, 0, 0), legL=(-88, -6, 0), shinL=(66, 0, 0))
     FLY = P(hip=(52, 18, 34), chest=(-22, 0, 10), head=(-34, 0, 0), tail=(-120, 20, 0), armR=(-150, 24, 0), foreR=(-14, 10, 0), armL=(-138, -30, 0), foreL=(-24, -10, 0), legR=(14, 16, 0), shinR=(30, 0, 0), legL=(-12, -18, 0), shinL=(52, 0, 0))
     LOOSE = P(hip=(-64, -20, 4), chest=(18, 0, -10), head=(34, 0, -22), tail=(-20, 90, 0), armR=(-84, 66, 0), foreR=(-30, 20, 0), armL=(-70, -96, 0), foreL=(-12, -10, 0), legR=(-98, 24, 0), shinR=(46, 0, 0), legL=(-50, -26, 0), shinL=(76, 0, 0))
+    HOLD = lambda q: P(hip=(-12, 4 * q, 16), chest=(4, 5 * q, 4), head=(26, 10 * q, -6), armR=(-40, 26, 0), foreR=(-62 - 6 * q, 0, 20), armL=(-34, -40, 0), foreL=(-92, 0, -44 - 12 * q), legR=(-66, 16, 0), shinR=(70, 0, 0), legL=(-30, -16, 0), shinL=(48, 0, 0))   # вертит шашку у груди и разглядывает
+    PANIC = lambda q: P(hip=(-16, 8 * q, 14), chest=(-10, 7 * q, 0), head=(6, -12 * q, 4), tail=(-70, 30, 0), armR=(-34, 112 + 12 * q, 0), foreR=(-36, 14, 0), armL=(-50, -116 + 24 * q, 0), foreL=(-30, -20, 0), legR=(-98 + 22 * q, 18, 0), shinR=(88, 0, 0), legL=(-66 - 22 * q, -18, 0), shinL=(80, 0, 0))
+    BURST = lambda q: P(hip=(4 - 14 * q, -16 - 20 * q, 22 * q), chest=(-12, 0, -10 * q), head=(-6, -10 * q, -8), tail=(-120, 40, 0), armR=(-14, 136 - 14 * q, 0), foreR=(-10, 22, 0), armL=(-20, -128 + 20 * q, 0), foreL=(-14, -24, 0), legR=(-34 + 20 * q, 44, 0), shinR=(26 + 30 * q, 0, 0), legL=(-20 - 30 * q, -44, 0), shinL=(30, 0, 0))
     K = {"born": [(0, BALL), (1.4, BALL), (4.6, WIDE), (5.4, WIDE), (8, END)],
          "cold": [(0, END), (1.6, HUG(0))] + [(2 + i, HUG(1 if i % 2 else -1)) for i in range(5)] + [(6.6, HUG(0)), (8, END)],
          "heat": [(0, END), (1.4, HOT(1)), (3, HOT(-1)), (4.6, HOT(1)), (6.2, HOT(-1)), (8, END)],
          "fall": [(0, END), (1.5, AIR(1, -34)), (3, AIR(-1, -48)), (4.5, AIR(1, -46)), (6, AIR(-1, -32)), (8, END)],
          "beast": [(0, END), (1.2, SEE(1)), (2, SEE(1)), (3.4, SEE(-1)), (4, SEE(-1)), (5.2, HIDE), (6, HIDE), (7, HIT), (8, END)],
-         "crash": [(0, END), (1, RIDE(0)), (2, RIDE(1)), (3, RIDE(1.6)), (4.2, FLY), (5, FLY), (6.6, LOOSE), (8, END)]}[WHAT]
+         "crash": [(0, END), (1, RIDE(0)), (2, RIDE(1)), (3, RIDE(1.6)), (4.2, FLY), (5, FLY), (6.6, LOOSE), (8, END)],
+         "blast": [(0, END), (1.2, HOLD(-1)), (2.2, HOLD(1)), (2.9, PANIC(-1)), (3.4, PANIC(1)), (3.9, PANIC(-1)), (4.4, BURST(0)), (5.6, BURST(1)), (6.8, LOOSE), (8, END)]}[WHAT]
     J = explorer(); cam = studio(7.4); look(cam, (0, 0, .75), -14, -6)
+    if WHAT == "blast":                                                         # связка из трёх шашек в правой варежке; дальше восьмого кадра её уже нет
+        B = empty("tnt", (0, -.26, -1.42), J["foreR"]); B.rotation_euler = (math.radians(-90), math.radians(-24), 0); red = paint("tnt", -.3, .3); stick = []
+        for x, y in ((-.21, -.1), (.21, -.1), (0, .24)): stick.append(mesh(rings([(-.95, .2, .2), (-.9, .22, .22), (.9, .22, .22), (.95, .2, .2)], 14, pw=2), red, B, (x, y, .1)))
+        for z in (-.35, .5): stick.append(mesh(band(.44, .13, .06), paint("fur", .34, .9, 2.2), B, (0, 0, z)))
+        stick.append(mesh(rings([(0, .06, .06), (.3, .055, .055, .05, 0), (.6, .05, .05, .2, 0)], 8, pw=2), paint("fur", .34, .9, 2.2), B, (0, 0, 1.0))); tip = empty("tip", (.2, 0, 1.66), B)
     for i in range(17):
         e = i / 2
         a, b = next(((p, q) for p, q in zip(K, K[1:]) if p[0] <= e <= q[0])); t = (e - a[0]) / (b[0] - a[0]); t = t * t * (3 - 2 * t)
         for n, o in J.items(): o.rotation_euler = [math.radians(u + (w - u) * t) for u, w in zip(a[1].get(n, (0, 0, 0)), b[1].get(n, (0, 0, 0)))]
         # тело держим ближе к середине кадра; в позе END таз на своём месте, чтобы не было скачка
         J["hip"].location = (0, 0, 0); bpy.context.view_layer.update(); m = (J["hip"].matrix_world.translation + J["head"].matrix_world.translation) / 2
-        J["hip"].location = (V((0, 0, 1)) - m) * .6 * min(1, (8 - e) / 2) * (1 if WHAT == "born" else min(1, e if WHAT == "crash" else e / 2)); bpy.context.view_layer.update(); shot(i)
+        J["hip"].location = (V((0, 0, 1)) - m) * .6 * min(1, (8 - e) / 2) * (1 if WHAT == "born" else min(1, e if WHAT == "crash" else e / 2)); bpy.context.view_layer.update()
+        if WHAT == "blast":
+            for o in stick: o.hide_render = i > 7
+            q = cam.matrix_world.inverted() @ tip.matrix_world.translation; print("TIP", i, round(q.x / 7.4, 3), round(-q.y / 7.4, 3))   # где горит фитиль, в долях кадра от середины
+        shot(i)
+elif WHAT == "boom":                                                            # клуб взрыва, 9 кадров: острая вспышка, дым вздувается и рвётся на клочья
+    cam = studio(9.6); look(cam, (0, 0, 0), -14, -6); rd = random.Random(5); hot, smoke = paint("hot", .5, .5, .8), paint("smoke", .04, 1.1, .7)
+    puffs = []
+    for i in range(34):
+        a, z = rd.uniform(0, 6.283), rd.uniform(-1, 1); q = math.sqrt(1 - z * z); puffs.append((V((math.cos(a) * q, math.sin(a) * q * .55, z)), rd.uniform(.8, 1.45), rd.uniform(.55, 1.12), rd.random()))
+    rays = []
+    for i in range(11):
+        a = 6.283 * i / 11 + rd.uniform(-.2, .2); bm = bmesh.new(); L_ = rd.uniform(2.6, 4.7); w = rd.uniform(.55, 1.0); s = rd.uniform(-.2, .2)
+        R = [[bm.verts.new((k * ww * (1 + .3 * rd.uniform(-1, 1)) + s * z, y, z)) for k, y in ((-1, 0), (0, -.35), (1, 0))] for z, ww in ((0, w), (L_ * .35, w * .62), (L_ * .7, w * .3), (L_, .02))]
+        for r0, r1 in zip(R, R[1:]):
+            for k in (0, 1): bm.faces.new((r0[k], r0[k + 1], r1[k + 1], r1[k]))
+        o = mesh(bm, hot, None, (0, .3, 0), sub=0, smooth=False); o.rotation_euler = (0, a, 0); rays.append(o)
+    old = None
+    for i in range(9):
+        t = i / 8; R = 2.7 * (1 - (1 - t) ** 2.4) + .15
+        for o in rays: k = (.5, 1, .82)[i] if i < 3 else 0; o.hide_render = k == 0; o.scale = (max(k, .01) * (1, 1, .55)[min(i, 2)], 1, max(k, .01))
+        # клубы сливаются в один ком, потом он редеет и рвётся
+        mb = bpy.data.metaballs.new("b"); mb.resolution = mb.render_resolution = .11; mb.threshold = .35; mo = bpy.data.objects.new("b", mb); col.objects.link(mo)
+        for d, r, lag, w in puffs:
+            k = 1.5 * r * min(1, .42 + t * 2.6) * (1 - .62 * max(0, (t - .25) / .75) ** (.8 + w))
+            e = mb.elements.new(); e.co = d * R * lag + V((0, 0, .8 * t * t)); e.radius = k
+        bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(mo.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(mo)
+        for v in me.vertices: v.co += v.co.normalized() * (.55 * noise.noise(v.co * .9 + V((0, 0, t))) + .2 * noise.noise(v.co * 2.6))
+        me.materials.clear(); me.materials.append(smoke); [setattr(p, "use_smooth", True) for p in me.polygons]
+        if old: bpy.data.objects.remove(old)
+        old = bpy.data.objects.new("cloud", me); col.objects.link(old); bpy.context.view_layer.update(); shot(i)

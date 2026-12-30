@@ -1,4 +1,4 @@
-# Листы сцены смерти для Roblox (не больше 1024), рваный мазок. python blender/death_sheet.py <папка hands> <папка crumble и crack> <куда> <hand|body|rest|born|cold|heat|fall|beast|crash>; движения берутся из третьей папки: <куда> <что> <папка движений>
+# Листы сцены смерти для Roblox (не больше 1024), рваный мазок. python blender/death_sheet.py <папка hands> <папка crumble и crack> <куда> <hand|body|rest|born|cold|heat|fall|beast|crash|blast|boom>; движения берутся из третьей папки: <куда> <что> <папка движений>
 import sys, glob
 from PIL import Image
 import load_sheet as ls, death_brush as B
@@ -18,6 +18,6 @@ if W == "rest":
     q = sorted(glob.glob(F + "/crack_*.png")); sheet("crack", [cell(q[j], i, 340) for i, j in enumerate((0, 1, 2, 3, 4, 6, 7, 9, 11))], 3)
     B.iris().save(O + "/death_iris.png"); sheet("marks", [B.extra(k) for k in ("star", "claw", "eyes")], 3)
 if A:                                                                        # движение полярника: 17 кадров, лист 3x3 по 340; 18-я клетка пустая
-    b = [cell("%s/%s_%02d.png" % (A, W, i), i, 340) for i in range(17)]
+    b = [cell("%s/%s_%02d.png" % (A, W, i), i, 340) for i in range(9 if W == "boom" else 17)]
     if len(sys.argv) > 6: [q.save("%s/%s_%02d.png" % (sys.argv[6], W, i)) for i, q in enumerate(b)]
-    for j in range(2): sheet("%s%d" % (W, j + 1), b[j * 9:j * 9 + 9], 3)
+    for j in range(len(b) // 9 + (len(b) > 9)): sheet("%s%d" % (W, j + 1), b[j * 9:j * 9 + 9], 3)

@@ -393,7 +393,7 @@ local bailSent = 0
 UserInputService.JumpRequest:Connect(function()
 	local b = base
 	if not sled or not b or b.Anchored or b.AssemblyLinearVelocity.Magnitude < S.ExitSpeed then return end
-	if os.clock() - satAt < 0.8 or os.clock() - bailSent < 0.5 then return end
+	if os.clock() - satAt < 0.8 or os.clock() - bailSent < 0.5 or iced() then return end
 	bailSent = os.clock()
 	bailRemote:FireServer(if actionDown(leanLAction) then -1 else 1)
 end)

@@ -162,7 +162,7 @@ local function moving(m: Model, F: any, list: {any}, sled: Model?, base: BasePar
 			if os.clock() > flameAt then
 				flameAt = os.clock() + H.FireEvery
 				SledLook.damage(sled, H.FireWear, pos)
-				for _, w in list do if w.riding then scorch(w.p, Config.Heat.FireHit); (w.char:FindFirstChildOfClass("Humanoid") :: Humanoid):TakeDamage(H.FireDamage) end end
+				for _, w in list do if w.riding then w.char:SetAttribute("HurtBy", "fire"); w.char:SetAttribute("HurtAt", os.clock()); scorch(w.p, Config.Heat.FireHit); (w.char:FindFirstChildOfClass("Humanoid") :: Humanoid):TakeDamage(H.FireDamage) end end
 				Remotes.Notify:FireAllClients(WORDS[name], "bad")
 			end
 		elseif os.clock() - struckAt < REST and os.clock() - struckAt > 1 and (base.Position - struckPos).Magnitude < AWAY then -- передышка
@@ -214,6 +214,7 @@ while true do
 			if char and root and hum and hum.Health > 0 and not hum.SeatPart and (burnAt[p] or 0) < os.clock() and inside(box, root.Position, 3.5) then
 				burnAt[p] = os.clock() + H.LavaEvery
 				scorch(p, Config.Heat.Lava)
+				char:SetAttribute("HurtBy", "lava"); char:SetAttribute("HurtAt", os.clock())
 				hum:TakeDamage(if box:GetAttribute("River") then 100 else H.LavaDamage)
 				local away = (root.Position - box.Position) * Vector3.new(1, 0, 1)
 				away = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis

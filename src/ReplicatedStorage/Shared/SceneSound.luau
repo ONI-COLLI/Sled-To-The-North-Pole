@@ -13,6 +13,7 @@ local REC: {[string]: {number}} = {
 	mutter = { 9120788992, 0.95, 0.19 }, wood = { 9120957463, 0.28, 0.38 }, debris = { 9120828793, 0.41, 0.3 }, whomp = { 9116908179, 0.44, 0.14 },
 	slide = { 9114866812, 8, 1.73 }, burn = { 9112780743, 8, 0 }, gust = { 9120697840, 0.78, 0 }, triangle = { 9116224196, 2, 0.14 },
 	thud = { 9113524237, 0.93, 0.17 }, steam = { 9125579343, 3.9, 0.18 }, swing = { 9114083746, 1.93, 0.41 }, howl = { 9120789309, 0.54, 0.28 },
+	blast = { 9117876720, 0.75, 0.2 },
 	sneeze = { 9119304618, 1.4, 0.05 }, -- «а-а» до 0.4 с, потом «чхи»
 }
 export type Cue = { t: number, n: string, v: number, rate: number, at: number, dur: number?, fi: number, fo: number, wet: boolean }

@@ -778,7 +778,7 @@ end
 
 function SledLook.damage(sled: Model, amount: number, at: Vector3?, splash: number?)
 	local base = sled.PrimaryPart
-	if not base or amount <= 0 then return end
+	if not base or amount <= 0 or sled:GetAttribute("InScene") then return end -- все смотрят катсцену
 	amount *= ((sled:GetAttribute("PartArmor") :: number?) or 1) * RunState.mul("Wear") -- режим забега
 	local list = targets(sled, base)
 	if #list == 0 then return end

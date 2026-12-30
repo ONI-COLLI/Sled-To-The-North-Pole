@@ -956,15 +956,30 @@ local function explode(m: Model, by: Player, def: any)
 	if not def.Soft and s and s.PrimaryPart and not s:GetAttribute("Broken") and (s.PrimaryPart.Position - pos).Magnitude < def.Radius then
 		SledLook.damage(s, def.SledDamage, pos)
 	end
+	-- людям достаётся тем больше, чем ближе. Насмерть — только тому, кто бросил: друзей чужая шашка роняет и ранит, но не убивает
 	for _, q in if def.Soft then {} else Players:GetPlayers() do
 		local char = q.Character
 		local r = rootOf(q)
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if char and r and hum and not hum.SeatPart and not char:GetAttribute("Frozen") and (r.Position - pos).Magnitude < def.Radius then
+		if not char or not r or not hum or hum.Health <= 0 or char:GetAttribute("Frozen") or q:GetAttribute("InLobby") or q:GetAttribute("InScene") then continue end
+		local far = (r.Position - pos).Magnitude
+		if far >= def.Radius then continue end
+		local hurt = def.Hurt * (1 - math.max(0, far - def.Kill) / (def.Radius - def.Kill))
+		local dead = q == by and (far < def.Kill or hurt >= hum.Health) and not q:GetAttribute("AdminGod")
+		if dead then hum.Sit = false end
+		if dead or not hum.SeatPart then
 			local away = (r.Position - pos) * Vector3.new(1, 0, 1)
 			away = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis
-			Ragdoll.enable(char, away * 50 + Vector3.yAxis * 45)
-			Ragdoll.recover(char, 2, 5)
+			Ragdoll.enable(char, away * 50 + Vector3.yAxis * 45, "Blast")
+			if not dead then Ragdoll.recover(char, 2, 5) end
+		end
+		if dead then
+			char:SetAttribute("DeathCause", "blown up by dynamite")
+			hum.Health = 0
+			Remotes.Notify:FireAllClients(("☠ %s blew themselves up"):format(q.DisplayName), "bad")
+		else
+			hum:TakeDamage(math.max(0, math.min(hurt, hum.Health - 1)))
+			if hurt > 8 then notify(q, "The blast hit you! Keep away from lit dynamite", "bad") end
 		end
 	end
 	for _, o in CollectionService:GetTagged("Prop") do

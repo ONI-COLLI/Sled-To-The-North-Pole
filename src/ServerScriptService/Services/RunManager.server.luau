@@ -707,7 +707,7 @@ local function died(p: Player, char: Model)
 	else
 		Remotes.Notify:FireClient(p, ("You will come back cold: %d warmth. Eat or find a fire!"):format(back), "warn")
 	end
-	local cause = (char:GetAttribute("DeathCause") :: string?) or (if char:GetAttribute("Burning") then "heat" elseif p:GetAttribute("Storm") then "far from the road" else "other")
+	local cause = (char:GetAttribute("DeathCause") :: string?) or (if char:GetAttribute("Burning") then "heat" elseif p:GetAttribute("Storm") and (((p:GetAttribute("Warmth") :: number?) or 100) <= 0 or RunState.get("Hot")) then "far from the road" else "other")
 	Stats.event(p, "Death", ownOf(p) / 1000, biomeNow(), cause)
 	if RunState.deathScene then RunState.deathScene(p, char) end -- последним: сцене нужно знать, осталась ли жизнь
 end
@@ -1408,7 +1408,9 @@ do
 				local kill = R.FallKill * (if stunt then Config.ClassBonus.StuntmanFallKill else 1)
 				if was >= kill then die(p, "fell to their death")
 				elseif was >= R.FallHurt then
-					hum:TakeDamage((20 + 70 * math.min(1, (was - R.FallHurt) / (R.FallKill - R.FallHurt))) * (if stunt then Config.ClassBonus.StuntmanFall else 1))
+					local hurt = (20 + 70 * math.min(1, (was - R.FallHurt) / (R.FallKill - R.FallHurt))) * (if stunt then Config.ClassBonus.StuntmanFall else 1)
+					if hum.Health <= hurt and p.Character then p.Character:SetAttribute("DeathCause", "fell to their death") end
+					hum:TakeDamage(hurt)
 					if hum.Health <= 0 then notifyAll(("☠ %s fell to their death"):format(p.DisplayName), "bad") end
 				end
 			end

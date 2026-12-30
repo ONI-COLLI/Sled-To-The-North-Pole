@@ -43,6 +43,10 @@ local function cuesOf(o: any): {Cue}
 	elseif o.kind == "beast" then
 		P(a - 0.25, "howl", 0.22, 1.05, 2.2, 1.6, 0.4, 0.7, true); P(a + 0.25, "mutter", 0.4, 1, 0, 0.8, 0, 0.25); P(a + 0.62, "growl", 0.5, 1.1, 0.9, 0.6, 0, 0.15)
 		P(a + 0.92, "snarl", 0.8, 1.05, 0.2, 0.9, 0, 0.35); P(a + 1.1, "swing", 0.7, 0.9); P(a + 1.13, "thud", 0.75, 1); P(a + 1.14, "cloth", 0.55, 1.7, 2.1, 0.35, 0, 0.15)
+	elseif o.kind == "blast" then
+		P(a, "burn", 0.45, 1.7, 0, 0.8, 0.05, 0.02); P(a + 0.42, "cloth", 0.45, 1.5, 0.1, 0.4, 0, 0.1)
+		P(a + 0.8, "blast", 0.9, 1, 0, 2.4, 0, 1.4, true); P(a + 0.8, "sub", 0.8, 0.6, 0, nil, 0, 0.6); P(a + 0.86, "whoosh", 0.4, 0.8)
+		P(a + 0.98, "debris", 0.5, 0.9, 0, nil, 0, 0.6); P(a + 1.0, "triangle", 0.16, 2, 0, nil, 0.05, 0.3, true)
 	else
 		P(a, "slide", 0.5, 1.1, 2.6, 0.68, 0.15, 0.06); P(a + 0.62, "wood", 0.75, 1, 0, 1.4, 0, 0.6); P(a + 0.62, "debris", 0.5, 1, 0, nil, 0, 0.6)
 		P(a + 0.64, "thud", 0.7, 0.85); P(a + 0.7, "whoosh", 0.4, 1.1)
@@ -103,7 +107,7 @@ local function run(o: any)
 	local key = if o.last then "last" else "normal"
 	local old = player.Character
 	local need = { o.kind }
-	if o.kind == "crash" then table.insert(need, "sled"); table.insert(need, "ring") end
+	for _, k in Scene.MORE[o.kind] or {} do table.insert(need, k) end
 	task.spawn(Scene.preload, need)
 	player:SetAttribute("DeathScene", true)
 	task.wait(LOOK)
@@ -131,8 +135,8 @@ local function run(o: any)
 		if player:GetAttribute("InLobby") then break end -- забег кончился или игрок уехал: сцена не держит
 		local was = t
 		t += dt
-		-- картинки ещё едут: ждём в темноте, но не дольше двух секунд
-		if was < Scene.T.dark + 0.03 and t >= Scene.T.dark + 0.03 and waited < 2 and not scene:loaded() then waited += dt; t = was end
+		-- картинки ещё едут: ждём в темноте, но не дольше трёх секунд
+		if was < Scene.T.dark + 0.03 and t >= Scene.T.dark + 0.03 and waited < 3 and not scene:loaded() then waited += dt; t = was end
 		-- пропуск: темнеет, и сразу закрытые ладони
 		if skipped and not jump and t > Scene.T.dark and t < SKIP then jump = clock; ask() end
 		if jump then

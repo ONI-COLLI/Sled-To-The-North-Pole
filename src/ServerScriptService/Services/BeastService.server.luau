@@ -484,6 +484,7 @@ local function slimeBlast(pos: Vector3)
 			if (w.root.Position - pos).Magnitude < D.Blast then hurt(w, pos, D.Damage, -15, 38, "The slime blew up!") end
 		elseif gapTo(base, pos) < D.Blast then
 			local hum = w.char:FindFirstChildOfClass("Humanoid")
+			w.char:SetAttribute("HurtBy", "slime"); w.char:SetAttribute("HurtAt", os.clock())
 			if hum then hum:TakeDamage(D.Burn) end
 			w.p:SetAttribute("Heat", math.min(Config.Heat.Max - 5, ((w.p:GetAttribute("Heat") :: number?) or 0) + D.Heat))
 		end

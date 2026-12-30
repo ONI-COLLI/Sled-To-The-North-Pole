@@ -10,20 +10,26 @@ local LONG = 16 -- секунд: дольше сцену не ждём (игро
 
 -- слова из сообщения об ударе (BeastService.hurt пишет его в HurtBy) → причина
 local WORDS = {
+	{ "crash", { "trap" } }, -- «bear trap» — капкан, а не медведь
 	{ "beast", { "bear", "yeti", "golem", "mammoth", "crab", "wolf", "wolves" } },
 	{ "heat", { "slime", "lava", "steam", "boiling", "fire", "geyser", "burn", "lightning" } },
 	{ "cold", { "freezing", "snow", "ice" } },
 }
+local HOT = require(game:GetService("ReplicatedStorage").Shared.Config).Heat.Max
 local function kindOf(p: Player, char: Model): (string, string?)
 	local cause = ((char:GetAttribute("DeathCause") :: string?) or ""):lower()
+	if cause:find("dynamite") then return "blast", nil end
+	if cause:find("campfire") then return "heat", "BURNED IN THE CAMPFIRE" end
 	if cause:find("lava") then return "heat", "SWALLOWED BY LAVA" end
 	if cause:find("abyss") or cause:find("fell") then return "fall", if cause:find("abyss") then nil else "FELL TO THE GROUND" end
 	if cause:find("scorch") or cause:find("heat") or cause:find("burn") then return "heat", nil end
 	if cause:find("froze") or cause:find("blizzard") or cause:find("storm") then return "cold", nil end
 	if char:GetAttribute("Burning") then return "heat", nil end
+	-- метель вдали от дороги убивает, только когда кончилось тепло (в жарком краю — когда жар полный)
 	if p:GetAttribute("Storm") then
-		if RunState.get("Hot") then return "heat", "THE SCORCHING WIND TOOK YOU" end
-		return "cold", "LOST FAR FROM THE ROAD"
+		if RunState.get("Hot") then
+			if ((p:GetAttribute("Heat") :: number?) or 0) >= HOT then return "heat", "THE SCORCHING WIND TOOK YOU" end
+		elseif ((p:GetAttribute("Warmth") :: number?) or 100) <= 0 then return "cold", "LOST FAR FROM THE ROAD" end
 	end
 	if os.clock() - ((char:GetAttribute("HurtAt") :: number?) or -99) < 6 then
 		local text = ((char:GetAttribute("HurtBy") :: string?) or ""):lower()

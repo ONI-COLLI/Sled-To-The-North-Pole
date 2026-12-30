@@ -51,7 +51,7 @@ local plans: {[number]: Plan} = {}
 local plannedStage = 0
 local planned: Plan = {}
 local active: string? = nil
-local activeEnd = 0
+local activeEnd, activeFrom = 0, 0
 -- лавина
 local wave: Model? = nil
 local waveDist = 0
@@ -248,6 +248,7 @@ local function startEvent(kind: string)
 	if active then stopEvent(false) end
 	local def = (E :: any)[kind]
 	active = kind
+	activeFrom = os.clock()
 	local now = workspace:GetServerTimeNow()
 	if kind == "Avalanche" then
 		-- сначала гул и предупреждение, потом волна
@@ -360,6 +361,8 @@ while true do
 		end
 		local dist = (RunState.get("Distance") :: number?) or 0
 		local ride = RunState.sled()
+		-- впереди закрытая преграда: событие не ждёт её за спиной, а переносится дальше по дороге, иначе лавина накроет стоящие сани сразу после расчистки
+		if planned[1] and not active and dist >= planned[1].at and RunState.taskNear(900) then planned[1].at = dist + 500 end
 		if planned[1] and not active and not (ride and ride:GetAttribute("InScene")) and dist >= planned[1].at and not RunState.taskNear(if planned[1].kind == "Midnight" then 1200 else nil) and not (ROUGH[planned[1].kind] and RunState.roadAhead(dist, 800)) then
 			-- до развилки дороги мало: куранты подождут, пока выберут путь
 			local known = sec.spine and sec.spine[#sec.spine]
@@ -374,9 +377,14 @@ while true do
 			startEvent(kind)
 		end
 		if active and os.clock() >= activeEnd then stopEvent(true) end
-		if active and ROUGH[active] and RunState.roadAhead(dist, 120) then
+		-- перед опасной дорогой и у закрытой преграды всё стихает: там надо стоять и думать, а не удирать, и катсцене никто не мешает
+		if active and (ROUGH[active] and RunState.roadAhead(dist, 120) or RunState.taskNear(430)) then
 			local sled = RunState.sled()
-			if not (sled and sled:GetAttribute("Placing")) then stopEvent(true) end -- смерч сперва опустит сани
+			if not (sled and sled:GetAttribute("Placing")) then -- смерч сперва опустит сани
+				local lived = os.clock() - activeFrom > 12 -- награда только тем, кто успел его пережить
+				stopEvent(lived)
+				if not lived then Remotes.Notify:FireAllClients("The danger has passed", "info") end
+			end
 		end
 	end)
 	if not ok then warn("[EventService] " .. tostring(err)) end

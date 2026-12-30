@@ -556,7 +556,8 @@ Cargo = {
 		FizzBottle = { Title = "Fizz Bottle", Icon = "⛽", Text = "Refuels any motor", Fuel = 60, AnyMotor = true },
 		GumBomb  = { Title = "Gum Bomb", Icon = "🧨", Text = "Blows up rocks, logs and wolves. Never hurts your sled", Fuse = 2, Throw = 32, Radius = 18, Damage = 6, SledDamage = 0, Soft = true },
 		GumBlaster = { Title = "Gum Blaster", Icon = "🔫", Text = "Sprays gumballs while you hold the trigger", Gun = true, Auto = true, Mag = 40, Damage = 0.7, Pellets = 1, Spread = 2.4, Range = 150, Cooldown = 0.12, Reload = 2, RoundCost = 0.5, NoAim = true }, -- NoAim — ПКМ не целится: шар закрывал бы весь вид
-		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20 },
+		Dynamite = { Title = "Dynamite", Icon = "🧨", Text = "Blows up rocks, logs and wolves. Throw it and run: it can kill you too", Fuse = 2.5, Throw = 28, Radius = 15, Damage = 5, SledDamage = 20, Kill = 6.5, Hurt = 75 }, -- Kill — ближе этого бросивший погибает, Hurt — урон людям у самого края Kill
+
 	},
 },
 -- рубка деревьев топором. Размеры: ниже Heights[1], ниже Heights[2], выше

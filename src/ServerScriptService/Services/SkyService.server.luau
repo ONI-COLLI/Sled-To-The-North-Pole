@@ -83,6 +83,7 @@ local function land(f: Fall)
 	local D, F = E[f.kind], RunState.field
 	local pos = f.to
 	local base = sledBase()
+	if base and base.Parent and base.Parent:GetAttribute("InScene") then f.m:Destroy() return end -- все в катсцене: камень не должен лечь на стоящие сани
 	if base and ((base.Position - pos) * FLAT).Magnitude < f.r + 1 and math.abs(base.Position.Y - pos.Y) < 14 then F.hitSled(D.Impact, pos, HIT[f.kind]) end
 	for _, w in F.people() do
 		if not w.riding and (w.root.Position - pos).Magnitude < f.r + 1 then F.hurt(w, pos, D.Damage, 0, 42, "Look at the shadows!") end
@@ -219,6 +220,8 @@ local function dropTree()
 	Remotes.GunFx:FireAllClients("fall", t, way, angle)
 	task.wait(fallTime)
 	if not t.Parent or not parent then return end
+	local ride = RunState.sled()
+	if ride and ride:GetAttribute("InScene") then t:Destroy() return end -- упало, пока все в катсцене: на сани не кладём
 	-- лежит поперёк дороги
 	local axis = Vector3.yAxis:Cross(way)
 	t:PivotTo(CFrame.new(foot.Position) * CFrame.fromAxisAngle(axis, angle) * foot.Rotation)

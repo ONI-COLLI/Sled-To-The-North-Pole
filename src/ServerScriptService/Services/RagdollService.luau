@@ -110,7 +110,11 @@ function RagdollService.recover(char: Model, minTime: number, maxTime: number, o
 			-- в верхней точке полёта скорость тоже мала: без опоры ждём дольше (повис на чём-то)
 			if still >= (if floor then 0.1 else 0.5) then break end
 		end
-		if char.Parent then RagdollService.disable(char) end
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if char.Parent and hum and hum.Health > 0 then -- погибший так и лежит
+			char:SetAttribute("SoftRise", true) -- встаёт само: клиент поднимает плавно
+			RagdollService.disable(char)
+		end
 		if onDone then onDone() end
 	end)
 end

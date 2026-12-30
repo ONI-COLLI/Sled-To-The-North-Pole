@@ -128,7 +128,7 @@ local function taskAct(p: Player, m: Model, act: string)
 		-- катсцена у преграды (CutService): сани встают перед ней, сцену видят все, кто в забеге
 		if m:GetAttribute("Solved") then tell(p, "This road is already open") return end
 		local sec, cut, gate = RunState.admin.section(), (RunState :: any).cut, m:GetAttribute("Gate") :: CFrame?
-		local spot = sec and gate and roadSpot(sec, gate.Position, 80)
+		local spot = sec and gate and roadSpot(sec, gate.Position, 280)
 		if not spot or not cut then return end
 		go(p, sec, spot)
 		if not cut(m) then tell(p, "The scene did not start, try again", "warn") end
