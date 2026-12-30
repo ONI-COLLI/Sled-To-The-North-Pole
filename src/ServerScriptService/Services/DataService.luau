@@ -279,6 +279,14 @@ function DataService.setRunMode(p: Player, id: string)
 	local prof = profiles[p]
 	if prof and prof.data.RunMode ~= id then prof.data.RunMode = id; prof.dirty = true end
 end
+-- номер нового забега: от него зависит, какими будут преграды (TaskSites). Первый — 0, дальше по кругу
+function DataService.nextSpin(p: Player): number
+	local prof = profiles[p]
+	if not prof then return math.random(0, 839) end
+	local n = tonumber(prof.data.Spin) or 0
+	prof.data.Spin = (n + 1) % 840; prof.dirty = true
+	return n
+end
 function DataService.bestDistance(p: Player): number
 	local prof = profiles[p]
 	return if prof then tonumber(prof.data.BestDistance) or 0 else 0

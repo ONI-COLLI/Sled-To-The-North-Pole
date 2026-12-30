@@ -7,11 +7,14 @@
 --  PowerGate    — ворота без тока: кабель тянут от радиобудки от столба к столбу
 --  SnowDam      — снежный вал: его обрушивает шум (гудок, выстрелы, взрыв, колокол на вышке)
 --  BrokenBridge — мост без настила: доски с лесопилки, тропа широкая — можно возить на санях
+-- Дом, тропа, звери и находка у каждой преграды свои и в каждом забеге другие: их выбирает TaskSites.
 -- X — инструменты TrackGen (те же, что у HazardGen) и ещё crate, stage, sideRoads, after.
 local CollectionService = game:GetService("CollectionService")
-local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Dress = require(script.Parent.Dress)
 local Relief = require(script.Parent.Relief)
+local PlaceGen = require(script.Parent.PlaceGen)
+local Sites = require(script.Parent.TaskSites)
+local Movers = require(game:GetService("ReplicatedStorage").Shared.Movers)
 
 local TaskGen = {}
 type X = any
@@ -41,6 +44,11 @@ local function env(x: X, more: {[string]: any}): any
 	return e
 end
 local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = { workspace.Terrain }
+-- невидимая зона: её проверяет HazardService
+local function zone(x: X, kind: string, cf: CFrame, size: Vector3, parent: Instance)
+	local z = ghost(kind, cf, parent, size)
+	z:SetAttribute("Trap", kind); x.tag(z, "RoadTrap")
+end
 -- точка на снегу под p
 local function snow(p: Vector3): Vector3?
 	local hit = workspace:Raycast(p + Vector3.yAxis * 40, Vector3.yAxis * -90, rp)
@@ -49,7 +57,8 @@ end
 
 ---------------------------------------------------------------- тропа
 type Camp = { L: CFrame, m: Model, x: X, side: number, wide: number, pole: {Vector3}, crate: (CFrame) -> BasePart, item: (string, CFrame) -> (), stock: (string, number, {CFrame}) -> (), place: (string, CFrame) -> Model? }
-local function trail(x: X, m: Model, side: number, wide: number): Camp
+local STEP_UP = 1.5 -- на столько градусов за кусок дорога меняет уклон: без перелома
+local function trail(x: X, m: Model, side: number, wide: number, look: Sites.Trail): Camp
 	local c, rng = x.cur, x.rng
 	local w = x.base.width
 	local right = CFrame.Angles(0, c.yaw, 0).RightVector
@@ -69,30 +78,146 @@ local function trail(x: X, m: Model, side: number, wide: number): Camp
 		local f = CFrame.Angles(0, o.yaw, 0)
 		table.insert(list, CFrame.new(o.P) * f * CFrame.new(off, 0, 0))
 	end
-	local bend = rng:NextNumber(24, 30)
-	local legs = { { 0, 62 }, { -bend, 58 }, { bend * 2 + 6, 86 }, { -bend * 1.6, 70 } }
 	local lamps: {CFrame} = {}
-	for i, leg in legs do
-		if leg[1] ~= 0 then x.turn(o, side * leg[1], 78, 1.5, e, true) end
-		x.straight(o, leg[2] / 2, 1.5, e, SAFE)
-		if i > 1 then note(fires, (if i % 2 == 0 then 1 else -1) * (wide / 2 + 8)) end
-		x.straight(o, leg[2] / 2, 1.5, e, SAFE)
+	local gaps: {{number}} = {} -- мосты: от и до, по длине тропы
+	local decor: {{at: CFrame, name: string, size: number, hit: number?, glow: Color3?}} = {}
+	local camps: {CFrame} = {}
+	local hot = x.hot
+	local mirror = if rng:NextNumber() < 0.5 then 1 else -1 -- с какой стороны тропы начинается обстановка
+	local slope = 1.5
+	-- кусок тропы: уклон меняется понемногу
+	local function go(len: number, to: number, ee: any)
+		while math.abs(to - slope) > STEP_UP + 0.01 and len > 16 do
+			slope += math.sign(to - slope) * STEP_UP
+			x.piece(o, 8, slope, ee, SAFE); len -= 8
+		end
+		slope = to
+		x.straight(o, len, slope, ee, SAFE)
 	end
-	-- столбы вдоль тропы через равные шаги: от одного до другого хватает кабеля (START.PowerGate)
+	local iced = table.clone(e); iced.ice = true
+	local half = wide / 2
+	-- капканы и полыньи: по одной стороне тропы свободно, сторона меняется
+	local function pits(len: number, to: number, kind: string)
+		local ice = kind == "Holes"
+		local n = math.max(2, math.floor(len / (if ice then 26 else 18)))
+		for k = 1, n do
+			local cf = x.piece(o, len / n, to, if ice and not hot then iced else e, SAFE)
+			local sx = if k % 2 == 0 then mirror else -mirror
+			if ice then
+				local r = rng:NextNumber(3.6, 4.6)
+				local at = cf * CFrame.new(sx * (half - r * 0.55), 0.04, rng:NextNumber(-3, 3)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+				local h = Dress.put(if hot then "BoilPool" else "IceHole", at, m, r / 8.4)
+				if h then zone(x, if hot then "Boil" else "Hole", at * CFrame.new(0, 1, 0), Vector3.new(r * 1.7, 5, r * 1.7), h) end
+			else
+				for _ = 1, (if wide > 20 then 2 else 1) do
+					local at = cf * CFrame.new(sx * rng:NextNumber(2.6, half - 2), 0, rng:NextNumber(-5, 5)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+					local h = Dress.put("BearTrap", at, m)
+					if h then zone(x, "Trap", at * CFrame.new(0, 1, 0), Vector3.new(5, 4, 5), h) end
+				end
+			end
+		end
+		slope = to
+	end
+	-- валуны катаются поперёк тропы из ложбины в ложбину
+	local function rolls(len: number, to: number)
+		o.cliff = 7
+		local n = math.floor(len / 44)
+		for k = 1, n do
+			local cf = x.piece(o, len / n, to, e, BARE)
+			local r = rng:NextNumber(3.6, 4.4)
+			local b = Dress.put("RollRock", cf, m, r / 4.3)
+			if not b then continue end
+			b.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- валун двигает клиент: частями приходить нельзя
+			b:SetAttribute("Mover", "Roll"); b:SetAttribute("CF", cf); b:SetAttribute("Period", rng:NextNumber(9.4, 11)); b:SetAttribute("Phase", k / n)
+			local span = half + 14 + rng:NextNumber(30, 36)
+			for key, v in { Half = half, Span = span, R = r, Len = r * 1.6, Hit = 40, Reach = 150 } do b:SetAttribute(key, v) end
+			CollectionService:AddTag(b, "Mover")
+			table.insert(x.after, function()
+				local list: {string} = {}
+				local cells, last = math.ceil((span + 8) / Movers.STEP), 0
+				for i = -cells, cells do
+					local px, y = i * Movers.STEP, 0
+					if math.abs(px) > half + 1 then
+						local hit = workspace:Raycast(cf * Vector3.new(px, 60, 0), cf.UpVector * -90, rp)
+						y = if hit then cf:PointToObjectSpace(hit.Position).Y else last
+					end
+					last = y
+					table.insert(list, string.format("%.2f", y))
+				end
+				b:SetAttribute("Path", table.concat(list, ","))
+				b:PivotTo((Movers.at(b, 0)))
+			end)
+		end
+		o.cliff = 3; slope = to
+	end
+	for i, s in look.Steps do
+		local to = s.S or 1.5
+		local ee = if s.Do == "Ice" and not hot then iced else e
+		if s.T then
+			if math.abs(to - slope) > STEP_UP then go(math.abs(to - slope) / STEP_UP * 8 + 17, to, ee) end
+			x.turn(o, side * s.T, 78, to, ee, true); slope = to
+		elseif s.Rope then
+			local n, id = math.floor(s.Rope / 10), rng:NextInteger(1, 1e6)
+			local g0 = o.dist - o.side[1].dist
+			local deck = env(x, { width = 13, density = 0, ice = false, cpTol = 40, side = side, axis = e.axis })
+			for k = 1, n do
+				o.sinceCp = 0
+				x.piece(o, 10, 2.5 - 2.5 * (k - 1) / (n - 1), deck, { bridge = true, rope = { RopeId = id, RopeU = (k - 0.5) / n, RopeL = n * 10 }, noObst = true, noDecor = true })
+			end
+			table.insert(gaps, { g0, o.dist - o.side[1].dist }); slope = 0
+		else
+			local len = s.G :: number
+			local function build(part: number)
+				if s.Do == "Traps" or s.Do == "Holes" then pits(part, to, s.Do :: string)
+				elseif s.Do == "Roll" then rolls(part, to)
+				else go(part, to, ee) end
+			end
+			if s.Fire or s.Tent then
+				build(len / 2)
+				if s.Fire then note(fires, (if i % 2 == 0 then 1 else -1) * (half + 8)) end
+				if s.Tent then note(camps, mirror * (half + 15)) end
+				build(len / 2)
+			else build(len) end
+		end
+	end
 	local full = o.dist - o.side[1].dist
-	local steps = math.ceil(full / 84)
-	local nextAt = 0
-	if m:GetAttribute("Kind") == "PowerGate" then
+	local function bridged(d: number, pad: number): boolean
+		for _, q in gaps do if d > q[1] - pad and d < q[2] + pad then return true end end
+		return false
+	end
+	-- точка тропы: сколько прошли от начала
+	local function spot(d: number): CFrame
+		local k = 1
+		while k < #o.side - 1 and o.side[k + 1].dist - o.side[1].dist < d do k += 1 end
+		local a, b = o.side[k], o.side[k + 1]
+		local t = math.clamp((d + o.side[1].dist - a.dist) / math.max(b.dist - a.dist, 0.01), 0, 1)
+		local dir = (b.pos - a.pos) * Vector3.new(1, 0, 1)
+		return CFrame.lookAlong(a.pos:Lerp(b.pos, t), if dir.Magnitude > 0.01 then dir.Unit else Vector3.zAxis)
+	end
+	if look.Line then
+		local sx, d = mirror, 26
+		while d < full - 14 do
+			if not bridged(d, 12) then
+				local off = half + 6 + rng:NextNumber(0, 5)
+				table.insert(decor, { at = spot(d) * CFrame.new(sx * off, 0, 0) * CFrame.Angles(0, math.pi / 2 + rng:NextNumber(-0.35, 0.35), 0), name = look.Line[1], size = look.Line[3] * rng:NextNumber(0.85, 1.15), hit = look.Line[4], glow = look.Line[5] })
+			end
+			sx = -sx; d += look.Line[2] * rng:NextNumber(0.8, 1.2)
+		end
+	end
+	-- столбы вдоль тропы через равные шаги: от одного до другого хватает кабеля (START.PowerGate). Мост — пролётом от края до края
+	local power = m:GetAttribute("Kind") == "PowerGate"
+	if power then
 		local rf = CFrame.lookAlong(A, Vector3.yAxis:Cross(right))
 		table.insert(lamps, rf * CFrame.new(side * 22.5, 0, -150)); table.insert(lamps, rf * CFrame.new(side * (w / 2 + 3), 0, -76))
 	end
-	for i, q in o.side do
-		local d = q.dist - o.side[1].dist
-		if d < nextAt - 4 then continue end
-		nextAt += full / steps
-		local a, b = o.side[math.max(1, i - 1)].pos, o.side[math.min(#o.side, i + 1)].pos
-		local dir = (b - a) * Vector3.new(1, 0, 1)
-		table.insert(lamps, CFrame.lookAlong(q.pos, dir.Unit) * CFrame.new(side * -(wide / 2 + 3), 0, 0))
+	if power or look.Lamps then
+		local parts, from = {}, 0
+		for _, q in gaps do table.insert(parts, { from, q[1] - 7 }); from = q[2] + 7 end
+		table.insert(parts, { from, full })
+		for _, q in parts do
+			local steps = math.max(1, math.ceil((q[2] - q[1]) / 84))
+			for k = 0, steps do table.insert(lamps, spot(q[1] + (q[2] - q[1]) * k / steps) * CFrame.new(side * -(half + 3), 0, 0)) end
+		end
 	end
 	for _, r in rows do (r :: any).fill = true end
 	-- поляна в конце
@@ -115,7 +240,6 @@ local function trail(x: X, m: Model, side: number, wide: number): Camp
 	for _, q in o.side do
 		if q.dist - at >= 22 then at = q.dist; ghost("TrailPoint", CFrame.new(q.pos), m) end
 	end
-	local hot = x.hot
 	table.insert(x.after, function()
 		for i, l in lamps do
 			local p = snow(l.Position)
@@ -127,6 +251,23 @@ local function trail(x: X, m: Model, side: number, wide: number): Camp
 					block("Post", CFrame.new(p + Vector3.yAxis * 5), Vector3.new(0.8, 10, 0.8), post)
 				end
 			end
+		end
+		for _, d in decor do
+			local p = snow(d.at.Position)
+			if not p then continue end
+			Dress.put(d.name, CFrame.new(p - Vector3.yAxis * 0.25) * d.at.Rotation, m, d.size, d.hit)
+			if d.glow then light(CFrame.new(p + Vector3.yAxis * 3), d.glow, 20, 1.1, m) end
+		end
+		for _, l in camps do
+			local p = snow(l.Position)
+			if not p then continue end
+			-- привал: палатка лицом к тропе, сбоку следы стоянки
+			local cf = CFrame.new(p - Vector3.yAxis * 0.2) * l.Rotation * CFrame.Angles(0, mirror * math.pi / 2, 0)
+			Dress.place("Tent", cf * CFrame.new(-5, 0, 6), m)
+			Dress.put("LogFallen", cf * CFrame.new(5, 0, 2) * CFrame.Angles(0, 0.5, 0), m, 0.7, 0.8)
+			local g = ghost("PropSpawn", cf * CFrame.new(3, 0.5, 6), m)
+			g:SetAttribute("ItemId", ({ "CanStew", "Tea", "Coffee", "Beans" })[rng:NextInteger(1, 4)]); CollectionService:AddTag(g, "PropSpawn")
+			table.insert(fires, l * CFrame.new(-mirror * 7, 0, 3))
 		end
 		if hot then return end
 		for _, l in fires do
@@ -170,20 +311,86 @@ local function lake(c: Camp, cf: CFrame, r: number)
 	end
 	Dress.put("IceHole", at * CFrame.new(-r * 0.3, -0.1, r * 0.1), c.m, 0.6)
 end
+-- во дворе: место для нужной вещи, логово за углом поляны и находка рядом с ним
+local YARD = { CFrame.new(16, 0, -17), CFrame.new(21, 0, -13), CFrame.new(26, 0, -18), CFrame.new(19, 0, -23), CFrame.new(28, 0, -12), CFrame.new(24, 0, -25) }
+local DEN, FIND = CFrame.new(37, 0, 30), Vector3.new(36, 0, 15)
 -- логово у поляны: стая ждёт там и бросается на тех, кто подошёл
 local function wolves(c: Camp, gate: CFrame, cf: CFrame)
 	local t = ghost("WolfTrigger", gate + Vector3.yAxis * 3, c.m)
 	t:SetAttribute("DenAt", (c.L * cf).Position); t:SetAttribute("Lair", true); CollectionService:AddTag(t, "WolfTrigger")
 end
 
+-- дом, двор, звери и находка по плану (TaskSites). need — нужная вещь и сколько её лежит
+local function site(c: Camp, gate: CFrame, plan: Sites.Plan, need: string?, count: number, least: number)
+	local d, m, x = plan.House, c.m, c.x
+	local rng = x.rng
+	m:SetAttribute("Say", d.Say); m:SetAttribute("House", d.Id)
+	local function part(cf: CFrame, prefer: string?)
+		local g = ghost("PartSpawn", c.L * cf * CFrame.Angles(0, math.pi / 2, 0), m)
+		g:SetAttribute("Prefer", prefer); CollectionService:AddTag(g, "PartSpawn")
+	end
+	if d.Model then
+		local home = Instance.new("Model"); home.Name = "Site"; home.Parent = m
+		home:SetAttribute("Stage", x.stage)
+		local L = c.L * d.At
+		local look = Dress.place(d.Model, L, home)
+		local fill = d.Fill and PlaceGen.FILL[d.Fill]
+		if look and fill then
+			fill({ m = home, look = look, L = L, rng = rng, biome = x.biome,
+				crate = function(cf: CFrame) return c.crate(d.At * cf) end,
+				item = function(id: string, cf: CFrame, chance: number?) if rng:NextNumber() <= (chance or 1) then c.item(id, d.At * cf) end end,
+				part = function(cf: CFrame, chance: number?, prefer: string?) if rng:NextNumber() <= (chance or 1) * 0.35 then part(d.At * cf, prefer) end end } :: any)
+		end
+	end
+	if d.Id == "Radio" then
+		c.crate(CFrame.new(20, 0, -2) * CFrame.Angles(0, -0.4, 0)); c.crate(CFrame.new(-30, 0, -2) * CFrame.Angles(0, 1, 0))
+		c.item("Battery", CFrame.new(3, 0.6, 9)); c.item("Coffee", CFrame.new(8, 0.6, 10))
+	elseif d.Id == "Cabin" then
+		c.crate(CFrame.new(-6, 0.6, 12)); c.crate(CFrame.new(30, 0, -2) * CFrame.Angles(0, -0.7, 0))
+		c.item("Axe", CFrame.new(9, 0, -6)); c.item("Beans", CFrame.new(-12, 0.8, 9)); c.item("Tea", CFrame.new(-9, 0.8, 8))
+	elseif d.Id == "Quarry" then
+		c.crate(CFrame.new(24, 0, 14) * CFrame.Angles(0, -0.6, 0)); c.item("Pickaxe", CFrame.new(8, 0, 8)); c.item("CanPeas", CFrame.new(-10, 0, 6))
+	end
+	if d.Crate then c.crate(CFrame.new(-26, 0, -18) * CFrame.Angles(0, 0.8, 0)) end
+	if need then
+		local at: {CFrame} = {}
+		if d.Stock then for i, cf in d.Stock do at[i] = d.At * cf end else for i = 1, count do at[i] = YARD[i] end end
+		c.stock(need, least, at)
+	end
+	for _, v in d.Near or {} do
+		local cf = CFrame.new(v[2], -0.2, v[3]) * CFrame.Angles(0, v[4], 0)
+		if v[6] == 0 then c.place(v[1], cf) else Dress.put(v[1], c.L * cf, m, v[5], v[6]) end
+	end
+	light(c.L * CFrame.new(0, 9, -8), WARM, 38, 1.1, m)
+	if d.Lake then lake(c, CFrame.new(14, 0, 64), 34) end
+	-- звери
+	local mob = plan.Mob
+	m:SetAttribute("Mob", mob)
+	if mob == "Wolves" then wolves(c, gate, DEN)
+	elseif mob ~= "Quiet" then
+		local at = DEN
+		if mob == "Seal" then
+			at = CFrame.new(46, 0, 44)
+			lake(c, at, 22)
+		end
+		m:SetAttribute("Beast", mob); m:SetAttribute("BeastNear", Sites.NEAR[mob])
+		ghost("BeastSpot", c.L * at, m)
+	end
+	-- находка у логова
+	for i, id in plan.Find do
+		local cf = CFrame.new(FIND + Vector3.new(0, 0, (i - 1) * -3.2))
+		if id == "Part" then part(cf) else c.item(id, cf) end
+	end
+	Dress.put(if x.hot then "LogFallen" else "DriftB", c.L * CFrame.new(FIND + Vector3.new(4.5, -0.6, -3)) * CFrame.Angles(0, 1.5, 0), m, 0.8)
+end
+
 ---------------------------------------------------------------- преграды. cf — середина дороги, вперёд -Z
-type Gate = (x: X, m: Model, cf: CFrame, e: any, side: number) -> ((c: Camp) -> ())
+type Gate = (x: X, m: Model, cf: CFrame, e: any, side: number, plan: Sites.Plan) -> ((c: Camp) -> ())
 local GATE: {[string]: Gate} = {}
 TaskGen.KINDS = { "Tunnel", "PowerGate", "SnowDam", "Drawbridge", "IceWall", "BrokenBridge" }
-TaskGen.COLD = { IceWall = true, SnowDam = true } :: {[string]: boolean} -- в жарких местах их не бывает
 local WIDE = { Drawbridge = 26, BrokenBridge = 26 } :: {[string]: number} -- по этой тропе проходят и сани
 
-function GATE.Tunnel(x, m, cf, e)
+function GATE.Tunnel(x, m, cf, e, _side, plan)
 	local rng = x.rng
 	local len = 84
 	x.straight(x.cur, len, 1, e, BARE)
@@ -228,19 +435,10 @@ function GATE.Tunnel(x, m, cf, e)
 	end
 	block("Plug", cf * CFrame.new(0, 10, -12), Vector3.new(46, 21, 13), m)
 	light(cf * CFrame.new(0, 9, 6), WARM, 26, 1, m)
-	return function(c)
-		c.place("HunterHut", CFrame.new(-14, 0, 6))
-		lake(c, CFrame.new(18, 0, 62), 34)
-		c.stock("Dynamite", 1, { CFrame.new(-6, 0.8, 9), CFrame.new(-19, 0.8, 3), CFrame.new(-11, 0.8, 9) })
-		c.crate(CFrame.new(14, 0, -2) * CFrame.Angles(0, 0.5, 0)); c.crate(CFrame.new(-31, 0, 12) * CFrame.Angles(0, 1.4, 0))
-		c.item("Firewood", CFrame.new(4, 0, -4)); c.item("CanStew", CFrame.new(-16, 0.8, 9)); c.item("Ammo", CFrame.new(-8, 0.8, 3))
-		Dress.put("Woodpile", c.L * CFrame.new(8, 0, 16) * CFrame.Angles(0, -0.4, 0), c.m, 1, 0.85)
-		light(c.L * CFrame.new(-14, 8, -6), WARM, 34, 1.2, c.m)
-		wolves(c, cf, CFrame.new(26, 0, 22))
-	end
+	return function(c) site(c, cf, plan, "Dynamite", 3, 1) end
 end
 
-function GATE.IceWall(x, m, cf, e)
+function GATE.IceWall(x, m, cf, e, _side, plan)
 	x.straight(x.cur, 44, 1, e, BARE)
 	local I = Instance.new("Model"); I.Name = "Ice"; I.Parent = m
 	for _, v in { { "IceSpireA", -19, -13, 0.8, 0.4 }, { "IceSpireB", 1, -15, 1.05, 2.2 }, { "IceSpireA", 20, -14, 0.74, 2.6 }, { "IceSpireC", -9, -8, 0.8, 0.2 }, { "IceSpireC", 11, -8, 0.86, 3.3 },
@@ -259,15 +457,12 @@ function GATE.IceWall(x, m, cf, e)
 		if b then b.Name = "Hearth"; b:SetAttribute("N", i) end
 	end
 	return function(c)
-		c.place("Sawmill", CFrame.new(-6, 0, 14))
-		c.stock("Firewood", 3, { CFrame.new(16, 0, -10), CFrame.new(20, 0, -7), CFrame.new(23, 0, -12), CFrame.new(18, 0, -15), CFrame.new(-28, 0, -6) })
-		c.item("FuelCan", CFrame.new(-24, 0, -10)); c.item("Torch", CFrame.new(10, 0, -13))
-		c.crate(CFrame.new(30, 0, 2) * CFrame.Angles(0, -0.7, 0)); c.crate(CFrame.new(-34, 0, 4) * CFrame.Angles(0, 0.9, 0))
-		light(c.L * CFrame.new(-6, 9, 4), WARM, 38, 1.2, c.m)
+		site(c, cf, plan, "Firewood", 5, 3)
+		c.item("Torch", CFrame.new(-17, 0, -16))
 	end
 end
 
-function GATE.Drawbridge(x, m, cf, e, side)
+function GATE.Drawbridge(x, m, cf, e, side, plan)
 	local rng = x.rng
 	local len = 44
 	x.straight(x.cur, 26, 1, e, BARE)
@@ -297,21 +492,10 @@ function GATE.Drawbridge(x, m, cf, e, side)
 		local top = block("Top", S * CFrame.new(0, 0.55, 0), Vector3.new(8.6, 0.8, 8.6), pad); top.Material = Enum.Material.Metal
 	end
 	light(S * CFrame.new(0, 5, 0), CYAN, 18, 1, m)
-	return function(c)
-		c.place("MineCart", CFrame.new(12, 0, 2) * CFrame.Angles(0, 0.7, 0))
-		c.place("OreLift", CFrame.new(-16, 0, 14) * CFrame.Angles(0, 0.4, 0))
-		for i = 1, 6 do
-			local a = -0.6 + i * 0.75
-			Dress.put(if i % 2 == 0 then "StoneC" else "StoneA", c.L * CFrame.new(math.cos(a) * 32, -1, 10 + math.sin(a) * 26) * CFrame.Angles(0, a * 3, 0), c.m, rng:NextNumber(1, 1.4), 0.8)
-		end
-		c.stock("Stone", 4, { CFrame.new(-4, 0, 4), CFrame.new(0, 0, 9), CFrame.new(5, 0, 11), CFrame.new(-8, 0, -2), CFrame.new(2, 0, 1) })
-		c.crate(CFrame.new(22, 0, 14) * CFrame.Angles(0, -0.6, 0)); c.item("Pickaxe", CFrame.new(8, 0, 8))
-		c.m:SetAttribute("Beast", "PolarBear"); ghost("BeastSpot", c.L * CFrame.new(6, 0, 30), c.m)
-		light(c.L * CFrame.new(0, 10, 6), WARM, 36, 1, c.m)
-	end
+	return function(c) site(c, near, plan, "Stone", 5, 4) end
 end
 
-function GATE.PowerGate(x, m, cf, e, side)
+function GATE.PowerGate(x, m, cf, e, side, plan)
 	x.straight(x.cur, 44, 1, e, BARE)
 	local at = cf * CFrame.new(0, 0, -10)
 	Dress.put("PressFrame", at, m)
@@ -326,17 +510,13 @@ function GATE.PowerGate(x, m, cf, e, side)
 	if panel then panel.Name = "Panel" end
 	local lamp = light(at * CFrame.new(0, 22, 4), Color3.fromRGB(255, 70, 60), 26, 1, m); (lamp.Parent :: Instance).Name = "GateLight"
 	return function(c)
-		c.place("RadioShack", CFrame.new(6, 0, 10))
-		local reel = Dress.put("CableSpool", c.L * CFrame.new(-9, 0, -4), c.m, 0.8, 0.85)
+		site(c, cf, plan, nil, 0, 0)
+		local reel = Dress.put("CableSpool", c.L * CFrame.new(-11, 0, -19), c.m, 0.8, 0.85)
 		if reel then reel.Name = "Reel" end
-		Dress.put("FuelDepot", c.L * CFrame.new(-24, 0, 14) * CFrame.Angles(0, 0.5, 0), c.m, 1, 0.8)
-		c.crate(CFrame.new(20, 0, -2) * CFrame.Angles(0, -0.4, 0)); c.crate(CFrame.new(-30, 0, -2) * CFrame.Angles(0, 1, 0))
-		c.item("Battery", CFrame.new(3, 0.6, 9)); c.item("Coffee", CFrame.new(8, 0.6, 10))
-		wolves(c, cf, CFrame.new(28, 0, 24))
 	end
 end
 
-function GATE.SnowDam(x, m, cf, e)
+function GATE.SnowDam(x, m, cf, e, _side, plan)
 	local rng = x.rng
 	x.straight(x.cur, 60, 1, e, BARE)
 	local S = Instance.new("Model"); S.Name = "Snow"; S.Parent = m
@@ -355,9 +535,9 @@ function GATE.SnowDam(x, m, cf, e)
 		end
 	end)
 	return function(c)
-		c.place("Watchtower", CFrame.new(-8, 0, 12))
-		-- колокол висит на раме рядом с вышкой
-		local B = c.L * CFrame.new(10, 0, 5)
+		site(c, cf, plan, nil, 0, 0)
+		-- колокол висит на раме во дворе
+		local B = c.L * CFrame.new(18, 0, -18)
 		Dress.fit("RopePost", B, c.m, Vector3.one * 0.62)
 		for _, sx in { -1, 1 } do block("Post", B * CFrame.new(sx * 5.4, 5.5, 0), Vector3.new(1.2, 11, 1.2), c.m) end
 		local g = ghost("BellRope", B * CFrame.new(0, 3.6, 0), c.m); g:SetAttribute("Top", (B * CFrame.new(0, 8, 0)).Position)
@@ -372,13 +552,11 @@ function GATE.SnowDam(x, m, cf, e)
 		-- верёвка до колокола
 		local rope = Instance.new("Part"); rope.Name = "Rope"; rope.Anchored = true; rope.CanCollide = false; rope.Shape = Enum.PartType.Cylinder; rope.Color = Color3.fromRGB(176, 138, 92); rope.Material = Enum.Material.Fabric
 		rope.Size = Vector3.new(3, 0.3, 0.3); rope.CFrame = B * CFrame.new(0, 4, 0) * CFrame.Angles(0, 0, math.pi / 2); rope.Parent = c.m
-		c.crate(CFrame.new(22, 0, 8) * CFrame.Angles(0, -0.5, 0)); c.crate(CFrame.new(-26, 0, 8) * CFrame.Angles(0, 0.8, 0))
-		c.item("FlareGun", CFrame.new(8, 0, -2)); c.item("Tea", CFrame.new(3, 0, -4)); c.item("Dynamite", CFrame.new(12, 0, -1))
-		light(c.L * CFrame.new(-8, 10, 4), WARM, 36, 1.1, c.m)
+		c.item("Dynamite", CFrame.new(-17, 0, -14)); if plan.House.Id ~= "Ship" then c.item("FlareGun", CFrame.new(-15, 0, -21)) end
 	end
 end
 
-function GATE.BrokenBridge(x, m, cf, e)
+function GATE.BrokenBridge(x, m, cf, e, _side, plan)
 	local rng = x.rng
 	local len = 48
 	x.straight(x.cur, 20, 1, e, BARE)
@@ -394,19 +572,14 @@ function GATE.BrokenBridge(x, m, cf, e)
 	end
 	for _, sx in { -1, 1 } do Dress.put("FenceBroken", near * CFrame.new(sx * 13.5, -0.4, 4) * CFrame.Angles(0, sx * 1.35, 0), m, 0.9, 0.7) end
 	Dress.put("PlankPile", near * CFrame.new(12, 0, 12) * CFrame.Angles(0, 0.7, 0), m, 0.7)
-	return function(c)
-		c.place("Sawmill", CFrame.new(-8, 0, 16))
-		c.stock("Planks", 6, { CFrame.new(16, 0, -8), CFrame.new(20, 0, -4), CFrame.new(24, 0, -9), CFrame.new(18, 0, -14), CFrame.new(26, 0, -3), CFrame.new(23, 0, -15) })
-		c.item("Shovel", CFrame.new(-26, 0, -8)); c.item("Firewood", CFrame.new(-30, 0, -4))
-		c.crate(CFrame.new(-36, 0, 4) * CFrame.Angles(0, 0.9, 0)); c.crate(CFrame.new(34, 0, 6) * CFrame.Angles(0, -0.8, 0))
-		light(c.L * CFrame.new(-8, 9, 4), WARM, 38, 1.2, c.m)
-		wolves(c, cf, CFrame.new(20, 0, 34))
-	end
+	return function(c) site(c, cf, plan, "Planks", 6, 4) end
 end
 
 ---------------------------------------------------------------- вся задача: подъезд, тропа, преграда, выезд
 function TaskGen.has(kind: string): boolean return GATE[kind] ~= nil end
-function TaskGen.build(kind: string, x: X): Model
+-- plan — дом, тропа, звери и находка (Sites.plan). Без него — случайные: кусок по заказу админки
+function TaskGen.build(kind: string, x: X, want: Sites.Plan?): Model
+	local plan = want or Sites.plan(kind, x.rng:NextInteger(1, #Sites.ORDER), x.rng:NextInteger(0, 999), x.biome, x.hot)
 	local c = x.cur
 	local w = x.base.width
 	local side = if x.rng:NextNumber() < 0.5 then -1 else 1
@@ -417,7 +590,8 @@ function TaskGen.build(kind: string, x: X): Model
 	local calm = env(x, { density = 0, side = -side, axis = { p = c.P, right = right } })
 	x.straight(c, 70, 1, calm, SAFE)
 	local wide = WIDE[kind] or 17
-	local camp = trail(x, m, side, wide)
+	m:SetAttribute("Trail", plan.Trail.Id)
+	local camp = trail(x, m, side, wide, plan.Trail)
 	x.straight(c, 110, 1, calm, SAFE)
 	x.taper(c, 60, w, GATE_W, 1, calm)
 	c.cliff = 8
@@ -425,7 +599,7 @@ function TaskGen.build(kind: string, x: X): Model
 	x.straight(c, 44, 1, e, BARE)
 	local cf = x.flatCF(c.P, c.yaw)
 	m:SetAttribute("Gate", cf)
-	local fill = GATE[kind](x, m, cf, e, side)
+	local fill = GATE[kind](x, m, cf, e, side, plan)
 	c.cliff = nil
 	x.taper(c, 60, GATE_W, w, 1, x.base)
 	x.straight(c, 60, 1, x.base, SAFE)
@@ -437,10 +611,9 @@ function TaskGen.build(kind: string, x: X): Model
 	end
 	-- мелочь на поляне
 	for i, n in { "BranchPile", "ChopBlock", "BarrelRust", "RocksSnow" } do
-		Dress.put(n, camp.L * CFrame.new(if i % 2 == 0 then 37 else -38, -0.2, -14 + i * 12) * CFrame.Angles(0, i * 1.7, 0), m, 1, 0.8)
+		Dress.put(n, camp.L * CFrame.new(if i % 2 == 0 then 39 else -40, -0.2, -26 + i * 9) * CFrame.Angles(0, i * 1.7, 0), m, 1, 0.8)
 	end
 	m:SetAttribute("Camp", camp.L)
 	return m
 end
-_ = Config
 return TaskGen

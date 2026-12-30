@@ -22,7 +22,7 @@ local WIDE = 240
 -- справа, под уведомлениями (RunHud): слева сверху у Roblox чат
 local box = Ui.pill(gui, UDim2.fromOffset(WIDE, 40), UDim2.new(1, -16, 0, 84), Vector2.new(1, 0))
 Ui.soft(box)
-local text = Ui.label(box, "", 15, { Size = UDim2.new(1, 0, 0, 17), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(0, 6), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Top })
+local text = Ui.label(box, "", 15, { Size = UDim2.new(1, 0, 0, 110), Position = UDim2.fromOffset(0, 6), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Top })
 local back, fill = Ui.bar(box, { Size = UDim2.new(0, 120, 0, 4), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, -6) })
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -52,7 +52,8 @@ local function refresh()
 	local k = best:GetAttribute("Progress") :: number?
 	back.Visible = k ~= nil
 	game:GetService("TweenService"):Create(fill, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.fromScale(k or 0, 1)}):Play()
-	box.Size = UDim2.fromOffset(WIDE, text.AbsoluteSize.Y / math.max(fit.Scale, 0.01) + 12 + (if k then 7 else 0))
+	-- высота по самому тексту: AutomaticSize под UIScale теряет последнюю строку
+	box.Size = UDim2.fromOffset(WIDE, text.TextBounds.Y / math.max(fit.Scale, 0.01) + 12 + (if k then 7 else 0))
 end
 
 ---------------------------------------------------------------- ветер на тропе
@@ -82,7 +83,10 @@ RunService.Heartbeat:Connect(function(dt)
 	local r = c and c:FindFirstChild("HumanoidRootPart")
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	if gusting and r and r:IsA("BasePart") and hum and hum.FloorMaterial ~= Enum.Material.Air and not hum.SeatPart then
-		r.CFrame += push * dt
+		-- на верёвочном мосту не сносит: перил нет, под ним пропасть
+		local rp = RaycastParams.new(); rp.FilterDescendantsInstances = { c :: Instance }
+		local under = workspace:Raycast(r.Position, Vector3.yAxis * -9, rp)
+		if not (under and CollectionService:HasTag(under.Instance, "RopeDeck")) then r.CFrame += push * dt end
 	end
 end)
 

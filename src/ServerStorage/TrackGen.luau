@@ -1420,7 +1420,7 @@ function TrackGen.new(seed: number)
 		local taskAt: number? = if (o :: any).task then o.startDist + (o :: any).task.At else nil
 		local taskSpans: {{number}} = {}
 		local taskModels: {Model} = {}
-		local function roadTask(kind: string)
+		local function roadTask(kind: string, plan: any?)
 			taskAt = nil
 			local off = relYaw(cur)
 			if math.abs(off) > math.rad(14) then turn(cur, -math.deg(off), 340, biome.slope[1], baseEnv, true) end
@@ -1431,7 +1431,7 @@ function TrackGen.new(seed: number)
 			end
 			noteShow("task:" .. kind, cur)
 			local from = cur.dist
-			table.insert(taskModels, TaskGen.build(kind, tools))
+			table.insert(taskModels, TaskGen.build(kind, tools, plan))
 			table.insert(taskSpans, {from, cur.dist})
 			while wolfAts[wolfIdx] and wolfAts[wolfIdx] < cur.dist + 200 do wolfIdx += 1 end
 			folder:SetAttribute("Task", kind)
@@ -1468,7 +1468,7 @@ function TrackGen.new(seed: number)
 		end
 		while cur.dist < endAt or #queue > 0 do
 			if o.landmark and landmarkAt and cur.dist >= landmarkAt then landmark(o.landmark.Id) end
-			if taskAt and cur.dist >= taskAt then roadTask((o :: any).task.Kind) end
+			if taskAt and cur.dist >= taskAt then roadTask((o :: any).task.Kind, (o :: any).task.Plan) end
 			if #queue > 0 then
 				local key = table.remove(queue, 1) :: string
 				local off = relYaw(cur)

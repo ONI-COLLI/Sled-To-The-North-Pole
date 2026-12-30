@@ -76,7 +76,8 @@ local BODY: {[string]: {High: number, Size: Vector3, Scale: number?, Model: stri
 type Beast = { kind: string, m: Model, body: BasePart, pos: Vector3, look: Vector3, high: number, hp: number, state: string, t: number, home: Vector3, away: Vector3,
 	next: number, hop: number, sink: number, stash: Vector3?, told: boolean?, prompt: ProximityPrompt?, turned: number,
 	held: Model?, grip: CFrame?, lost: number?, balls: number?, bait: Model?, baitAt: number?, lair: Vector3?,
-	n: number, swung: boolean?, back: string?, mate: Beast?, far: Vector3?, group: any?, via: Vector3?, viaTill: number?, probe: number?, path: {Vector3}? }
+	n: number, swung: boolean?, back: string?, mate: Beast?, far: Vector3?, group: any?, via: Vector3?, viaTill: number?, probe: number?, path: {Vector3}?,
+	near: number?, guard: boolean? } -- near: живёт у поляны (TaskSites): просыпается, только когда подошли на столько, и далеко не гонится. guard: ждёт у поляны
 local beasts: {Beast} = {}
 -- стойка держится, пока не сменят; движение — один раз
 local function act(b: Beast, what: string) if b.m:GetAttribute("Act") ~= what then b.m:SetAttribute("Act", what) end end
@@ -402,7 +403,7 @@ function THINK.IceGolem(b, dt, now, list, base, _speed)
 	local D = B.IceGolem
 	local w, wd = nearest(list, b.pos)
 	if b.state == "sleep" then
-		if w and wd < D.Wake then
+		if w and wd < (b.near or D.Wake) then
 			b.state = "awake"; b.t = now; b.next = now + 1.8
 			act(b, "idle"); doing(b, "wake")
 			notifyAll("That was not a rock! An ice golem wakes", "warn")
@@ -410,7 +411,7 @@ function THINK.IceGolem(b, dt, now, list, base, _speed)
 		end
 		return
 	end
-	if not w or wd > D.Range or now - b.t < 1.3 and b.state == "awake" then return end
+	if not w or wd > (if b.near then b.near + 25 else D.Range) or now - b.t < 1.3 and b.state == "awake" then return end
 	b.look = flat(b.look:Lerp(flat(w.root.Position - b.pos), math.min(1, dt * 3)))
 	if b.state == "throw" then
 		if now < b.t then return end
@@ -762,7 +763,7 @@ function THINK.Yeti(b, dt, now, list, base, _speed)
 	local w, wd = nearest(list, b.pos)
 	if b.state == "watch" then
 		if w and wd < 300 then face(w.root.Position) end
-		if w and wd < D.Wake and now > b.next and RunState.get("Event") ~= "Midnight" then roar(b, now) end -- во время курантов дорога свободна
+		if w and wd < (b.near or D.Wake) and now > b.next and RunState.get("Event") ~= "Midnight" then roar(b, now) end -- во время курантов дорога свободна
 	elseif b.state == "roar" then
 		if w then face(w.root.Position) end
 		if now - b.t > 1.3 then b.state = "throw"; b.balls = D.Balls; b.next = now; b.turned = 0; pose(nil) end
@@ -777,7 +778,7 @@ function THINK.Yeti(b, dt, now, list, base, _speed)
 		elseif wd < D.Near or (b.balls or 0) <= 0 then b.state = "chase"; b.t = now
 		elseif now > b.next then pose("throw"); b.t = now + 1 end -- снежок уходит с руки на первой секунде броска
 	elseif b.state == "chase" then
-		if not w or now - b.t > D.Chase or wd > 260 or nearFire(b.pos, 22) then goHome(b, now) return end
+		if not w or now - b.t > D.Chase or wd > (if b.near then b.near + 40 else 260) or nearFire(b.pos, 22) then goHome(b, now) return end
 		local walker, fd = nearest(list, b.pos, true)
 		if walker and fd < 30 then
 			if fd > 10 then walk(b, walker.root.Position, D.Speed, dt)
@@ -1182,7 +1183,12 @@ local function place(kind: string, sec: any, at: number): boolean
 	end
 	return false
 end
-RunState.field = { people = people, hurt = hurt, hitSled = hitSled, ground = ground, roadPoint = roadPoint }
+RunState.field = { people = people, hurt = hurt, hitSled = hitSled, ground = ground, roadPoint = roadPoint,
+	spawn = function(kind: string, at: Vector3, away: Vector3, near: number?, guard: boolean?) -- spawn: TitanService, TaskService
+		local had = #beasts
+		if SPAWN[kind] then SPAWN[kind](at, away) end
+		for i = had + 1, #beasts do beasts[i].near = near; beasts[i].guard = guard end
+	end }
 -- проверка из Studio: workspace.DebugBeast = "kill" — застрелить всех; "hurt" — ранить всех на 2; workspace.DebugBeast = "PolarBear" — встреча в 130 метрах впереди
 workspace:GetAttributeChangedSignal("DebugBeast"):Connect(function()
 	local kind = workspace:GetAttribute("DebugBeast")
@@ -1250,7 +1256,8 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		if base then
-			for i = #beasts, 1, -1 do if (beasts[i].pos - base.Position).Magnitude > B.Behind + 80 then remove(beasts[i]) end end
+			-- у поляны ждёт и тогда, когда сани остались далеко у ворот: тропа бывает длиннее 600
+			for i = #beasts, 1, -1 do if (beasts[i].pos - base.Position).Magnitude > (if beasts[i].guard then 1000 else B.Behind + 80) then remove(beasts[i]) end end
 		end
 	end
 	if #beasts == 0 and #flying == 0 then return end

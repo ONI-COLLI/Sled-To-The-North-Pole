@@ -24,7 +24,7 @@ local template = ServerStorage:WaitForChild("SledTemplate") :: Model
 local sledStart = (StartArea:WaitForChild("SledStart") :: BasePart).CFrame
 local START = Vector3.new(0, 1500, 0)
 local StartCamp = require(ServerStorage:WaitForChild("StartCamp"))
-local TaskGen = require(ServerStorage:WaitForChild("TaskGen"))
+local TaskSites = require(ServerStorage:WaitForChild("TaskSites"))
 StartCamp.camp(CFrame.new(START), StartArea)
 -- лобби далеко за спиной старта: там выбирают роли и сани и собирают группу (PartyService).
 -- InLobby на игроке — он там и в забеге не участвует. На сервере забега (RunState.Kind = Run) лобби не строим
@@ -316,43 +316,51 @@ local function landmarkFor(i: number, startDist: number, len: number): any
 	return nil
 end
 
--- обязательная задача каждые EveryKm (Config.Tasks): виды идут по кругу в случайном порядке, первой — тоннель
-local taskOrder: {string} = {}
+-- обязательная задача каждые EveryKm (Config.Tasks). Порядок видов один и тот же (TaskSites), а дом, тропа, звери и находка
+-- зависят от номера забега: он растёт у хозяина поездки с каждым новым забегом и лежит в сохранении
+local spin: number? = nil
+local function newSpin(): number
+	local id = workspace:GetAttribute("TripOwner")
+	local p = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+	if not p then
+		for _, q in Players:GetPlayers() do if not q:GetAttribute("InLobby") then p = q break end end
+	end
+	return if p then DataService.nextSpin(p) else runRng:NextInteger(0, 839)
+end
 local blocks: {[number]: number} = {} -- отметка (1 — 12 км, 2 — 24 км…) -> на каком участке её преграда; 0 — уже позади
 local function taskFor(i: number, landmark: any, final: boolean, startDist: number, len: number): any
 	local TC = Config.Tasks
 	if not TC.Enabled or final or landmark then return nil end
-	-- для проверок из Studio: workspace.DebugTasks = "IceWall,PowerGate" — по одной на участок с первого
+	local hot = TrackGen.BIOMES[biomeFor(i)].hot ~= nil
+	-- для проверок из Studio: workspace.DebugTasks = "IceWall,PowerGate:Gas:Rope:Yeti" — по одной на участок с первого;
+	-- после вида можно назвать дом, тропу и зверя (TaskSites)
 	local dbg = if game:GetService("RunService"):IsStudio() then workspace:GetAttribute("DebugTasks") else nil
 	if type(dbg) == "string" and dbg ~= "" then
 		local id = string.split(dbg, ",")[i - startStage + 1]
-		return if id then {Kind = id, At = 420} else nil
+		if not id then return nil end
+		local kind, want = string.match(id, "^(%w+):?(.*)$")
+		return {Kind = kind, At = 420, Plan = TaskSites.plan(kind :: string, runRng:NextInteger(1, 8), runRng:NextInteger(0, 839), biomeFor(i), hot, want)}
 	end
 	if showing and i == startStage then return nil end
-	-- последняя отметка, до которой этот участок дотягивается; старше целого участка уже не догоняем
-	local step = TC.EveryKm * 1000
-	local mark = (startDist + len - TC.Tail) // step
-	local soon = (mark + 1) * step
-	if not blocks[mark + 1] and soon < startDist + len - TC.Tail + TC.Early and landmarkFor(i + 1, startDist + len, lenFor(i + 1)) then
-		mark += 1 -- на следующем участке большое место: ставим здесь, в конце
-	end
-	if mark < 1 or blocks[mark] or mark * step < startDist - T.SectionLength[2] * 1.5 then return nil end
-	if #taskOrder == 0 then
-		taskOrder = table.clone(TaskGen.KINDS)
-		runRng:Shuffle(taskOrder)
-		if not next(blocks) then
-			local k = table.find(taskOrder, "Tunnel") :: number
-			taskOrder[1], taskOrder[k] = taskOrder[k], taskOrder[1]
+	local reach = startDist + len - TC.Tail -- досюда на этом участке можно поставить
+	local mark = 0
+	while true do
+		mark += 1
+		local at = TaskSites.meters(mark, endless())
+		if at > reach then
+			-- на следующем участке большое место: ставим здесь, в конце. Последнюю перед полюсом — и заметно раньше: дальше ей места уже не будет
+			local early = if not endless() and mark == #TaskSites.ORDER then 4000 else TC.Early
+			if blocks[mark] or at > reach + early or not landmarkFor(i + 1, startDist + len, lenFor(i + 1)) then return nil end
 		end
-	end
-	local hot = TrackGen.BIOMES[biomeFor(i)].hot ~= nil
-	for k, id in taskOrder do
-		if hot and TaskGen.COLD[id] then continue end
-		table.remove(taskOrder, k)
+		-- позади или отстала слишком далеко
+		if blocks[mark] or at < startDist - T.SectionLength[2] * TC.Late then continue end
+		local kind = TaskSites.kindAt(mark)
+		if hot and TaskSites.COLD[kind] then continue end -- подождёт участка похолоднее
 		blocks[mark] = i
-		return {Kind = id, At = math.clamp(mark * step - startDist, TC.Head, len - TC.Tail)}
+		local n = spin or newSpin()
+		spin = n
+		return {Kind = kind, At = math.clamp(at - startDist, TC.Head, len - TC.Tail), Plan = TaskSites.plan(kind, mark, n, biomeFor(i), hot)}
 	end
-	return nil
 end
 
 RunState.biomeId = biomeFor
@@ -511,7 +519,8 @@ local function reset()
 	table.clear(biomes)
 	table.clear(lens)
 	table.clear(landmarksDone)
-	table.clear(taskOrder); table.clear(blocks)
+	table.clear(blocks)
+	spin = nil
 	showing = nextShow
 	nextShow = nil
 	RunState.admin.calm = if showing and showing.calm then showing.stage else nil -- на этом участке ничего случайного: ни событий, ни зверей
@@ -1319,7 +1328,7 @@ function RunState.memo(): any
 	for k, i in blocks do if i < stage then block = math.max(block, k) end end
 	-- въехали в лагерь за отметку десятков километров, а снежинки за неё дадут только на выезде: пока не заплачено
 	local far = if runDist >= nextMilestone then nextMilestone - 1 else math.floor(runDist)
-	return { Far = far, Start = math.floor(if sec then sec.startDist else runDist), Bio = bio, Done = done, Tasks = table.clone(taskOrder), Block = block }
+	return { Far = far, Start = math.floor(if sec then sec.startDist else runDist), Bio = bio, Done = done, Spin = spin, Block = block }
 end
 -- сервер забега закрылся, а игрок вернулся: начинаем с того участка, где были (RunSave).
 -- far — самое дальнее место, memo — запись с полями RunState.memo
@@ -1341,8 +1350,7 @@ function RunState.resume(stage: number, biome: string?, far: number, memo: any?)
 		end
 		table.clear(landmarksDone)
 		for _, id in memo.Done or {} do landmarksDone[id] = 0 end
-		table.clear(taskOrder)
-		for _, id in memo.Tasks or {} do if table.find(TaskGen.KINDS, id) then table.insert(taskOrder, id) end end
+		spin = if type(memo.Spin) == "number" then memo.Spin else nil
 		table.clear(blocks)
 		-- в старых записях отметок нет: всё, что позади, считаем пройденным
 		local block = if type(memo.Block) == "number" then memo.Block else (tonumber(memo.Start) or 0) // (Config.Tasks.EveryKm * 1000)

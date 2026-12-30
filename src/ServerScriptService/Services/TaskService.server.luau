@@ -25,6 +25,8 @@ local function notify(p: Player, text: string, kind: string?) Remotes.Notify:Fir
 local function notifyAll(text: string, kind: string?) Remotes.Notify:FireAllClients(text, kind or "good") end
 local function alive(t: Task): boolean return t.m.Parent ~= nil and not t.solved end
 local function line(t: Task, text: string) if t.m:GetAttribute("Line") ~= text then t.m:SetAttribute("Line", text) end end
+-- как зовётся дом на поляне: у каждой преграды он разный (TaskSites)
+local function say(t: Task): string return (t.m:GetAttribute("Say") :: string?) or "the end of the trail" end
 local function progress(t: Task, k: number)
 	k = math.floor(math.clamp(k, 0, 1) * 100 + 0.5) / 100
 	if t.m:GetAttribute("Progress") ~= k then t.m:SetAttribute("Progress", k) end
@@ -97,7 +99,7 @@ local START: {[string]: (Task) -> ()} = {}
 ---------------------------------------------------------------- тоннель: взрыв рядом с завалом
 function START.Tunnel(t)
 	forced(t, function(p) RunState.Blast:Fire(p, (part(t, "Plug") :: BasePart).Position, 1, 0) end)
-	line(t, "Blow up the rubble. Got no dynamite? Look in the hut at the end of the trail")
+	line(t, ("Blow up the rubble. No dynamite? Take the trail to %s"):format(say(t)))
 	local plug = part(t, "Plug") :: BasePart
 	local con: RBXScriptConnection
 	con = RunState.Blast.Event:Connect(function(by: Player, pos: Vector3, radius: number)
@@ -118,7 +120,7 @@ end
 -- чаша зажигается один раз и горит всегда. Факел остаётся в руках, дрова и топливо сгорают. Обратно лёд не намерзает
 local FUEL = { Firewood = true, FuelCan = true, FizzBottle = true } :: {[string]: boolean}
 function START.IceWall(t)
-	line(t, "Melt the ice: light both fire bowls with a torch, firewood or fuel")
+	line(t, ("Melt the ice: light both fire bowls. There is wood at %s"):format(say(t)))
 	local ice = t.m:FindFirstChild("Ice") :: Instance
 	local slabs: {{m: Model, at: CFrame, h: number}} = {}
 	for _, s in named(ice, "Slab") do table.insert(slabs, { m = s, at = s:GetPivot(), h = s:GetExtentsSize().Y }) end
@@ -194,7 +196,7 @@ function START.Drawbridge(t)
 		return sum
 	end
 	local UP = 74
-	line(t, "The bridge is up. The scale lowers it: put stones, cargo or friends on it")
+	line(t, ("Weigh down the scale to lower the bridge: stones from %s, cargo or friends"):format(say(t)))
 	local angle, moving, last, sum = UP, false, -1, 0
 	local tick = 0
 	while alive(t) do
@@ -204,7 +206,7 @@ function START.Drawbridge(t)
 		tick += dt
 		if tick > 0.2 then
 			tick = 0; sum = if t.m:GetAttribute("Force") then C.BridgeNeed else load()
-			line(t, ("The scale lowers the bridge: %d of %d kg. Put stones, cargo or friends on it"):format(sum, C.BridgeNeed))
+			line(t, ("The scale lowers the bridge: %d of %d kg. Put stones from %s, cargo or friends on it"):format(sum, C.BridgeNeed, say(t)))
 			progress(t, sum / C.BridgeNeed)
 			if sum ~= last then last = sum; scale:PivotTo(rest * CFrame.new(0, -0.55 * math.min(1, sum / C.BridgeNeed), 0)) end
 		end
@@ -237,7 +239,7 @@ end
 
 ---------------------------------------------------------------- ворота без тока: кабель от столба к столбу
 function START.PowerGate(t)
-	line(t, "The gate has no power. Bring the cable from the radio shack, pole by pole")
+	line(t, ("No power. Bring the cable from %s, pole by pole"):format(say(t)))
 	local poles = named(t.m, "Lamp")
 	table.sort(poles, function(a, b) return (a:GetAttribute("N") :: number) > (b:GetAttribute("N") :: number) end)
 	local panel, reel, door = t.m:FindFirstChild("Panel") :: Model, t.m:FindFirstChild("Reel") :: Model, t.m:FindFirstChild("Door") :: Model
@@ -341,7 +343,7 @@ end
 
 ---------------------------------------------------------------- снежный вал: шум
 function START.SnowDam(t)
-	line(t, "Make noise to bring the snow down: horn, shots, dynamite, the bell by the tower. Then keep away!")
+	line(t, ("Bring the snow down with noise: horn, shots, dynamite or the bell in the yard of %s. Then keep away!"):format(say(t)))
 	local noise = 0
 	t.noise = function(n: number)
 		noise = math.min(130, noise + n)
@@ -357,6 +359,11 @@ function START.SnowDam(t)
 			Fx:FireAllClients("bell", rope:GetAttribute("Top"), rope.Parent, rope.CFrame)
 			if alive(t) then noise = math.min(130, noise + C.Noise.Bell) end
 		end)
+	end
+	-- у храма свой большой колокол: бьёт трижды, и снег его слышит
+	local site = t.m:FindFirstChild("Site")
+	if site and site:GetAttribute("Wonder") == "Temple" then
+		site:GetAttributeChangedSignal("Used"):Once(function() if alive(t) then noise = math.min(130, noise + C.Noise.Bell * 3) end end)
 	end
 	local seen, sent = 0, 0
 	while alive(t) do
@@ -422,15 +429,15 @@ function START.BrokenBridge(t)
 	local n, laid = C.Planks, 0
 	local step = (len + 4) / n
 	local pr: ProximityPrompt
-	local function say()
-		line(t, ("Lay the bridge: %d of %d. Planks are at the sawmill, the trail is wide enough for the sled"):format(laid, n))
+	local function count()
+		line(t, ("Lay the bridge: %d of %d. Planks are at %s, the sled fits the trail"):format(laid, n, say(t)))
 		progress(t, laid / n)
 	end
 	local function lay(p: Player)
 		if not alive(t) then return end
 		local item, id = held(p)
 		if not t.m:GetAttribute("Force") then
-			if not item or id ~= "Planks" then notify(p, "Bring a bundle of planks from the sawmill", "warn") return end
+			if not item or id ~= "Planks" then notify(p, ("Bring a bundle of planks from %s"):format(say(t)), "warn") return end
 			item:Destroy()
 		end
 		laid += 1
@@ -439,7 +446,7 @@ function START.BrokenBridge(t)
 		deck.Size = Vector3.new(22, 1.6, step + 0.1); deck.CFrame = at * CFrame.new(0, -0.8, 0); deck.Parent = t.m
 		Dress.fit("TimberSpan", at * CFrame.new(0, 0.02, 0), deck, Vector3.new(22 / 50, 0.12, step / 20))
 		Fx:FireAllClients("planks", at.Position)
-		say()
+		count()
 		local spot = pr.Parent :: BasePart
 		spot.CFrame = near * CFrame.new(0, 1.5, 1.5 - laid * step)
 		if laid >= n then
@@ -453,10 +460,12 @@ function START.BrokenBridge(t)
 		while alive(t) do lay(p); task.wait(0.35) end
 	end)
 	t.need = function() return n - laid end
-	say()
+	count()
 end
 
 ---------------------------------------------------------------- запас: без нужной вещи дорогу не открыть, поэтому она не кончается
+-- докуда от ворот считать своим: поляна бывает и дальше 520
+local function reach(t: Task): number return math.max(520, (t.camp.Position - t.gate.Position).Magnitude + 80) end
 local function stock(t: Task, first: boolean)
 	local id = t.m:GetAttribute("Stock") :: string?
 	if not id then return end
@@ -474,7 +483,7 @@ local function stock(t: Task, first: boolean)
 		for _, m in CollectionService:GetTagged("Prop") do
 			if m:IsA("Model") and m:GetAttribute("ItemId") == id and m.PrimaryPart and m:IsDescendantOf(workspace) then
 				local pos = m.PrimaryPart.Position
-				if (pos - t.gate.Position).Magnitude < 520 and pos.Y > t.gate.Position.Y - 60 then have += 1 end
+				if (pos - t.gate.Position).Magnitude < reach(t) and pos.Y > t.gate.Position.Y - 60 then have += 1 end
 			end
 		end
 	end
@@ -521,6 +530,7 @@ for _, m in CollectionService:GetTagged("RoadTask") do begin(m) end
 -- стоит на тропе задачи: метель «далеко от саней» сюда не приходит (OffRoadService)
 function RunState.onTrail(pos: Vector3): boolean
 	for _, t in tasks do
+		if ((t.camp.Position - pos) * FLAT).Magnitude < 240 then return true end -- лиса ведёт к кладу за поляну
 		for _, q in t.trail do if ((q - pos) * FLAT).Magnitude < 85 then return true end end
 	end
 	return false
@@ -571,7 +581,8 @@ while true do
 				if beast and spot and not t.bear and alive(t) and (r.Position - spot.Position).Magnitude < 170 then
 					t.bear = true
 					local y = RunState.field.ground(spot.Position)
-					RunState.field.spawn(beast, Vector3.new(spot.Position.X, y or spot.Position.Y, spot.Position.Z), (spot.Position - r.Position) * FLAT)
+					local away = (spot.Position - r.Position) * FLAT
+					RunState.field.spawn(beast, Vector3.new(spot.Position.X, y or spot.Position.Y, spot.Position.Z), if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis, t.m:GetAttribute("BeastNear") :: number?, true)
 				end
 			end
 		end
@@ -591,7 +602,7 @@ while true do
 		stockAt = now + 9
 		for _, t in tasks do
 			local s = sledPos()
-			if alive(t) and s and (s - t.gate.Position).Magnitude < 520 then stock(t, false) end
+			if alive(t) and s and (s - t.gate.Position).Magnitude < reach(t) then stock(t, false) end
 		end
 	end
 end

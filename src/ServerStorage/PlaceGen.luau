@@ -178,6 +178,7 @@ for kind, fill in require(script.Parent.PuzzleGen)({ ghost = ghost, light = ligh
 -- подземелье: комнаты под землёй, проём для них вырезает PlaceGen.dig после постройки рельефа
 function FILL.Dungeon(c: Ctx) DungeonGen.fill(c, c.rooms :: any, c.biome) end
 PlaceGen.dig = DungeonGen.dig
+PlaceGen.FILL = FILL -- этими же домами TaskGen обставляет поляны у преград
 
 ---------------------------------------------------------------- расстановка
 function PlaceGen.build(a: Args): {Model}
