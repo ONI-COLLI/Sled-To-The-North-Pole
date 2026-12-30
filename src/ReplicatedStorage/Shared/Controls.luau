@@ -36,6 +36,7 @@ local ACTS: {[string]: Act} = {
 	Cursor = { key = "Alt", pad = "", text = "Cursor" },
 	Stow = { key = "1-2", pad = "", text = "Stow" },
 	Invite = { key = "J", pad = "", text = "Invite friends" },
+	News = { key = "U", pad = "D-Pad ←", text = "What's new" },
 	WatchNext = { key = "F", pad = "RB", text = "Follow another friend" },
 	GhostWarm = { key = "E", pad = "X", text = "Warm a friend" },
 	GhostScare = { key = "Q", pad = "B", text = "Scare beasts" },

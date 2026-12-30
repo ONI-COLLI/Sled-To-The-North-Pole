@@ -116,7 +116,11 @@ local function options(): {string}
 	local scene = player:GetAttribute("SceneCam")
 	if scene == "pad" then return { "Invite" } end
 	if scene ~= nil or player:GetAttribute("MenuOpen") and not player:GetAttribute("CursorFree") then return {} end
-	if player:GetAttribute("InLobby") then return { "Shop", "Run", "View", "Cursor", "Invite" } end
+	if player:GetAttribute("InLobby") then
+		local list = { "Shop", "Run", "View", "Cursor", "Invite" }
+		if player:GetAttribute("LogNew") then table.insert(list, "News") end -- пока лог обновлений не прочитан (UpdatesUI)
+		return list
+	end
 	local list = {}
 	local item = heldItem()
 	local spot = player:GetAttribute("CargoSpot") == true

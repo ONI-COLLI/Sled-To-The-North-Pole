@@ -83,6 +83,9 @@ local giftCell = giftLabel.Parent :: Frame
 giftCell.Visible = false
 local giftMore = label(giftCell, "", 15, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3, TextColor3 = GOLD, Visible = false})
 Ui.ink(giftMore)
+-- в лобби рядом с подарками — сколько ещё идёт праздник
+local giftTime = label(giftCell, "", 15, {Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 4, Visible = false})
+Ui.ink(giftTime)
 local giftsWere = 0
 local rollGifts = roller(giftLabel, tostring)
 local rollFlakes = roller(flakeLabel, function(n) return if n < 100000 then tostring(n) else ("%dk"):format(n // 1000) end)
@@ -284,6 +287,12 @@ RunService.Heartbeat:Connect(function(dt)
 	local have = (player:GetAttribute("Chimes") :: number?) or 0
 	giftCell.Visible = have > 0 or gifts > 0 or Season.newYear()
 	rollGifts(have, dt)
+	local rest = if player:GetAttribute("InLobby") == true then Season.left() else 0
+	giftTime.Visible = rest > 0
+	if rest > 0 then
+		local t = Season.text(rest) .. " left"
+		if giftTime.Text ~= t then giftTime.Text = t end
+	end
 	if gifts ~= giftsWere then
 		giftMore.Text = "+" .. gifts; giftMore.Visible = gifts > 0
 		if gifts > giftsWere then Ui.pop(giftMore) end

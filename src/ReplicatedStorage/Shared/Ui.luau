@@ -375,9 +375,18 @@ local TOUCH = {
 	{ "hold right mouse to shoot", "tap FIRE to shoot" },
 	{ "Riders: hold right mouse", "Riders: tap FIRE" },
 }
+-- то же для геймпада: клавиши из описаний деталей
+local PAD = {
+	{ "Get in with F, run with W", "Get in with Select, run with the stick" },
+	{ "while you hold W", "while you push the stick forward" },
+	{ "Shift", "LB" },
+	{ "right mouse", "LT" },
+	{ "Right mouse", "LT" },
+}
 function Ui.forTouch(text: string): string
-	if game:GetService("UserInputService").PreferredInput ~= Enum.PreferredInput.Touch then return text end
-	for _, v in TOUCH do
+	local input = game:GetService("UserInputService").PreferredInput
+	if input ~= Enum.PreferredInput.Touch and input ~= Enum.PreferredInput.Gamepad then return text end
+	for _, v in if input == Enum.PreferredInput.Touch then TOUCH else PAD do
 		local a, b = text:find(v[1], 1, true)
 		if a and b then text = text:sub(1, a - 1) .. v[2] .. text:sub(b + 1) end
 	end

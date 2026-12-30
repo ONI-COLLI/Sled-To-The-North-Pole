@@ -306,7 +306,7 @@ local STYLE = {
 	DeepFreeze = { color = Color3.fromRGB(130, 210, 255), text = "❄ DEEP FREEZE  ·  stay by a fire  ·  %ds" },
 	Midnight = { color = Color3.fromRGB(255, 208, 96), text = "🔔 MIDNIGHT IN %ds  ·  %s" },
 	GiftDrop = { color = Color3.fromRGB(255, 130, 150), text = "SANTA'S MAIL  ·  catch the gifts  ·  %ds" },
-	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling..." },
+	AvalancheWarn = { color = Color3.fromRGB(255, 196, 0), text = "⚠ The ground is rumbling  ·  %ds" },
 	Avalanche = { color = Color3.fromRGB(255, 80, 80), text = "⚠ AVALANCHE  ·  %s  ·  %ds" },
 }
 

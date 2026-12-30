@@ -49,7 +49,12 @@ type Item = { id: string, title: string, icon: string?, text: string, kit: strin
 	event: boolean?, bells: boolean?, on: () -> boolean, own: () -> boolean, buy: string, equip: string, wear: string, worn: string }
 type Tab = { title: string, list: () -> {Item} }
 
-local NY = Config.NewYear
+-- у праздничной вещи под описанием идёт отсчёт до конца праздника
+local function kitLine(it: Item): string
+	if not it.event then return it.kit end
+	local left = Season.left()
+	return if left > 0 then ("New Year only: %s left"):format(Season.text(left)) else "From the New Year event"
+end
 -- новогоднее видно только в праздник и тем, кто его купил
 local function forSale(list: {Item}): {Item}
 	local out: {Item} = {}
@@ -59,7 +64,7 @@ end
 local function roles(list: {any}, owned: string, equipped: string, default: string, buy: string, equip: string): {Item}
 	local out: {Item} = {}
 	for _, r in list do
-		table.insert(out, { id = r.Id, title = r.Title, icon = r.Icon, text = select(2, Ui.split(r.Text)), kit = if r.Event then "New Year only: until " .. NY.Until else kitText(r), price = r.Price, poles = 0,
+		table.insert(out, { id = r.Id, title = r.Title, icon = r.Icon, text = select(2, Ui.split(r.Text)), kit = if r.Event then "" else kitText(r), price = r.Price, poles = 0,
 			event = r.Event ~= nil, bells = r.Bells,
 			on = function() return (player:GetAttribute(equipped) or default) == r.Id end,
 			own = function() return r.Price == 0 or hasId(owned, r.Id) end,
@@ -72,7 +77,7 @@ local sledRoles = roles(Config.SledRoles, "OwnedSledRoles", "SledRole", Config.D
 local skins: {Item} = {}
 for _, s in Config.Skins do
 	local poles = (s :: any).Poles or 0
-	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then "Sled skin. Find gifts on the road and bring them to camps" elseif poles > 0 then ("Reach the North Pole %d times, not on Easy"):format(poles) else "Sled skin", kit = if (s :: any).Event then "New Year only: until " .. NY.Until else "", price = s.Price, poles = poles,
+	table.insert(skins, { id = s.Id, title = s.Title, icon = nil, text = if (s :: any).Event then "Sled skin. Find gifts on the road and bring them to camps" elseif poles > 0 then ("Reach the North Pole %d times, not on Easy"):format(poles) else "Sled skin", kit = "", price = s.Price, poles = poles,
 		on = function() return (player:GetAttribute("EquippedSkin") or Config.DefaultSkin) == s.Id end,
 		own = function() return s.Price == 0 or hasId("OwnedSkins", s.Id) end,
 		event = (s :: any).Event ~= nil, bells = (s :: any).Bells,
@@ -485,7 +490,7 @@ local function select(i: number, dir: number)
 	index = (i - 1) % #items + 1
 	local it = items[index]
 	Ui.setText(head, (if it.icon then it.icon .. " " else "") .. it.title)
-	info.Text = it.text; kit.Text = it.kit
+	info.Text = it.text; kit.Text = kitLine(it)
 	if dir ~= 0 then Ui.pop(head, 0.85) end
 	prevB.Visible = #items > 1; nextB.Visible = #items > 1
 	dragged = -10
@@ -552,6 +557,18 @@ local function press()
 end
 -- мышь и палец под окном покупки сюда не попадут: значит, оно закрыто, даже если Roblox об этом не сказал
 act.Activated:Connect(function() paying = false; press() end)
+task.spawn(function()
+	local was = Season.newYear()
+	while true do
+		task.wait(1)
+		local it, now = items[index], Season.newYear()
+		if player:GetAttribute("SceneCam") == "shop" then
+			if was and not now then buildTabs(); setTab(1) -- праздник кончился, пока смотрели: его вкладки больше нет
+			elseif it and it.event then kit.Text = kitLine(it) end
+		end
+		was = now
+	end
+end)
 prevB.Activated:Connect(function() select(index - 1, -1) end)
 nextB.Activated:Connect(function() select(index + 1, 1) end)
 for _, a in { "Finishes", "Chimes", "Snowflakes", "OwnedSkins", "EquippedSkin", "OwnedClasses", "Class", "OwnedSledRoles", "SledRole" } do

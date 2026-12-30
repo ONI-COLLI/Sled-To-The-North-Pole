@@ -438,25 +438,33 @@ local label: BillboardGui? = nil
 local function sign(center: Vector3)
 	local host = label and label.Parent
 	if host and host.Parent then return end
-	local p = Vfx.ghost(Vector3.one, workspace.CurrentCamera); p.Name = "NewYearSign"; p.Position = center + Vector3.new(0, 44, -75) -- над площадками групп, выше звезды ёлки: туда смотрят при входе
-	local bb = Instance.new("BillboardGui"); bb.Size = UDim2.fromScale(42, 11.5); bb.LightInfluence = 0; bb.MaxDistance = 190
+	local p = Vfx.ghost(Vector3.one, workspace.CurrentCamera); p.Name = "NewYearSign"; p.Position = center + Vector3.new(0, 35.5, -75) -- над площадками групп, сразу над звездой ёлки: при входе видно целиком
+	local bb = Instance.new("BillboardGui"); bb.Size = UDim2.fromScale(36, 10); bb.LightInfluence = 0; bb.MaxDistance = 190
 	local function line(y: number, h: number, color: Color3): TextLabel
 		local t = Instance.new("TextLabel"); t.BackgroundTransparency = 1; t.Position = UDim2.fromScale(0, y); t.Size = UDim2.fromScale(1, h); t.Font = Ui.Font; t.TextScaled = true; t.TextColor3 = color
 		t.TextStrokeTransparency = 0.6; t.Parent = bb
 		return t
 	end
-	line(0, 0.46, WARM).Text = "NEW YEAR GIFTS"
-	local count = line(0.48, 0.28, Color3.new(1, 1, 1))
-	line(0.78, 0.22, rgb(206, 220, 240)).Text = "New Year role, sled and skin in the shops until " .. NY.Until
+	line(0, 0.44, WARM).Text = "NEW YEAR GIFTS"
+	local ends = line(0.45, 0.29, rgb(255, 226, 150))
+	local count = line(0.76, 0.24, Color3.new(1, 1, 1))
 	local function write()
 		local n = (player:GetAttribute("Chimes") :: number?) or 0
-		count.Text = if n == 0 then "Find gifts on the road and bring them to camps" elseif n == 1 then "You have 1 gift" else ("You have %d gifts"):format(n)
+		count.Text = if n == 0 then "Find gifts on the road, spend them in the shops" elseif n == 1 then "1 gift to spend in the shops" else ("%d gifts to spend in the shops"):format(n)
 	end
 	write()
 	local conn = player:GetAttributeChangedSignal("Chimes"):Connect(write)
 	p.Destroying:Connect(function() conn:Disconnect() end)
 	bb.Parent = p
 	label = bb
+	task.spawn(function()
+		while p.Parent do
+			local left = Season.left()
+			if left <= 0 then p:Destroy(); label = nil; return end -- праздник кончился
+			ends.Text = "Ends in " .. Season.text(left)
+			task.wait(1)
+		end
+	end)
 end
 task.spawn(function()
 	while true do
