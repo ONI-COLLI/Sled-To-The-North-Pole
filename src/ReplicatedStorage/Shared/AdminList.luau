@@ -286,6 +286,7 @@ for _, tab in List do
 		elseif it.Do == "Seg" and (ANY[arg] or tab.Id == "Tasks") then it.Any = true end
 		if it.Do == "Seg" and LEVELS[arg] then it.Levels = true; it.Acts = { {"1", "1"}, {"2", "2"}, {"3", "3"} } end
 		if tab.Id == "Tasks" then it.Acts = { {"camp", "Поляна"}, {"solve", "Открыть"} } end
+		if arg == "task:Tunnel" then table.insert(it.Acts, {"scene", "Сцена"}) end
 		if tab.Id == "Places" then
 			it.Group = if it.Do == "Seg" then (if it.Any then "Встречаются везде" else "Диковины у дороги") elseif it.Do ~= "Place" then "Большие места и лагерь"
 				elseif it.Biome then "Своя постройка местности" else "Встречаются везде"

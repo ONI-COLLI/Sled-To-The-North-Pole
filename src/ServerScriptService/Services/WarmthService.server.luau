@@ -252,7 +252,7 @@ while true do
 		local char = p.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if char and root and hum and hum.Health > 0 then
+		if char and root and hum and hum.Health > 0 and not p:GetAttribute("InScene") then -- смотрит катсцену (CutService): время для него стоит
 			local warmth = (p:GetAttribute("Warmth") :: number?) or W.Max
 			local delta = 0
 			local fk = isFirekeeper(p)

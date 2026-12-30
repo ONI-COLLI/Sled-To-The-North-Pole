@@ -53,7 +53,8 @@ local function setTouch(char: Model, on: boolean)
 end
 
 function RagdollService.enable(char: Model, launch: Vector3)
-	if RagdollService.isRagdolled(char) then return end
+	local who = Players:GetPlayerFromCharacter(char)
+	if RagdollService.isRagdolled(char) or (who and who:GetAttribute("InScene")) then return end -- смотрит катсцену: с ног не собьёшь
 	setTouch(char, false)
 	char:SetAttribute("LaunchVel", launch)
 	char:SetAttribute("Ragdolled", true)

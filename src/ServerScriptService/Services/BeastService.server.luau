@@ -157,7 +157,7 @@ type Walker = { p: Player, char: Model, root: BasePart, riding: boolean }
 local function people(): {Walker}
 	local list: {Walker} = {}
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("InLobby") then continue end
+		if p:GetAttribute("InLobby") or p:GetAttribute("InScene") then continue end
 		local c = p.Character
 		local hum, r = c and c:FindFirstChildOfClass("Humanoid"), c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if c and hum and r and hum.Health > 0 and not c:GetAttribute("Ragdolled") and not c:GetAttribute("Frozen") then
@@ -192,7 +192,7 @@ local sledAt = 0
 local function hitSled(impact: number, from: Vector3, text: string): boolean
 	local s = RunState.sled()
 	local base = s and s.PrimaryPart
-	if not s or not base or s:GetAttribute("Broken") or os.clock() < sledAt then return false end
+	if not s or not base or s:GetAttribute("Broken") or s:GetAttribute("InScene") or os.clock() < sledAt then return false end
 	sledAt = os.clock() + 3
 	RunState.ForceCrash:Fire(impact, base.AssemblyLinearVelocity * 0.5 + flat(base.Position - from) * 22 + Vector3.yAxis * 14)
 	notifyAll(text, "bad")

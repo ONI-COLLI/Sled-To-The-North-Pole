@@ -196,7 +196,7 @@ local function updateOne(p: Player, sled: Model, now: number, dt: number)
 	local char = p.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = rootOf(p)
-	if not char or not hum or not root or hum.Health <= 0 then
+	if not char or not hum or not root or hum.Health <= 0 or p:GetAttribute("InScene") then
 		farSince[p], bestDist[p] = nil, nil
 		return
 	end

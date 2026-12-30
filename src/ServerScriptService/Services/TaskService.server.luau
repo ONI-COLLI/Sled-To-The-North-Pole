@@ -558,6 +558,7 @@ while true do
 	if gust then gustAt = now + rng:NextNumber(C.Wind.Every[1], C.Wind.Every[2]) end
 	for _, p in Players:GetPlayers() do
 		local r, h = rootOf(p)
+		if p:GetAttribute("InScene") then r, h = nil, nil end -- смотрит катсцену
 		local k = 0
 		if r and h and not h.SeatPart and #tasks > 0 and not RunState.get("Hot") then
 			for _, t in tasks do

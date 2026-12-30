@@ -308,6 +308,7 @@ end)
 
 -- замёрзший ничем не управляет: ни газом, ни рулём, ни мотором, ни подскоком
 local function iced(): boolean
+	if player:GetAttribute("InScene") then return true end -- смотрит катсцену
 	local c = player.Character
 	return c ~= nil and c:GetAttribute("Frozen") == true
 end
@@ -565,7 +566,7 @@ end)
 
 RunService.RenderStepped:Connect(function()
 	if localPassenger() then sendRideInput() end
-	if time() < shakeUntil then
+	if time() < shakeUntil and player:GetAttribute("SceneCam") ~= "cut" then
 		local k = (shakeUntil - time()) / Config.Camera.ShakeTime
 		local a = shakePower * k
 		camera.CFrame *= CFrame.Angles(math.rad((math.random() - 0.5) * a * 4), math.rad((math.random() - 0.5) * a * 4), 0)

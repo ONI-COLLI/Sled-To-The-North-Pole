@@ -185,7 +185,7 @@ end)
 local function die(p: Player, text: string)
 	local c = p.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
-	if not hum or hum.Health <= 0 or p:GetAttribute("InLobby") then return end
+	if not hum or hum.Health <= 0 or p:GetAttribute("InLobby") or p:GetAttribute("InScene") then return end
 	if p:GetAttribute("AdminGod") then hum.Sit = false; teleportNearSled(p) return end
 	hum.Sit = false;
 	(c :: Model):SetAttribute("DeathCause", text) -- для счётчика гибелей

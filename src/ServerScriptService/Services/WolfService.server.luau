@@ -335,7 +335,7 @@ local function targets(): {Target}
 		local c = p.Character
 		local hum = c and c:FindFirstChildOfClass("Humanoid")
 		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if c and hum and r and hum.Health > 0 and not c:GetAttribute("Ragdolled") and not c:GetAttribute("Frozen") then
+		if c and hum and r and hum.Health > 0 and not p:GetAttribute("InScene") and not c:GetAttribute("Ragdolled") and not c:GetAttribute("Frozen") then
 			table.insert(list, { pos = r.Position, player = p, char = c, riding = hum.SeatPart ~= nil })
 		end
 	end

@@ -124,6 +124,14 @@ local function taskAct(p: Player, m: Model, act: string)
 		if m:GetAttribute("Solved") then tell(p, "This road is already open") return end
 		m:SetAttribute("Force", nil); m:SetAttribute("Force", p.UserId)
 		tell(p, "Opening the road...", "good")
+	elseif act == "scene" then
+		-- катсцена у преграды (CutService): сани встают перед ней, сцену видят все, кто в забеге
+		if m:GetAttribute("Solved") then tell(p, "This road is already open") return end
+		local sec, cut, gate = RunState.admin.section(), (RunState :: any).cut, m:GetAttribute("Gate") :: CFrame?
+		local spot = sec and gate and roadSpot(sec, gate.Position, 80)
+		if not spot or not cut then return end
+		go(p, sec, spot)
+		if not cut(m) then tell(p, "The scene did not start, try again", "warn") end
 	end
 end
 
@@ -331,7 +339,7 @@ local function sites(sec: any): {any}
 		local job = string.sub(m.Name, 1, 5) == "Task_"
 		local gate = job and m:GetAttribute("Gate") :: CFrame?
 		add(m.Name .. ":" .. #list, t[1], t[2], t[3], if gate then gate.Position else m:GetPivot().Position, m,
-			if job then { {"camp", "Поляна"}, {"solve", "Открыть"} } elseif string.sub(m.Name, 1, 6) == "Place_" then { {"in", if m:GetAttribute("DigAt") then "Внутрь" else "К двери"} } else nil)
+			if m.Name == "Task_Tunnel" then { {"camp", "Поляна"}, {"solve", "Открыть"}, {"scene", "Сцена"} } elseif job then { {"camp", "Поляна"}, {"solve", "Открыть"} } elseif string.sub(m.Name, 1, 6) == "Place_" then { {"in", if m:GetAttribute("DigAt") then "Внутрь" else "К двери"} } else nil)
 	end
 	if sec.campCF then add("Camp", "Camp", "Лагерь с магазином", "⛺", sec.campCF.Position, nil, nil) end
 	table.sort(list, function(a, b) return a.Far < b.Far end)

@@ -359,7 +359,8 @@ while true do
 			end
 		end
 		local dist = (RunState.get("Distance") :: number?) or 0
-		if planned[1] and not active and dist >= planned[1].at and not RunState.taskNear(if planned[1].kind == "Midnight" then 1200 else nil) and not (ROUGH[planned[1].kind] and RunState.roadAhead(dist, 800)) then
+		local ride = RunState.sled()
+		if planned[1] and not active and not (ride and ride:GetAttribute("InScene")) and dist >= planned[1].at and not RunState.taskNear(if planned[1].kind == "Midnight" then 1200 else nil) and not (ROUGH[planned[1].kind] and RunState.roadAhead(dist, 800)) then
 			-- до развилки дороги мало: куранты подождут, пока выберут путь
 			local known = sec.spine and sec.spine[#sec.spine]
 			if planned[1].kind == "Midnight" and sec.fork and known and known.dist - dist < E.Midnight.First + E.Midnight.Gap * (E.Midnight.Count + 2) then return end

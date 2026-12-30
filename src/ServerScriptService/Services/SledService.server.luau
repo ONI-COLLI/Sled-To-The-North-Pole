@@ -270,7 +270,7 @@ local function setupSled(sled: Instance)
 		return best
 	end
 	table.insert(conns, sitRemote.OnServerEvent:Connect(function(p: Player, eye: any, dir: any)
-		if p:GetAttribute("InLobby") then return end
+		if p:GetAttribute("InLobby") or p:GetAttribute("InScene") then return end
 		local c = p.Character
 		local hum = c and c:FindFirstChildOfClass("Humanoid")
 		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -434,7 +434,7 @@ local function setupSled(sled: Instance)
 	end
 
 	table.insert(conns, RunState.ForceCrash.Event:Connect(function(impact: number, vel: Vector3)
-		if sled.Parent and not sled:GetAttribute("Broken") then crash(impact, vel, true) end
+		if sled.Parent and not sled:GetAttribute("Broken") and not sled:GetAttribute("InScene") then crash(impact, vel, true) end
 	end))
 	-- наезд на пешего. Каркас саней (SledHull) тел не касается ни у водителя, ни на сервере (группы — PropService), поэтому
 	-- столкновение считаем сами: игрок отлетает вперёд и вбок, а для саней это не авария и скорости они не теряют

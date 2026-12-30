@@ -19,13 +19,13 @@ export type House = { Id: string, Model: string?, Fill: string?, Say: string, At
 Sites.HOUSES = {
 	Tunnel = {
 		{ Id = "Hut", Model = "HunterHut", Fill = "Hut", Say = "the hunter's hut", At = CFrame.new(-12, 0, 8), Crate = true, Lake = true,
-			Stock = { CFrame.new(8, 0.8, 3), CFrame.new(-5, 0.8, -3), CFrame.new(3, 0.8, 3) },
+			Stock = { CFrame.new(15, 0, -14), CFrame.new(-5, 0.8, -3), CFrame.new(3, 0.8, 3) },
 			Near = { {"Woodpile", 12, 14, -0.4, 1, 0.85}, {"LogFallen", -35, -12, 0.6, 1, 0.8} } },
 		{ Id = "Mine", Model = "MineGate", Fill = "Mine", Say = "the old mine", At = CFrame.new(0, 0, 12), Crate = true,
-			Stock = { CFrame.new(5, 0.3, 3), CFrame.new(-4.5, 0.3, 4), CFrame.new(12, 0, -19) },
+			Stock = { CFrame.new(3, 0, -18), CFrame.new(-4.5, 0.3, 4), CFrame.new(12, 0, -19) },
 			Near = { {"MineCart", 26, -17, 0.7, 1, 0}, {"StoneA", 36, -4, 1, 1.1, 0.8}, {"StoneC", -36, -2, 2, 1, 0.8} } },
 		{ Id = "Plane", Model = "CrashedPlane", Fill = "Plane", Say = "the crashed plane", At = CFrame.new(0, 0, 12),
-			Stock = { CFrame.new(-13, 0, -20), CFrame.new(-6, 0, 6), CFrame.new(16, 0, -14) },
+			Stock = { CFrame.new(3, 0, -18), CFrame.new(-6, 0, 6), CFrame.new(16, 0, -14) },
 			Near = { {"FirBroken", -34, -8, 1.2, 1, 0}, {"LogFallen", 33, -14, 2, 1, 0.8}, {"BarrelRust", 22, -20, 0, 1, 0.8} } },
 	},
 	PowerGate = {
