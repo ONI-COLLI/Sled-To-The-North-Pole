@@ -2,40 +2,26 @@
 -- Запускает сцену гибели (Shared/DeathScene) и озвучивает её: те же записи и моменты, что в эскизе. Сервер (DeathService) говорит, от чего погиб
 -- и осталась ли жизнь; сцена просит у него новое тело, когда ладони уже закрыты, и ждёт его в темноте. Пропустить — Enter.
 -- Друзьям погибшего показывает снежинку, которая поднимается и трескается.
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Scene = require(Shared:WaitForChild("DeathScene"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
+local Sound = require(Shared:WaitForChild("SceneSound"))
 local Ui = require(Shared:WaitForChild("Ui"))
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DeathScene") :: RemoteEvent
 local player = Players.LocalPlayer
 local LOOK = 0.9 -- секунд видно, что случилось, прежде чем закроется экран
-local LOUD = 0.7
 
 ---------------------------------------------------------------- звук
--- запись: id, громкость, при которой все звучат одинаково, с какой секунды начинается сам звук
-local REC: {[string]: {number}} = {
-	chimes2 = { 9120750794, 5.8, 0.02 }, glass = { 9118763011, 1.23, 0.02 }, cloth = { 9120205039, 4.9, 0.24 }, whoosh = { 9126229255, 0.56, 0.2 },
-	sub = { 9119661508, 0.55, 0.29 }, flap = { 9113716663, 6.1, 1.38 }, fallby = { 9126232157, 1.36, 0.04 }, rush = { 9120697982, 1.1, 0.44 },
-	freeze = { 9125611312, 0.57, 0.35 }, crack = { 9114858583, 0.58, 0.23 }, crack2 = { 9114858605, 0.6, 0.37 }, ["break"] = { 9114855870, 1.07, 0.33 },
-	break2 = { 9114856016, 0.92, 0.74 }, fire = { 9114432358, 0.73, 0.53 }, snarl = { 9120790555, 1.1, 0.21 }, growl = { 9120788137, 0.94, 0.23 },
-	mutter = { 9120788992, 0.95, 0.19 }, wood = { 9120957463, 0.28, 0.38 }, debris = { 9120828793, 0.41, 0.3 }, whomp = { 9116908179, 0.44, 0.14 },
-	slide = { 9114866812, 8, 1.73 }, burn = { 9112780743, 8, 0 }, gust = { 9120697840, 0.78, 0 }, triangle = { 9116224196, 2, 0.14 },
-	thud = { 9113524237, 0.93, 0.17 }, steam = { 9125579343, 3.9, 0.18 }, swing = { 9114083746, 1.93, 0.41 }, howl = { 9120789309, 0.54, 0.28 },
-}
-type Cue = { t: number, n: string, v: number, rate: number, at: number, dur: number?, fi: number, fo: number, wet: boolean }
+local voice, tend = Sound.voice, Sound.tend
+type Cue = Sound.Cue
+type Voice = Sound.Voice
 local function cuesOf(o: any): {Cue}
-	local list: {Cue} = {}
-	-- когда, запись, громкость, скорость, с какого места записи, сколько секунд, нарастание, затухание, с отголоском
-	local function P(t: number, n: string, v: number, rate: number?, at: number?, dur: number?, fi: number?, fo: number?, wet: boolean?)
-		table.insert(list, { t = t, n = n, v = v, rate = rate or 1, at = at or 0, dur = dur, fi = fi or 0, fo = fo or 0.05, wet = wet == true })
-	end
+	local list, P = Sound.cues()
 	local function heart(t: number, v: number) P(t, "sub", v, 0.9, 0, 0.3, 0, 0.2); P(t + 0.2, "sub", v * 0.6, 0.8, 0, 0.35, 0, 0.25) end
 	local T = Scene.T
 	local b, a, e, L, br = T.dark, T.act, T.burst, T.flake, T.crack
@@ -75,44 +61,6 @@ local function cuesOf(o: any): {Cue}
 		P(s + 1.2, "gust", 0.35, 1, 0.6, 2, 0.5, 1)
 	end
 	return list
-end
-local bus: AudioDeviceOutput? = nil
-local echo: AudioReverb? = nil
-local function wire(from: Instance, to: Instance)
-	local w = Instance.new("Wire"); w.SourceInstance = from; w.TargetInstance = to; w.Parent = from
-end
-type Voice = { a: AudioPlayer, f: AudioFader, c: Cue, t0: number, base: number, len: number? }
-local function voice(c: Cue): Voice
-	local out = bus
-	if not out then
-		out = Instance.new("AudioDeviceOutput"); (out :: Instance).Name = "DeathOutput"; (out :: Instance).Parent = SoundService
-		bus = out
-		local r = Instance.new("AudioReverb"); r.Name = "DeathEcho"; r.DecayTime = 1.6; r.DryLevel = -80; r.WetLevel = -9; r.Parent = SoundService
-		wire(r, out :: Instance)
-		echo = r
-	end
-	local rec = REC[c.n]
-	local a = Instance.new("AudioPlayer"); a.Name = "Death_" .. c.n; a.Asset = "rbxassetid://" .. rec[1]; a.PlaybackSpeed = c.rate
-	local g = rec[2] * c.v * LOUD
-	a.Volume = math.min(2.5, g)
-	local f = Instance.new("AudioFader"); f.Volume = 0; f.Parent = a
-	a.Parent = SoundService
-	wire(a, f); wire(f, out :: Instance)
-	if c.wet and echo then wire(f, echo) end
-	a.TimePosition = rec[3] + c.at
-	a:Play()
-	return { a = a, f = f, c = c, t0 = os.clock(), base = math.max(1, g / 2.5), len = c.dur }
-end
--- громкость звука сейчас; false — отзвучал
-local function tend(v: Voice): boolean
-	local s = os.clock() - v.t0
-	local len = v.len
-	if not len and v.a.IsReady and v.a.TimeLength > 0 then len = math.min(5, (v.a.TimeLength - REC[v.c.n][3] - v.c.at) / v.c.rate); v.len = len end
-	if s > (len or 5) then return false end
-	local k = if v.c.fi > 0 then math.min(1, s / v.c.fi) else 1
-	if len then k *= math.clamp((len - s) / v.c.fo, 0, 1) end
-	v.f.Volume = v.base * k
-	return true
 end
 
 ---------------------------------------------------------------- показ
@@ -234,8 +182,5 @@ task.spawn(function()
 	while player:GetAttribute("InLobby") or not player.Character do task.wait(2) end
 	task.wait(12)
 	Scene.preload(Scene.COMMON)
-	local ghosts = {}
-	for _, r in REC do local a = Instance.new("AudioPlayer"); a.Asset = "rbxassetid://" .. r[1]; table.insert(ghosts, a) end
-	pcall(function() ContentProvider:PreloadAsync(ghosts :: any) end)
-	for _, a in ghosts do a:Destroy() end
+	Sound.preload()
 end)

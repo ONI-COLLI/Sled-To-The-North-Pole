@@ -69,6 +69,7 @@ end
 RunState.info = info
 -- этот забег: свои метры и гибели игроков (ключ — UserId), кто вышел замёрзшим
 RunState.own = {} :: {[number]: number}
+RunState.bestWas = {} :: {[number]: number} -- рекорд игрока до этого забега: по ходу он уже переписан
 RunState.deaths = {} :: {[number]: number}
 RunState.down = {} :: {[number]: number} -- потраченные жизни (Config.Run.Lives). Отдельно от deaths: туда пишется и выход из игры в дороге
 RunState.cold = {} :: {[number]: boolean}
@@ -151,7 +152,7 @@ function RunState.resetValues()
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
-	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.down); table.clear(RunState.gone); table.clear(RunState.before); table.clear(RunState.heat); table.clear(RunState.cold); table.clear(RunState.back)
+	table.clear(RunState.own); table.clear(RunState.bestWas); table.clear(RunState.deaths); table.clear(RunState.down); table.clear(RunState.gone); table.clear(RunState.before); table.clear(RunState.heat); table.clear(RunState.cold); table.clear(RunState.back)
 	table.clear(RunState.crew); RunState.tripId = nil
 	RunState.lastFire, RunState.tainted, RunState.resumed = false, false, nil
 	RunState.set("Opening", false)

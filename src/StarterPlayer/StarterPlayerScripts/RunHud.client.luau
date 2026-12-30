@@ -197,33 +197,12 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	end
 end)
 
----------------------------------------------------------------- итоги забега
+-- итоги забега — на весь экран, их показывает EndFX
 local function fmtNum(n: number): string
 	local s = tostring(math.floor(n))
 	local out = s:reverse():gsub("(%d%d%d)", "%1 "):reverse()
 	return (out:gsub("^ ", ""))
 end
-local result = frame(gui, {Size = UDim2.fromOffset(460, 360), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.05})
-corner(result, 0.06)
-result:SetAttribute("Menu", true)
-local rTitle = label(result, "", 36, {Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 14)})
-local rReason = label(result, "", 18, {Size = UDim2.new(1, -30, 0, 26), Position = UDim2.fromOffset(15, 70), TextColor3 = Color3.fromRGB(176, 190, 197)})
-local rLines = label(result, "", 22, {Size = UDim2.new(1, -60, 0, 150), Position = UDim2.fromOffset(30, 108), TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.3})
-local rRestart = label(result, "", 18, {Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -44), TextColor3 = GOLD})
-local restartAt = 0
-Remotes.RunResult.OnClientEvent:Connect(function(r)
-	Ui.closeAll()
-	local kind = (Config.Modes :: any)[r.mode or "Medium"]
-	rTitle.Text = if r.success then "NORTH POLE REACHED!" elseif kind.NoPole then "ENDLESS RUN OVER" else "RUN OVER"
-	rTitle.TextColor3 = if r.success or kind.NoPole then GOLD else Color3.fromRGB(239, 83, 80)
-	rReason.Text = r.reason or "Great teamwork!"
-	rLines.Text = ("Distance: %s m%s\nCamps: %d\nSnowflakes earned: %d%s\nTime: %d:%02d"):format(
-		fmtNum(r.distance or 0), if kind.NoPole then ("  (best %s m)"):format(fmtNum(r.best or 0)) else (" / %s m"):format(fmtNum(r.totalDistance or 100000)),
-		r.stages, r.earned, if r.mode and r.mode ~= "Medium" then ("  (%s x%.1f)"):format(kind.Title, r.mul or 1) else "", r.time // 60, r.time % 60)
-	if r.nextKm then rLines.Text ..= ("\nNext goal: %d km, +%d snowflakes"):format(r.nextKm, r.nextFlakes) end
-	restartAt = os.clock() + r.restartIn
-	result.Visible = true
-end)
 
 -- замёрзшему кнопка Reset закрыта: иначе она бесплатно возвращает полное тепло
 do
@@ -279,7 +258,6 @@ local function refresh()
 	stagePill.Visible = not inLobby
 	local msg = if inLobby then "" else ((info:GetAttribute("Message") :: string?) or "")
 	if msg ~= msgLabel.Text then msgLabel.Text = msg; msgAt = os.clock() end
-	if state == "Waiting" or state == "Camp" or state == "Riding" then result.Visible = false end
 	if state ~= "Camp" then wbWin.Visible = false end
 	if wbWin.Visible then refreshWorkbench() end
 end
@@ -323,9 +301,6 @@ RunService.Heartbeat:Connect(function(dt)
 		timerLabel.Text = tostring(left)
 	else
 		timerLabel.Text = ""
-	end
-	if result.Visible then
-		rRestart.Text = ("Back to the lobby in %d"):format(math.max(0, math.ceil(restartAt - os.clock())))
 	end
 end)
 

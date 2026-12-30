@@ -119,6 +119,9 @@ local function setRim(q: Rim, back: Frame, k: number, W: number, H: number, cy: 
 	q.stroke.Thickness = R0 * 2.2
 end
 
+-- тем же рисуются итоги (EndScene)
+M.kit = { sprite = sprite, cell = cell, put = put, dot = dot, sheet = sheet, newRim = newRim, setRim = setRim, ease = ease, pop = pop, cl = cl, NIGHT = NIGHT, FONT = FONT }
+
 ---------------------------------------------------------------- сцена
 export type Opts = { kind: string, last: boolean, solo: boolean?, ghost: boolean?, word: string?, note: string? }
 local rng = Random.new(4)

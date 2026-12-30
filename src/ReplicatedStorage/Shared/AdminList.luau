@@ -66,6 +66,8 @@ local List: {Tab} = {
 		row("Tool", "god", "God Mode", "Не умираешь и не мёрзнешь", { Icon = "🛡", Group = "Игроки" }),
 		row("Tool", "guide", "Tutorial", "Обучение новичка, вкл/выкл", { Icon = "💡", Group = "Игроки" }),
 		row("Tool", "paint", "Painted UI", "Рисованный интерфейс, у себя", { Icon = "🎛", Group = "Игроки" }), -- сервер не нужен, см. AdminUI
+		row("Tool", "over", "Run Over Screen", "Итоги проигрыша, посмотреть у себя", { Icon = "❄", Group = "Игроки" }), -- тоже у себя (EndFX)
+		row("Tool", "won", "Victory Screen", "Итоги победы, посмотреть у себя", { Icon = "★", Group = "Игроки" }),
 		row("Tool", "heal", "Heal Everyone", "Здоровье, тепло и жизни всем: выбывшие возвращаются", { Icon = "🔥", Group = "Игроки" }),
 		row("Tool", "sled", "To the Sled", "Перенести меня к саням", { Icon = "🛷", Group = "Игроки" }),
 		row("Tool", "gather", "Everyone to Me", "Собрать игроков рядом", { Icon = "🤸", Group = "Игроки" }),

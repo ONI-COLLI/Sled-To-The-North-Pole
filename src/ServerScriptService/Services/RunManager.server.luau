@@ -674,6 +674,7 @@ local function addOwn(pos: Vector3, step: number)
 		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 		if p:GetAttribute("InLobby") or not root or not hum or hum.Health <= 0 or (root.Position - pos).Magnitude > 200 then continue end
 		if not RunState.own[p.UserId] then Stats.step(p, "Departed") end
+		if not RunState.bestWas[p.UserId] then RunState.bestWas[p.UserId] = DataService.bestDistance(p) end
 		RunState.own[p.UserId] = (RunState.own[p.UserId] or 0) + step
 		leg.own[p.UserId] = (leg.own[p.UserId] or 0) + step
 		checkMarks(p)
@@ -743,7 +744,12 @@ end)
 
 local function showResults(success: boolean, reason: string?)
 	local stage = RunState.get("Stage") :: number
+	local team = {} -- вся группа на экране итогов: у выбывших снежинка расколота
 	for _, p in Players:GetPlayers() do
+		if not p:GetAttribute("InLobby") then table.insert(team, { name = p.DisplayName, out = not success and RunState.isOut(p) }) end
+	end
+	for _, p in Players:GetPlayers() do
+		local before = RunState.bestWas[p.UserId] or DataService.bestDistance(p)
 		local mark = if RunState.tainted then nil else nextMark(p)
 		Stats.earned(p, RunState.earned[p] or 0, (p:GetAttribute("Snowflakes") :: number?) or 0, if success then "Run finished" else "Run failed")
 		if inRun(p) or success then Stats.event(p, "RunOver", ownOf(p) / 1000, biomeNow(), (if success then "pole " else "froze ") .. RunState.modeId()) end
@@ -755,10 +761,12 @@ local function showResults(success: boolean, reason: string?)
 			distance = math.floor(runDist),
 			totalDistance = if endless() then nil else T.FinishDistance,
 			mode = RunState.modeId(), mul = RunState.pay(),
-			best = math.max(math.floor(ownOf(p)), DataService.bestDistance(p)),
+			best = math.max(math.floor(ownOf(p)), before),
+			record = not success and not RunState.tainted and before > 0 and math.floor(ownOf(p)) > before,
+			team = team,
 			earned = RunState.earned[p] or 0,
 			time = math.floor(os.clock() - runStart),
-			restartIn = if success then R.RestartDelay - R.FinishShow else 10,
+			restartAt = workspace:GetServerTimeNow() + (if success then R.RestartDelay - R.FinishShow else 10), -- часы сервера: кто ещё грузится, получит это позже
 		})
 		RunState.earned[p] = nil -- уже посчитано: выход из игры не запишет второй раз
 		if not RunState.tainted then DataService.recordDistance(p, math.floor(ownOf(p))) end

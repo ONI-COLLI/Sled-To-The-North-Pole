@@ -155,6 +155,7 @@ local function remember(tab: string, item: any)
 end
 local function send(tab: string, item: any, act: string?)
 	if tab == "Tools" and item.Id == "paint" then Ui.setPainted(not Ui.painted()) return end
+	if tab == "Tools" and (item.Id == "over" or item.Id == "won") then find:ReleaseFocus(); player:SetAttribute("ShowResults", item.Id) return end
 	action:FireServer(tab, item.Id, act, biome)
 	find:ReleaseFocus()
 	menu.Visible = false

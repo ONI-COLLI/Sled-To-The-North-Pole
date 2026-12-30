@@ -584,7 +584,7 @@ for _, m in CollectionService:GetTagged("Puzzle") do setup(m) end
 
 ---------------------------------------------------------------- дневник экспедиции: страницы читают по порядку, где бы их ни нашли
 local read = 0
-local lastPage: () -> () -- конец истории (ниже)
+local lastPage: (number?) -> () -- конец истории (ниже)
 RunState.set("Pages", 0)
 local function pageAt(spot: Instance)
 	if not spot:IsA("BasePart") or not spot:IsDescendantOf(workspace) or spot:GetAttribute("Used") then return end
@@ -624,15 +624,19 @@ end)
 RunState.info:GetAttributeChangedSignal("State"):Connect(function()
 	if RunState.get("State") ~= "Finished" or read == 0 then return end
 	task.wait(3)
-	lastPage()
+	lastPage(Config.Run.FinishShow + 16) -- страница — когда закроются итоги (EndFX), иначе они её накроют
 end)
-function lastPage()
+function lastPage(later: number?)
 	if read == 0 then return end
 	local all = read >= #J.Pages
-	Fx:FireAllClients("journal", read, #J.Pages, "The last page", if all
-		then "\"You took your time,\" he said, and hung six coats by the fire. All of us were already there. If you read this, come in. There is a coat for you."
-		else "The ending is torn out. The missing pages are still somewhere on the road.")
 	if all then
 		RunState.giveAll("The whole story is found! +{n} snowflakes", J.Flakes * 5, "good")
 	end
+	if later then
+		task.wait(later)
+		if RunState.get("State") ~= "Finished" then return end
+	end
+	Fx:FireAllClients("journal", read, #J.Pages, "The last page", if all
+		then "\"You took your time,\" he said, and hung six coats by the fire. All of us were already there. If you read this, come in. There is a coat for you."
+		else "The ending is torn out. The missing pages are still somewhere on the road.")
 end

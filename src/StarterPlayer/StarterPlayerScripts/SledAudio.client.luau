@@ -76,7 +76,6 @@ Remotes.Notify.OnClientEvent:Connect(function(_text: string, kind: string?)
 	if kind == "stage" then Sfx.play("Bell", nil, 0.7) -- лагерь: колокол
 	elseif kind == "good" then Sfx.play("Coins", nil, 0.7) end
 end)
-Remotes.RunResult.OnClientEvent:Connect(function() Sfx.play("Bell", nil, 0.8, 0.85); Sfx.play("SleighBells", nil, 0.6) end)
 -- детали саней: стук дерева или металла и трещотка вместо звона
 local function sparks(pos: Vector3)
 	local a = Instance.new("Attachment"); a.WorldPosition = pos + Vector3.yAxis; a.Parent = workspace.Terrain
