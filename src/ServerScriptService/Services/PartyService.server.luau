@@ -1,6 +1,7 @@
 --!strict
 -- Группы в лобби. Игрок заходит на площадку и становится её хозяином: выбирает, сколько мест (1–4, админ до 8) и кого пускать
--- (всех, друзей, никого). По кнопке GO вся группа уезжает на отдельный сервер того же места, где идёт только её забег;
+-- (всех, друзей, никого) и режим. Пока он выбирает (Setup), сесть к нему нельзя; потом сани открыты Gather секунд и уезжают сами,
+-- а по кнопке GO или когда ждать некого — сразу. Группа уезжает на отдельный сервер того же места, где идёт только её забег;
 -- после забега — обратно в лобби. В Studio переезда нет: группа едет к саням на этом же сервере.
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
@@ -108,7 +109,9 @@ type Pad = { index: number, zone: BasePart, model: Model, members: {Player}, own
 	
 	goAt: number?, trip: boolean, busy: boolean, sled: Model?, labels: {TextLabel},
 	run: any, seats: {Seat}, home: {[Seat]: CFrame}, seatOf: {[Player]: Seat}, sat: {[Player]: boolean}, tryAt: {[Player]: number},
-	idle: number } -- idle: сколько секунд хозяин ничего не делает, пока его ждут
+	-- open: хозяин всё выбрал, можно садиться; due: когда кончится выбор или сбор (часы сервера); held: отменил ранний отъезд, ждём до due
+	-- since: когда хозяин занял место (os.clock); last: позже этого группа не стоит, сколько бы раз ни сменился хозяин
+	open: boolean, due: number?, held: boolean, told: number, since: number, last: number }
 local pads: {Pad} = {}
 local padOf: {[Player]: Pad} = {}
 local MODES = { Open = "OPEN", Friends = "FRIENDS ONLY", Closed = "CLOSED" }
@@ -154,7 +157,8 @@ local function sync(pad: Pad)
 	z:SetAttribute("Names", table.concat(names, "\n")); z:SetAttribute("GoAt", pad.goAt); z:SetAttribute("Busy", pad.busy)
 	-- когда сани тронулись (по часам сервера): по нему каждый игрок сам ведёт их по склону (LobbyScene). Отменили — nil, сани на месте
 	z:SetAttribute("Slide", if pad.goAt then pad.goAt - P.Countdown elseif pad.busy then z:GetAttribute("Slide") or workspace:GetServerTimeNow() - P.Countdown else nil)
-	z:SetAttribute("TripM", if pad.trip and pad.goAt and pad.owner then pad.owner:GetAttribute("TripM") else nil)
+	z:SetAttribute("Open", pad.open); z:SetAttribute("Due", pad.due)
+	z:SetAttribute("TripM", if pad.trip and pad.owner then pad.owner:GetAttribute("TripM") else nil)
 	-- продолжают поездку — режим у неё свой
 	local level = RunState.goodMode(if pad.trip and pad.owner then pad.owner:GetAttribute("TripMode") else pad.level)
 	z:SetAttribute("RunMode", level)
@@ -165,9 +169,13 @@ local function sync(pad: Pad)
 		head.Text, big.Text, foot.Text = "GROUP " .. pad.index, "STEP IN", "TO START A RUN"
 	else
 		head.Text = pad.owner.DisplayName .. "'s group"
-		big.Text = ("%d / %d"):format(#pad.members, pad.max)
-		foot.Text = if pad.busy then "LEAVING..." elseif pad.goAt then "GET READY!" else string.upper(level) .. "  ·  " .. (if full then "FULL" else MODES[pad.mode])
-		color = if full or pad.busy then COLOR.Closed else (COLOR :: any)[pad.mode]
+		local left = math.max(0, math.ceil((pad.due or 0) - workspace:GetServerTimeNow()))
+		pad.told = left
+		local choosing = not pad.open and not pad.busy
+		big.Text = if choosing then "CHOOSING" else ("%d / %d"):format(#pad.members, pad.max)
+		foot.Text = if pad.busy then "LEAVING..." elseif pad.goAt then "GET READY!" elseif choosing then "OPENS SOON"
+			else string.upper(level) .. "  ·  " .. (if full then "FULL" else MODES[pad.mode]) .. "  ·  " .. left
+		color = if choosing then COLOR.Idle elseif full or pad.busy or pad.goAt then COLOR.Closed else (COLOR :: any)[pad.mode]
 	end
 	foot.TextColor3 = color
 	for _, d in pad.model:GetDescendants() do
@@ -187,8 +195,17 @@ local function locked(p: Player, level: string): boolean
 end
 
 local function setOwner(pad: Pad, p: Player?)
+	local now = workspace:GetServerTimeNow()
+	-- хозяин ушёл из открытых саней: сбор идёт дальше с его выбором. Но если выбирать должен новый (своя поездка в лагере, закрытый режим,
+	-- уезжали продолжать чужую поездку), он получает своё время на выбор
+	local keep = p ~= nil and pad.owner ~= nil and pad.open and not pad.trip and not pad.busy and not DataService.trip(p) and not locked(p, pad.level)
+		and (RunState.Kind == "Studio" or DataService.isLoaded(p))
+	if p and not pad.owner then pad.last = now + 2 * P.Setup + P.Gather + P.Countdown end
 	pad.owner = p
-	pad.goAt, pad.trip, pad.idle = nil, false, 0
+	pad.since = os.clock()
+	pad.goAt, pad.trip, pad.held = nil, false, false
+	pad.open = keep
+	pad.due = if not p then nil elseif keep then pad.due else math.min(now + P.Setup, pad.last)
 	local spot = pad.model:FindFirstChild("SledSpot")
 	if spot and spot:IsA("BasePart") then
 		if pad.sled then pad.sled:Destroy() end
@@ -200,10 +217,10 @@ local function setOwner(pad: Pad, p: Player?)
 	end
 	if not p then pad.max, pad.mode, pad.level = P.Max, "Open", "Medium" return end
 	-- один на площадке — его прошлый выбор; место хозяина перешло — выбор группы остаётся
-	if #pad.members <= 1 then pad.level = DataService.runMode(p) end
+	if #pad.members <= 1 and not keep then pad.level = DataService.runMode(p) end
 	if locked(p, pad.level) then pad.level = "Medium" end
 	-- админ сразу открывает все места; к обычному игроку большая группа переходит без новых мест
-	if #pad.members <= 1 then pad.max = limitOf(p)
+	if #pad.members <= 1 and not keep then pad.max = limitOf(p)
 	else pad.max = math.max(math.min(pad.max, limitOf(p)), #pad.members) end
 end
 
@@ -237,6 +254,8 @@ local function sitDown(p: Player, pad: Pad)
 	(seat :: Seat):Sit(hum)
 end
 
+local going: {[Player]: boolean} = {} -- уезжает в свою поездку или к друзьям: площадки его не ловят
+local waitTo: {[Player]: number} = {} -- занимал площадку и не уехал: сперва её получают другие
 local function leave(p: Player)
 	local pad = padOf[p]
 	if not pad then return end
@@ -246,6 +265,7 @@ local function leave(p: Player)
 	pad.seatOf[p], pad.sat[p], pad.tryAt[p] = nil, nil, nil
 	local i = table.find(pad.members, p)
 	if i then table.remove(pad.members, i) end
+	if pad.owner == p and not pad.busy and not going[p] and os.clock() - pad.since > 4 then waitTo[p] = os.clock() + P.Again end -- шагнул мимо — не в счёт
 	if pad.owner == p then setOwner(pad, pad.members[1]) end -- хозяином становится следующий; отсчёт отменяется
 	if #pad.members == 0 then pad.busy = false; pad.run = nil end
 	sync(pad)
@@ -254,7 +274,6 @@ end
 local function join(p: Player, pad: Pad)
 	padOf[p] = pad
 	table.insert(pad.members, p)
-	pad.idle = 0
 	if not pad.owner then setOwner(pad, p) end
 	Stats.first(p, "Stepped on a pad")
 	p:SetAttribute("PartyPad", pad.index)
@@ -288,13 +307,23 @@ local function inside(z: BasePart, pos: Vector3): boolean
 	local lp, h = z.CFrame:PointToObjectSpace(pos), z.Size / 2
 	return math.abs(lp.X) < h.X and math.abs(lp.Y) < h.Y and math.abs(lp.Z) < h.Z
 end
-local going: {[Player]: boolean} = {} -- уезжает в свою поездку или к друзьям: площадки его не ловят
 local asked: {[Player]: number} = {} -- спросили про новый забег вместо поездки
 local tripAt: {[Player]: number} = {}
+-- кто-то ещё ходит по лобби без площадки
+local function crowd(p: Player): boolean
+	for _, q in Players:GetPlayers() do if q ~= p and q:GetAttribute("InLobby") and not padOf[q] and not going[q] then return true end end
+	return false
+end
 local function tryJoin(p: Player, pad: Pad)
 	if asking[p] or going[p] or os.clock() < (shoved[p] or 0) then return end
-	if pad.owner == nil then join(p, pad) return end
-	if pad.busy or pad.goAt then pushOut(p, pad, "This group is already leaving") return end
+	if pad.owner == nil then
+		local left = (waitTo[p] or 0) - os.clock()
+		if left > 0 and crowd(p) then pushOut(p, pad, ("Let the others go first. You can start a group in %d seconds"):format(math.ceil(left))) return end
+		join(p, pad)
+		return
+	end
+	if pad.busy or pad.goAt or (pad.open and (pad.due or 0) - workspace:GetServerTimeNow() < P.Countdown) then pushOut(p, pad, "This group is already leaving") return end
+	if not pad.open then pushOut(p, pad, ("%s is choosing the mode and group size. The sled opens in a moment"):format(pad.owner.DisplayName)) return end
 	if #pad.members >= pad.max then pushOut(p, pad, "This group is full") return end
 	if pad.mode == "Closed" then pushOut(p, pad, "This group is closed") return end
 	if pad.mode == "Open" then join(p, pad) return end
@@ -309,7 +338,7 @@ local function tryJoin(p: Player, pad: Pad)
 		if not root or not root:IsA("BasePart") or not p:GetAttribute("InLobby") or not inside(pad.zone, root.Position) then return end
 		if not ok or not yes then pushOut(p, pad, ("Only friends of %s can join"):format(owner.DisplayName)) return end
 		-- пока ждали ответа, всё могло измениться
-		if pad.owner ~= owner or pad.busy or pad.goAt or #pad.members >= pad.max or pad.mode == "Closed" then return end
+		if pad.owner ~= owner or not pad.open or pad.busy or pad.goAt or #pad.members >= pad.max or pad.mode == "Closed" then return end
 		join(p, pad)
 	end)
 end
@@ -378,13 +407,17 @@ local function launch(pad: Pad)
 	local function cancel(why: string)
 		for _, p in here(list) do notify(p, why, "warn") end
 		if pad.goAt or pad.run ~= run then return end -- площадку уже занял другой хозяин, и у него идёт отсчёт: его выбор не трогаем
-		pad.busy, pad.trip = false, false
+		-- снова выбор: иначе площадка сама уезжала бы без конца
+		pad.busy, pad.trip, pad.open, pad.held = false, false, false, false
+		pad.due = if pad.owner then workspace:GetServerTimeNow() + P.Setup else nil
+		pad.last = workspace:GetServerTimeNow() + 2 * P.Setup + P.Gather + P.Countdown
 		sync(pad)
 	end
 	local id: string? = nil
 	if old then
 		if RunState.Kind == "Studio" and RunState.get("State") ~= "Waiting" then cancel("A run is already going on this test server") return end
 		local ok, trip = DataService.claimTrip(owner)
+		if pad.run ~= run then return end -- пока ждали, все вышли: это уже другая группа, даже если хозяин тот же
 		if not ok then cancel("Couldn't open the trip. Try again") return end
 		if not trip then cancel("That trip is already over") return end
 		id = trip.Id
@@ -404,12 +437,27 @@ local function launch(pad: Pad)
 		return
 	end
 	if not saveAll(list) then cancel("Couldn't save your progress. Try again") return end
+	if pad.run ~= run then return end
 	list = table.clone(pad.members) -- кто-то мог выйти, пока сохраняли
 	if #list == 0 then return end
 	-- новый хозяин мог бы так потерять свою поездку: его про новый забег не спрашивали
 	if pad.owner ~= owner then cancel("The group owner left") return end
 	if not send(list, runOptions(owner, id, pad.mode, #list, if id then nil else pad.level)) then cancel("Couldn't start the run. Try again") end
 end
+
+-- отсчёт до отъезда: сани трогаются
+local function depart(pad: Pad)
+	pad.goAt = workspace:GetServerTimeNow() + P.Countdown
+	for _, q in pad.members do Stats.first(q, "Pressed GO") end
+	sync(pad)
+end
+-- хозяин выбрал: места открыты, пошёл сбор. Второй раз время не начать — выбор до отъезда закреплён
+local function openPad(pad: Pad, trip: boolean)
+	pad.open, pad.trip, pad.held = true, trip, false
+	pad.due = math.min(workspace:GetServerTimeNow() + P.Gather, pad.last)
+end
+-- ждать больше некого: места заняты или группа закрыта
+local function complete(pad: Pad): boolean return #pad.members >= pad.max or pad.mode == "Closed" end
 
 local lastCall: {[Player]: number} = {}
 local action = Instance.new("RemoteEvent"); action.Name = "PartyAction"; action.Parent = Remotes
@@ -424,15 +472,19 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 		return
 	end
 	if not pad or pad.owner ~= p or pad.busy then return end
-	pad.idle = 0
+	if pad.open and what ~= "go" and what ~= "cancel" then return end
 	if what == "max" and type(value) == "number" and value == value then
 		pad.max = math.clamp(math.floor(value), math.max(1, #pad.members), math.max(limitOf(p), #pad.members))
 	elseif what == "mode" and type(value) == "string" and (MODES :: any)[value] then
 		pad.mode = value
-	elseif what == "level" and not pad.goAt and type(value) == "string" and (Config.Modes :: any)[value] then
+	elseif what == "level" and type(value) == "string" and (Config.Modes :: any)[value] then
 		pad.level = value -- закрытый посмотреть можно, но GO с ним не сработает
 		if not locked(p, value) then DataService.setRunMode(p, value) end
-	elseif what == "go" and not pad.goAt then
+	elseif what == "go" and pad.open then
+		-- не ждём остальных. Первая секунда — это ещё второе нажатие на кнопку, которой открыли места
+		if not pad.goAt and (pad.due or 0) - workspace:GetServerTimeNow() < P.Gather - 1 then depart(pad) end
+		return
+	elseif what == "open" then
 		-- запись не прочиталась: в ней может ждать поездка, и новый забег молча стёр бы её. DataService пробует ещё
 		if RunState.Kind ~= "Studio" and not DataService.isLoaded(p) then notify(p, "Your progress is still loading. Try again in a moment", "warn") return end
 		if locked(p, pad.level) then notify(p, "Endless opens after you reach the North Pole on Medium or Hard", "warn") return end
@@ -442,15 +494,13 @@ action.OnServerEvent:Connect(function(p: Player, what: any, value: any)
 			p:SetAttribute("AskNewRun", workspace:GetServerTimeNow() + 6) -- кнопка в PartyUI
 			return
 		end
+		if DataService.trip(p) and (asked[p] or 0) - now > 5.2 then return end -- двойное нажатие — не ответ на вопрос
 		asked[p] = nil
-		pad.trip = false
-		pad.goAt = workspace:GetServerTimeNow() + P.Countdown
-		for _, q in pad.members do Stats.first(q, "Pressed GO") end
-	elseif what == "trip" and not pad.goAt and DataService.trip(p) then
-		pad.trip = true -- продолжить поездку хозяина всей группой
-		pad.goAt = workspace:GetServerTimeNow() + P.Countdown
-	elseif what == "cancel" then
-		pad.goAt, pad.trip = nil, false
+		openPad(pad, false)
+	elseif what == "trip" and DataService.trip(p) then
+		openPad(pad, true) -- продолжить поездку хозяина всей группой
+	elseif what == "cancel" and pad.goAt and (pad.due or 0) - pad.goAt > 2 then
+		pad.goAt, pad.held = nil, true -- отменить можно только ранний отъезд: время сбора идёт прежнее
 	else
 		return
 	end
@@ -460,7 +510,7 @@ end)
 Players.PlayerRemoving:Connect(function(p)
 	leave(p)
 	lastCall[p] = nil; asking[p] = nil; retries[p] = nil; going[p] = nil
-	asked[p] = nil; tripAt[p] = nil; shoved[p] = nil
+	asked[p] = nil; tripAt[p] = nil; shoved[p] = nil; waitTo[p] = nil
 end)
 
 ---------------------------------------------------------------- запуск
@@ -472,7 +522,8 @@ local function addPad(z: Instance)
 	if not sign or not sign:IsA("BasePart") then return end
 	local pad: Pad = { index = (z:GetAttribute("Index") :: number?) or #pads + 1, zone = z, model = model, members = {}, owner = nil,
 		max = P.Max, mode = "Open", level = "Medium", goAt = nil, trip = false, busy = false, sled = nil, labels = textRows(sign, {0.26, 0.48, 0.26}),
-		run = nil, seats = {}, home = {}, seatOf = {}, sat = {}, tryAt = {}, idle = 0 }
+		run = nil, seats = {}, home = {}, seatOf = {}, sat = {}, tryAt = {},
+		open = false, due = nil, held = false, told = 0, since = 0, last = 0 }
 	local seats = model:WaitForChild("Seats", 10)
 	if seats then
 		for k = 1, #seats:GetChildren() do
@@ -487,33 +538,25 @@ end
 CollectionService:GetInstanceAddedSignal("PartyPad"):Connect(addPad)
 for _, z in CollectionService:GetTagged("PartyPad") do addPad(z) end
 
--- Хозяин отошёл от компьютера, а его ждут — попутчики в санях или те, кому не хватило площадки: место хозяина переходит дальше.
--- Одного на площадке, пока никто не ждёт, не трогаем: он может ждать друга
-local function idleOwners(dt: number)
-	local full = #pads > 0
-	for _, pad in pads do if not pad.owner then full = false break end end
-	if full then
-		full = false
-		for _, q in Players:GetPlayers() do if q:GetAttribute("InLobby") and not padOf[q] and not going[q] then full = true break end end
-	end
-	for _, pad in pads do
-		local p = pad.owner
-		if not p or pad.busy or pad.goAt or not (full or #pad.members > 1) then pad.idle = 0 continue end
-		local was = pad.idle
-		pad.idle += dt
-		if pad.idle >= P.IdleOut then
-			leave(p)
-			pushOut(p, pad, "You didn't press GO, so your place went to the others")
-			full = false -- одной площадки хватит
-		elseif was < P.IdleWarn and pad.idle >= P.IdleWarn then
-			notify(p, ("Others are waiting: press GO in %d seconds or lose your place"):format(P.IdleOut - P.IdleWarn), "warn")
-		end
-	end
+-- часы площадки: кончился выбор — хозяина высаживаем, кончился сбор — сани уезжают сами
+local function clockPad(pad: Pad)
+	local p, due = pad.owner, pad.due
+	if not p or not due or pad.busy then return end
+	local now = workspace:GetServerTimeNow()
+	if pad.goAt then
+		if now >= pad.goAt then task.spawn(launch, pad) end
+	elseif not pad.open then
+		if now < due then return end
+		leave(p) -- место хозяина переходит следующему, если он есть
+		pushOut(p, pad, "Time is up. Step in again and choose the mode faster")
+	elseif now >= due - P.Countdown or (complete(pad) and not pad.held) then
+		depart(pad)
+	elseif math.max(0, math.ceil(due - now)) ~= pad.told then sync(pad) end -- секунды на доске
 end
 
 task.spawn(function()
 	while true do
-		idleOwners(task.wait(0.2))
+		task.wait(0.2)
 		for _, p in Players:GetPlayers() do
 			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 			local at: Pad? = nil
@@ -537,9 +580,7 @@ task.spawn(function()
 			end
 			if at then tryJoin(p, at) end
 		end
-		for _, pad in pads do
-			if pad.goAt and not pad.busy and workspace:GetServerTimeNow() >= pad.goAt then task.spawn(launch, pad) end
-		end
+		for _, pad in pads do clockPad(pad) end
 	end
 end)
 

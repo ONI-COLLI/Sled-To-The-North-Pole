@@ -1,6 +1,7 @@
 --!strict
--- Площадка группы в лобби: панель справа (сцену рисует LobbyScene). У хозяина — сколько мест, кого пускать и GO,
--- у остальных — кто в санях; у всех — выйти. Пошёл отсчёт — остаётся плашка сверху, у хозяина с отменой.
+-- Площадка группы в лобби: панель справа (сцену рисует LobbyScene). Хозяин сначала выбирает места, кого пускать и режим
+-- (Open = false, к нему ещё не сесть), потом сани открыты и до отъезда идёт время (Due): у хозяина GO, чтобы уехать раньше.
+-- У остальных — кто в санях; у всех — выйти. Пошёл отсчёт — остаётся плашка сверху; ранний отъезд хозяин может отменить.
 -- Состояние — атрибуты зоны (их ставит PartyService), действия — RemoteEvent PartyAction.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -76,14 +77,24 @@ local note = Ui.label(dock, "", 14, { TextXAlignment = LEFT, TextYAlignment = En
 -- у хозяина есть поездка в лагере: сначала — продолжить её, едет вся группа
 local keepOn = button(dock, "", INNER, 32, 22, function() send("trip") end); keepOn.BackgroundColor3 = C.Green
 keepOn.TextXAlignment = LEFT
-local go = button(dock, "GO!", INNER, 32, 32, function() send("go") end)
+local zone: BasePart? = nil
+local go = button(dock, "GO!", INNER, 32, 32, function() send(if zone and zone:GetAttribute("Open") == true then "go" else "open") end) -- сначала открывает места, потом отправляет
 local out = button(dock, "Leave", INNER, 26, 18, function() send("leave") end)
 go.TextXAlignment = LEFT; out.TextXAlignment = LEFT
 
-local zone: BasePart? = nil
 local function mine(): boolean return zone ~= nil and zone:GetAttribute("Owner") == player.UserId end
--- хозяин отменяет отъезд, пассажир выходит
-cancel.Activated:Connect(function() send(if mine() then "cancel" else "leave") end)
+-- до конца сбора ещё есть время: отъезд хозяин начал сам, раньше срока (PartyService проверяет так же)
+local function early(): boolean
+	local z = zone
+	local goAt, due = z and z:GetAttribute("GoAt") :: number?, z and z:GetAttribute("Due") :: number?
+	return goAt ~= nil and due ~= nil and due - goAt > 2
+end
+local function left(): number
+	local due = zone and zone:GetAttribute("Due") :: number?
+	return if due then math.max(0, math.ceil(due - workspace:GetServerTimeNow())) else 0
+end
+-- хозяин отменяет ранний отъезд, остальные выходят
+cancel.Activated:Connect(function() send(if mine() and early() then "cancel" else "leave") end)
 
 local function refresh()
 	local z = zone
@@ -94,14 +105,14 @@ local function refresh()
 	Ui.show(pill, z ~= nil and (busy or goAt ~= nil))
 	if not z then return end
 	cancel.Visible = goAt ~= nil
-	cancel.Text = if mine() then "Cancel" else "Leave"
+	cancel.Text = if mine() and early() then "Cancel" else "Leave"
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch -- пальцу нужны кнопки выше
 	local id = (z:GetAttribute("RunMode") :: string?) or "Medium"
 	local run = (Config.Modes :: any)[id]
 	if goAt then
-		local left = math.max(1, math.ceil(goAt - workspace:GetServerTimeNow()))
+		local sec = math.max(1, math.ceil(goAt - workspace:GetServerTimeNow()))
 		local m = z:GetAttribute("TripM") :: number?
-		pillText.Text = ("Leaving in %d"):format(left) .. (if m then ("  ·  %.1f km"):format(m / 1000) else "") .. "  ·  " .. run.Title
+		pillText.Text = ("Leaving in %d"):format(sec) .. (if m then ("  ·  %.1f km"):format(m / 1000) else "") .. "  ·  " .. run.Title
 		pill.Size = UDim2.fromOffset(if m then 430 else 340, if touch then 40 else 30)
 		cancel.Size = UDim2.fromOffset(76, if touch then 32 else 24)
 		pillText.Size = UDim2.new(1, -84, 1, 0)
@@ -112,6 +123,7 @@ local function refresh()
 	if not docked then return end
 
 	local own = mine()
+	local open = z:GetAttribute("Open") == true
 	local count, max = (z:GetAttribute("Count") :: number?) or 0, (z:GetAttribute("Max") :: number?) or Config.Party.Max
 	local list = string.split((z:GetAttribute("Names") :: string?) or "", "\n")
 	-- больше четырёх имён не влезает столбиком: по два в строке
@@ -126,7 +138,8 @@ local function refresh()
 		g.Position = UDim2.fromOffset(PAD + (x or 0), y)
 		if gap >= 0 then y += h + gap end
 	end
-	title.Text = (if own then "Your sled" else ((z:GetAttribute("OwnerName") :: string?) or "Group") .. "'s sled") .. ("  %d/%d"):format(count, max)
+	title.Text = if own and not open then ("Choose  ·  %d s"):format(left())
+		else (if own then "Your sled" else ((z:GetAttribute("OwnerName") :: string?) or "Group") .. "'s sled") .. ("  %d/%d"):format(count, max)
 	put(title, 24, 2)
 	names.Text = table.concat(list, "\n")
 	names.Size = UDim2.fromOffset(INNER, #list * 19)
@@ -136,11 +149,11 @@ local function refresh()
 	local high = if touch then 40 else 34
 	local half = (INNER - 6) / 2
 	-- закрытый режим: хозяин ещё не дошёл до полюса. Проверяет сервер (PartyService: locked)
-	local shut = own and run.Poles ~= nil and not table.find(Config.Party.Admins, player.UserId) and ((player:GetAttribute("Finishes") :: number?) or 0) < run.Poles
-	payText.Text = if shut then "Locked" elseif own then run.Pay else run.Title .. ": " .. run.Pay
+	local shut = own and not open and run.Poles ~= nil and not table.find(Config.Party.Admins, player.UserId) and ((player:GetAttribute("Finishes") :: number?) or 0) < run.Poles
+	payText.Text = if shut then "Locked" elseif own and not open then run.Pay else run.Title .. ": " .. run.Pay
 	payText.TextColor3 = if shut then C.Grey else GOLD
 	levelText.Text = if shut then "Reach the North Pole first" else run.Text
-	if own then
+	if own and not open then
 		least, most = count, max
 		sizeStep.value.Text = tostring(max)
 		sizeStep.prev.TextTransparency = if max <= math.max(1, count) then 0.7 else 0
@@ -174,17 +187,26 @@ local function refresh()
 			note.Size = UDim2.fromOffset(INNER, 32)
 			put(note, 32, PAD - 2)
 		else
-			go.Text = "GO!"; go.TextSize = 32; go.Size = UDim2.fromOffset(INNER, high); go.BackgroundColor3 = if shut then C.Row else C.Green
+			-- ждать некого — едет сразу, иначе открывает сани остальным
+			local alone = max <= count or modeAt == 3
+			go.Text = if alone then "GO!" elseif modeAt == 2 then "Let friends in" else "Let players in"
+			go.TextSize = if alone then 32 else 24; go.Size = UDim2.fromOffset(INNER, high); go.BackgroundColor3 = if shut then C.Row else C.Green
 			put(go, high, 6)
 		end
 	else
 		put(payText, 20, 0)
 		put(levelText, 16, 8)
-		note.Text = ("Waiting for %s to start"):format(tostring(z:GetAttribute("OwnerName") or "the owner"))
-		note.TextColor3 = C.Grey; note.Size = UDim2.fromOffset(INNER, 32)
+		local m = z:GetAttribute("TripM") :: number?
+		note.Text = if not open then ("%s is choosing the mode"):format(tostring(z:GetAttribute("OwnerName") or "The owner"))
+			else ("Leaves by itself in %d s"):format(left()) .. (if m then ("\nContinues from %.1f km"):format(m / 1000) else "")
+		note.TextColor3 = C.White; note.Size = UDim2.fromOffset(INNER, 32)
 		put(note, 32, 6)
+		if own then
+			go.Text = "GO!"; go.TextSize = 32; go.Size = UDim2.fromOffset(INNER, high); go.BackgroundColor3 = C.Green
+			put(go, high, 6)
+		end
 	end
-	if not (own and player:GetAttribute("TripM")) then
+	if not (own and not open and player:GetAttribute("TripM")) then
 		out.Size = UDim2.fromOffset(INNER, low + 2)
 		put(out, low + 2, PAD)
 	end
@@ -212,13 +234,15 @@ player:GetAttributeChangedSignal("AskNewRun"):Connect(function()
 	task.delay(6.2, refresh)
 end)
 
--- отсчёт на плашке
-local acc = 0
+-- отсчёт на плашке и в панели
+local acc, was = 0, -1
 RunService.Heartbeat:Connect(function(dt)
 	acc += dt
 	if acc < 0.2 then return end
 	acc = 0
-	if zone and zone:GetAttribute("GoAt") then refresh() end
+	if not zone then return end
+	local now = left()
+	if zone:GetAttribute("GoAt") or now ~= was then was = now; refresh() end
 end)
 
 gui.Parent = player:WaitForChild("PlayerGui")

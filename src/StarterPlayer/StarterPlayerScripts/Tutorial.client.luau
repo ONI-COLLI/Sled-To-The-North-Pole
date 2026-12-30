@@ -370,7 +370,9 @@ local function lobbyStep(): Card?
 	end
 	if not zone or zone:GetAttribute("GoAt") or zone:GetAttribute("Busy") then return nil end
 	if trip and zone:GetAttribute("Owner") == player.UserId then return { n = 2, title = "Continue your saved trip. A new run would replace it" } end
-	if zone:GetAttribute("Owner") == player.UserId then return { n = 2, title = "Press GO! on the right to leave. Friends can get in too" } end
+	if zone:GetAttribute("Owner") == player.UserId then
+		return { n = 2, title = if zone:GetAttribute("Open") then "Others can get in now. Press GO! to leave right away" else "Pick players and mode on the right, then press the green button" }
+	end
 	return { n = 2, title = ("Wait for %s to start"):format(tostring(zone:GetAttribute("OwnerName") or "the owner")) }
 end
 
