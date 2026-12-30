@@ -58,7 +58,7 @@ local function isFrozen(p: Player): boolean
 end
 -- уходит замёрзшим, и спасать его некому: это поражение, а не выход
 local function lost(p: Player): boolean
-	if not isFrozen(p) then return false end
+	if RunState.charged[p] or not isFrozen(p) then return false end -- уже заплатил жизнью
 	for _, q in others(p) do if not isFrozen(q) and not RunState.isOut(q) then return false end end
 	return true
 end
@@ -102,6 +102,17 @@ local function saveCamp(p: Player, left: boolean?): boolean
 	RunState.tripId = s.Id
 	return true
 end
+-- запись на случай, если игрока убрал сам Roblox, закрывая сервер (BindToClose): без платы за выход (RunState.quit)
+local function unpaid(s: any): any
+	s = table.clone(s)
+	s.Down, s.Deaths, s.Back = table.clone(s.Down or {}), table.clone(s.Deaths or {}), table.clone(s.Back or {})
+	for id, b in RunState.before do
+		if os.clock() - b.t > 20 then continue end
+		local k = tostring(id)
+		s.Down[k], s.Deaths[k], s.Back[k] = b.down, b.deaths, math.max(Config.Run.ColdBack, b.warmth)
+	end
+	return s
+end
 -- в дороге: лагерь минус потерянное. left — игрок уходит
 local function saveRoad(p: Player, left: boolean)
 	local was = camp
@@ -112,15 +123,17 @@ local function saveRoad(p: Player, left: boolean)
 	if arrived and now.Stage == was.Stage and now.Meters - was.Start < C.Free then saveCamp(p, left) return end
 	local s = RunSave.merge(was, now)
 	if left and not closing then
-		exit = { p = p, free = s, t = os.clock() } -- вдруг это Roblox закрывает сервер (BindToClose ниже)
+		exit = { p = p, free = unpaid(s), t = os.clock() } -- вдруг это Roblox закрывает сервер (BindToClose ниже)
 		s = table.clone(s)
 		s.Falls = (was.Falls or 0) + 1
 		local frozen = lost(p)
 		if (frozen and now.LastFire) or s.Falls > C.Returns then erase(p) return end
 		if frozen then s.LastFire = true end
 		-- выход в дороге — как гибель: приз за путь без гибелей выходом не спасти
-		s.Deaths = table.clone(s.Deaths or {})
-		s.Deaths[tostring(p.UserId)] = (s.Deaths[tostring(p.UserId)] or 0) + 1
+		if not RunState.charged[p] then
+			s.Deaths = table.clone(s.Deaths or {})
+			s.Deaths[tostring(p.UserId)] = (s.Deaths[tostring(p.UserId)] or 0) + 1
+		end
 	end
 	DataService.setTrip(p, s)
 end
@@ -172,7 +185,13 @@ Players.PlayerRemoving:Connect(function(p: Player)
 	if not closing and RunState.isOut(p) and not RunState.awaited() then
 		local any = false
 		for _, q in others(p) do if not RunState.isOut(q) then any = true end end
-		if not any then erase(p) return end
+		if not any then
+			if camp and RunState.before[p.UserId] and not busy and not RunState.tainted then
+				exit = { p = p, free = unpaid(RunSave.merge(camp, RunSave.snapshot())), t = os.clock() }
+			end
+			erase(p)
+			return
+		end
 	end
 	RunState.keepWarmth(p)
 	if RunState.get("State") == "Camp" then saveCamp(p, true) else saveRoad(p, true) end
@@ -181,6 +200,7 @@ end)
 game:BindToClose(function(why: Enum.CloseReason?)
 	if why == Enum.CloseReason.ServerEmpty then return end
 	closing = true
+	RunState.closing = true
 	-- игрока могли убрать раньше, чем сервер сказал, что закрывается
 	if exit and os.clock() - exit.t < 20 and DataService.setTrip(exit.p, exit.free) then DataService.saveNow(exit.p) end
 end)

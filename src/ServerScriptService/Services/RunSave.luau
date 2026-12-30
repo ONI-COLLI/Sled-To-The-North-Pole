@@ -158,8 +158,10 @@ function RunSave.snapshot(): Save
 	local back = pack(RunState.back)
 	for _, q in Players:GetPlayers() do
 		local k = tostring(q.UserId)
-		if not q:GetAttribute("InLobby") then back[k] = back[k] or math.max(Config.Run.ColdBack, num(q:GetAttribute("Warmth")) or 100) end
+		if not q:GetAttribute("InLobby") then back[k] = back[k] or num(q:GetAttribute("Warmth")) or 100 end
 	end
+	-- продолжение начинается с лагеря: там никто не замерзает в первую же секунду
+	for k, v in back do back[k] = math.max(Config.Run.ColdBack, v) end
 	local stage = (RunState.get("Stage") :: number?) or 1
 	local meters = math.floor((RunState.get("Distance") :: number?) or 0)
 	local memo = if RunState.memo then RunState.memo() else {}

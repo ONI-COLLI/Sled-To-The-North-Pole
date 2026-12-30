@@ -151,18 +151,20 @@ function RunState.resetValues()
 	RunState.set("Deadline", 0)
 	table.clear(RunState.upgrades)
 	table.clear(RunState.earned)
-	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.down); table.clear(RunState.gone); table.clear(RunState.cold); table.clear(RunState.back)
+	table.clear(RunState.own); table.clear(RunState.deaths); table.clear(RunState.down); table.clear(RunState.gone); table.clear(RunState.before); table.clear(RunState.heat); table.clear(RunState.cold); table.clear(RunState.back)
 	table.clear(RunState.crew); RunState.tripId = nil
 	RunState.lastFire, RunState.tainted, RunState.resumed = false, false, nil
 	RunState.set("Opening", false)
 	for _, id in {"Armor", "Wax", "Steering"} do RunState.set("Up_" .. id, 0) end
 end
 
--- вышел из забега: вернётся с тем же теплом
+-- вышел из забега: вернётся с тем же теплом и той же жарой, выход не лечит
 function RunState.keepWarmth(p: Player)
 	local s = RunState.get("State")
 	if p:GetAttribute("InLobby") or s == "Finished" or s == "Failed" or (s == "Waiting" and not RunState.resumed) then return end
-	RunState.back[p.UserId] = RunState.back[p.UserId] or math.max(15, (p:GetAttribute("Warmth") :: number?) or 100)
+	RunState.back[p.UserId] = RunState.back[p.UserId] or math.max(1, (p:GetAttribute("Warmth") :: number?) or 100)
+	local heat = (p:GetAttribute("Heat") :: number?) or 0
+	RunState.heat[p.UserId] = RunState.heat[p.UserId] or (if RunState.charged[p] then math.min(heat, Config.Heat.Respawn) else heat)
 end
 
 -- жизни кончились: тела больше нет (BodyService), игрок смотрит за друзьями. Виден и клиентам — атрибут Spectating
@@ -178,6 +180,10 @@ function RunState.awaited(): boolean
 	end
 	return any
 end
+RunState.closing = false -- сервер закрывает Roblox: выход не по воле игрока
+RunState.charged = setmetatable({}, { __mode = "k" }) :: any -- за эту гибель или этот выход жизнь уже взята; снимается с новым телом
+RunState.before = {} :: {[number]: { t: number, down: number?, deaths: number?, warmth: number }} -- что было до платы за выход: вернём, если сервер закрыл Roblox
+RunState.heat = {} :: {[number]: number} -- с какой жарой вернётся вышедший
 RunState.quit = nil :: ((p: Player) -> ())? -- игрок выходит: ставит RunManager, зовёт и TripService до записи поездки
 -- вернуть в забег со всеми жизнями: тело поставит BodyService
 function RunState.revive(p: Player)

@@ -151,7 +151,9 @@ local function setupChar(p: Player, char: Model)
 	local back = if p:GetAttribute("InLobby") then nil else RunState.back[p.UserId]
 	if back then RunState.back[p.UserId] = nil; RunState.cold[p.UserId] = nil end
 	p:SetAttribute("Warmth", back or W.Max)
-	p:SetAttribute("Heat", math.min(heatOf(p), HT.Respawn))
+	local kept = if p:GetAttribute("InLobby") then nil else RunState.heat[p.UserId]
+	if kept then RunState.heat[p.UserId] = nil end
+	p:SetAttribute("Heat", kept or math.min(heatOf(p), HT.Respawn))
 	local root = char:WaitForChild("HumanoidRootPart", 5)
 	if not root then return end
 	local douse = Instance.new("ProximityPrompt")

@@ -595,7 +595,7 @@ RunService.PreSimulation:Connect(function(dt)
 	elseif char and char:GetAttribute("Ragdolled") then
 		hint.Text = ""
 	elseif char and char:GetAttribute("Frozen") then
-		hint.Text = "You are frozen! Wait for a friend to warm you up"
+		hint.Text = "You are frozen! Wait for a friend to warm you up" .. (if #Players:GetPlayers() > 1 then ". Leaving costs a life" else "")
 	elseif hs and (hs:GetAttribute("RunnersOn") :: number? or 2) < 2 and ReplicatedStorage.RunInfo:GetAttribute("State") == "Riding" then
 		hint.Text = if hs:GetAttribute("RunnersOn") == 0 then "No runners: the sled only slides downhill. Find some, bring them here and hold LMB"
 			else "One runner: the sled pulls to the side. Bring the other one here and hold LMB"
